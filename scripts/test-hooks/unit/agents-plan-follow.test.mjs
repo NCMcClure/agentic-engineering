@@ -6,6 +6,7 @@
 // payloads are the shapes recorded from Claude Code 2.1.326. The rules are in
 // agent-works-planmode.test.mjs; this is the wiring.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -119,6 +120,75 @@ test("a background launch is not a return; the SubagentStop for its agent id is"
   hook(dir, subagentStop(dir, "a52978c4b6c81fd9c"));
   assert.equal(log(dir).filter((e) => e.t === "returned").length, 1, "a second stop adds nothing");
   assert.equal(hook(dir, agent(dir, "U2", "sonnet")), null);
+});
+
+// ---- a subagent in a work tree of its own ----------------------------------
+//
+// Worktree isolation runs a subagent in a linked work tree of its own, so its
+// SubagentStop carries that tree as `cwd`, while the plan that launched it is
+// kept under the launching session's git dir.
+
+/** A repo with a main work tree and linked `session` and `subagent` ones; each path as the hook resolves it. */
+function trees(t) {
+  const main = repo(t, { plan: false });
+  const add = (name) => {
+    const dir = path.join(main, ".claude", "worktrees", name);
+    execFileSync("git", ["-C", main, "worktree", "add", "-q", "-b", name, dir], { stdio: "ignore" });
+    return dir;
+  };
+  return { main, session: add("session"), subagent: add("agent-x") };
+}
+const seed = (dir, events) => {
+  writePlanState(locate(dir), stateOf(parseOrchestration(PLAN), { planFile: "/plans/p.md", at: iso(Date.now() - 60 * 1000) }));
+  fs.appendFileSync(path.join(planStateDir(locate(dir)), "plan.log"), events.map((e) => `${JSON.stringify(e)}\n`).join(""));
+};
+const launch = (id) => [{ t: "start", unit: "U1", at: iso(Date.now()) }, { t: "agent", unit: "U1", agent: id, at: iso(Date.now()) }];
+/** The hook as the host runs it inside the subagent: its tree is `cwd`, the project dir the main checkout. */
+const fromSubagent = (tr, id) => {
+  const out = runNode(HOOK, [], { cwd: tr.subagent, env: { ...process.env, CLAUDE_PROJECT_DIR: tr.main }, input: JSON.stringify(subagentStop(tr.subagent, id)) });
+  return [out.status, out.stdout];
+};
+const returned = (dir) => log(dir).filter((e) => e.t === "returned").map((e) => e.unit);
+
+test("a subagent in its own work tree is marked returned in the session tree that launched it, once", (t) => {
+  const tr = trees(t);
+  seed(tr.session, launch("agent-x"));
+  assert.deepEqual(fromSubagent(tr, "agent-x"), [0, ""]);
+  assert.deepEqual(returned(tr.session), ["U1"]);
+  assert.deepEqual(fromSubagent(tr, "agent-x"), [0, ""]);
+  assert.deepEqual(returned(tr.session), ["U1"], "a second stop adds nothing");
+  assert.equal(fs.existsSync(planStateDir(locate(tr.subagent))), false, "nothing is written in the subagent's tree");
+  assert.equal(hook(tr.session, agent(tr.session, "U2", "sonnet")), null, "U2 no longer waits");
+});
+
+test("a launch from the main work tree is marked returned when the subagent ran in a linked one", (t) => {
+  const tr = trees(t);
+  seed(tr.main, launch("agent-x"));
+  assert.deepEqual(fromSubagent(tr, "agent-x"), [0, ""]);
+  assert.deepEqual(returned(tr.main), ["U1"]);
+});
+
+test("an agent id no plan launched writes nothing anywhere", (t) => {
+  const tr = trees(t);
+  seed(tr.session, launch("agent-x"));
+  seed(tr.main, [{ t: "agent", unit: "U1", agent: "agent-y", at: iso(Date.now()) }]);
+  const before = [tr.main, tr.session].map((d) => fs.readFileSync(path.join(planStateDir(locate(d)), "plan.log"), "utf8"));
+  assert.deepEqual(fromSubagent(tr, "agent-z"), [0, ""]);
+  assert.deepEqual([tr.main, tr.session].map((d) => fs.readFileSync(path.join(planStateDir(locate(d)), "plan.log"), "utf8")), before);
+  assert.equal(fs.existsSync(planStateDir(locate(tr.subagent))), false);
+});
+
+test("a repo with no plan state anywhere is silence, and nothing is written", (t) => {
+  const tr = trees(t);
+  assert.deepEqual(fromSubagent(tr, "agent-x"), [0, ""]);
+  for (const d of [tr.main, tr.session, tr.subagent]) assert.equal(fs.existsSync(planStateDir(locate(d))), false);
+});
+
+test("the lookup across work trees reads files only", () => {
+  const src = fs.readFileSync(path.join(O, "scripts", "io.mjs"), "utf8");
+  const body = /export function planThatLaunched[\s\S]*?\n}\n/.exec(src)?.[0] ?? "";
+  assert.ok(body, "io.mjs exports planThatLaunched");
+  assert.doesNotMatch(body, /\bgit\(|spawn|exec/, "starts no process");
 });
 
 test("a foreground PostToolUse marks the unit returned at once", (t) => {

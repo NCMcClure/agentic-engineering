@@ -1,5 +1,6 @@
 # Changelog
 
+- **2.0.4**: A plan unit built by a subagent in a worktree of its own is marked returned when that subagent ends, so the units waiting on it are no longer refused. The hook that follows an approved plan looked for the plan in the work tree the subagent ran in, found none, and recorded nothing; it now finds the plan whose log launched that agent, in whichever of the work trees of the repository it sits.
 - **2.0.3**: Ready for Anthropic's plugin directory: the plugin folder carries its own `LICENSE`, and `plugin.json` names the licence, the repository, and where to read the docs and ask for help. The README says what the plugin runs, sends, and fetches, under `## What it runs`, and drops the skills table. A literal NUL byte in the harness studio's source is written as its escape, so the file no longer reads as a binary. No hook, route, or install changes.
 - **2.0.2**: The repository is described as the plugin's, with the catalog a one-entry install pointer; the plugin README counts eight fixes, not ten. Nothing moves and no install changes.
 - **2.0.1**: The catalog entry names its author, so the plugin list shows who made it instead of an unknown developer.

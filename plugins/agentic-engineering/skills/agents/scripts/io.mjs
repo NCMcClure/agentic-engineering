@@ -179,15 +179,47 @@ export function readPlanState(loc) {
   let state;
   try { state = JSON.parse(fs.readFileSync(planJson(loc), "utf8")); } catch { return null; }
   if (!state || typeof state !== "object" || !Array.isArray(state.units)) return null;
+  return { state, events: planEvents(readText(planLog(loc))) };
+}
+
+/** The events of a plan.log's text. A line that does not parse is skipped. */
+function planEvents(text) {
   const events = [];
-  for (const line of (readText(planLog(loc)) ?? "").split("\n")) {
+  for (const line of (text ?? "").split("\n")) {
     if (!line.trim()) continue;
     try {
       const e = JSON.parse(line);
       if (e && typeof e === "object") events.push(e);
     } catch { /* a torn or foreign line */ }
   }
-  return { state, events };
+  return events;
+}
+
+/**
+ * The plan whose log holds the launch of background agent `agent`, as `{ loc, state, events }` with `loc` a place
+ * `appendPlanEvent` takes; null when no plan in the repository launched it. A subagent run with worktree isolation
+ * ends in a work tree of its own, so after `loc`'s own plan the git dir of every other work tree is looked in: the
+ * common one (the main work tree's) and each under its `worktrees/`. One directory listing, and one small read per
+ * work tree; a plan.json is read only where the log names the agent. Starts no process.
+ */
+export function planThatLaunched(loc, agent) {
+  if (!agent || !loc?.gitDir) return null;
+  const launched = (events) => events.some((e) => e.t === "agent" && e.agent === agent);
+  const own = readPlanState(loc);
+  if (own && launched(own.events)) return { loc, ...own };
+  const common = loc.commonDir;
+  if (!common) return null;
+  let names = [];
+  try { names = fs.readdirSync(path.join(common, "worktrees")); } catch { /* no linked work trees */ }
+  for (const gitDir of [common, ...names.map((n) => path.join(common, "worktrees", n))]) {
+    if (path.resolve(gitDir) === path.resolve(loc.gitDir)) continue;
+    const at = { gitDir };
+    const text = readText(planLog(at));
+    if (!text?.includes(agent) || !launched(planEvents(text))) continue;
+    const plan = readPlanState(at);
+    if (plan) return { loc: at, ...plan };
+  }
+  return null;
 }
 
 /** Write a newly approved plan's state; its events start over. False where there is no git dir to hold it. */
