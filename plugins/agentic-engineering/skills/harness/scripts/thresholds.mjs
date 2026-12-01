@@ -21,4 +21,4 @@ export const DUP_LINE_CHARS = 60;
  * Subagents that should start with no plugin context: a searcher has no use
  * for the build rules, and a blind critic must not be told what it judges.
  */
-export const QUIET_AGENTS = ["Explore", "Plan", "web-fetch", "claude-code-guide", "statusline-setup", "agentic-engineering:vision-critic"];
+export const QUIET_AGENTS = ["Explore", "Plan", "web-fetch", "claude-code-guide", "statusline-setup", "agentic-engineering:vision-critic", "agentic-engineering:first-timer"];

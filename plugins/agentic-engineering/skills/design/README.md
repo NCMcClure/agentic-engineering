@@ -114,6 +114,28 @@ The render command a project configures is started as a program with its argumen
 shell. A string is split into words as a shell would split them; a pipeline or a redirection goes in a script,
 or in `config.json` as an array that names the shell (`["bash", "-c", "..."]`).
 
+## First use
+
+Every UI is built for a visitor who arrives blind: no onboarding, no tour, no one to ask. It should hand them
+what they came for in the fewest steps, and never be loud, noisy, contradictory or scattered. The builder is
+the one person who cannot check that, because they already know where to click.
+
+- **`journey`** agrees the intended path with you, one question at a time, each with a recommended answer:
+  who arrives, what they want in their own words, the moment they have it, each step and the thing used, and
+  how many steps it should take. It writes `.agents/perceptual/journeys/<name>.json`, draws the strip of
+  screens with each target boxed for your yes, and hands a model of it to the picture-this figure route.
+- **`first-use`** walks it. On each screen a classical saliency model (Itti, Koch and Niebur, adapted for
+  screens, in plain Node) orders what pulls the eye, so the report can say the button you need is look 5 of 8
+  and the banner is look 1. A blind reader, the **first-timer** agent, is shown each screen and only what the
+  visitor wants, and says what the screen is for and where it would act. Both are scored against the journey:
+  ranked findings (unnoticed, outcompeted, misled, misread, noisy, scattered, small, detour), a scorecard,
+  and deltas against the last run. Defects are fixed; how loud and what to cut go to your review page.
+
+Nothing gates. Saliency predicts the first seconds of free viewing, not where people look; the reader is a
+model that has read the internet, not a naive person. A finding is a prompt to look, and the defensible
+number is how a screen moved between two runs. `references/first-use.md` has the formulas, the thresholds
+and where each came from.
+
 ## A design system
 
 An agent asked for a new screen writes `rounded-xl` and `#ff6600` because nothing in the repo says not to,
@@ -185,12 +207,15 @@ holds that one entry, and an area cannot be typed. An agent reaches a route as
 | `judge` | A difference needs a verdict, a finished change needs a blind second look, or taste questions wait for you |
 | `motion` | Anything a still cannot show: an animation, a transition, smoothness, latency, a clip against a clip |
 | `audio` | A task produces or changes sound, or sound must stay in sync with a picture |
+| `journey` | No file says the path a first-time visitor should take, or that path changed |
+| `first-use` | A UI must work for a visitor who arrives knowing nothing: where the journey breaks, and what moved since the last run |
 | `system` (you start it) | Declaring, changing, or seeing the design system all your front ends follow |
 | `adopt` | A web front end is not yet on your design system, or its pin should move to a new tag |
 | `check` | Front-end work in a repo with `.agents/design.json` is about to be called done, or its check fails |
 
 Plus the **vision-critic** agent (`agentic-engineering:vision-critic`: it sees only pictures and neutral questions,
-never the builder's intent) and the **perceptual-critique** workflow (a blind critic per comparison, a skeptic
+never the builder's intent), the **first-timer** agent (`agentic-engineering:first-timer`: one screen and what the
+visitor wants, nothing else) and the **perceptual-critique** workflow (a blind critic per comparison, a skeptic
 per finding). Where the host has no workflow tool or no subagents, `references/subagent-fallback.md` gives the
 same steps by hand. A session handing look work to other agents appends `references/agent-brief.md` to each
 brief.
@@ -215,6 +240,9 @@ something, 2 a usage or environment error.
 | `timing` | Where the iteration time went, and whether the render budget is kept |
 | `video`, `sweep`, `flow` | Clips: probe, frames, contact sheets, clip against clip; jumps, flicker and judder; optical flow per region |
 | `audio` | `probe`, `silence`, `pitch`, `onsets`, `compare`, `spectrogram` |
+| `journey` | `check` a journey file, draw its `sheet`, write its picture-this `model` |
+| `attention` | What pulls the eye on a screen: the order of looks, a target's pull and rank, edge density, a heat sheet |
+| `first-use` | `walk` makes neutral copies and prompts for blind readers; `score` writes the scorecard, findings and deltas |
 | `semantic`, `keypoints` | Optional extras, below |
 
 ### Two optional extras
@@ -232,6 +260,8 @@ occlusion, left and right): their help says so.
 
 - It does not decide taste. It prepares the comparison and asks once.
 - Its numbers are regression signals. None of them says which of two pictures is right.
+- It does not run a person through your UI. First use is a model of attention and a model reading a screen:
+  both flag, neither replaces watching someone use it.
 - It does not coordinate agents. Locks on a renderer only one session may use, the machine's load before a
   timing, and owed work are yours to arrange, or agent-works' if that plugin is installed.
 - No JPEG decoder (a JPEG goes in through ffmpeg), no true-peak meter (`audio probe` reports the sample

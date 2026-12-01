@@ -24,6 +24,9 @@ const COMMANDS = {
   sweep: ["sweep", "run", "is a sequence smooth: jumps, flicker, direction, and judder over time"],
   flow: ["flow", "run", "which way and how fast the pixels move between frames, per region, with what is unknown"],
   audio: ["audio", "run", "a sound: loudness, silence and clipping, pitch, onsets, sound against sound, a spectrogram"],
+  journey: ["journey", "run", "the path a first-time visitor should take: check its file, draw its strip, write its figure model"],
+  attention: ["attention", "run", "what pulls the eye on one screen: the order of looks, the target's pull and rank, how busy it is"],
+  "first-use": ["first-use", "run", "a journey walked cold: neutral copies for blind readers, then the scorecard, findings, and deltas"],
   semantic: ["extras", "semantic", "optional, needs Python and torch: how alike two pictures are when no pixel lines up (CLIP, LPIPS)"],
   keypoints: ["extras", "keypoints", "optional, needs Python and mediapipe: a character's joints, and whether two pictures agree about them"],
 };

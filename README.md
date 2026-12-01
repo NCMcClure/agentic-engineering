@@ -96,10 +96,10 @@ ask for the work in words and the agent picks the area.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/routes-behind-names.dark.gif">
-  <img alt="How one plugin keeps 78 routes behind nine names. A session lists nine names, not 78 routes: a route is a document that takes no room in the context window until an area reads it." src="docs/assets/routes-behind-names.gif" width="720">
+  <img alt="How one plugin keeps 80 routes behind nine names. A session lists nine names, not 80 routes: a route is a document that takes no room in the context window until an area reads it." src="docs/assets/routes-behind-names.gif" width="720">
 </picture>
 
-<sub>Nine names are listed. The 78 routes behind them stay on disk until an area reads one.</sub>
+<sub>Nine names are listed. The 80 routes behind them stay on disk until an area reads one.</sub>
 
 ### planning
 
@@ -228,6 +228,12 @@ adopts it: the kit installed at that tag, a committed pin, the system's rules
 copied beside it, and a one-file checker that fails on a raw colour or a
 banned class. Fixes come from the system's own tokens and components, and an
 exception needs a reason and your yes.
+
+Every UI is built for a visitor who arrives blind. The area agrees with you the
+path a first-time visitor should take, then walks it: a saliency model orders
+what pulls the eye on each screen, a blind reader says what each screen is for
+and where it would act, and the report ranks where the path breaks, from a
+button that is look 5 of 8 to a screen with too many things shouting.
 [Read more →](plugins/agentic-engineering/skills/design/README.md)
 
 <picture>

@@ -57,19 +57,20 @@ function session(dir, payload = {}, env = {}) {
 
 // ---- the lines -------------------------------------------------------------------------------
 
-test("critical.json: seven lines for every agent in any opted-in repo, none waiting on another plugin, under the cap", () => {
+test("critical.json: eight lines for every agent in any opted-in repo, none waiting on another plugin, under the cap", () => {
   assert.equal(CRITICAL.area, "design");
   assert.equal("chains" in CRITICAL, false);
   // The line about a ruling with reach stands behind the plan it would be recorded in, and the design system's behind the pin.
-  assert.deepEqual(CRITICAL.lines.map((l) => [l.for, l.mode, l.when]), [...Array.from({ length: 5 }, () => ["all", "any", undefined]), ["all", "any", PLAN], ["all", "any", ".agents/design.json"]]);
-  assert.match(CRITICAL.lines[6].text, /reads \.agents\/rules\/design\.md first, .* \/agentic-engineering:design check before done\.$/);
+  assert.deepEqual(CRITICAL.lines.map((l) => [l.for, l.mode, l.when]), [...Array.from({ length: 6 }, () => ["all", "any", undefined]), ["all", "any", PLAN], ["all", "any", ".agents/design.json"]]);
+  assert.match(CRITICAL.lines[7].text, /reads \.agents\/rules\/design\.md first, .* \/agentic-engineering:design check before done\.$/);
   assert.ok(CRITICAL.lines.some((l) => l.text === TASTE), "the taste line is quoted elsewhere and stays word for word");
   assert.match(CRITICAL.lines[0].text, /starts with its doctrine, before the first change: \/agentic-engineering:design\.$/);
   assert.match(CRITICAL.lines[4].text, /\/agentic-engineering:agents locks\.$/);
-  assert.match(CRITICAL.lines[5].text, /\/agentic-engineering:planning spec-edit\.$/);
+  assert.match(CRITICAL.lines[5].text, /^A UI is built for a visitor arriving blind: .* \/agentic-engineering:design first-use\.$/, "the first-use doctrine reaches every agent that builds a UI");
+  assert.match(CRITICAL.lines[6].text, /\/agentic-engineering:planning spec-edit\.$/);
   // The cap is CRITICAL_CAPS in scripts/validate.mjs.
   const printed = "Critical, from design:".length + CRITICAL.lines.reduce((n, l) => n + l.text.length + 3, 0);
-  assert.ok(printed <= 1100, `the block prints ${printed} characters`);
+  assert.ok(printed <= 1275, `the block prints ${printed} characters`);
   const skill = fs.readFileSync(path.join(PLUGIN, "SKILL.md"), "utf8");
   assert.doesNotMatch(skill, /^disable-model-invocation:\s*true/m, "the lines send the model to a skill it can invoke");
 });
@@ -86,7 +87,7 @@ test("the lines reach an opted-in session and a working subagent, and never the 
   assert.equal(main.message, "");
   const worker = session(dir, { hook_event_name: "SubagentStart", agent_type: "general-purpose" });
   assert.ok(worker.context.includes(TASTE));
-  for (const agent of ["agentic-engineering:vision-critic", "Explore", "Plan"]) {
+  for (const agent of ["agentic-engineering:vision-critic", "agentic-engineering:first-timer", "Explore", "Plan"]) {
     assert.equal(session(dir, { hook_event_name: "SubagentStart", agent_type: agent }).stdout, "", `${agent} is told nothing`);
   }
   assert.equal(fs.existsSync(path.join(ROOT, "agents", "vision-critic.md")), true, "the agent the deny list names is the one the plugin ships");
@@ -137,7 +138,8 @@ test("a repo on a design system is opted in by its pin, hears the design line, a
   write(dir, "package.json", json({ dependencies: { react: "19.0.0" } }));
   write(dir, ".agents/design.json", json({ schema: 1, system: "house-ui", version: "0.2.0" }));
   const { context } = session(dir, {}, { CLAUDE_PLUGIN_DATA: profiled() });
-  assert.ok(context.includes(`- ${CRITICAL.lines[6].text}`), "the pin is a marker, and the line stands behind it");
+  const pinned = CRITICAL.lines.find((l) => l.when === ".agents/design.json");
+  assert.ok(context.includes(`- ${pinned.text}`), "the pin is a marker, and the line stands behind it");
   assert.ok(context.includes(TASTE), "the pin alone turns the portable lines on");
   assert.doesNotMatch(context, /not on the person's design system/);
 });
@@ -245,7 +247,7 @@ test("the plugin's hook map runs the guard on both shells, and the area has no s
 
 test("every route names no script that is gone, and reaches the one CLI through the plugin root by the area's path", () => {
   const routes = fs.readdirSync(path.join(PLUGIN, "routes")).sort();
-  assert.deepEqual(routes, ["adopt", "audio", "calibrate", "check", "define-success", "iterate", "judge", "motion", "probe", "shot-harness", "system"]);
+  assert.deepEqual(routes, ["adopt", "audio", "calibrate", "check", "define-success", "first-use", "iterate", "journey", "judge", "motion", "probe", "shot-harness", "system"]);
   for (const name of routes) {
     const text = fs.readFileSync(path.join(PLUGIN, "routes", name, "ROUTE.md"), "utf8");
     assert.match(text, new RegExp(`^name: ${name}$`, "m"), name);

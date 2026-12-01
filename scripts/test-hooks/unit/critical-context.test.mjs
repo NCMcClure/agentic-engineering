@@ -283,6 +283,7 @@ test("a denied agent type gets nothing at all: no lines, no briefing, no migrati
   const dir = repo(t, "manifest");
   write(dir, ".old/config.json", "{}\n");
   assert.ok(DENYLIST.has("Explore") && DENYLIST.has("Plan") && DENYLIST.has(`${PLUGIN}:vision-critic`));
+  assert.ok(DENYLIST.has(`${PLUGIN}:first-timer`), "a reader who must know nothing is told nothing");
   for (const agentType of DENYLIST) {
     const options = { event: "SubagentStart", agentType, env: { FIXTURE_BRIEFING: "short", FIXTURE_MIGRATE: "move" } };
     assert.equal(lines(t, dir, options).raw + briefing(t, dir, options).raw, "", `spoke to ${agentType}`);
