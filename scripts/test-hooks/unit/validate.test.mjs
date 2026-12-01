@@ -60,6 +60,11 @@ test("this checkout passes", (t) => {
   assert.match(result.stdout, /^ok: 1 plugin directory: /m);
   assert.match(result.stdout, new RegExp(`^ok: no install line names an area or a plugin's old name: the one to install is ${ONE}@agentic-engineering$`, "m"));
   assert.match(result.stdout, /^ok: the entry skill offers 8 areas/m);
+  // The directory's blocking rules pass; what it holds for a reviewer is said, never failed.
+  assert.match(result.stdout, /^ok: the plugin folder meets the directory's blocking rules: /m);
+  assert.match(result.stdout, new RegExp(`^note: ${HOME} holds \\d+ tracked files; past 512 the directory holds each version for a human reviewer$`, "m"));
+  assert.match(result.stdout, new RegExp(`^note: ${HOME}/skills/harness/app/package-lock\\.json is a lockfile`, "m"));
+  assert.match(result.stdout, /^note: the hooks and the MCP server are Node files/m);
 });
 
 test("a new area that meets every rule passes", (t) => {
@@ -643,6 +648,68 @@ test("the root README may run long and keep its own sections, but not an em-dash
   assert.match(dash.stdout, /^FAIL: README\.md uses an em-dash/m);
   const emoji = validate(tree(t, { text: { "plugins/agentic-engineering/README.md": (s) => s.replace("## Usage", "## Usage\n\nShip it \u{1F680}\n") } }));
   assert.match(emoji.stdout, /^FAIL: plugins\/agentic-engineering\/README\.md uses an emoji/m);
+});
+
+// Anthropic's plugin directory lists the plugin folder and scans it alone.
+// Its blocking rules are the gate's, so every fault that can sit beside the
+// others goes into one tree, and one run is read for each.
+const README_FILE = `${HOME}/README.md`;
+// A token shape, built from its parts so this file holds none.
+const PLANTED = ["gh", "p_", "A".repeat(36)].join("");
+let directoryOnce;
+const directory = () => (directoryOnce ??= (() => {
+  const dir = tree({ after: (fn) => cleanups.push(fn) }, {
+    json: {
+      [MANIFEST]: ({ license, ...m }) => ({ ...m, homepage: "http://example.invalid/home" }),
+      [MAP]: (m) => ({ ...m, hooks: { ...m.hooks, Stop: [...m.hooks.Stop, { hooks: [{ type: "command", command: `${hookCommand(ONE, "hooks/briefing.mjs")} $HOME` }] }] } }),
+      [`${HOME}/.mcp.json`]: (m) => ({ mcpServers: { ...m.mcpServers,
+        outside: { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/../../scripts/lib.mjs"] },
+        plain: { type: "http", url: "http://example.invalid/mcp" },
+      } }),
+    },
+    text: { [`${HOME}/LICENSE`]: (s) => s.replace("MIT License", "MIT Licence") },
+    write: {
+      // Thirty words: the title's two and twenty-eight more.
+      [README_FILE]: `# ${ONE}\n\n${"word ".repeat(28).trim()}\n`,
+      [`${HOME}/assets/big.txt`]: "a".repeat(5 * 1024 * 1024 + 1),
+      [`${HOME}/skills/harness/app/src/nul.ts`]: "export const EXIT = '\0exit';\n",
+      [`${HOME}/hooks/planted.txt`]: `token: ${PLANTED}\n`,
+      ".gitmodules": "[submodule \"vendor\"]\n\tpath = vendor\n\turl = https://example.invalid/vendor.git\n",
+    },
+    // `text` edits run before `write`, and .gitattributes is tracked.
+  });
+  fs.appendFileSync(path.join(dir, ".gitattributes"), "*.bin filter=lfs diff=lfs merge=lfs -text\n");
+  fs.symlinkSync("README.md", path.join(dir, HOME, "skills", "docs", "linked.md"));
+  execFileSync("git", ["-C", dir, "add", "-A"], { stdio: "pipe" });
+  return validate(dir).stdout;
+})());
+
+test("the plugin folder is held to the directory's blocking rules", () => {
+  const out = directory();
+  for (const finding of [
+    new RegExp(`^FAIL: ${MANIFEST} has no license; `, "m"),
+    new RegExp(`^FAIL: ${MANIFEST}: homepage is "http://example\\.invalid/home", not an https: URL`, "m"),
+    new RegExp(`^FAIL: ${HOME}/LICENSE differs from LICENSE`, "m"),
+    new RegExp(`^FAIL: ${README_FILE} has 30 words outside code blocks; the directory wants at least 40`, "m"),
+    new RegExp(`^FAIL: ${README_FILE} has no "## What it runs" section`, "m"),
+    new RegExp(`^FAIL: ${HOME}/skills/docs/linked\\.md is a symlink`, "m"),
+    /^FAIL: \.gitmodules is tracked; /m,
+    /^FAIL: \.gitattributes routes files through Git LFS/m,
+    new RegExp(`^FAIL: ${HOME}/assets/big\\.txt is 5\\.0 MiB; the directory takes no plugin file over 5 MiB`, "m"),
+    new RegExp(`^FAIL: ${HOME}/skills/harness/app/src/nul\\.ts holds a NUL byte`, "m"),
+    new RegExp(`^FAIL: ${HOME}/\\.mcp\\.json: the outside server starts "\\$\\{CLAUDE_PLUGIN_ROOT\\}/\\.\\./\\.\\./scripts/lib\\.mjs"; its first argument is a file in the plugin`, "m"),
+    new RegExp(`^FAIL: ${HOME}/\\.mcp\\.json: the plain server is remote at "http://example\\.invalid/mcp"; a remote server is https:// or wss://`, "m"),
+    new RegExp(`^FAIL: ${WHERE}: the Stop command .*\\$HOME.* holds a variable, a substitution, or a backtick`, "m"),
+    new RegExp(`^FAIL: ${HOME}/hooks/planted\\.txt:1 holds what looks like a credential \\(ghp_`, "m"),
+  ]) assert.match(out, finding);
+  assert.doesNotMatch(out, new RegExp(PLANTED), "a credential's value is never printed");
+});
+
+test("the plugin README's What it runs names every event the hook map runs a command on", () => {
+  const text = fs.readFileSync(path.join(REPO, README_FILE), "utf8");
+  const runs = /^## What it runs\s*$([\s\S]*?)(?=^## )/m.exec(text)?.[1];
+  assert.ok(runs, "the README has a ## What it runs section, before the next one");
+  for (const event of Object.keys(JSON.parse(fs.readFileSync(path.join(REPO, MAP), "utf8")).hooks)) assert.match(runs, new RegExp(`\\b${event}\\b`), event);
 });
 
 // The thirteen areas were regrouped into areas named for a domain of work,

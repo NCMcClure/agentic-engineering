@@ -83,6 +83,20 @@ const NOT_ADDRESSES = new Set(["agent-works:plugins"]);
 // The area that is a Claude Code mod: the handlers that answer its tools, and
 // the pattern the card sync reads a tool's name with.
 const MOD = { handlers: `plugins/${AREA_PLUGIN}/skills/agents/hooks/kanban/register.mjs`, observer: `plugins/${AREA_PLUGIN}/skills/agents/lib/sync.mjs` };
+// Anthropic's plugin directory lists the plugin folder and scans it alone.
+// What it refuses, the gate fails; what it holds for a human reviewer, the
+// gate notes. A safe upper bound stands in for the archive's size: the bytes
+// git tracks, uncompressed.
+const MIB = 1024 * 1024;
+const DIRECTORY = { readmeWords: 40, fileBytes: 5 * MIB, repoFiles: 10000, repoBytes: 50 * MIB, reviewFiles: 512, reviewBytes: 256 * 1024 };
+const IMAGE = /\.(?:png|jpe?g|gif|webp|avif|bmp|ico|svg)$/i;
+const FONT = /\.(?:woff2?|ttf|otf|eot)$/i;
+// The one file that holds the credential shapes, which are not credentials.
+const SECRET_SOURCE = `plugins/${AREA_PLUGIN}/skills/delivery/hooks/lib/config.mjs`;
+// A command the directory takes is written in full: no variable but the
+// plugin root, no substitution, no backtick.
+const unfilled = (command) => /[$`]/.test(String(command ?? "").replaceAll("${CLAUDE_PLUGIN_ROOT}", ""));
+const FENCED = /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm;
 
 const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
 const exists = (p) => fs.existsSync(p);
@@ -203,9 +217,11 @@ async function validate() {
       for (const [event, groups] of Object.entries(map?.hooks ?? {})) {
         const starts = [];
         for (const hook of [].concat(groups ?? []).flatMap((g) => g?.hooks ?? [])) {
-          if (!/\bnode\b/.test(String(hook.command ?? "")) || !/\.m?js\b/.test(String(hook.command))) continue;
+          if (hook?.type !== "command" && hook?.command === undefined) continue;
           const parsed = parseHookCommand(hook.command, name);
           const what = `${name}/hooks/hooks.json: the ${event} command`;
+          // The plugin directory runs a command as written, from the plugin root alone.
+          if (unfilled(hook.command)) fail(`${what} ${JSON.stringify(String(hook.command).slice(-80))} holds a variable, a substitution, or a backtick; the directory takes a command written in full from \${CLAUDE_PLUGIN_ROOT}`, rel(hooks));
           if (!parsed) fail(`${what} is not a guard followed by node "\${CLAUDE_PLUGIN_ROOT}/<file>"`, rel(hooks));
           else if (!parsed.guard) fail(`${what} for ${parsed.script} has no guard for a machine without Node`, rel(hooks));
           else if (event !== "SessionStart" && parsed.guard === "loud") fail(`${what} for ${parsed.script} uses the guard that tells the person Node is missing; only a SessionStart command does`, rel(hooks));
@@ -788,7 +804,7 @@ async function validate() {
     // The root README is named for the plugin, which the catalog states: a checkout's folder can be called anything.
     const landing = [
       { file: "README.md", name: catalog.name, hasLicense: exists(at("LICENSE")), voiceOnly: true },
-      { file: `plugins/${AREA_PLUGIN}/README.md`, name: AREA_PLUGIN, hasLicense: false },
+      { file: `plugins/${AREA_PLUGIN}/README.md`, name: AREA_PLUGIN, hasLicense: exists(at("plugins", AREA_PLUGIN, "LICENSE")) },
     ];
     const before = failures();
     for (const { file, name, hasLicense, voiceOnly } of landing) {
@@ -802,6 +818,102 @@ async function validate() {
     }
     if (failures() === before) ok("the plugin README passes the README check, and neither landing README has an em-dash or an emoji");
   } catch (e) { fail(`the README check could not run (${e.message})`, "scripts/validate.mjs"); }
+
+  // ---- the plugin directory --------------------------------------------
+  // Anthropic's plugin directory lists plugins/<plugin> and scans that folder
+  // alone. What it refuses fails here, so a change cannot break the listing;
+  // what it only holds for a human reviewer is noted. `claude plugin validate
+  // --strict` runs its own subset before a release (CONTRIBUTING).
+  try {
+    const before = failures();
+    const home = `plugins/${ONE_PLUGIN}`;
+    const inPlugin = tracked.filter((f) => f.startsWith(`${home}/`) && exists(at(f)));
+    const size = (f) => { try { return fs.lstatSync(at(f)).size; } catch { return 0; } };
+    const isLink = (f) => { try { return fs.lstatSync(at(f)).isSymbolicLink(); } catch { return false; } };
+    const mib = (n) => `${(n / MIB).toFixed(1)} MiB`;
+
+    // The manifest: who made it, under what licence, and links that open.
+    const manifestFile = `${home}/.claude-plugin/plugin.json`;
+    let manifest = {};
+    try { manifest = readJson(at(manifestFile)); } catch { /* reported with the plugin */ }
+    if (!manifest.author?.name) fail(`${manifestFile} has no author.name; the directory lists who made a plugin`, manifestFile);
+    if (!manifest.license) fail(`${manifestFile} has no license; the directory refuses a plugin with no licence, so it names one by its SPDX id ("license": "MIT")`, manifestFile);
+    for (const key of Object.keys(manifest).filter((k) => k === "homepage" || k === "repository" || /Url$/.test(k))) {
+      const value = manifest[key];
+      let url = null;
+      try { url = new URL(typeof value === "string" ? value : value?.url); } catch { /* not a URL */ }
+      if (url?.protocol !== "https:") fail(`${manifestFile}: ${key} is ${JSON.stringify(value)}, not an https: URL`, manifestFile);
+    }
+    // The licence travels with the folder the directory reads, as the same file.
+    const license = `${home}/LICENSE`;
+    if (!exists(at(license))) fail(`${license} is missing: the directory reads the plugin folder alone, so it carries a copy of LICENSE`, license);
+    else if (!exists(at("LICENSE")) || !fs.readFileSync(at(license)).equals(fs.readFileSync(at("LICENSE")))) fail(`${license} differs from LICENSE; copy LICENSE over it`, license);
+
+    // The README says what the plugin is, and what it runs, sends, or fetches.
+    const readmeFile = `${home}/README.md`;
+    const readme = exists(at(readmeFile)) ? fs.readFileSync(at(readmeFile), "utf8") : "";
+    const { wordCount } = await import(pathToFileURL(at(home, "skills", "docs", "scripts", "readme-check.mjs")).href);
+    const prose = wordCount(readme.replace(FENCED, ""));
+    if (prose < DIRECTORY.readmeWords) fail(`${readmeFile} has ${prose} words outside code blocks; the directory wants at least ${DIRECTORY.readmeWords}`, readmeFile);
+    const runs = /^## What it runs[ \t]*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(readme)?.[1];
+    let events = [];
+    try { events = Object.keys(readJson(at(home, "hooks", "hooks.json")).hooks ?? {}); } catch { /* reported with the plugin's hooks */ }
+    if (runs === undefined) fail(`${readmeFile} has no "## What it runs" section; the directory asks a README to describe everything the plugin runs, sends, or fetches`, readmeFile);
+    else for (const event of events) if (!new RegExp(`\\b${event}\\b`).test(runs)) fail(`${readmeFile}: "## What it runs" does not name ${event}, an event hooks/hooks.json runs a command on`, readmeFile);
+
+    // What the plugin loads is real files in git: no link, submodule, or LFS pointer.
+    for (const f of inPlugin.filter(isLink)) fail(`${f} is a symlink; the directory takes no symlink in a plugin, so the file sits there itself`, f);
+    if (exists(at(".gitmodules"))) fail(".gitmodules is tracked; the directory takes no submodule, so what one holds is copied in", ".gitmodules");
+    if (exists(at(".gitattributes")) && /\bfilter=lfs\b/.test(fs.readFileSync(at(".gitattributes"), "utf8"))) fail(".gitattributes routes files through Git LFS, whose pointers the directory refuses", ".gitattributes");
+
+    // Sizes: each plugin file, then the repo the directory archives.
+    for (const f of inPlugin) if (size(f) > DIRECTORY.fileBytes) fail(`${f} is ${mib(size(f))}; the directory takes no plugin file over ${mib(DIRECTORY.fileBytes).replace(".0", "")}`, f);
+    if (tracked.length > DIRECTORY.repoFiles) fail(`the repo tracks ${tracked.length} files; the directory takes at most ${DIRECTORY.repoFiles}`, ".");
+    const repoBytes = tracked.reduce((n, f) => n + size(f), 0);
+    if (repoBytes > DIRECTORY.repoBytes) fail(`the repo tracks ${mib(repoBytes)}; the directory takes an archive of at most ${mib(DIRECTORY.repoBytes).replace(".0", "")}`, ".");
+
+    // A NUL byte makes a file read as a binary, which a reviewer cannot read.
+    for (const f of inPlugin.filter((t) => !IMAGE.test(t) && !FONT.test(t) && !isLink(t))) {
+      if (fs.readFileSync(at(f)).includes(0)) fail(`${f} holds a NUL byte, so it reads as a binary; write the escape (\\u0000) instead`, f);
+    }
+
+    // The MCP servers: remote over TLS, local as node on a file in the plugin.
+    const mcpFile = `${home}/.mcp.json`;
+    let servers = {};
+    if (exists(at(mcpFile))) try { servers = readJson(at(mcpFile)).mcpServers ?? {}; } catch (e) { fail(`${mcpFile} does not parse (${e.message})`, mcpFile); }
+    for (const [server, spec] of Object.entries(servers)) {
+      const what = `${mcpFile}: the ${server} server`;
+      if (spec?.url !== undefined || ["http", "sse", "ws"].includes(spec?.type)) {
+        if (!/^(?:https|wss):\/\//.test(String(spec.url ?? ""))) fail(`${what} is remote at ${JSON.stringify(spec.url ?? null)}; a remote server is https:// or wss://`, mcpFile);
+        continue;
+      }
+      const args = [].concat(spec?.args ?? []).map(String);
+      for (const part of [spec?.command, ...args]) if (unfilled(part)) fail(`${what} runs ${JSON.stringify(String(part))}, which holds a variable, a substitution, or a backtick; the directory takes a command written in full from \${CLAUDE_PLUGIN_ROOT}`, mcpFile);
+      if (spec?.command !== "node") fail(`${what} runs ${JSON.stringify(spec?.command ?? null)}; a local server is node on a file in the plugin`, mcpFile);
+      const m = /^\$\{CLAUDE_PLUGIN_ROOT\}\/(.+)$/.exec(args[0] ?? "");
+      const target = m ? path.resolve(at(home), m[1]) : "";
+      if (!m || !target.startsWith(at(home) + path.sep) || !exists(target)) fail(`${what} starts ${JSON.stringify(args[0] ?? null)}; its first argument is a file in the plugin, written \${CLAUDE_PLUGIN_ROOT}/<path>`, mcpFile);
+    }
+
+    // No credential in any file the plugin ships. The value is never printed.
+    const { SECRET_PATTERNS } = await import(pathToFileURL(at(SECRET_SOURCE)).href);
+    const shapes = SECRET_PATTERNS.map((p) => new RegExp(p));
+    for (const f of inPlugin.filter((t) => t !== SECRET_SOURCE && !isRecording(t) && !isLink(t) && !IMAGE.test(t) && !FONT.test(t))) {
+      fs.readFileSync(at(f), "utf8").split("\n").forEach((line, i) => {
+        for (const shape of shapes) {
+          const hit = shape.exec(line);
+          if (hit) fail(`${f}:${i + 1} holds what looks like a credential (${hit[0].slice(0, 4)}..., ${hit[0].length} characters); rotate it if it is real, and keep it out of the plugin`, f);
+        }
+      });
+    }
+
+    // Held for a reviewer, never refused.
+    if (inPlugin.length > DIRECTORY.reviewFiles) note(`${home} holds ${inPlugin.length} tracked files; past ${DIRECTORY.reviewFiles} the directory holds each version for a human reviewer`);
+    for (const f of inPlugin.filter((t) => !IMAGE.test(t) && size(t) > DIRECTORY.reviewBytes)) note(`${f} is ${Math.round(size(f) / 1024)} KiB, a non-image file over ${DIRECTORY.reviewBytes / 1024} KiB, which the directory holds for a reviewer`);
+    for (const f of inPlugin.filter((t) => path.posix.basename(t) === "package-lock.json")) note(`${f} is a lockfile beside a package.json, which the directory holds for a reviewer`);
+    note("the hooks and the MCP server are Node files, not shell, so the directory holds each version for a reviewer");
+    if (failures() === before) ok(`the plugin folder meets the directory's blocking rules: a licence, https links, a README of ${prose} words that says what it runs, no symlink, submodule or LFS pointer, no file over ${mib(DIRECTORY.fileBytes).replace(".0", "")} (the repo is ${tracked.length} files, ${mib(repoBytes)}), no NUL byte, commands written in full, no credential`);
+  } catch (e) { fail(`the plugin directory's checks could not run (${e.message})`, "scripts/validate.mjs"); }
 
   // ---- tree-wide -------------------------------------------------------
   let text = 0, crlf = 0, abs = 0, junk = 0, exits = 0;
