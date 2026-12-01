@@ -1,30 +1,30 @@
 {
   "claudeCodeVersion": "2.1.330",
-  "date": "2026-11-26",
+  "date": "2026-12-01",
   "model": "claude-haiku-5-5",
-  "pluginsTree": "8afc8661cf897fae0bb167272378856c6ada8dd3",
-  "costUsd": 0.1781,
+  "pluginsTree": "84d6dbb37c0046f20da8fd9301bbcebcfac7cb83",
+  "costUsd": 0.1991,
   "expectedFailures": {},
   "fixtures": {
     "bare": {
-      "firstRequestTokens": 30123,
+      "firstRequestTokens": 32467,
       "start": {
-        "agentic-engineering": 841,
+        "agentic-engineering": 908,
         "agents": 226,
         "code": 199,
         "delivery": 159,
-        "design": 298,
+        "design": 351,
         "docs": 265,
         "harness": 318,
         "planning": 359,
         "writing": 139
       },
       "afterCompaction": {
-        "agentic-engineering": 841,
+        "agentic-engineering": 908,
         "agents": 226,
         "code": 199,
         "delivery": 159,
-        "design": 298,
+        "design": 351,
         "docs": 265,
         "harness": 318,
         "planning": 359,
@@ -56,7 +56,7 @@
           "bare": 0
         },
         "design": {
-          "tokens": 298,
+          "tokens": 351,
           "skills": 1,
           "bare": 0
         },
@@ -124,19 +124,19 @@
       },
       "subagents": {
         "agentic-engineering:vision-critic": {
-          "firstRequestTokens": 4703,
+          "firstRequestTokens": 4704,
           "focus": {},
           "rulesTokens": 0,
           "subagentStart": {}
         },
         "Explore": {
-          "firstRequestTokens": 16571,
+          "firstRequestTokens": 18390,
           "focus": {
             "agentic-engineering": 569,
             "agents": 226,
             "code": 199,
             "delivery": 159,
-            "design": 298,
+            "design": 351,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -146,13 +146,13 @@
           "subagentStart": {}
         },
         "general-purpose": {
-          "firstRequestTokens": 18821,
+          "firstRequestTokens": 20640,
           "focus": {
             "agentic-engineering": 569,
             "agents": 226,
             "code": 199,
             "delivery": 159,
-            "design": 298,
+            "design": 351,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -164,24 +164,24 @@
       }
     },
     "outside": {
-      "firstRequestTokens": 30123,
+      "firstRequestTokens": 32426,
       "start": {
-        "agentic-engineering": 841,
+        "agentic-engineering": 908,
         "agents": 226,
         "code": 199,
         "delivery": 159,
-        "design": 298,
+        "design": 351,
         "docs": 265,
         "harness": 318,
         "planning": 359,
         "writing": 139
       },
       "afterCompaction": {
-        "agentic-engineering": 841,
+        "agentic-engineering": 908,
         "agents": 226,
         "code": 199,
         "delivery": 159,
-        "design": 298,
+        "design": 351,
         "docs": 265,
         "harness": 318,
         "planning": 359,
@@ -213,7 +213,7 @@
           "bare": 0
         },
         "design": {
-          "tokens": 298,
+          "tokens": 351,
           "skills": 1,
           "bare": 0
         },
@@ -281,19 +281,19 @@
       },
       "subagents": {
         "agentic-engineering:vision-critic": {
-          "firstRequestTokens": 4703,
+          "firstRequestTokens": 4702,
           "focus": {},
           "rulesTokens": 0,
           "subagentStart": {}
         },
         "Explore": {
-          "firstRequestTokens": 16571,
+          "firstRequestTokens": 18389,
           "focus": {
             "agentic-engineering": 569,
             "agents": 226,
             "code": 199,
             "delivery": 159,
-            "design": 298,
+            "design": 351,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -303,13 +303,13 @@
           "subagentStart": {}
         },
         "general-purpose": {
-          "firstRequestTokens": 18821,
+          "firstRequestTokens": 20638,
           "focus": {
             "agentic-engineering": 569,
             "agents": 226,
             "code": 199,
             "delivery": 159,
-            "design": 298,
+            "design": 351,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -321,24 +321,24 @@
       }
     },
     "adopted": {
-      "firstRequestTokens": 33020,
+      "firstRequestTokens": 35396,
       "start": {
-        "agentic-engineering": 2011,
+        "agentic-engineering": 2090,
         "agents": 918,
         "code": 433,
         "delivery": 745,
-        "design": 768,
+        "design": 909,
         "docs": 473,
         "harness": 436,
         "planning": 657,
         "writing": 139
       },
       "afterCompaction": {
-        "agentic-engineering": 1160,
+        "agentic-engineering": 1233,
         "agents": 572,
         "code": 316,
         "delivery": 452,
-        "design": 533,
+        "design": 630,
         "docs": 369,
         "harness": 377,
         "planning": 508,
@@ -346,11 +346,11 @@
       },
       "rulesTokens": 0,
       "sessionStart": {
-        "agentic-engineering": 1297,
+        "agentic-engineering": 1309,
         "agents": 692,
         "code": 234,
         "delivery": 586,
-        "design": 470,
+        "design": 558,
         "docs": 208,
         "harness": 118,
         "planning": 298
@@ -377,7 +377,7 @@
           "bare": 0
         },
         "design": {
-          "tokens": 298,
+          "tokens": 351,
           "skills": 1,
           "bare": 0
         },
@@ -447,19 +447,19 @@
       },
       "subagents": {
         "agentic-engineering:vision-critic": {
-          "firstRequestTokens": 5067,
+          "firstRequestTokens": 5066,
           "focus": {},
           "rulesTokens": 0,
           "subagentStart": {}
         },
         "Explore": {
-          "firstRequestTokens": 16572,
+          "firstRequestTokens": 18390,
           "focus": {
             "agentic-engineering": 569,
             "agents": 226,
             "code": 199,
             "delivery": 159,
-            "design": 298,
+            "design": 351,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -469,13 +469,13 @@
           "subagentStart": {}
         },
         "general-purpose": {
-          "firstRequestTokens": 20532,
+          "firstRequestTokens": 22415,
           "focus": {
-            "agentic-engineering": 586,
+            "agentic-engineering": 587,
             "agents": 312,
             "code": 316,
             "delivery": 452,
-            "design": 533,
+            "design": 630,
             "docs": 342,
             "harness": 377,
             "planning": 434,
@@ -483,11 +483,11 @@
           },
           "rulesTokens": 0,
           "subagentStart": {
-            "agentic-engineering": 17,
+            "agentic-engineering": 18,
             "agents": 86,
             "code": 117,
             "delivery": 293,
-            "design": 235,
+            "design": 279,
             "docs": 77,
             "harness": 59,
             "planning": 75
@@ -496,24 +496,24 @@
       }
     },
     "teamwork-only": {
-      "firstRequestTokens": 32037,
+      "firstRequestTokens": 34417,
       "start": {
-        "agentic-engineering": 1459,
+        "agentic-engineering": 1536,
         "agents": 918,
         "code": 433,
         "delivery": 745,
-        "design": 710,
+        "design": 851,
         "docs": 265,
         "harness": 318,
         "planning": 463,
         "writing": 139
       },
       "afterCompaction": {
-        "agentic-engineering": 1022,
+        "agentic-engineering": 1094,
         "agents": 572,
         "code": 316,
         "delivery": 452,
-        "design": 504,
+        "design": 601,
         "docs": 265,
         "harness": 318,
         "planning": 411,
@@ -521,11 +521,11 @@
       },
       "rulesTokens": 0,
       "sessionStart": {
-        "agentic-engineering": 745,
+        "agentic-engineering": 755,
         "agents": 692,
         "code": 234,
         "delivery": 586,
-        "design": 412,
+        "design": 500,
         "planning": 104
       },
       "skills": {
@@ -550,7 +550,7 @@
           "bare": 0
         },
         "design": {
-          "tokens": 298,
+          "tokens": 351,
           "skills": 1,
           "bare": 0
         },
@@ -619,19 +619,19 @@
       },
       "subagents": {
         "agentic-engineering:vision-critic": {
-          "firstRequestTokens": 4739,
+          "firstRequestTokens": 4742,
           "focus": {},
           "rulesTokens": 0,
           "subagentStart": {}
         },
         "Explore": {
-          "firstRequestTokens": 16575,
+          "firstRequestTokens": 18393,
           "focus": {
             "agentic-engineering": 569,
             "agents": 226,
             "code": 199,
             "delivery": 159,
-            "design": 298,
+            "design": 351,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -641,13 +641,13 @@
           "subagentStart": {}
         },
         "general-purpose": {
-          "firstRequestTokens": 19852,
+          "firstRequestTokens": 21739,
           "focus": {
             "agentic-engineering": 586,
             "agents": 312,
             "code": 316,
             "delivery": 452,
-            "design": 504,
+            "design": 601,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -659,30 +659,30 @@
             "agents": 86,
             "code": 117,
             "delivery": 293,
-            "design": 206
+            "design": 250
           }
         }
       }
     },
     "standard": {
-      "firstRequestTokens": 32380,
+      "firstRequestTokens": 34760,
       "start": {
-        "agentic-engineering": 1456,
+        "agentic-engineering": 1535,
         "agents": 918,
         "code": 433,
         "delivery": 745,
-        "design": 768,
+        "design": 909,
         "docs": 473,
         "harness": 436,
         "planning": 657,
         "writing": 139
       },
       "afterCompaction": {
-        "agentic-engineering": 1061,
+        "agentic-engineering": 1134,
         "agents": 572,
         "code": 316,
         "delivery": 452,
-        "design": 533,
+        "design": 630,
         "docs": 369,
         "harness": 377,
         "planning": 508,
@@ -690,11 +690,11 @@
       },
       "rulesTokens": 0,
       "sessionStart": {
-        "agentic-engineering": 742,
+        "agentic-engineering": 754,
         "agents": 692,
         "code": 234,
         "delivery": 586,
-        "design": 470,
+        "design": 558,
         "docs": 208,
         "harness": 118,
         "planning": 298
@@ -721,7 +721,7 @@
           "bare": 0
         },
         "design": {
-          "tokens": 298,
+          "tokens": 351,
           "skills": 1,
           "bare": 0
         },
@@ -791,19 +791,19 @@
       },
       "subagents": {
         "agentic-engineering:vision-critic": {
-          "firstRequestTokens": 5001,
+          "firstRequestTokens": 5004,
           "focus": {},
           "rulesTokens": 0,
           "subagentStart": {}
         },
         "Explore": {
-          "firstRequestTokens": 16571,
+          "firstRequestTokens": 18389,
           "focus": {
             "agentic-engineering": 569,
             "agents": 226,
             "code": 199,
             "delivery": 159,
-            "design": 298,
+            "design": 351,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -813,13 +813,13 @@
           "subagentStart": {}
         },
         "general-purpose": {
-          "firstRequestTokens": 20466,
+          "firstRequestTokens": 22353,
           "focus": {
-            "agentic-engineering": 586,
+            "agentic-engineering": 587,
             "agents": 312,
             "code": 316,
             "delivery": 452,
-            "design": 533,
+            "design": 630,
             "docs": 342,
             "harness": 377,
             "planning": 434,
@@ -827,11 +827,11 @@
           },
           "rulesTokens": 0,
           "subagentStart": {
-            "agentic-engineering": 17,
+            "agentic-engineering": 18,
             "agents": 86,
             "code": 117,
             "delivery": 293,
-            "design": 235,
+            "design": 279,
             "docs": 77,
             "harness": 59,
             "planning": 75
@@ -840,24 +840,24 @@
       }
     },
     "portable": {
-      "firstRequestTokens": 31600,
+      "firstRequestTokens": 33978,
       "start": {
-        "agentic-engineering": 1003,
+        "agentic-engineering": 1076,
         "agents": 540,
         "code": 316,
         "delivery": 334,
-        "design": 504,
+        "design": 601,
         "docs": 265,
         "harness": 318,
         "planning": 411,
         "writing": 139
       },
       "afterCompaction": {
-        "agentic-engineering": 1003,
+        "agentic-engineering": 1076,
         "agents": 540,
         "code": 316,
         "delivery": 334,
-        "design": 504,
+        "design": 601,
         "docs": 265,
         "harness": 318,
         "planning": 411,
@@ -865,11 +865,11 @@
       },
       "rulesTokens": 0,
       "sessionStart": {
-        "agentic-engineering": 289,
+        "agentic-engineering": 295,
         "agents": 314,
         "code": 117,
         "delivery": 175,
-        "design": 206,
+        "design": 250,
         "planning": 52
       },
       "skills": {
@@ -894,7 +894,7 @@
           "bare": 0
         },
         "design": {
-          "tokens": 298,
+          "tokens": 351,
           "skills": 1,
           "bare": 0
         },
@@ -923,25 +923,25 @@
         "agents": {
           "model": 0,
           "person": 0,
-          "silent": 4,
+          "silent": 8,
           "error": 0
         },
         "delivery": {
           "model": 1,
           "person": 1,
-          "silent": 2,
+          "silent": 4,
           "error": 0
         },
         "docs": {
           "model": 0,
           "person": 0,
-          "silent": 4,
+          "silent": 8,
           "error": 0
         },
         "writing": {
           "model": 0,
           "person": 0,
-          "silent": 2,
+          "silent": 4,
           "error": 0
         }
       },
@@ -963,19 +963,19 @@
       },
       "subagents": {
         "agentic-engineering:vision-critic": {
-          "firstRequestTokens": 4715,
+          "firstRequestTokens": 4716,
           "focus": {},
           "rulesTokens": 0,
           "subagentStart": {}
         },
         "Explore": {
-          "firstRequestTokens": 16571,
+          "firstRequestTokens": 16761,
           "focus": {
             "agentic-engineering": 569,
             "agents": 226,
             "code": 199,
             "delivery": 159,
-            "design": 298,
+            "design": 351,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -985,13 +985,13 @@
           "subagentStart": {}
         },
         "general-purpose": {
-          "firstRequestTokens": 19663,
+          "firstRequestTokens": 19920,
           "focus": {
             "agentic-engineering": 585,
             "agents": 312,
             "code": 316,
             "delivery": 334,
-            "design": 504,
+            "design": 601,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -1003,30 +1003,30 @@
             "agents": 86,
             "code": 117,
             "delivery": 175,
-            "design": 206
+            "design": 250
           }
         }
       }
     },
     "unplugged": {
-      "firstRequestTokens": 29961,
+      "firstRequestTokens": 32267,
       "start": {
-        "agentic-engineering": 714,
+        "agentic-engineering": 781,
         "agents": 226,
         "code": 199,
         "delivery": 159,
-        "design": 298,
+        "design": 351,
         "docs": 265,
         "harness": 318,
         "planning": 359,
         "writing": 139
       },
       "afterCompaction": {
-        "agentic-engineering": 714,
+        "agentic-engineering": 781,
         "agents": 226,
         "code": 199,
         "delivery": 159,
-        "design": 298,
+        "design": 351,
         "docs": 265,
         "harness": 318,
         "planning": 359,
@@ -1056,7 +1056,7 @@
           "bare": 0
         },
         "design": {
-          "tokens": 298,
+          "tokens": 351,
           "skills": 1,
           "bare": 0
         },
@@ -1123,19 +1123,19 @@
       },
       "subagents": {
         "agentic-engineering:vision-critic": {
-          "firstRequestTokens": 4718,
+          "firstRequestTokens": 4720,
           "focus": {},
           "rulesTokens": 0,
           "subagentStart": {}
         },
         "Explore": {
-          "firstRequestTokens": 16573,
+          "firstRequestTokens": 18391,
           "focus": {
             "agentic-engineering": 569,
             "agents": 226,
             "code": 199,
             "delivery": 159,
-            "design": 298,
+            "design": 351,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -1145,13 +1145,13 @@
           "subagentStart": {}
         },
         "general-purpose": {
-          "firstRequestTokens": 18836,
+          "firstRequestTokens": 20656,
           "focus": {
             "agentic-engineering": 569,
             "agents": 226,
             "code": 199,
             "delivery": 159,
-            "design": 298,
+            "design": 351,
             "docs": 265,
             "harness": 318,
             "planning": 359,
@@ -1165,12 +1165,12 @@
   },
   "skills": {
     "claudeCodeVersion": "2.1.330",
-    "date": "2026-11-26",
+    "date": "2026-12-01",
     "model": "claude-haiku-5-5",
-    "pluginsTree": "8afc8661cf897fae0bb167272378856c6ada8dd3",
+    "pluginsTree": "84d6dbb37c0046f20da8fd9301bbcebcfac7cb83",
     "passes": 3,
-    "sessions": 200,
-    "costUsd": 0.7757,
+    "sessions": 202,
+    "costUsd": 0.7952,
     "windows": {
       "default": 1000000,
       "200k": 200000
@@ -1180,7 +1180,7 @@
         "agentic-engineering": {
           "skills": 9,
           "described": 9,
-          "characters": 8429
+          "characters": 8639
         }
       },
       "200k": {
@@ -1227,7 +1227,7 @@
           "default": [
             "read",
             "miss",
-            "miss"
+            "read"
           ],
           "200k": [
             "miss",
@@ -1253,8 +1253,8 @@
           ],
           "200k": [
             "read",
-            "miss",
-            "read"
+            "read",
+            "miss"
           ]
         }
       },
@@ -1318,9 +1318,9 @@
             "read"
           ],
           "200k": [
-            "read",
             "miss",
-            "miss"
+            "read",
+            "read"
           ]
         }
       },
@@ -1335,14 +1335,14 @@
         },
         "reached": {
           "default": [
-            "skill",
+            "miss",
             "skill",
             "skill"
           ],
           "200k": [
-            "miss",
             "skill",
-            "miss"
+            "skill",
+            "skill"
           ]
         }
       },
@@ -1402,8 +1402,8 @@
         "reached": {
           "default": [
             "miss",
-            "read",
-            "read"
+            "miss",
+            "miss"
           ],
           "200k": [
             "read",
@@ -1424,7 +1424,7 @@
         "reached": {
           "default": [
             "miss",
-            "read",
+            "miss",
             "miss"
           ],
           "200k": [
@@ -1491,11 +1491,11 @@
           "default": [
             "read",
             "miss",
-            "read"
+            "miss"
           ],
           "200k": [
             "read",
-            "read",
+            "miss",
             "read"
           ]
         }
@@ -1540,7 +1540,7 @@
           "200k": [
             "read",
             "read",
-            "miss"
+            "read"
           ]
         }
       },
@@ -1557,7 +1557,7 @@
           "default": [
             "miss",
             "read",
-            "miss"
+            "read"
           ],
           "200k": [
             "read",
@@ -1600,8 +1600,8 @@
         "reached": {
           "default": [
             "read",
-            "miss",
-            "miss"
+            "read",
+            "read"
           ],
           "200k": [
             "read",
@@ -1775,13 +1775,13 @@
         },
         "reached": {
           "default": [
+            "miss",
             "read",
-            "read",
-            "read"
+            "miss"
           ],
           "200k": [
             "miss",
-            "read",
+            "miss",
             "read"
           ]
         }
@@ -1869,7 +1869,7 @@
           ],
           "200k": [
             "miss",
-            "read",
+            "miss",
             "miss"
           ]
         }
@@ -1887,7 +1887,7 @@
           "default": [
             "read",
             "read",
-            "miss"
+            "read"
           ],
           "200k": [
             "miss",
