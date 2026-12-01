@@ -5,7 +5,7 @@
 
 import { randomInt } from "node:crypto";
 
-// The palette is the marketplace's house style, its light column (a board is a light
+// The palette is the plugin's house style, its light column (a board is a light
 // canvas), written out as hex because Miro takes nothing else. Neutrals carry a frame and
 // a color only tells one kind of thing from another:
 //   gray    the default: the white panel face with a quiet outline

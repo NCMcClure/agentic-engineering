@@ -1,9 +1,8 @@
-# agentic-engineering: a Claude Code plugin marketplace
+# agentic-engineering: a Claude Code plugin
 
-One plugin, `agentic-engineering`. Each of its eight areas is a fix for a problem
+This repo is the source of one Claude Code plugin, `agentic-engineering`. Each of its eight areas is a fix for a problem
 that keeps turning up when engineering with agents, and `start-here` is the
-one skill a person types to find the right one. The catalog lists that one
-plugin and nothing else. Nothing here runs in production; it runs in the agents, so a mistake ships to every
+one skill a person types to find the right one. The catalog is the install pointer: one entry, that plugin, nothing else. Nothing here runs in production; it runs in the agents, so a mistake ships to every
 session that has the plugin installed.
 
 Read the rules below before editing anything under `plugins/` or the catalog.
@@ -23,8 +22,8 @@ enforces.
   sources name its area's files, and `pt still <figure> --gif --dark --out
   plugins/agentic-engineering/skills/<area>/assets/figures` retakes what that area's
   README shows.
-- `.claude-plugin/marketplace.json` - the catalog: one entry, `agentic-engineering`.
-  Never a `version` key.
+- `.claude-plugin/marketplace.json` - the catalog, a one-entry install pointer:
+  `agentic-engineering`, and never a `version` key.
 - `plugins/` - `agentic-engineering/`, the one plugin, and nothing beside it. Its
   `AGENTS.md` says what each area is for. Descend to change what an agent
   does.
@@ -40,7 +39,7 @@ enforces.
   banner is the `banner` figure, with its avatar and fonts beside it:
   `pt still banner --gif --dark --width 1600 --fps 24 --out docs/assets`
   retakes it.
-- `docs/known-limits.md` - host behaviors the marketplace leans on, each with
+- `docs/known-limits.md` - host behaviors this plugin leans on, each with
   the Claude Code build it was measured on and how. Read it before relying on
   how the host installs, lists, or refuses something.
 - `docs/plugins.md` - the plugin, its version, its areas and their routes,

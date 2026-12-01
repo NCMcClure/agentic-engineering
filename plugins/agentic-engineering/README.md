@@ -1,6 +1,6 @@
 # agentic-engineering
 
-Ten fixes for problems that keep turning up when engineering with agents, behind one skill a person types.
+Eight fixes for problems that keep turning up when engineering with agents, behind one skill a person types.
 
 Engineering with agents keeps hitting the same problems: code written before
 the spec was settled, a round of parallel work that dies with its
@@ -75,6 +75,6 @@ how its routes work.
 
 ## Contributing
 
-Changes go through the marketplace repository this plugin ships from:
+Changes go through the repository this plugin ships from:
 [NCMcClure/agentic-engineering](https://github.com/NCMcClure/agentic-engineering),
 whose CONTRIBUTING.md has the dev loop and the rules.

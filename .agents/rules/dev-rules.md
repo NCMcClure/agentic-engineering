@@ -1,6 +1,6 @@
 # agentic-engineering dev rules
 
-The contract for maintaining this marketplace, for humans and agents alike.
+The contract for maintaining this plugin's repository, for humans and agents alike.
 `scripts/validate.mjs` enforces the checkable rules; CI runs it on every push
 and PR. When a rule changes, change the check in the same commit.
 
@@ -16,7 +16,7 @@ and PR. When a rule changes, change the check in the same commit.
 
 ## Layout invariants
 
-- The marketplace ships one plugin, `plugins/agentic-engineering/`, and `plugins/`
+- The repo ships one plugin, `plugins/agentic-engineering/`, and `plugins/`
   holds no other directory. What is new goes in as an area.
 - The plugin holds `.claude-plugin/plugin.json`, `README.md`, `CHANGELOG.md`,
   `hooks/`, `lib/`, `agents/`, `bin/`, `.mcp.json`, and `skills/`: the entry
@@ -29,7 +29,9 @@ and PR. When a rule changes, change the check in the same commit.
   has to last goes under `${CLAUDE_PLUGIN_DATA}/<area>/` (`lib/data-home.mjs`).
 - No absolute machine path, `.DS_Store`, `node_modules/`, build artifact, or
   cache in the tree. LF line endings.
-- The catalog has one entry, `agentic-engineering`, and never a `version` key. An
+- The catalog has exactly one entry, `agentic-engineering`, whose name is also
+  the catalog's name, with `source` `./plugins/agentic-engineering`, and never a
+  `version` key; installs key on both names, so neither changes. An
   area's name, or the name its plugin had before it moved in (`OLD_NAMES` in
   `scripts/lib.mjs`), is not a plugin: nothing tells a reader to install one.
   An area retired in a regroup is in `OLD_NAMES` too, mapped to the area it
@@ -183,7 +185,7 @@ and PR. When a rule changes, change the check in the same commit.
   that is the name, a one-line description, a why, standard-readme's section
   order (Install, Usage, the plugin's own sections, Contributing), and no
   agent plumbing (`.agents`, `AGENTS.md`, `CLAUDE.md`, `.claude`).
-- The root README is the marketplace's front page: the pitch, then a section
+- The root README is the plugin's front page: the pitch, then a section
   and a figure for every area. It is exempt from the length and section rules
   and held to the voice rules: validate fails an em-dash or an emoji in it.
 - A description says when to reach for the thing, not only what it is.

@@ -136,7 +136,7 @@ export function namedPaths(line, names) {
 }
 
 // ---- one plugin of areas -------------------------------------------------
-// The marketplace ships one plugin whose skills are areas. An area is a skill
+// The repo ships one plugin whose skills are areas. An area is a skill
 // directory that holds `routes/`, and each route is a document there,
 // `routes/<route>/ROUTE.md`. plugins/ holds no other directory.
 

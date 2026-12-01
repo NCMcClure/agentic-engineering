@@ -134,16 +134,17 @@ const added = (dir, extra = {}) => ({
   write: { ...Object.fromEntries(files(dir).map((rel) => [`plugins/${NAME}/${rel}`, read(dir, rel)])), ...extra },
 });
 const failures = (stdout) => stdout.split("\n").filter((line) => line.startsWith("FAIL:"));
-const SECOND_PLUGIN = /: the marketplace ships one plugin, plugins\/[\w-]+, and plugins\/ holds no other directory/;
+const SECOND_PLUGIN = /: this repo ships one plugin, plugins\/[\w-]+, and plugins\/ holds no other directory/;
+const SECOND_ENTRY = /^FAIL: the catalog has exactly one entry, [\w-]+: /;
 
-test("the skeleton, added to this marketplace with a catalog entry, is refused as a second plugin and for nothing else", (t) => {
+test("the skeleton, added to the repo with a catalog entry, is refused as a second plugin and a second entry, and for nothing else", (t) => {
   const { dir } = scaffold(t);
   const tidy = tree(t, added(dir));
   runNode("scripts/gen-guide.mjs", ["--root", tidy, "--write"]);
   const result = runNode("scripts/validate.mjs", ["--root", tidy]);
   const mine = failures(result.stdout).filter((line) => line.includes(NAME));
   assert.ok(mine.some((line) => SECOND_PLUGIN.test(line)), result.stdout);
-  assert.deepEqual(mine.filter((line) => !SECOND_PLUGIN.test(line)), [], result.stdout);
+  assert.deepEqual(mine.filter((line) => !SECOND_PLUGIN.test(line) && !SECOND_ENTRY.test(line)), [], result.stdout);
   assert.deepEqual(failures(result.stdout).filter((line) => !line.includes(NAME)), [], "and the tree fails on nothing else");
 });
 
