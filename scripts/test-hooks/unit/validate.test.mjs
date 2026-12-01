@@ -672,7 +672,8 @@ const directory = () => (directoryOnce ??= (() => {
       // Thirty words: the title's two and twenty-eight more.
       [README_FILE]: `# ${ONE}\n\n${"word ".repeat(28).trim()}\n`,
       [`${HOME}/assets/big.txt`]: "a".repeat(5 * 1024 * 1024 + 1),
-      [`${HOME}/skills/harness/app/src/nul.ts`]: "export const EXIT = '\0exit';\n",
+      // Not nul.ts: NUL is a device name on Windows, where no file can carry it.
+      [`${HOME}/skills/harness/app/src/sentinel.ts`]: "export const EXIT = '\0exit';\n",
       [`${HOME}/hooks/planted.txt`]: `token: ${PLANTED}\n`,
       ".gitmodules": "[submodule \"vendor\"]\n\tpath = vendor\n\turl = https://example.invalid/vendor.git\n",
     },
@@ -696,7 +697,7 @@ test("the plugin folder is held to the directory's blocking rules", () => {
     /^FAIL: \.gitmodules is tracked; /m,
     /^FAIL: \.gitattributes routes files through Git LFS/m,
     new RegExp(`^FAIL: ${HOME}/assets/big\\.txt is 5\\.0 MiB; the directory takes no plugin file over 5 MiB`, "m"),
-    new RegExp(`^FAIL: ${HOME}/skills/harness/app/src/nul\\.ts holds a NUL byte`, "m"),
+    new RegExp(`^FAIL: ${HOME}/skills/harness/app/src/sentinel\\.ts holds a NUL byte`, "m"),
     new RegExp(`^FAIL: ${HOME}/\\.mcp\\.json: the outside server starts "\\$\\{CLAUDE_PLUGIN_ROOT\\}/\\.\\./\\.\\./scripts/lib\\.mjs"; its first argument is a file in the plugin`, "m"),
     new RegExp(`^FAIL: ${HOME}/\\.mcp\\.json: the plain server is remote at "http://example\\.invalid/mcp"; a remote server is https:// or wss://`, "m"),
     new RegExp(`^FAIL: ${WHERE}: the Stop command .*\\$HOME.* holds a variable, a substitution, or a backtick`, "m"),
