@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Structural gate for the marketplace. Every rule here is stated in
+// Structural gate for the agentic-engineering plugin's repository. Every rule here is stated in
 // .agents/rules/dev-rules.md; change both together. Node 22 stdlib only.
 //
 // Usage: node scripts/validate.mjs [--root <dir>] [--tag agentic-engineering/v<version>]
@@ -121,16 +121,12 @@ async function validate() {
   if (versioned.length) fail(`entries carry a version key (version lives only in plugin.json): ${versioned.join(", ")}`, CATALOG);
   else ok("no version key on any catalog entry");
 
-  // An external entry is a plugin released from its own repo: nothing of it
-  // lives under plugins/, and its releases never touch this tree.
-  const isExternal = (entry) => entry.source && typeof entry.source === "object";
-  const external = catalog.plugins.filter(isExternal);
-  const externalFailures = failures();
-  for (const { name, source } of external) {
-    if (!["github", "git"].includes(source.source)) fail(`entry ${name}: unknown object source kind "${source.source}"`, CATALOG);
-    if (isDir(at("plugins", name))) fail(`entry ${name}: external, but plugins/${name} exists`, `plugins/${name}`);
-  }
-  if (external.length && failures() === externalFailures) ok(`${external.length} external entr${external.length === 1 ? "y" : "ies"}: github or git source, nothing vendored`);
+  // One entry, and it is the plugin. The catalog is named for it too: an install
+  // is `<plugin>@<catalog>`, so installs key on both names and neither changes.
+  const listed = catalog.plugins.map((p) => p.name ?? "(no name)").join(", ");
+  if (catalog.plugins.length !== 1 || catalog.plugins[0].name !== ONE_PLUGIN) fail(`the catalog has exactly one entry, ${ONE_PLUGIN}: it lists ${listed}; an external entry is no exception, and what is new goes in as an area`, CATALOG);
+  else ok(`the catalog has exactly one entry, ${ONE_PLUGIN}`);
+  if (catalog.name !== ONE_PLUGIN) fail(`the catalog is named ${catalog.name}: installs key on ${ONE_PLUGIN}@${ONE_PLUGIN}, so its name is ${ONE_PLUGIN}`, CATALOG);
 
   const pluginDirs = listDirs(at("plugins"));
 
@@ -138,17 +134,16 @@ async function validate() {
   const entryNames = new Set(catalog.plugins.map((p) => p.name));
   // One plugin, so one directory: a second with something of its own to ship is an area that has not moved in.
   for (const dir of pluginDirs) {
-    if (dir !== ONE_PLUGIN) fail(`plugins/${dir}: the marketplace ships one plugin, plugins/${ONE_PLUGIN}, and plugins/ holds no other directory; what is new goes in as an area, plugins/${ONE_PLUGIN}/skills/<area>/`, `plugins/${dir}`);
+    if (dir !== ONE_PLUGIN) fail(`plugins/${dir}: this repo ships one plugin, plugins/${ONE_PLUGIN}, and plugins/ holds no other directory; what is new goes in as an area, plugins/${ONE_PLUGIN}/skills/<area>/`, `plugins/${dir}`);
     else if (!entryNames.has(dir)) fail(`plugins/${dir} has no catalog entry`, `plugins/${dir}`);
   }
 
   const pluginFailures = failures();
   const allowed = NON_NODE_ALLOWLIST;
   for (const entry of catalog.plugins) {
-    if (isExternal(entry)) continue;
     const name = entry.name;
     if (!name) { fail("a catalog entry has no name", CATALOG); continue; }
-    if (entry.source !== `./plugins/${name}`) { fail(`entry ${name}: source must be ./plugins/${name} or a github/git object, got ${JSON.stringify(entry.source ?? "")}`, CATALOG); continue; }
+    if (entry.source !== `./plugins/${name}`) { fail(`entry ${name}: source must be ./plugins/${name}, got ${JSON.stringify(entry.source ?? "")}`, CATALOG); continue; }
     const dir = at("plugins", name);
     if (!isDir(dir)) { fail(`entry ${name}: ${entry.source} does not exist`, CATALOG); continue; }
 
@@ -418,14 +413,14 @@ async function validate() {
   } catch (e) { fail(`the entry skill could not be read (${e.message})`, "scripts/gen-guide.mjs"); }
 
   // ---- one plugin of areas ------------------------------------------------
-  // The marketplace ships one plugin, whose skills are the entry skill and
+  // The repo ships one plugin, whose skills are the entry skill and
   // the areas, and nothing else is under plugins/.
   let gen = null;
   try { gen = await import(pathToFileURL(at("scripts", "gen-guide.mjs")).href); } catch { /* reported with the guide */ }
   const textFiles = tracked.filter((f) => exists(at(f)) && !fs.lstatSync(at(f)).isSymbolicLink() && !fs.readFileSync(at(f)).includes(0));
   const foundAreas = gen ? gen.areas(ROOT) : [];
-  const local = catalog.plugins.filter((p) => !isExternal(p) && p.name && isDir(at("plugins", p.name)));
-  if (!isDir(at("plugins", ONE_PLUGIN))) fail(`plugins/${ONE_PLUGIN} is missing: it is the one plugin this marketplace ships`, "plugins");
+  const local = catalog.plugins.filter((p) => p.name && isDir(at("plugins", p.name)));
+  if (!isDir(at("plugins", ONE_PLUGIN))) fail(`plugins/${ONE_PLUGIN} is missing: it is the one plugin this repo ships`, "plugins");
 
   // ---- areas ---------------------------------------------------------------
   // An area is a skill directory that holds routes/. It is user-invocable:
@@ -785,12 +780,12 @@ async function validate() {
   // ---- the READMEs a person lands on -----------------------------------
   // The plugin's README is held to the rules the plugin gives its users: at
   // most 800 words, standard-readme's section order, a one-line description,
-  // and no agent plumbing. The root README is the marketplace's front page,
+  // and no agent plumbing. The root README is the plugin's front page,
   // with a figure for every area, and is held to the voice rules alone.
   try {
     const checker = at("plugins", AREA_PLUGIN, "skills", "docs", "scripts", "readme-check.mjs");
     const { checkReadme } = await import(pathToFileURL(checker).href);
-    // The root README is named for the marketplace, which the catalog states: a checkout's folder can be called anything.
+    // The root README is named for the plugin, which the catalog states: a checkout's folder can be called anything.
     const landing = [
       { file: "README.md", name: catalog.name, hasLicense: exists(at("LICENSE")), voiceOnly: true },
       { file: `plugins/${AREA_PLUGIN}/README.md`, name: AREA_PLUGIN, hasLicense: false },

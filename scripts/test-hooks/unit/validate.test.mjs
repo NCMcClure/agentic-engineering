@@ -85,7 +85,7 @@ test("a second directory under plugins/ fails, with or without a catalog entry",
     "plugins/tidy/CHANGELOG.md": "# Changelog\n\n- **0.1.0**: first release.\n",
     "plugins/tidy/skills/sweep/SKILL.md": "---\nname: sweep\ndescription: Use when the floor needs sweeping.\n---\n\n# sweep\n",
   };
-  const finding = new RegExp(`^FAIL: plugins/tidy: the marketplace ships one plugin, ${HOME}, and plugins/ holds no other directory; what is new goes in as an area, ${HOME}/skills/<area>/`, "m");
+  const finding = new RegExp(`^FAIL: plugins/tidy: this repo ships one plugin, ${HOME}, and plugins/ holds no other directory; what is new goes in as an area, ${HOME}/skills/<area>/`, "m");
   const unlisted = validate(tree(t, { write: files }));
   assert.equal(unlisted.status, 1);
   assert.match(unlisted.stdout, finding);
@@ -94,14 +94,21 @@ test("a second directory under plugins/ fails, with or without a catalog entry",
   assert.match(listed.stdout, finding);
 });
 
-test("an external entry passes as a github object and fails as an unknown kind", (t) => {
-  const add = (source) => ({ json: { [CATALOG]: (m) => ({ ...m, plugins: [...m.plugins, { name: "outside", source, description: "Released from its own repo." }] }) } });
-  const good = validate(tree(t, add({ source: "github", repo: "someone/outside" })));
-  assert.equal(good.status, 0, good.stdout);
-  assert.match(good.stdout, /^ok: 1 external entry/m);
-  const bad = validate(tree(t, add({ source: "ftp", url: "ftp://example.com/outside" })));
-  assert.equal(bad.status, 1);
-  assert.match(bad.stdout, /^FAIL: entry outside: unknown object source kind "ftp"/m);
+test("a second catalog entry fails, an external one included", (t) => {
+  const add = (extra) => ({ json: { [CATALOG]: (m) => ({ ...m, plugins: [...m.plugins, extra] }) } });
+  const finding = new RegExp(`^FAIL: the catalog has exactly one entry, ${ONE}: `, "m");
+  const external = validate(tree(t, add({ name: "outside", source: { source: "github", repo: "someone/outside" }, description: "Released from its own repo." })));
+  assert.equal(external.status, 1);
+  assert.match(external.stdout, finding);
+  const local = validate(tree(t, add({ name: "outside", source: "./plugins/outside", description: "Listed beside it." })));
+  assert.equal(local.status, 1);
+  assert.match(local.stdout, finding);
+});
+
+test("a catalog not named for the plugin fails", (t) => {
+  const result = validate(tree(t, { json: { [CATALOG]: (m) => ({ ...m, name: "some-other-name" }) } }));
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, new RegExp(`^FAIL: the catalog is named some-other-name: installs key on ${ONE}@${ONE}, so its name is ${ONE}`, "m"));
 });
 
 // History has one home: CHANGELOG.md inside the plugin, newest first, its top
@@ -445,7 +452,7 @@ test("a plugin guide that is missing or stale fails, and gen-guide --write repai
   assert.equal(runNode("scripts/gen-guide.mjs", ["--root", dir, "--write"]).status, 0);
   const guide = fs.readFileSync(path.join(dir, "docs/plugins.md"), "utf8");
   assert.match(guide, /^Version 9\.9\.9\. /m);
-  assert.match(guide, new RegExp(`^Install it with \`/plugin install ${ONE}@agentic-engineering\``, "m"));
+  assert.match(guide, new RegExp(`^Install it with \`/plugin marketplace add NCMcClure/agentic-engineering\` then \`/plugin install ${ONE}@agentic-engineering\``, "m"));
   assert.doesNotMatch(guide, /Old names/, "the catalog lists one plugin, and so does the guide");
   assert.equal(gate(dir).status, 0);
   fs.rmSync(path.join(dir, "docs/plugins.md"));
@@ -562,7 +569,7 @@ test("an area the generator did not write is stale, and one made hidden or given
 });
 
 test("nothing beside the one plugin, and no install line names an area or an old name", () => {
-  assert.match(broken(), /^FAIL: plugins\/tidy: the marketplace ships one plugin, plugins\/[\w-]+, and plugins\/ holds no other directory/m);
+  assert.match(broken(), /^FAIL: plugins\/tidy: this repo ships one plugin, plugins\/[\w-]+, and plugins\/ holds no other directory/m);
   const lines = broken().split("\n").filter((l) => /^FAIL: README\.md:\d+: tells its reader to install /.test(l));
   assert.equal(lines.length, 1, "an uninstall line is not an install line");
   assert.match(lines[0], new RegExp(`install ${OLD}@agentic-engineering, which the catalog does not list; the plugin to install is ${ONE}@agentic-engineering`));
@@ -613,7 +620,7 @@ test("a DENYLIST entry names an agent the plugin ships, and the mod's tools carr
 });
 
 // The plugin's README is held to the README check the plugin ships; the root
-// README, the marketplace's front page, to the voice rules alone.
+// README, the plugin's front page, to the voice rules alone.
 test("the plugin README over the word limit, out of order, or naming agent plumbing fails", (t) => {
   const file = "plugins/agentic-engineering/README.md";
   const long = validate(tree(t, { text: { [file]: (s) => `${s}\n${"word ".repeat(900)}\n` } }));

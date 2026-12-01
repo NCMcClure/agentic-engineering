@@ -73,7 +73,7 @@ test("every area and every route is in the committed guide, and no plugin but th
   // An area was a plugin once, and the guide gives no address under that name.
   for (const { area } of found) assert.equal(text.includes(`\`/${area}:`), false, `an address under ${area}`);
   assert.doesNotMatch(text, /Old names/);
-  assert.match(text, new RegExp(`^Install it with \`/plugin install ${ONE}@${catalog.name}\``, "m"));
+  assert.match(text, new RegExp(`^Install it with \`/plugin marketplace add NCMcClure/agentic-engineering\` then \`/plugin install ${ONE}@${catalog.name}\``, "m"));
   assert.doesNotMatch(text, /install <name>@/);
 });
 
@@ -274,7 +274,7 @@ test("the guide names the plugin to install, and lists each area with its routes
   const text = guide(dir);
   assert.equal(text, read(dir, GUIDE));
   const has = (line) => assert.ok(text.includes(`\n${line}\n`), line);
-  assert.match(text, new RegExp(`^Install it with \`/plugin install ${ONE}@fixture-market\` after \`/plugin marketplace add\`\\. A person types one skill, \`/${ONE}:start-here\`, or says what they want in plain words`, "m"));
+  assert.match(text, new RegExp(`^Install it with \`/plugin marketplace add NCMcClure/agentic-engineering\` then \`/plugin install ${ONE}@fixture-market\`\\. A person types one skill, \`/${ONE}:start-here\`, or says what they want in plain words`, "m"));
   has("Version 0.1.0. [README](../plugins/" + ONE + "/README.md), [changelog](../plugins/" + ONE + "/CHANGELOG.md).");
   has("| [demo](#demo) | 2 | Does demo work in two steps. |");
   has("| An agent's address | Started | When |");

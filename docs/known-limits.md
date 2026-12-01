@@ -1,6 +1,6 @@
 # Known limits
 
-What this marketplace leans on in the host and has measured, and what it has
+What this plugin leans on in the host and has measured, and what it has
 not. Each finding names the build it was seen on, because a host behavior is
 true of a build, not forever.
 

@@ -212,7 +212,7 @@ spec verifier rejects the glossary.
     └── verify-plan-tree.mjs  # scaffold.mjs
 ```
 
-`house.css` is the site's theme: the marketplace house style over
+`house.css` is the site's theme: the plugin's house style over
 mkdocs-shadcn (monochrome, one orange accent, hairlines, system fonts), in
 light and dark. `mermaid-init.js` draws diagrams in the same tokens. Both are
 the project's to restyle once copied.
