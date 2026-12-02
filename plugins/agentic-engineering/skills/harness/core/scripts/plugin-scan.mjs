@@ -975,7 +975,8 @@ function scanOrphans(root, allFiles, plugin) {
   // A support file is orphaned when no OTHER text file in the plugin mentions
   // its basename or (for code) its module stem. Structural files are exempt:
   // CHANGELOG.md is the history MH3 requires, read by people and the grader,
-  // not reached through a link.
+  // not reached through a link. So is the changelog a skill keeps of the plugin
+  // it was made from, a markdown file directly in the skill's `history/`.
   //
   // Two kinds of file are reached some other way, and count as referenced:
   //   - an agent, which the host registers and a session starts by its
@@ -994,6 +995,7 @@ function scanOrphans(root, allFiles, plugin) {
   for (const file of allFiles) {
     const base = path.basename(file);
     if (exempt.has(base) || rel(root, file).includes(".claude-plugin")) continue;
+    if (/^skills\/[^/]+\/history\/[^/]+\.md$/.test(rel(root, file))) continue;
     const own = texts.get(file) ?? "";
     if (countOf(corpus, base) - countOf(own, base) > 0) continue;
     const ext = path.extname(base);

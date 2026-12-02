@@ -327,6 +327,16 @@ test("CS3: CHANGELOG.md is structural like README.md; one or two orphans grade 2
   assert.equal(grade(t, "CS3", { "notes/a.txt": "a\n", "notes/b.txt": "b\n", "notes/c.txt": "c\n" }).grade, 0);
 });
 
+test("CS3: the changelog a skill keeps of the plugin it was made from is structural like CHANGELOG.md, and nothing else under that name is", (t) => {
+  const old = "# Changelog\n\n- **0.4.0**: the last release it had as a plugin of its own.\n";
+  const kept = runScan(demo(t, { "skills/demo/history/old-plugin.md": old }));
+  assert.deepEqual([kept.orphans, kept.mechanical_grades.CS3.grade], [[], 4]);
+  // A history folder at the plugin's root is no skill's, and a file deeper than the folder is not a changelog in it.
+  assert.deepEqual(runScan(demo(t, { "history/old-plugin.md": old, "skills/demo/history/drafts/notes.md": "notes\n" })).orphans, ["history/old-plugin.md", "skills/demo/history/drafts/notes.md"]);
+  // Only markdown: any other file kept there is what it looks like.
+  assert.deepEqual(runScan(demo(t, { "skills/demo/history/old-plugin.txt": old })).orphans, ["skills/demo/history/old-plugin.txt"]);
+});
+
 test("SQ8: a frontmatter key beyond the five costs the skill, and the scan names the key", (t) => {
   const withKeys = (keys) => `---\nname: demo\ndescription: Use when a test needs a skill.\n${keys}---\n\nThe body.\n`;
   const allFive = runScan(demo(t, { "skills/demo/SKILL.md": withKeys("disable-model-invocation: true\nuser-invocable: false\nargument-hint: \"<x>\"\n") }));
