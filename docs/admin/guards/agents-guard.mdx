@@ -1,7 +1,88 @@
 ---
 title: The agents guard
 description: What the agents guard refuses in a repo, and how to ask it why.
-tags: [guard, agents, rules, refusals]
+tags: [guard, agents, rules, refusals, locks]
 ---
 
-This page is being written.
+The agents guard is a hook that reads each shell command and each edit before it runs, and refuses the mistakes agents make more than once: staging the whole tree or the owner's own files, hand-editing a generated file, an expensive run without its reason, and any rule the project writes down. It acts only where the project has `.agents/agent-works.json`. Without that file it does nothing at all: every command and edit goes through unjudged, and nothing is logged.
+
+The plain-language version is [Agents](../../guide/build/agents.mdx). `aw setup --apply` writes a minimal config; see [The aw command line](../command-lines/aw-command-line.mdx).
+
+## What it stops
+
+| It refuses | Why |
+|---|---|
+| Staging the whole tree: `git add -A`, `-u`, `.`, `:/`, `'*'`, and `git commit -a` | They take the owner's own files and whatever another agent left in the tree. |
+| A `git add` or `git commit <paths>` that reaches an owner file, by its path, a folder above it, or a glob | Owner files are local to the owner's machine and never committed. |
+| A pathspec it cannot read (a variable, `$(...)`, `xargs`, `--pathspec-from-file`) while owner files are listed | It cannot tell whether the owner's files are in it. |
+| An edit of a path in `guard.generated` | The file is generated; the refusal says what to run instead. |
+| A run that asks for more than its `free` items without its reason in the command | More than a few items is not an iteration. |
+| A command a `guard.rules` entry matches with `decision: "deny"` | The project wrote that rule down, with its own message. |
+
+Three more rules ask or warn by default rather than refuse: an edit of an owner file asks, a `git commit` on `main` or `master` warns, and a force push asks. A refusal wins over a question, and a question over a warning. Commands that only read or print (`cat`, `grep`, `echo`, `git log`, a commit message) never trip the resource, run, or project rules, since the guard reads a command the way a shell does and quoted text is not a command.
+
+A run's reason goes in its own text, at least 12 characters: `AW_RUN="verify: <what already works, what this run checks>"`, or `AW_RUN="full: <what is finished>"` for everything at once. With a reason the run goes through, and the guard logs it where the owner sees it.
+
+## Locks: a warning or a refusal
+
+A **resource** is something one session runs at a time (`resources.<name>` in the config, with `match` naming the commands that start it). A command that starts one outside its lock gets what `guard.locks` says:
+
+| `guard.locks` | What the command gets |
+|---|---|
+| `warn` (default) | A word to the agent, and only when another agent holds the lock. |
+| `deny` (also written `enforce`) | A refusal that names the commands that take the lock. |
+| `ask` | A question to you. |
+| `off` | Nothing. |
+
+The guard judges the command inside `aw lock run <name> ... -- <command>` and `aw lease <name> ... -- <command>` as the command it runs, so `aw lock run gpu -- git add -A` is still a blanket add. A command run under `aw lock run <name>`, or one that carries the holding agent's name (`AW_AGENT=<name> <command>`), holds the lock. A linked worktree with no copy of the config is judged by the main checkout's, and paths are always read against the worktree the command runs in.
+
+## When the guard refuses
+
+A refusal or a question reaches the agent as the reason for the decision, with the rule, why, and what to do instead; a question also shows you the permission prompt. A warning reaches only the agent. Every deny, ask, and warn is appended as one JSON line to `guard.log` in the machine's store for the project (see [State on disk](../repo-setup/state-on-disk.mdx)), unless `guard.log` is `false`.
+
+To see what the guard would decide and how it read a command, ask the agent "why did the guard refuse that?" (the `guard` route), or run the hook from the installed copy yourself:
+
+```bash
+G=~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/agents/hooks/guard.mjs
+node "$G" --explain 'git add -A'                    # a shell command
+node "$G" --explain --file src/gen/layout.h         # an edit of a path
+node "$G" --explain 'npm run e2e' --cwd <repo> --json
+```
+
+It prints the decision and its rule (`decision: deny   rule: staging-blanket`), each segment as it read it, and the message. It runs nothing and logs nothing. An agent that was refused does what the message says; changing a rule is yours.
+
+## The config file
+
+Every key is optional; what is left out takes the default. Each level is `deny`, `ask`, `warn`, or `off`, and every pattern is a JavaScript regular expression.
+
+| Key | What it does | Default |
+|---|---|---|
+| `guard.ownerFiles` | Files local to the owner's machine: literal paths, a trailing slash for a folder | `[]` |
+| `guard.ownerFilesEdit` | What an edit of an owner file gets | `ask` |
+| `guard.generated` | `[{ "match", "how" }]`: an edit of a matching path is refused with the `how` | `[]` |
+| `guard.staging.blanket` | What a whole-tree stage gets | `deny` |
+| `guard.staging.unseen` | What an unreadable pathspec gets while owner files are listed | `deny` |
+| `guard.locks` | What a command outside its resource's lock gets | `warn` |
+| `guard.defaultBranch` | `names`, and what a `commit` or a `forcePush` there gets | `["main", "master"]`, `warn`, `ask` |
+| `guard.rules` | The project's own rules: `id`, `decision`, `match`, `unless`, `message` | `[]` |
+| `guard.agentVar` | The variable that carries an agent's name | `AW_AGENT` |
+| `guard.log` | Log every deny, ask, and warn | `true` |
+| `resources.<name>` | Something one session runs at a time, and the commands that start it | none |
+| `runs` | Budgets for expensive runs: `match`, `free`, `reasonVar` | none |
+
+A file that does not parse never blocks work: the guard falls back to the defaults, and `aw doctor` reports it as `CONFIG_INVALID`. Every key, with examples, is in [the guard's config reference](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/agents/references/guard-config.md).
+
+## Where the git guard takes over
+
+The two guards are meant to run together. Where both judge one command, the stricter answer wins.
+
+| Concern | The agents guard | The git guard |
+|---|---|---|
+| A commit on the default branch | Warns, so the agent branches | Refuses on a protected branch |
+| A force push | Asks you | Refuses |
+| Staging the whole tree, owner files, generated files | Refuses | Not judged |
+| Credentials and junk in a commit | Not judged | Refuses |
+| Failing tests | Not judged | Refuses the commit when the repo requires them |
+| Locks and run budgets | Warns or refuses | Not judged |
+
+Team policy on branches, secrets, and tests is [The git guard](./git-guard.mdx).
