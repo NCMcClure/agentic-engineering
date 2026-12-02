@@ -1,0 +1,39 @@
+---
+title: How it works
+description: How start-here, the eight areas, and their routes fit together.
+tags: [start-here, areas, routes, skills, concepts]
+---
+
+A person has one command and agents have eight areas. You type `/agentic-engineering:start-here`, or ask in plain words, and the work goes to an area; an agent calls the area by name, with a route as the first word of what it asks for. A route is a document the area reads, so it takes no room in the context window until it's taken, and a session lists nine names, not 78 routes.
+
+<Figure src="../../assets/routes-behind-names.gif" alt="A skill listing shows nine names: start-here and eight areas, with no routes. A person types start-here, which asks what they want and hands off once to the delivery area. A hook prints every area's routes by name at session start, an agent calls delivery with ship as the first word, and delivery reads one document, routes/ship/ROUTE.md, while the other 77 stay on disk." caption="A session lists nine names, not 78 routes. A route takes no room until an area reads it." />
+
+## Three ways in
+
+| Who | What they write | What happens |
+| --- | --- | --- |
+| You, with nothing in mind yet | `/agentic-engineering:start-here` | It asks which areas you want, explains each one you pick, asks how you want to use it, and hands off to the route for the first one. It names the others so you can ask for them next. |
+| You, with a task | `/agentic-engineering:start-here ship this change` | It asks nothing, says in one line which area and route fit and why, and hands off. |
+| You, in plain words | "ship this change" | The agent picks the area itself, and `start-here` isn't involved. |
+| An agent that knows the route | The area by name, route first: `delivery` with `ship` | The area reads that route's document and follows it. |
+| An agent with only a task | The area by name, with the task | The area picks the route that fits. |
+
+When `start-here` hands off, it tells you the area and route by name, so next time you can ask for it in words: "ship this", "grill me on this idea".
+
+## Why you never type an area
+
+Claude Code keeps the eight areas out of the slash menu and refuses one typed by hand. That's by design, and it's why the plugin has exactly one command. An area is a kind of work, not a tool, so a new route always has an obvious home and the list stays eight names long as the plugin grows.
+
+## Routes are documents
+
+What would once have been a skill of its own is a document inside its area. It's never listed, so it costs the skill listing nothing, and it costs the context window nothing until its area reads it. At the start of each session the plugin hands the agent a short index of every area's routes by name, so it knows what it can ask for without loading any of them.
+
+A few routes only run when you ask for them: setting a repo up, scoring a plugin, rebuilding your voice profile. An agent that finds one in its path says it needs you and takes nothing else on in its place. Every route, with who starts it, is in [Reference](../../reference/index.mdx).
+
+## Each area names the next one
+
+The areas aren't a pile of tools. A goal too big for one change gets questioned into a spec and a plan, each issue runs as a card in a session of its own, and the change that comes out is tested first, judged by eye where that matters, documented in the same change, written in your voice, reviewed, and landed. Each area names the next one, so nobody has to remember the step:
+
+<Figure src="../../assets/goal-to-main.gif" alt="A goal is questioned one answer at a time and written down as a spec and a plan of issues. Each issue becomes a card on the board and starts a session in its own worktree. Each session writes a failing test, then the least code that passes; a card judged by eye is proved on a few shots and waits for the shared renderer. The page, screenshot and map line join the same change, the orchestrator reviews and merges on green, and a drifted tree is reorganized in stages on main." caption="One goal, three issues, three sessions. Every hand-off drawn here is a line in one area that names another." />
+
+Ready to try it? See [Installing](./installing.mdx), or pick a section from the [Guide](../index.mdx).

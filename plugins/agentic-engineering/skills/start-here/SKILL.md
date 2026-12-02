@@ -90,7 +90,7 @@ When they pick something to use, go to step 3 for that area.
 
 How the plugin is installed and updated is not in those tables: that is
 `/plugin install agentic-engineering@agentic-engineering`, and
-https://www.nmcclure.com/docs/agentic-engineering/install.
+https://www.nmcclure.com/docs/agentic-engineering/guide/getting-started/installing.
 
 ## Direct: arguments, or nobody to ask
 

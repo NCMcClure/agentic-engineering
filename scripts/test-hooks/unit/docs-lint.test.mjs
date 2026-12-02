@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { isLive, lintDocs } from "../../docs-lint.mjs";
+import { isLive, lintDocs, lintProfile } from "../../docs-lint.mjs";
 import { DOCS_SITE } from "../../lib.mjs";
 import { runNode, tempDir } from "./helpers.mjs";
 
@@ -15,6 +15,9 @@ const F = "```";
 const lines = (...l) => `${l.join("\n")}\n`;
 // A page whose body starts on line 6, so a one-line body's finding is on line 6.
 const page = (...body) => lines("---", "title: A page", "description: A page that breaks one rule.", "---", "", ...body);
+
+// A page whose frontmatter carries the given tags lines after its description (line 4 on).
+const tagged = (...tags) => lines("---", "title: A page", "description: A page that breaks one rule.", ...tags, "---", "", "Text.");
 
 const VALID = {
   "README.md": lines("# x", '<img src="docs/assets/banner.gif">', '<source srcset="docs/assets/banner.dark.gif">',
@@ -93,13 +96,14 @@ const VALID = {
     F,
     `${F}${F.slice(1)}`,
   ),
-  "docs/guides/meta.json": JSON.stringify({ title: "Guides", pages: ["board", "later"] }, null, 2),
+  "docs/guides/meta.json": JSON.stringify({ title: "Guides", defaultOpen: true, collapsible: false, pages: ["board", "later"] }, null, 2),
   // A placeholder: a page of the final map with its real title and description, and nothing else yet.
   "docs/guides/later.mdx": lines("---", "title: Later", "description: A page still to come.", "---", "", "This page is being written."),
   "docs/guides/board.mdx": lines(
     "---",
     "title: Board",
     "description: The board.",
+    "tags: [board, kanban-pane, v2]",
     "---",
     "",
     "Back to [the start](../index.mdx#usage), [here](./board.mdx), or the [top](#top).",
@@ -175,12 +179,25 @@ const cases = [
   ["a site-absolute link", { [BAD]: page("[e](/guides/board)") }, BAD, 6, /relative/],
   ["an http: Card href", { [BAD]: page('<Card title="e" href="http://example.com" />') }, BAD, 6, /https:/],
   ["a meta.json with root", { "docs/meta.json": lines("{", '  "title": "T",', '  "root": true,', '  "pages": ["index", "guides"]', "}") }, "docs/meta.json", 3, /root/],
+  ["a meta.json with icon", { "docs/meta.json": lines("{", '  "title": "T",', '  "icon": "Book",', '  "pages": ["index", "guides"]', "}") }, "docs/meta.json", 3, /icon/],
+  ["a meta.json defaultOpen that is not a boolean", { "docs/guides/meta.json": lines("{", '  "title": "T",', '  "defaultOpen": "yes",', '  "pages": ["board", "later"]', "}") }, "docs/guides/meta.json", 3, /defaultOpen.*true or false/],
+  ["a meta.json collapsible that is not a boolean", { "docs/guides/meta.json": lines("{", '  "title": "T",', '  "collapsible": 1,', '  "pages": ["board", "later"]', "}") }, "docs/guides/meta.json", 3, /collapsible.*true or false/],
   ["a meta.json with no pages", { "docs/guides/meta.json": lines("{", '  "title": "T"', "}") }, "docs/guides/meta.json", 1, /pages/],
   ["a pages entry with no file", { "docs/guides/meta.json": lines("{", '  "title": "T",', '  "pages": [', '    "board",', '    "missing"', "  ]", "}") }, "docs/guides/meta.json", 5, /missing/],
   ["a stray .md file", { "docs/notes.md": "# Notes\n" }, "docs/notes.md", 1, /\.mdx/],
+  ["tags with two items", { [BAD]: tagged("tags: [one, two]") }, BAD, 4, /three to seven/],
+  ["tags with eight items", { [BAD]: tagged("tags: [a, b, c, d, e, f, g, h]") }, BAD, 4, /three to seven/],
+  ["an uppercase tag", { [BAD]: tagged("tags: [install, Upgrade, plugin]") }, BAD, 4, /Upgrade/],
+  ["a tag with an underscore", { [BAD]: tagged("tags: [install, plugin_directory, upgrade]") }, BAD, 4, /plugin_directory/],
+  ["a tag with a space", { [BAD]: tagged("tags: [install, plugin directory, upgrade]") }, BAD, 4, /plugin directory/],
+  ["a duplicate tag", { [BAD]: tagged("tags: [install, upgrade, install]") }, BAD, 4, /install.*twice/],
+  ["a block-style tags list", { [BAD]: tagged("tags:", "  - install", "  - upgrade", "  - plugin") }, BAD, 4, /flow list/],
   ["an em-dash", { [BAD]: page("A dash — here.") }, BAD, 6, /em-dash/],
   ["an emoji", { [BAD]: page("Ship it \u{1F680}.") }, BAD, 6, /emoji/],
   ["a placeholder added to", { [BAD]: page("Some text first.", "", "This page is being written.") }, BAD, 8, /placeholder/],
+  ["a page its folder's meta.json does not list", { "docs/guides/extra.mdx": lines("---", "title: Extra", "description: D.", "---", "", "Text.") }, "docs/guides/extra.mdx", 1, /docs\/guides\/meta\.json does not list this page; add "extra" to its pages/],
+  ["a folder of pages with no meta.json", { "docs/more/a.mdx": lines("---", "title: A", "description: D.", "---", "", "Text.") }, "docs/more/a.mdx", 1, /docs\/more\/ holds pages and no meta\.json; add docs\/more\/meta\.json/],
+  ["a folder its parent's meta.json does not list", { "docs/guides/sub/meta.json": JSON.stringify({ title: "Sub", pages: ["a"] }), "docs/guides/sub/a.mdx": lines("---", "title: A", "description: D.", "---", "", "Text.") }, "docs/guides/sub/meta.json", 1, /docs\/guides\/meta\.json does not list this folder; add "sub" to its pages/],
   ["an em-dash in a generated reference page", { "docs/reference/area.mdx": page("A — B.") }, "docs/reference/area.mdx", 6, /em-dash/],
 ];
 
@@ -193,7 +210,7 @@ cases.push(
   ["a site link with a trailing slash", { "CONTRIBUTING.md": lines("# c", "", `See [the board](${DOCS_SITE}/guides/board/).`) }, "CONTRIBUTING.md", 3, new RegExp(`trailing slash.*write ${SITE}/guides/board(?!/)`)],
   ["the base with a trailing slash", { "CONTRIBUTING.md": lines("# c", `${DOCS_SITE}/`) }, "CONTRIBUTING.md", 2, new RegExp(`write ${SITE}(?!/)`)],
   ["a manifest URL to no page", { [MANIFEST]: lines("{", `  "documentationUrl": "${DOCS_SITE}/gone"`, "}") }, MANIFEST, 2, /docs\/gone\.mdx/],
-  ["a site link in the plugin's README", { "plugins/agentic-engineering/README.md": lines("# p", `[x](${DOCS_SITE}/areas/x)`) }, "plugins/agentic-engineering/README.md", 2, /docs\/areas\/x\.mdx/],
+  ["a site link in the plugin's README", { "plugins/agentic-engineering/README.md": lines("# p", `[x](${DOCS_SITE}/guide/x)`) }, "plugins/agentic-engineering/README.md", 2, /docs\/guide\/x\.mdx/],
 );
 
 test("site links to a page, to a folder's index, and to the base pass, a #hash ignored", (t) => {
@@ -213,6 +230,18 @@ for (const [name, edits, file, line, message] of cases) {
   });
 }
 
+test("every page is listed: by name, by a rest entry, or by !name; a generated page under docs/reference/ needs no listing", (t) => {
+  const page = lines("---", "title: A", "description: D.", "---", "", "Text.");
+  const root = docsTree(t, {
+    "docs/guides/meta.json": JSON.stringify({ title: "Guides", pages: ["board", "later", "!hidden", "...deep"] }, null, 2),
+    "docs/guides/hidden.mdx": page,
+    "docs/guides/deep/meta.json": JSON.stringify({ title: "Deep", pages: ["..."] }, null, 2),
+    "docs/guides/deep/a.mdx": page,
+    "docs/reference/generated.mdx": page,
+  });
+  assert.deepEqual(lintDocs(root), []);
+});
+
 test("fails: a symlink under docs/", (t) => {
   const root = docsTree(t);
   try { fs.symlinkSync(path.join(root, "docs", "index.mdx"), path.join(root, "docs", "linked.mdx")); } catch (e) {
@@ -231,4 +260,241 @@ test("the command prints file:line: message and fails on a finding", (t) => {
   const dormant = runNode("scripts/docs-lint.mjs", ["--root", docsTree(t, { "docs/meta.json": null })]);
   assert.equal(dormant.status, 0);
   assert.match(dormant.stdout, /docs\/meta\.json/);
+});
+
+// ---- the style profile ------------------------------------------------------
+// lintProfile holds a page to the writing profile's mechanical rules. The gate
+// runs it on every page and fails a firm finding; a heuristic one is a note.
+// One page conforms to everything; each case breaks one rule in it and asserts
+// the line and message, and each rule has a passing edge beside it.
+
+const OPENING = "A scheduled report is one message the app sends on a timer: you pick the project, the hour, and who gets it, and the app writes the report from what changed since the last one. A report only ever reads, so it never changes a project, whatever your role. Pick a daily report when a team works fast, or a weekly one when it does not.";
+const ALT = "The report list with three rows, each naming a project and its hour";
+const CAPTION = "Each row is one schedule.";
+const CONFORMS = lines(
+  "---",
+  "title: Scheduled reports",
+  "description: Have the app send a report on a schedule, and review what it sends.",
+  "tags: [reports, schedules, automation, email]",
+  "---",
+  "",
+  OPENING,
+  "",
+  "## What a report holds",
+  "",
+  "A report lists what changed, who changed it, and what is still open, with `Code Spans Like This Stay Out` and \"Quoted text, please, keeps its marks!\" of the reader's own.",
+  "",
+  "| You see | Why |",
+  "|---|---|",
+  "| A blank report | Nothing changed since the last one. |",
+  "",
+  `<Figure src="../assets/board.gif" alt="${ALT}" caption="${CAPTION}" />`,
+  "",
+  "### The Export dialog",
+  "",
+  "The dialog sends one report now. See [Scheduled reports](./reports.mdx) for the timer.",
+  "",
+  '<Callout type="warn" title="A sent report cannot be recalled">',
+  "Once it leaves, it is in the reader's inbox.",
+  "</Callout>",
+  "",
+  "## Setting it up",
+  "",
+  `${F}bash`,
+  "Note: please simply run it! It is easy – here.",
+  F,
+  "",
+  "<Steps>",
+  "<Step>",
+  "",
+  "**Pick the project.** Open it from the sidebar, so the report knows what to read.",
+  "",
+  "</Step>",
+  "</Steps>",
+  "",
+  "1. The project exists.",
+  "2. You can read it.",
+  "3. The hour is set.",
+);
+const PAGE = "docs/guide/reports.mdx";
+const DIALOG = "The dialog sends one report now. See [Scheduled reports](./reports.mdx) for the timer.";
+
+/** A temp root whose docs/ holds the given files; lintProfile on the named files (default: every page). */
+function profileOf(t, files, only) {
+  const root = tempDir(t, "docs-profile-");
+  for (const [rel, content] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+    fs.writeFileSync(path.join(root, rel), content);
+  }
+  return lintProfile(root, only);
+}
+const swap = (from, to, text = CONFORMS) => { assert.ok(text.includes(from), `the page holds ${JSON.stringify(from)}`); return text.replace(from, to); };
+const show = (findings) => findings.map((f) => `${f.file}:${f.line}: ${f.message}`).join("\n") || "(none)";
+const words = (n, w = "word") => Array.from({ length: n }, () => w).join(" ");
+
+test("profile: a page that conforms to everything yields no finding", (t) => {
+  assert.deepEqual(profileOf(t, { [PAGE]: CONFORMS }), []);
+});
+
+const WRAPPED = `${OPENING.slice(0, 60)}\n${OPENING.slice(61)}`;
+const LONG = Array.from({ length: 125 }, (_, i) => `word${i}`).join(" ");
+const LIST = "1. The project exists.\n2. You can read it.\n3. The hour is set.";
+const profileCases = [
+  // 1. description
+  ["a description under 55 characters", swap("review what it sends.", "go."), 3, /description is 49 characters.*55 to 75/],
+  ["a description over 75 characters", swap("review what it sends.", "review what it sends to every member of the team."), 3, /description is 95 characters/],
+  ["a description without a period", swap("review what it sends.", "review what it sends to you"), 3, /period/],
+  ["a description of two sentences", swap("review what it sends.", "review it. Then send it."), 3, /one sentence/],
+  // 2. title
+  ["a title of six words", swap("title: Scheduled reports", "title: The reports the app sends you"), 2, /6 words.*one to five/],
+  // 3. tags
+  ["a page without tags", swap("tags: [reports, schedules, automation, email]\n", ""), 1, /no tags/],
+  ["tags of two items", swap("tags: [reports, schedules, automation, email]", "tags: [reports, email]"), 4, /three to seven/],
+  // 4. opening
+  ["an opening that is a heading", swap(`${OPENING}\n\n## What`, "## What"), 7, /opening.*heading/],
+  ["an opening that is a component", swap(OPENING, '<Callout title="A tip">Hi.</Callout>'), 7, /opening.*component/],
+  ["an opening that is a list", swap(OPENING, "- One thing."), 7, /opening.*list/],
+  ["an opening of 20 words", swap(OPENING, "A scheduled report is one message the app sends on a timer, to the people you pick, at the hour."), 7, /opening is 20 words.*40 to 110/],
+  ["an opening of 125 words", swap(OPENING, LONG), 7, /opening is 125 words/],
+  ["an opening that starts This page", swap(OPENING, `This page ${OPENING}`), 7, /"This page"/],
+  ["an opening that starts In this", swap(OPENING, `In this ${OPENING}`), 7, /"In this"/],
+  // 5. headings
+  ["an H1 in the body", swap("## Setting it up", "# Setting it up"), 27, /H1/],
+  ["an H4", swap("### The Export dialog", "#### The Export dialog"), 19, /H4.*H3/],
+  ["a long page with no H2", swap("## Setting it up", "Setting it up.", swap("## What a report holds", `${words(100)}.`)), 1, /no H2/],
+  ["a heading in title case", swap("## Setting it up", "## Setting It Up Now"), 27, /check.*sentence case/],
+  // 6. banned heading names
+  ["an Overview heading", swap("## Setting it up", "## Overview"), 27, /"Overview"/],
+  ["a See also heading", swap("## Setting it up", "## See also"), 27, /"See also"/],
+  ["How it works as an H2", swap("## Setting it up", "## How it works"), 27, /"How it works"/],
+  // 7. length
+  ["a page of more than 120 non-blank lines", CONFORMS + Array.from({ length: 100 }, (_, i) => `${i + 4}. The item.`).join("\n") + "\n", 1, /129 non-blank lines.*120/],
+  ["a paragraph of 125 words", swap(DIALOG, LONG), 21, /125 words.*120/],
+  ["a list item of 125 words", swap("2. You can read it.", `2. ${LONG}`), 42, /list item of 125 words.*120/],
+  // 8. one paragraph per line
+  ["a hard-wrapped paragraph", swap(OPENING, WRAPPED), 7, /hard-wrapped.*join/],
+  ["a hard-wrapped list item", swap("2. You can read it.", "2. You can\n   read it."), 42, /hard-wrapped/],
+  // 9. fence language
+  ["a fence without a language", swap(`${F}bash`, F), 29, /language/],
+  // 10. figures
+  ["a Figure without a caption", swap(` caption="${CAPTION}"`, ""), 17, /caption/],
+  ["a Figure with a short alt", swap(ALT, "The report list"), 17, /alt is 3 words.*eight/],
+  ["a Figure whose alt is its caption", swap(CAPTION, ALT), 17, /alt.*caption/],
+  // 11. callouts
+  ["a callout titled Note", swap('title="A sent report cannot be recalled"', 'title="Note"'), 23, /titled "Note"/],
+  ["a callout titled tip in lowercase", swap('title="A sent report cannot be recalled"', 'title="tip"'), 23, /titled "tip"/],
+  ["a callout without a title", swap(' title="A sent report cannot be recalled"', ""), 23, /no title/],
+  ["two callouts in a row", swap("</Callout>\n", '</Callout>\n\n<Callout title="Another one">Again.</Callout>\n'), 27, /two callouts in a row/],
+  ["three callouts on a page", swap(LIST, `${LIST}\n\n<Callout title="One">A.</Callout>\n\nText.\n\n<Callout title="Two">B.</Callout>`), 49, /3 callouts.*two/],
+  // 12. cards
+  ["Cards on a page that is not an index", swap("## Setting it up", '<Cards>\n<Card title="A" href="./a.mdx" />\n</Cards>\n\n## Setting it up'), 27, /Cards.*index/],
+  // 13. words and marks
+  ["an en-dash", swap("what is still open", "what is still open – today"), 11, /en-dash/],
+  ["please", swap("what is still open", "what is still open, please"), 11, /"please"/],
+  ["a line starting Note:", swap("The dialog sends one report now.", "Note: the dialog sends one report now."), 21, /Note:/],
+  ["simply", swap("The dialog sends one report now.", "The dialog simply sends one report now."), 21, /"simply"/],
+  ["easy", swap("The dialog sends one report now.", "The dialog is easy to use."), 21, /"easy"/],
+  ["an exclamation mark", swap("The dialog sends one report now.", "The dialog sends one report now!"), 21, /exclamation/],
+  ["link text here", swap("See [Scheduled reports](./reports.mdx)", "See [here](./reports.mdx)"), 21, /link text "here"/],
+  ["link text this page", swap("See [Scheduled reports](./reports.mdx)", "See [this page](./reports.mdx)"), 21, /link text "this page"/],
+  ["link text that is a file name", swap("See [Scheduled reports](./reports.mdx)", "See [reports.mdx](./reports.mdx)"), 21, /link text "reports\.mdx"/],
+  // 14. a numbered list that reads as a procedure
+  ["a numbered list of bold imperative leads", swap(LIST, "1. **Open the project.** From the sidebar.\n2. **Pick the hour.** Any hour.\n3. **Save it.** Done."), 41, /check.*procedure.*Steps/],
+];
+
+for (const [name, text, line, message] of profileCases) {
+  test(`profile fails: ${name}`, (t) => {
+    const findings = profileOf(t, { [PAGE]: text });
+    assert.ok(findings.some((f) => f.file === PAGE && f.line === line && message.test(f.message)), `want ${PAGE}:${line} ${message}, got:\n${show(findings)}`);
+  });
+}
+
+const DESCRIPTION = "Have the app send a report on a schedule, and review what it sends.";
+const profilePasses = [
+  ["a description of exactly 55 characters", swap(DESCRIPTION, `${"x".repeat(54)}.`)],
+  ["a description of exactly 75 characters", swap(DESCRIPTION, `${"x".repeat(74)}.`)],
+  ["a quoted description holding a colon", swap(`description: ${DESCRIPTION}`, 'description: "Reports: have the app send one on a schedule, and review it."')],
+  ["a title of five words", swap("title: Scheduled reports", "title: The reports the app sends")],
+  ["seven tags", swap("tags: [reports, schedules, automation, email]", "tags: [a, b, c, d, e, f, g]")],
+  ["an opening of exactly 40 words", swap(OPENING, words(40))],
+  ["an opening of exactly 110 words", swap(OPENING, words(110))],
+  ["a heading whose capitals are in code", swap("## Setting it up", "## Setting `Foo Bar Baz` up")],
+  ["a heading with acronyms and one product noun", swap("## Setting it up", "## Setting the CI and API up in Miro")],
+  ["How it works as an H3", swap("## Setting it up", "## Setting it up\n\n### How it works")],
+  ["a hard break inside a code fence", swap("Note: please simply run it! It is easy – here.", "one\ntwo")],
+  ["two callouts apart", `${CONFORMS}\n<Callout title="A last aside">A.</Callout>\n`],
+  ["a numbered list of plain items", CONFORMS],
+  ["a numbered list of bold labels", swap(LIST, "1. **Verdict**\n2. **Table**\n3. **Counts**")],
+  ["a paragraph of exactly 120 words", swap(DIALOG, words(120))],
+  ["a list item of exactly 120 words", swap("2. You can read it.", `2. ${words(120)}`)],
+];
+for (const [name, text] of profilePasses) {
+  test(`profile passes: ${name}`, (t) => {
+    assert.deepEqual(profileOf(t, { [PAGE]: text }), []);
+  });
+}
+
+test("profile passes: How it works as an H2 on the page titled How it works", (t) => {
+  assert.deepEqual(profileOf(t, { [PAGE]: swap("## Setting it up", "## How it works", swap("title: Scheduled reports", "title: How it works")) }), []);
+});
+
+test("profile passes: Cards on an index page", (t) => {
+  assert.deepEqual(profileOf(t, { "docs/guide/index.mdx": swap("## Setting it up", '<Cards>\n<Card title="A" href="./reports.mdx" />\n</Cards>\n\n## Setting it up') }), []);
+});
+
+test("profile: the changelog page keeps what it says (no length, words, H2 or heading-case rule)", (t) => {
+  const text = lines("---", "title: Changelog", "description: Every release of the plugin, newest first, as the changelog says.", "tags: [changelog, releases, versions]", "---", "",
+    OPENING, "", "### Simply Renamed It All", "", "- **2.0.0**: Simply Renamed It All! Please Upgrade – Now.", "", LONG, "", ...Array.from({ length: 130 }, (_, i) => `- **0.${i}.0**: a release.`));
+  assert.deepEqual(profileOf(t, { "docs/reference/changelog.mdx": text }), []);
+  assert.ok(profileOf(t, { "docs/guide/log.mdx": text }).length > 0, "the same page elsewhere has findings");
+});
+
+// A measured finding is one numbered item that opens on its claim in bold and
+// holds the run that showed it, so on a known-limits findings page it is not a
+// procedure and may run past the word cap; the same list anywhere else is held.
+const FINDINGS = swap(LIST, `1. **The host refuses it.** ${LONG}\n2. **The hook sees it.** Once.\n3. **The data is deleted.** Twice.`);
+test("profile: a known-limits findings list is neither a procedure nor held to the word cap, and only there", (t) => {
+  assert.deepEqual(profileOf(t, { "docs/known-limits/plan-gate.mdx": FINDINGS }), []);
+  const elsewhere = profileOf(t, { "docs/known-limits/directory-install.mdx": FINDINGS }).map((f) => f.check).sort();
+  assert.deepEqual(elsewhere, ["length", "procedure"], "another page in the folder is held");
+});
+
+test("profile: the heading-case and procedure checks are heuristics, so their findings are notes; the rest fail", (t) => {
+  const findings = profileOf(t, { [PAGE]: swap("## Setting it up", "## Setting It Up Now", swap(LIST, "1. **Open it.** A.\n2. **Pick it.** B.\n3. **Save it.** C.")) });
+  assert.deepEqual(findings.map((f) => [f.check, f.severity]), [["headings", "note"], ["procedure", "note"]], show(findings));
+  const firm = profileOf(t, { [PAGE]: swap(`${F}bash`, F) });
+  assert.deepEqual(firm.map((f) => [f.check, f.severity]), [["fence-language", "fail"]], show(firm));
+});
+
+test("profile: files name the pages to check, and omitted means every page", (t) => {
+  const files = { [PAGE]: CONFORMS, "docs/guide/bad.mdx": swap("title: Scheduled reports", "title: One two three four five six") };
+  assert.deepEqual(profileOf(t, files, [PAGE]), []);
+  assert.deepEqual(profileOf(t, files).map((f) => f.file), ["docs/guide/bad.mdx"]);
+});
+
+test("profile: a placeholder fails the opening rule", (t) => {
+  const findings = profileOf(t, { [PAGE]: lines("---", "title: Later", "description: A page still to come, with a description long enough.", "tags: [a, b, c]", "---", "", "This page is being written.") });
+  assert.ok(findings.some((f) => f.line === 7 && /opening/.test(f.message)), show(findings));
+});
+
+test("the command takes --profile with files and folders, prints findings, and fails on any firm one", (t) => {
+  const root = tempDir(t, "docs-profile-cli-");
+  const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text); };
+  write("docs/meta.json", JSON.stringify({ title: "T", pages: ["guide"] }));
+  write(PAGE, CONFORMS);
+  write("docs/admin/bad.mdx", swap("title: Scheduled reports", "title: One two three four five six"));
+  write("README.md", "# r\n");
+  const good = runNode("scripts/docs-lint.mjs", ["--root", root, "--profile", path.join(root, "docs/guide")]);
+  assert.equal(good.status, 0, good.stdout);
+  const bad = runNode("scripts/docs-lint.mjs", ["--root", root, "--profile", path.join(root, "docs/guide"), path.join(root, "docs/admin/bad.mdx")]);
+  assert.equal(bad.status, 1, bad.stdout);
+  assert.match(bad.stdout, /^docs\/admin\/bad\.mdx:2: .*one to five/m);
+  // A heuristic finding alone is printed as a note and does not fail the run.
+  write("docs/notes/case.mdx", swap("## Setting it up", "## Setting It Up Now"));
+  const noted = runNode("scripts/docs-lint.mjs", ["--root", root, "--profile", path.join(root, "docs/notes")]);
+  assert.equal(noted.status, 0, noted.stdout);
+  assert.match(noted.stdout, /^note: docs\/notes\/case\.mdx:27: check "Setting It Up Now" is in sentence case/m);
+  const outside = runNode("scripts/docs-lint.mjs", ["--root", root, "--profile", path.join(root, "README.md")]);
+  assert.equal(outside.status, 1);
+  assert.match(outside.stdout, /under docs\//);
 });

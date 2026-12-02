@@ -1,0 +1,93 @@
+---
+title: Code scripts
+description: Run the code area's scripts yourself, and land review cuts with --apply.
+tags: [code, scripts, review, apply, reuse]
+---
+
+Every route of the code area runs on an ordinary Node script you can call yourself. `reuse-index.mjs` searches the repo you are in, plus any other checkouts you list once in git config. `review-scan.mjs` finds cut candidates, and its `--apply` half lands confirmed cuts one commit each, only from a clean tree. The scripts print JSON or plain lines, read files and git only, and send nothing off the machine. The plain-language version is [Code](../../guide/quality/code.mdx).
+
+## Before you start
+
+The agent runs these scripts by path during its routes. The plugin ships no launcher for them, so in your terminal you call the installed copy. Set its folder once per shell, then run a script from inside the repo it should read:
+
+```bash
+C=~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/code
+node "$C/scripts/debt.mjs"
+```
+
+`<version>` is the folder name under that path, which changes with every update. Every command below assumes `$C` is set.
+
+## The scripts
+
+| Command | What it prints | Exit code |
+|---|---|---|
+| `node "$C/scripts/reuse-index.mjs" "<thing>"` | What already covers the thing: each candidate file's path, opening comment, and top-level names, at most 8 per source (`--limit <n>`) | 0, or 2 when the query is missing |
+| `node "$C/scripts/debt.mjs"` | Every `debt:` marker in the repo as JSON: the count, how many lack a trigger, and each marker's file, line, ceiling and trigger | 0 whatever it found, 1 on a read or write error |
+| `node "$C/scripts/review-scan.mjs"` | Over-engineering candidates in the working change, by kind and `file:line`, with the diff's net lines | 0 even with none, 1 outside a git tree or when `--base` doesn't resolve, 2 on a usage error |
+
+`debt.mjs --write <file>` also saves the markers as a Markdown ledger. `review-scan.mjs --scope repo` scans the whole tree instead of the change, and `--base <ref>` measures against another commit. It locates candidates and never judges them; the agent's `review` route does that.
+
+## Pointing reuse at your other checkouts
+
+To have `reuse` search a shared component library or a sibling service too, list each one once in git config; the key takes as many paths as you add:
+
+```bash
+git config --global --add code-diet.reuse ~/src/shared-ui
+```
+
+Use `--local` instead to keep a path to one clone, or pass `--also <dir>` for one search. A listed folder that can't be read is reported as not searched, never silently skipped.
+
+## How --apply lands each cut
+
+The agent runs this when you ask for a review with `--apply`, and you can run the same protocol by hand from the repo root. Each confirmed cut is checked while it is the only change in the tree, so a red one costs exactly one cut.
+
+<Callout type="warn" title="Start from a clean tree">
+`--apply begin` exits 1 while tracked files carry uncommitted changes, because a cut landed over them would carry them into its commit. Commit or stash first; the review's findings still stand.
+</Callout>
+
+<Steps>
+<Step>
+
+**Begin.** `node "$C/scripts/review-scan.mjs" --apply begin` prints the base commit, the branch, and the untracked files nothing may touch.
+
+</Step>
+<Step>
+
+**Run the repo's checks once.** Use the `unit` lane in `.agents/manifest.json`, or the test and lint commands the repo names. A check that is red now cannot judge a cut, so it is left out and the report says so.
+
+</Step>
+<Step>
+
+**Make one cut, then check it.** `--apply check <file>... --check "<command>"` confirms the named files are the only tracked change and runs each check from the root. A check killed or still running after five minutes ends with exit 124, or 128 plus the signal.
+
+</Step>
+<Step>
+
+**Commit on green.** `git add` those files only, and commit as `code: <tag> <what> (<file>)`. The script never makes this commit: it is the caller's own git call.
+
+</Step>
+<Step>
+
+**Repair once, then revert on red.** Try one surgical repair, such as an import the cut orphaned, and check again. Still red, `--apply revert <file>...` puts the files back as HEAD has them.
+
+</Step>
+<Step>
+
+**Report.** `--apply report --base <sha>` prints the commits, insertions, deletions and net lines landed since `begin`.
+
+</Step>
+</Steps>
+
+The script never resets, cleans, stashes, commits or pushes, and it refuses a file that isn't in HEAD, so your untracked files are safe by construction. A cut that landed with no check to run is reported as `applied, not validated`, never as green.
+
+## The organize scripts
+
+The `organize` route runs three scripts of its own, and each reads a repo and changes nothing:
+
+| Command | What it prints | Exit code |
+|---|---|---|
+| `node "$C/routes/organize/scripts/repo-scan.mjs" <repo>` | The tree's profile as JSON: loose files at the root, overstuffed folders, the ecosystem, cruft | 0, 1 when the path isn't a folder, 2 on a bad argument |
+| `node "$C/routes/organize/scripts/verify-hubs.mjs" <repo>` | Where the `AGENTS.md` hubs disagree with the tree | 0 with no finding, 1 with any, 2 outside a git work tree |
+| `node "$C/routes/organize/scripts/verify-structure.mjs" <repo> --subtree ""` | Every finding, graded critical, warning or info | 0 clean or info only, 1 with warnings, 2 on a critical finding or a usage error |
+
+`verify-structure.mjs` reads `src` unless `--subtree` says otherwise (`""` is the whole repo); its hub findings always cover the whole repo. `--strict` makes a hub inconsistency critical, for the stage that has just written the hubs.

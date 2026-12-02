@@ -1,0 +1,12 @@
+{
+  "title": "Guide",
+  "description": "For anyone who uses the plugin: plain words, the one command to type, and pictures. No scripts or config.",
+  "pages": [
+    "index",
+    "getting-started",
+    "build",
+    "quality",
+    "explain",
+    "harness"
+  ]
+}

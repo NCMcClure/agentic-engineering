@@ -1,0 +1,51 @@
+---
+title: Admin
+description: Set a repo or CI up, and run the plugin's command lines yourself.
+tags: [admin, setup, command-line, ci, configuration]
+---
+
+Admin is for the people who configure a repo for the plugin, run its command lines and scripts by hand, and wire its checks into CI. It assumes you are comfortable with a terminal, Node 22, git, and editing JSON. The pages here name config keys and their defaults, the files that land in a repo, environment variables and exit codes. If you only want to use the plugin, asking the agent for work in plain words, start at [Guide](../guide/index.mdx) instead: every subject here has a plain-language page there.
+
+## The map
+
+<Cards>
+<Card title="Repo setup" description="Opting a repo in, team rules, agent files, plan workspaces, and the state the plugin keeps on disk." href="./repo-setup/opting-a-repo-in.mdx" />
+<Card title="Command lines" description="The aw and pl command lines, the figure studio, and the code and harness scripts, run by hand." href="./command-lines/aw-command-line.mdx" />
+<Card title="Guards" description="The agents, git and design guards, the docs checks, and setting up the system map." href="./guards/agents-guard.mdx" />
+</Cards>
+
+## Where to start
+
+| If you want to | Read |
+|---|---|
+| Turn the plugin on or off in one clone, or see why it is silent | [Opting a repo in](./repo-setup/opting-a-repo-in.mdx) |
+| Protect more branches, gate commits on tests, or switch one git rule off | [Team rules](./repo-setup/team-rules.mdx) |
+| Know where each kind of agent-facing fact lives, and its size budget | [Agent files](./repo-setup/agent-files.mdx) |
+| Find the spec, the plan, the tracker and the plan gate in a repo | [Plan workspaces](./repo-setup/plan-workspaces.mdx) |
+| Find what the plugin keeps on your machine, or clean it up | [State on disk](./repo-setup/state-on-disk.mdx) |
+| Run the board, the locks, setup or the doctor from a terminal | [The aw command line](./command-lines/aw-command-line.mdx) |
+| Take, measure and compare a look's shots by hand | [The pl command line](./command-lines/pl-command-line.mdx) |
+| Open the figure studio or export stills and GIFs | [The figure studio](./command-lines/figure-studio.mdx) |
+| Run the code area's scripts yourself | [Code scripts](./command-lines/code-scripts.mdx) |
+| Run the plugin scanner, the scaffold or the context lens | [Harness scripts](./command-lines/harness-scripts.mdx) |
+| Learn why the agents guard refused a command | [The agents guard](./guards/agents-guard.mdx) |
+| Learn why a commit or push was refused, and the escape hatch | [The git guard](./guards/git-guard.mdx) |
+| Hold front ends to one design system, or read a design check failure | [The design guard](./guards/design-guard.mdx) |
+| Run the user-docs checks in a project or in CI | [Docs checks](./guards/docs-checks.mdx) |
+| Give a repo a system map and check it in CI | [System map setup](./guards/system-map-setup.mdx) |
+
+Each route's own cue, and who starts it, is in [Reference](../reference/index.mdx), which is generated from the plugin.
+
+## Terms these pages use
+
+| Term | Meaning |
+|---|---|
+| Area | One of the plugin's eight skills (planning, agents, delivery, code, design, docs, writing, harness), each a folder of routes. |
+| Route | A document an area reads by path, which an agent takes as `/agentic-engineering:<area> <route>`; a person asks for it in words. |
+| Marker | A file or folder whose presence in a repo, such as `.agents/plan` or `.agents/design.json`, turns the plugin's portable lines on there. |
+| Manifest | `.agents/manifest.json`, the repo-wide marker: it runs every area in full and holds the repo's `lanes` and `teamwork` settings. |
+| Lane | One named test command in the manifest's `lanes` (`unit`, `integration`, `e2e`, `live`), which an agent runs by name. |
+| Hub | An `AGENTS.md` in a code directory that has subdirectories, listing what is where in at most 40 lines. |
+| Gate | A check that has to pass or be settled before work counts as done: the CI gate, the plan gate, or a gate card on the board that records a check still owed. |
+| Worktree | A second checkout of the same git repo; each card is built in its own, and every hook judges the work tree it runs in. |
+| The plugin's data directory | `~/.claude/plugins/data/agentic-engineering-agentic-engineering/`, one folder per area, kept across updates and deleted on uninstall. |

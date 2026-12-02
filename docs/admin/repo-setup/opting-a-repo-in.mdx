@@ -1,0 +1,66 @@
+---
+title: Opting a repo in
+description: The git config key, committed markers, and the full and portable modes.
+tags: [opt-in, git-config, markers, modes, manifest]
+---
+
+The plugin decides what it says in a repo from two things: the files in the work tree, and one personal answer kept in the clone's git config under `agentic-engineering.plugins`. Files outrank the answer, so a repo that carries the manifest or an area's marker speaks whatever you answered. A session reads both when it starts, and a change takes effect from the next session. The plain-language version is [The one question](../../guide/getting-started/one-question.mdx).
+
+## What decides the mode
+
+The session hook checks these in order and stops at the first that holds:
+
+| The repo has | Mode | What speaks |
+|---|---|---|
+| `.agents/manifest.json`, or the answer `team` | `full` | Every area's lines for full mode, the route index, and each area's briefing |
+| An area's marker in the work tree, or the answer `on` | `portable` | Each area's portable lines, the route index, and the briefings that apply, but none of the repo's conventions |
+| Neither, or the answer `off` | none | Nothing but the question, asked once per clone |
+
+A repo that still carries `.claude/teamwork.json`, the delivery area's first layout, also runs in `full` until its session hook moves the file. The question is asked only in the main session, and only in a git repo or a folder that holds nothing but dotfiles; a folder with files and no git is never asked, and an empty one is asked each session until `git init`, since there is nowhere to keep the answer.
+
+## The markers
+
+A repo that has any of these in its work tree is in `portable` mode without being asked:
+
+| Marker | Written by |
+|---|---|
+| `.agents/agent-works.json` | The harness area's `setup` route |
+| `.agents/design.json` | The design area's pin, from its `adopt` route |
+| `.agents/docs-parity.json` | The docs area's `init` route |
+| `.agents/perceptual` | The design area's `shot-harness` route |
+| `.agents/plan`, `.agents/plans` | The planning area's workspaces |
+| `.agents/system-map.json`, `miro.config.mjs`, `diagrams/miro.config.mjs` | The docs area's system map |
+
+Four paths from older layouts count the same until their area's migration moves them: `.perceptual-loop`, and the Python scripts `.plan/plan/plan-status.py`, `.plan/plan/verify-plan-tree.py` and `.plan/spec/scripts/verify-spec-tree.py`.
+
+## The git config key
+
+The agent records the answer as one string: the choice, who answered, and when. Only the first word is read, and it must be `team`, `on` or `off`; anything else counts as no answer. To read the answer in a clone:
+
+```bash
+git config --local agentic-engineering.plugins
+```
+
+To set it yourself, with your own name and date in place of the placeholders:
+
+```bash
+git config --local agentic-engineering.plugins "off <your name> <iso date>"
+```
+
+To be asked again, remove it:
+
+```bash
+git config --local --unset agentic-engineering.plugins
+```
+
+The key is local to the clone, so a teammate's answer never reaches you and a fresh clone asks again.
+
+<Callout type="info" title="A committed marker outranks your off">
+Answering `off` silences a repo only while it carries no manifest and no marker. Once the team commits one, the plugin speaks there for everyone, whatever each person answered. The routes work in any repo either way; the mode decides only what the plugin says unprompted.
+</Callout>
+
+## Which repo a hook judges
+
+A hook judges the work tree of the session's own folder, and falls back to `CLAUDE_PROJECT_DIR` only when that folder is not in a git repo. A session in a linked worktree is judged by that worktree's files, not the main checkout's, which matters when a branch adds or removes a marker. The answer is read from the same clone's git config.
+
+Putting a repo on the full conventions is the delivery bootstrap, covered in [Team rules](./team-rules.mdx).

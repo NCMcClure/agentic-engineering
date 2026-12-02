@@ -1,0 +1,10 @@
+{
+  "title": "Getting started",
+  "defaultOpen": true,
+  "pages": [
+    "installing",
+    "one-question",
+    "how-it-works",
+    "upgrading"
+  ]
+}

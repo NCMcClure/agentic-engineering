@@ -1,0 +1,60 @@
+---
+title: The git guard
+description: What the git guard refuses, why, and the escape hatch when it is wrong.
+tags: [guard, git, delivery, escape-hatch, stop-gate]
+---
+
+The git guard is a hook that judges every `git commit` and `git push` before it runs. It refuses a force push, `--no-verify`, a staged credential, and staged junk wherever the plugin is on, and in a repo on the team conventions also a commit or a push on a protected branch. Any other push asks you first. It reads the command the way a shell does, so each git call is judged in the repo it runs in, and the strictest verdict wins.
+
+The plain-language version is [Delivery](../../guide/build/delivery.mdx). The keys that make it stricter live on [Team rules](../repo-setup/team-rules.mdx).
+
+## What it refuses, asks about, and lets through
+
+| You try to | The guard | Why |
+|---|---|---|
+| Commit on a protected branch | Refuses | The branch moves only through a reviewed pull or merge request. |
+| Push to a protected branch | Refuses | The same. |
+| Force push, in any spelling: `--force`, `-f`, `--force-with-lease`, `--force-if-includes`, `+branch` | Refuses | It rewrites shared history. |
+| Commit or push with `--no-verify` (or `git commit -n`) | Refuses | It skips the checks the repo runs. |
+| Commit a credential, staged or about to be staged | Refuses, naming file and line, never the value | A credential that reaches git is one you rotate. |
+| Commit junk: `.DS_Store`, `Thumbs.db`, `node_modules/`, `__pycache__/`, `.env` files | Refuses | `.gitignore` should have kept it out. Deleting tracked junk is fine, and so is `.env.example`. |
+| Commit while the repo's tests fail, where `requireTestsPass` is on | Refuses, with the failing output | Passing tests are the repo's hard gate. |
+| Push anything else | Asks you first | A push is where work leaves the machine. |
+| Push the current branch you granted ahead of time | Lets it through without asking | You approved it already. |
+| Make the first commit of a new repo | Lets it through, wherever it lands | An unborn branch has nothing to protect. |
+
+The protected-branch rules apply only in a repo on the team conventions (the full mode); the rest also apply where you answered `on` (the portable mode). In a repo that is off, the guard says nothing. The modes are on [Opting a repo in](../repo-setup/opting-a-repo-in.mdx). A **grant** is `git config branch.<branch>.agentic-engineering-push "<who> <when>: <what>"`, and it covers a push only when the whole command is plain `cd`s and pushes of that branch to one configured remote.
+
+## The other three layers
+
+The session hook is one of four layers that hold the same rules: the `.githooks/pre-commit` hook catches a commit made in any terminal once a clone sets `core.hooksPath`, Claude Code's deny list refuses the force-push and `--no-verify` spellings before any hook fires, and the CI gate checks that the repo still carries its conventions and runs its unit lane. The four layers, and what each one reads, are on [Team rules](../repo-setup/team-rules.mdx).
+
+## When a commit is refused
+
+The agent reads a refusal as the reason for the decision, and you see it in the session. The pre-commit hook prints its own, shorter wording to your terminal after `pre-commit:` and exits 1. The common ones, as the agent reads them:
+
+| You see | Why | What to do |
+|---|---|---|
+| "Committing to main is not allowed: it moves only through a pull request." | You are on a protected branch. | Branch first (`git switch -c <type>/<topic>`), commit there, and open a request. |
+| "Possible credentials in the change (file:line, never the value):" | A staged line looks like a key or a token. | Remove it, then retry. If it was ever pushed, rotate it. |
+| "These files must never be committed:" | A staged file matches a junk pattern. | `git restore --staged <file>`, then add it to `.gitignore`. |
+| "Force pushing rewrites shared history and is not allowed in this repo." | A force push in any spelling. | Push without the force. Only you can choose the escape hatch below. |
+| "About to push from feature/login. Pushing is the point where work leaves this machine, so confirm it is what you asked for." | An ordinary push, asked about. | Approve it if you asked for the push. |
+
+The branch name in each message is the real one, and "pull request" reads "merge request" on GitLab.
+
+## The escape hatch
+
+`TEAMWORK_ALLOW=1`, set in the command's own text (`TEAMWORK_ALLOW=1 git push --force origin fix/x`), lets that one shell call through. A team renames it with `escapeHatch` in the manifest. A mention in a comment or a commit message does not count, because the guard reads assignments the way a shell does. The pre-commit hook honors the same variable from the environment, and `TEAMWORK_SKIP_TESTS=1` there skips only its test run.
+
+<Callout type="warn" title="The escape hatch turns off every git rule for that command">
+A force push, a commit on a protected branch, and a staged credential all go through alike. Nothing is logged beyond the command in the session's transcript, and the agent is told never to add it on its own.
+</Callout>
+
+## The stop gate
+
+When a turn ends, the stop gate tells the agent once what the turn leaves behind: uncommitted work, untracked files at the repo root, or source changed with no test command run in the session. You see one line naming what it said, and a finding is repeated only after it went away and came back.
+
+With `requireTestsPass` on and source files changed, the gate runs the repo's test command and holds the turn while it fails, with the failing output as the reason, so the agent fixes the tree before it stops. It does not run again on the stop that follows its own hold, so it cannot loop. The test command, its timeout, and the switch that turns the gate off are on [Team rules](../repo-setup/team-rules.mdx).
+
+The agents' own guard, for locks, owner files, and generated files, is [The agents guard](./agents-guard.mdx).

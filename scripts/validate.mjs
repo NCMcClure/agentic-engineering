@@ -15,7 +15,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { isLive, lintDocs } from "./docs-lint.mjs";
+import { isLive, lintDocs, lintProfile } from "./docs-lint.mjs";
 import { AREA_PLUGIN, HASH_PAIRS, NEVER_PLUGINS, OLD_NAMES, OLD_PLUGIN_NAMES, addressFinder, fail, failures, gitLsFiles, isHistory, isRecording, isTemplateCopy, namedDirs, namedPaths, note, ok, oldRouteIn, outsideDirs, parseFrontmatter, parseHookCommand, pluginRootPaths, pngSize, readJson, renamedRoute, sha256, skillBody, stringSet } from "./lib.mjs";
 
 const here = import.meta.dirname;
@@ -501,7 +501,7 @@ async function validate() {
         if (fm["disable-model-invocation"] === "true") fail(`${who}: an area stays callable: disable-model-invocation: true hides it from the model, and the host refuses the call`, file);
       }
       // What a person reads about an area is on the site, not in the install.
-      if (exists(at(dir, "README.md"))) fail(`${who}: an area has no README; what a person reads about it is its pages under docs/areas/${area}/, which the site serves`, `${dir}/README.md`);
+      if (exists(at(dir, "README.md"))) fail(`${who}: an area has no README; what a person reads about it is its pages under docs/guide/ and docs/admin/, which the site serves`, `${dir}/README.md`);
       const documents = new Set(gen.routeNames(ROOT, plugin, area));
       for (const route of listDirs(at(dir, "routes"))) {
         const routeFile = gen.routeFile(plugin, area, route);
@@ -849,14 +849,22 @@ async function validate() {
   // docs/ is linted. The lint also holds every link to the site, in the
   // READMEs, CONTRIBUTING.md, AGENTS.md, the manifest and the plugin's
   // markdown, to a page that exists under docs/: it already knows the tree
-  // and how a page's path becomes its URL. The lint is repo tooling, so it
-  // runs from beside this file.
+  // and how a page's path becomes its URL. Once the tree is live, every page
+  // is also held to the writing profile (lintProfile). The lint is repo
+  // tooling, so it runs from beside this file.
   try {
     if (!isLive(ROOT)) note("docs/meta.json does not exist, so the docs tree is not on the docs contract yet; nothing under docs/ is linted");
     else {
       const findings = lintDocs(ROOT);
       for (const f of findings) fail(`${f.file}:${f.line}: ${f.message}`, f.file);
       if (!findings.length) ok("the docs tree meets the docs contract (scripts/docs-lint.mjs)");
+      // The writing profile on every page: a firm rule fails, and the two
+      // checks that guess (heading case, a list that reads as a procedure)
+      // are notes, so a page that reads right is never failed on a hunch.
+      const profile = lintProfile(ROOT);
+      const notes = profile.filter((p) => p.severity === "note");
+      for (const p of profile) (p.severity === "note" ? note : fail)(`${p.file}:${p.line}: ${p.message}`, p.file);
+      if (notes.length === profile.length) ok(`every page under docs/ meets the writing profile's firm rules (scripts/docs-lint.mjs --profile)${notes.length ? `, ${notes.length} note${notes.length === 1 ? "" : "s"}` : ""}`);
     }
   } catch (e) { fail(`the docs lint could not run (${e.message})`, "scripts/docs-lint.mjs"); }
 

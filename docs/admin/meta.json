@@ -1,0 +1,10 @@
+{
+  "title": "Admin",
+  "description": "For people who run the plugin's command lines and scripts and configure a repo or CI. It assumes a terminal, Node 22, git, and editing JSON.",
+  "pages": [
+    "index",
+    "repo-setup",
+    "command-lines",
+    "guards"
+  ]
+}

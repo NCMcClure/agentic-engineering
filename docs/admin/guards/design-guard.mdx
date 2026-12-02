@@ -1,0 +1,77 @@
+---
+title: The design guard
+description: The guard on look work, and the design check that fails off-system UI.
+tags: [guard, design, design-check, render-budget, front-end]
+---
+
+The design area holds two gates. The design guard is a hook on each shell command that refuses a render larger than the project's budget unless the command says why, and a baseline update that does not name what it replaces. The design check is a script that fails any web front end straying from the design system its repo pinned. The guard acts only in a project with a perceptual config; the check runs only in a repo with `.agents/design.json`.
+
+The plain-language versions are [Design](../../guide/quality/design.mdx) and [One design system](../../guide/quality/one-design-system.mdx).
+
+## What the design guard refuses
+
+The guard is inert until a project has `.agents/perceptual/config.json`, and silent where you turned the plugin off and the perceptual folder is not committed. It reads `budget.match` (the patterns of the commands that render) and `budget.free` (default 3) from that config:
+
+| Command | Refused when | What gets through |
+|---|---|---|
+| A command matching `budget.match` | It renders more than `budget.free` shots and states no reason | The same command with `PL_RUN="verify: <what already works, what this run checks>"`, or `PL_RUN="full: <what is finished>"` for the whole suite; a run of `budget.free` shots or fewer; one with `--dry-run` or `--list` |
+| `pl.mjs baseline update` | It has no `--source`, or no selection (shot names, `--shots`, `--group`, or `--all-shots-of-run`) | The same command with both, so an update never rewrites what it was not asked about |
+
+A render whose size the text does not say (a pattern with no shot names) goes through. The guard logs each large run it lets through, with its reason, as one line in `runs/budget.log` under the project's perceptual folder, where the owner can read it.
+
+A refusal reaches the agent as the reason, and starts like this: "perceptual-loop budget: this command renders 12 shots (--group smoke); more than 3 needs its reason in the command." It goes on to list the smaller runs that would answer the question. The guard reads the command the way a shell does: a render inside `bash -c "..."` or `powershell -Command "..."` is seen, a commit message that quotes one is not, and a render behind `aw lock run <resource> ... -- <command>` or `aw lease ... -- <command>` is judged as the command it runs. The commands themselves are on [The pl command line](../command-lines/pl-command-line.mdx).
+
+<Callout type="info" title="The design guard matches command text, so it is no security boundary">
+A render command quoted as an argument of another program still matches, and a render hidden in a script or in `$(...)` is not seen. It keeps cooperating agents to the budget; it does not stop one that is trying to get around it.
+</Callout>
+
+## The design check
+
+Adopting a system (the `adopt` route) commits three files: the pin `.agents/design.json`, the system's rules at `.agents/rules/design.md`, and the checker at `.agents/scripts/design-check.mjs`. It adds a `design:check` script where there is a `package.json`, and a `design` lane where there is `.agents/manifest.json`. In a pinned repo, every session is told to read the rules first and pass the check before front-end work is done.
+
+### What the pin holds
+
+| Key | What it pins |
+|---|---|
+| `system`, `version`, `source`, `ref` | Which design system, at which version and tag, and where it came from |
+| `tokens` | The files where raw color values may be defined |
+| `banned.values` | `["color"]` bans raw colors outside the token files |
+| `banned.classes` | Class families, each a `name` and a `pattern` (a hand-set radius, say) |
+| `allow` | The repo path of the allow file |
+| `include`, `exclude` | The globs scanned; by default every `.css`, `.scss`, `.ts`, `.tsx`, `.js`, `.jsx`, `.vue`, `.svelte`, `.html`, and `.astro` file |
+
+The checker always skips `node_modules`, build output, `.agents/`, `*.d.ts`, `*.min.*`, and the token files.
+
+### What the checker fails
+
+| Rule | It finds |
+|---|---|
+| `color` | A hex color or a color function (`rgb`, `hsl`, `oklch` and the rest) holding a number once every `var(...)` is taken out, so `hsl(var(--primary))` passes and `hsl(210 40% 98%)` does not |
+| A family name | A class whose utility matches that family's pattern, read from `class` and `className` strings, `cn`, `clsx`, `cva` and their kin, and CSS `@apply` |
+| `allow` | An allow entry with no reason, or one that matches nothing now, so the list cannot rot |
+
+Run it in the repo with `npm run design:check`, or directly:
+
+```bash
+node .agents/scripts/design-check.mjs                # the whole repo
+node .agents/scripts/design-check.mjs --json src/ui  # one folder, as JSON
+```
+
+It exits 0 with nothing found, 1 with a finding, and 2 when there is no readable pin. The checker is one Node 22 file with no dependencies, so a CI step runs it with no plugin and no network.
+
+### Exceptions need your yes
+
+An exception goes in the allow file the pin names, and the `check` route adds one only after you say yes. An entry with no `reason` allows nothing:
+
+```json
+{ "allow": [ { "file": "src/charts/**", "rule": "color", "text": "#0b6e4f", "reason": "the partner's logo color, fixed by contract" } ] }
+```
+
+`text` narrows an entry to that value; without it, the entry allows the rule in every file its glob matches. To move a repo to a new tag of the system, change the tag in your profile and ask for the adopt route with `--upgrade`: it moves the pin, keeps its token files and globs, and replaces the checker and the rules.
+
+### What the check won't do
+
+- **Classes built at run time.** It reads text, not syntax, so a class assembled from pieces is missed.
+- **Named colors.** `red` and `white` are not looked for.
+- **Native front ends.** It covers web source only.
+- **How a page looks.** That is the look-work loop of [Design](../../guide/quality/design.mdx).

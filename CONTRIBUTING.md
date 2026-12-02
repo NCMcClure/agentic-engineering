@@ -75,18 +75,30 @@ copy that has drifted.
 
 ## Writing a docs page
 
-`docs/` is published to the docs site as MDX, so a page sticks to the subset
-the site compiles: `.mdx` with a `title` and `description`, no braces or raw
-HTML outside code, every picture a `Figure` under `docs/assets/`, and links to
-other pages with their `.mdx` extension. `.agents/rules/dev-rules.md` ("The
-docs tree") has the full list. A page that says "This page is being written."
-is a placeholder: write over it, keeping its title and description, rather
-than adding a page beside it. Never edit `docs/reference/`: `npm run guide`
-writes it. Check a page before you commit it:
+`docs/` is published to the docs site as MDX and split by reader, so first
+decide who the page is for:
+
+| Part | Reader | What goes there |
+|---|---|---|
+| `docs/guide/` | Anyone who uses the plugin | What an area does for you, in plain words and pictures, and the one command to type. No scripts, config keys, or CI. |
+| `docs/admin/` | People who run its command lines and set a repo or CI up | Commands, config, guards, and where state lives. |
+| `docs/known-limits/` | Maintainers | A host behavior the plugin leans on, measured on a named build. |
+| `docs/reference/` | Anyone looking up a route | Nothing by hand: `npm run guide` writes it. |
+
+A subject with a plain side and a technical side gets one page in each of
+the Guide and Admin, linked both ways; anything else has one owner, and other
+pages link to it. List the page in its folder's `meta.json`, in reading
+order. `.agents/rules/dev-rules.md` ("The docs tree") has the full rules.
+Check the contract (what the site compiles) and the writing profile (how a
+page reads) before you commit; the gate runs both:
 
 ```bash
 node scripts/docs-lint.mjs
+node scripts/docs-lint.mjs --profile docs/guide/<section>/<your-page>.mdx
 ```
+
+A `note:` line from the profile is a guess (heading case, a list that reads
+as a procedure): look, and change the page only if the guess is right.
 
 The site serves a page `docs/<path>.mdx` at
 `https://www.nmcclure.com/docs/agentic-engineering/<path>`, and a folder's

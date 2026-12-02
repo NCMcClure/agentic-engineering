@@ -1,0 +1,84 @@
+---
+title: The pl command line
+description: The pl commands that take, measure, and compare a look's shots.
+tags: [pl, cli, shots, design, measurement]
+---
+
+`pl` is the one command line behind the design area: it scaffolds a repo's shots, renders and measures them, gates each run against its own accepted numbers, and draws the sheets an agent looks at. Every command takes `--help` and `--json`, and every one exits 0 when it is done or passed, 1 when a gate failed or a check found something, and 2 on a usage or environment error. Two commands hand off to optional Python scripts; nothing else needs Python. The plain-language version is [Design](../../guide/quality/design.mdx).
+
+## Before you start
+
+The plugin ships no `pl` launcher, so the agent runs it by its path, and so do you. In your terminal that path is the installed copy, and you run it from inside the repo, which `pl` finds by walking up to `.agents/perceptual/config.json` or the nearest `.git`:
+
+```bash
+node ~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/design/scripts/pl.mjs --help
+```
+
+`<version>` is the folder name under that path, which changes with every update. Every command below is written as `pl <command>`; prefix it with `node` and that path. Usually it's quicker to ask the agent for the run you want ("render the smoke group and compare it") and read what it reports.
+
+## Every command
+
+| Command | What it does |
+|---|---|
+| `init`, `new-shot`, `new-success` | Scaffold `.agents/perceptual/`, add shots, start a task's success file |
+| `groups` | List, show, resolve a selection, propose the smallest smoke group |
+| `compare` | The numbers, per shot and candidate, into a run folder |
+| `baseline` | `check` and `stale` gate a run, `update` accepts it for named shots only, `tolerances` shows or sets them with a note |
+| `calibrate` | Tolerances from repeated runs, and bistable entries |
+| `iterate` | Render, compare, gate, before and after, a sheet per shot, where the time went |
+| `sheet` | `shot`, `triptych`, `crop`, `contact`, `diff`; PNG, or JPEG with `--jpeg` |
+| `blind` | Neutral copies `A`, `B`, `R` for a critic, the key kept apart |
+| `review` | `add` a question to the owner's queue, `build` the page, `apply` the exported answers |
+| `lint` | A report's verdicts read off a bare metric, claims with no artifact, targets set against the reference |
+| `timing` | Where the iteration time went, and whether the render budget is kept |
+| `video`, `sweep`, `flow` | Clips: probe, frames, contact sheets, clip against clip; jumps, flicker and judder; optical flow per region |
+| `audio` | `probe`, `silence`, `pitch`, `onsets`, `compare`, `spectrogram` |
+| `semantic`, `keypoints` | Optional extras, below |
+
+`sheet diff` also exits 1 when the color difference passes `--max-delta-e`. `iterate` renders at most 3 shots without a reason, the config's `budget.free`; more need `PL_RUN` (below). `calibrate`, `iterate` and `baseline` together make the gate, which compares a candidate with its own accepted run rather than with the reference:
+
+<Figure src="../../assets/figures/score-beside-its-band.gif" alt="An animated figure in five beats: six unchanged renders of one shot score an SSIM near 0.961 against a reference, the widest wobble times 2.5 becomes a tolerance band kept in baseline.json, a change drops the score to 0.948 outside that band so the gate fails, the agent opens a sheet of reference, before and after and picks one of six verdicts, and the new score is accepted into the baseline with the band unchanged." caption="A failed gate says only that the score moved; the look decides whether the move was better." />
+
+## Two optional Python extras
+
+Two measurements need trained models, which Node doesn't have, so they stay Python scripts beside `pl.mjs`:
+
+| Command | Script | What it measures | Needs |
+|---|---|---|---|
+| `pl semantic` | `semantic.py` | How alike two pictures are, or a picture and a description, when no pixel lines up (CLIP cosine, LPIPS) | Python 3.10+, torch, torchvision, open_clip_torch, lpips, numpy, Pillow |
+| `pl keypoints` | `keypoints.py` | A character's joints, and whether two pictures agree about them | Python 3.10+, mediapipe, numpy, Pillow |
+
+Which Python runs an extra, first match wins:
+
+1. `PL_PYTHON`, when it is set.
+2. `uv run --no-project`, which installs the packages the script lists into uv's own cache on first use.
+3. `python3` or `python` as they are, with the packages already installed.
+
+With none of them, the command exits 2 and says so; every other command works without Python. Both are models with blind spots (counting, text, occlusion, left and right), so their numbers gate a candidate against its own earlier run and never stand as verdicts.
+
+## What the extras download
+
+Each extra downloads on first use into a user cache, never into the project:
+
+| Model | Used by | Size | From | Cached in |
+|---|---|---|---|---|
+| MediaPipe pose (`full`; `lite`, `heavy`) | `keypoints` | 9 MB (6 MB, 29 MB) | `storage.googleapis.com/mediapipe-models` | `~/.cache/perceptual-loop/models` |
+| MediaPipe hands, with `--hands` | `keypoints` | 7.5 MB | `storage.googleapis.com/mediapipe-models` | `~/.cache/perceptual-loop/models` |
+| MediaPipe face, with `--face` | `keypoints` | 3.6 MB | `storage.googleapis.com/mediapipe-models` | `~/.cache/perceptual-loop/models` |
+| CLIP ViT-B-32 | `semantic` | About 600 MB | `huggingface.co` | `~/.cache/huggingface`, or `HF_HOME` |
+| LPIPS AlexNet backbone | `semantic` | About 233 MB | The torch hub | `~/.cache/torch`, or `TORCH_HOME` |
+
+On Windows the MediaPipe models go under `%LOCALAPPDATA%\perceptual-loop\models`. `--cache-dir <dir>` puts an extra's models in one place. The packages come on top: about 0.7 GB for `semantic` on Windows and macOS, where torch is the CPU build, and about 5 GB on Linux, where it bundles CUDA; about 21 MB for mediapipe, plus 51 MB of opencv-contrib.
+
+## Environment variables
+
+| Variable | What it does | Default |
+|---|---|---|
+| `PL_DIR` | The state folder | `.agents/perceptual` under the repo root |
+| `PL_SHOTS_DIR` | The shots folder | The config's `shotsDir` |
+| `PL_RUN` | The reason an `iterate` renders more than `budget.free` shots: `"verify: <what this checks>"` or `"full: <what is finished>"` | Unset, so a run over budget is refused |
+| `PL_PYTHON` | The interpreter the extras run under | Unset: uv, then `python3` or `python` |
+| `PL_CACHE_DIR` | Where `keypoints` keeps its models | The user cache in the table above |
+| `PL_FFMPEG`, `PL_FFPROBE` | The `ffmpeg` and `ffprobe` executables the clip and sound commands use | Found on PATH |
+
+A folder of PNG frames needs no ffmpeg; a video file or a compressed sound does, and the command exits 2 with both remedies when it is missing.

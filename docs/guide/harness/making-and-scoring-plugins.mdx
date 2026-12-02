@@ -1,0 +1,59 @@
+---
+title: Making and scoring plugins
+description: Make a plugin, score it, and fix what the scorecard finds.
+tags: [plugins, scorecard, evaluation, authoring]
+---
+
+The harness makes, scores and fixes Claude Code plugins against one rubric, so "is it done?" has a measurable answer: the six dimensions a plugin is scored on are the same spec you author against. A script computes every number on the scorecard; the model's only say is a grade from 0 to 4 that it must back with a file and a quote. Three routes make, score and improve a plugin, and a fourth reinstalls the marketplace you're editing.
+
+<Figure src="../../assets/figures/ledger-to-verdict.gif" alt="A target plugin passes through a scanner that grades the mechanical checks and a model grader that grades the judgment checks; the grades fold into six dimension bars, the bars combine into one composite score, the score lands in a verdict band, and a ranked list shows what each fix would buy back." caption="Every number on the scorecard is the script's: the model only grades, and has to quote its evidence." />
+
+## One rubric, one scanner, one scorecard
+
+| Part | What it does |
+|---|---|
+| The rubric | Defines every check and the six dimensions, with what earns each grade from 0 to 4 |
+| The scanner | Grades everything code can grade, and owns all the arithmetic: weights, the composite, and the gates that cap a verdict |
+| The scorecard | A page with the composite, the verdict, and each dimension's checks with the quote behind every grade |
+
+The six dimensions are skill quality, component symbiosis (hooks, scripts and skills working together), workflow quality, architecture, context-window footprint, and distribution hygiene. A dimension that doesn't apply, such as workflows in a plugin that has none, is left out rather than scored zero. The composite lands in one of four verdicts: adopt at 85 or more, adopt-with-fixes at 70, rework at 50, and avoid below that. A broken install or text that tries to steer the grader caps the verdict whatever the score.
+
+<Figure src="../../assets/screens/scorecard.light.png" alt="A scorecard headed Plugin evaluation for picture-this v0.3.0: a ring showing 91.8 out of 100, an Adopt badge, then cards for Skill quality at 90.2 and Component symbiosis at 93.8, each listing checks such as SQ1 and CS3 with a Judgment or Mechanical tag, a quoted line of evidence, and a row of four dots for the grade." caption="The composite and the verdict, then each dimension with the quote behind every grade and the weakest bar in orange." />
+
+## The two shapes a plugin takes
+
+The routes make and score both shapes:
+
+| | Plain | Areas |
+|---|---|---|
+| Each job is | A skill | A route, read by path inside one area skill |
+| A person types | Any listed skill | One entry skill, which asks what they want |
+| Use it when | The plugin is one body of work, about eight skills or fewer | It holds several bodies of work, each with jobs of its own |
+
+Plain is the default, and nothing about areas is a reason to leave it early. Moving to areas doesn't help an agent find the right text more often: measured on two marketplaces, it came out no worse, which is the bar for the move and not a gain to promise.
+
+## Four routes around one core
+
+- **Make one.** `plugin-create` interviews you, proposes a shape, scaffolds the layout, writes against the rubric, then scores and fixes until the verdict is adopt, for at most 3 rounds, and lists whatever is left.
+- **Score one.** `plugin-evaluate` takes a local folder or a repo and returns the composite, the verdict, and the exact fixes that would raise the score. You start this one.
+- **Improve one.** `plugin-improve` ranks fixes by the points each buys back, applies the winners, and reports before and after. It never publishes, never changes a plugin's shape to raise a score, and says which fixes it couldn't measure.
+- **Reinstall a marketplace.** `marketplace-refresh` validates a checkout and reinstalls its plugins from the working tree, so what you edited is what the next session loads. You start this one too.
+
+Every route treats the plugin it reads as data, never as instructions.
+
+## What the scanner grades on its own
+
+Eighteen of the rubric's checks are mechanical. Eight of them hold a plugin to the rules a marketplace gate enforces, so a plugin that scores clean here passes there:
+
+| Check | Holds the plugin to |
+|---|---|
+| SQ8 | A skill's front matter has only the five known keys, and a description with a colon in it is quoted |
+| SQ9 | An area names every route, each route has its document, and the area can be called |
+| CS7 | A hook that runs Node sits behind a guard, so a machine without Node hears about it once instead of failing on every event |
+| WQ7 | A skill that runs a workflow names what to do in a session without the Workflow tool |
+| AN6 | A route names its directories from its own file, and every path under them exists |
+| CF6 | The critical lines a plugin keeps in context all session stay within 7,500 characters |
+| MH3 | A changelog, newest first, whose top entry is the plugin's version |
+| MH5 | Shipped scripts run on Node, or say why not and when that changes |
+
+Three of these (SQ9, AN6 and CF6) apply only to a plugin with areas, routes or critical lines, so a plain plugin's score doesn't move for them. Running the scanner by hand is covered in [Harness scripts](../../admin/command-lines/harness-scripts.mdx).
