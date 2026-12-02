@@ -74,6 +74,18 @@ test("profile: the data directory defaults to the plugin's, under the area's nam
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(plugin, "design", "profile.json"), "utf8")), { source: "house/ui" });
 });
 
+test("profile: the one another install of this plugin kept is carried into this one's data directory, once", async () => {
+  const root = path.join(tempDir("ds-plugin-root-"), "plugins", "data");
+  const catalog = path.join(root, "agentic-engineering-agentic-engineering");
+  const synced = path.join(root, "agentic-engineering-synced");
+  write(catalog, "design/profile.json", `${JSON.stringify({ source: "house/ui", ref: "v0.2.0" })}\n`);
+  const r = await design(["profile", "show"], { env: { CLAUDE_PLUGIN_DATA: synced } });
+  assert.equal(r.code, 0, r.err);
+  assert.equal(r.out, "Design system: house/ui at v0.2.0.");
+  assert.deepEqual(readProfile(path.join(synced, "design")), { source: "house/ui", ref: "v0.2.0" });
+  assert.deepEqual(readProfile(path.join(catalog, "design")), { source: "house/ui", ref: "v0.2.0" }, "a copy: the other install keeps its own");
+});
+
 test("manifest: read from the source at the profile's tag, through the fetcher", async () => {
   const data = tempDir("ds-data-");
   await design(["profile", "set", "house/ui", "--ref", "v0.2.0"], { data });

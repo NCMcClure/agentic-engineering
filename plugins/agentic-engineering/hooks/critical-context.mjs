@@ -56,6 +56,7 @@ export const AUDIENCES = ["main", "all"];
 export const CHOICES = ["team", "on", "off"];
 // Named for the marketplace, and kept: an answer recorded before the plugins
 // became areas of this one is still the answer.
+// It is a key in a person's repo, not an install's: the same under any origin.
 export const CONFIG_KEY = `${MARKETPLACE}.plugins`;
 // The repo-wide marker: a repo that carries it runs every area in full.
 export const MANIFEST = ".agents/manifest.json";
@@ -202,6 +203,21 @@ export function routeIndex(state, areas = readRoutes()) {
   return [ROUTES_HEAD, ...areas.map(({ area, routes }) => `- ${area}: ${routes.join(", ")}`)].join("\n");
 }
 
+// ---- the install origin --------------------------------------------------
+
+/**
+ * Where this running copy was installed from: the host names its data
+ * directory `<plugin>-<origin>`, so the origin is that name less `<plugin>-`.
+ * Null when the variable is unset or the name has another shape, which says
+ * nothing about where the copy came from.
+ */
+export function installOrigin(env = process.env) {
+  const data = env.CLAUDE_PLUGIN_DATA;
+  if (!data || !String(data).trim()) return null;
+  const name = path.basename(path.resolve(data));
+  return name.startsWith(`${PLUGIN}-`) && name.length > PLUGIN.length + 1 ? name.slice(PLUGIN.length + 1) : null;
+}
+
 // ---- the catalog ---------------------------------------------------------
 // The catalog as this machine last fetched it: the marketplace clone on disk,
 // so nothing here touches the network.
@@ -224,9 +240,13 @@ function catalog(env) {
 /**
  * Installed copies older than the catalog: this plugin, and any other the
  * catalog lists. A marketplace registered from a local checkout is never
- * behind.
+ * behind. A copy installed from another origin (the plugin directory) is not
+ * the catalog's, so the catalog says nothing about it; one whose origin is
+ * unknown is read as the catalog's, as it always was.
  */
 export function behindCatalog(env = process.env) {
+  const origin = installOrigin(env);
+  if (origin !== null && origin !== MARKETPLACE) return [];
   const cat = catalog(env);
   if (!cat || cat.inPlace) return [];
   const installed = readJson(path.join(pluginsDir(env), "installed_plugins.json"))?.plugins ?? {};

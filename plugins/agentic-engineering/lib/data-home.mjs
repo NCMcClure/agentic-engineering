@@ -21,13 +21,27 @@
 // plugin of its own, `<old-area>-<marketplace>`. Its new folder is filled
 // from the first of those that holds something, in that order.
 //
+// The same plugin installs from more than one origin: this repo's catalog,
+// and Anthropic's plugin directory. The host names each copy's data directory
+// for its origin, so a person who moves from one to the other has the area's
+// folder under the other name, `<plugin>-<other origin>/<area>/`, and it is
+// copied in the same way. Only the origins in KNOWN_ORIGINS are looked for,
+// and only from a copy whose own origin is one of them.
+//
 // Import-safe: loading this module reads nothing.
 import fs from "node:fs";
 import path from "node:path";
-import { PLUGIN } from "../hooks/critical-context.mjs";
+import { MARKETPLACE, PLUGIN, installOrigin } from "../hooks/critical-context.mjs";
 
 /** What this plugin was called before 2.0.0, as the host spelled it in a data directory's name. */
 const PREVIOUS_PLUGIN = "agentcraft";
+
+/**
+ * Where this plugin installs from: the catalog, and the plugin directory,
+ * whose origin the host is documented to name `synced` (not yet measured:
+ * docs/known-limits.md). The one place that name is written.
+ */
+export const KNOWN_ORIGINS = [MARKETPLACE, "synced"];
 
 /**
  * The names an area's data was kept under before it took the one it has:
@@ -70,12 +84,29 @@ export function previousHome(area, env = process.env) {
   return path.join(path.dirname(dir), `${PREVIOUS_PLUGIN}-${name.slice(PLUGIN.length + 1)}`, area);
 }
 
+/**
+ * The folders this area may have in this plugin's data directory under the
+ * other known origins, under each name in `names`. None when this copy's own
+ * origin is not a known one: a directory it cannot name exactly is not read.
+ */
+export function otherOriginHomes(names, env = process.env) {
+  const origin = installOrigin(env);
+  if (!KNOWN_ORIGINS.includes(origin)) return [];
+  const root = path.dirname(path.resolve(env.CLAUDE_PLUGIN_DATA));
+  return KNOWN_ORIGINS.filter((o) => o !== origin).flatMap((o) => names.map((n) => path.join(root, `${PLUGIN}-${o}`, n)));
+}
+
 const entries = (dir) => { try { return fs.readdirSync(dir); } catch { return []; } };
 
 /**
  * Bring across what the area kept before: in this plugin's directory under
- * a name it had before it was renamed, under the plugin's previous name, or
- * as a plugin of its own (the first of those that holds something). `was` is
+ * a name it had before it was renamed, in this plugin's directory under
+ * another known origin, under the plugin's previous name, or as a plugin of
+ * its own (the first of those that holds something, in that order). This
+ * directory comes first, so a user on one origin finds what they had found
+ * before. The other origin's copy comes next, its area's name before an old
+ * name, since it is this same plugin and the freshest thing left; an older
+ * plugin's leftovers only after it. `was` is
  * the names it had before, FORMER_NAMES's by default; with none, the old
  * directories are looked for under the area's own name. A
  * copy, made once. It runs only while the area's folder is empty or not there
@@ -85,7 +116,7 @@ const entries = (dir) => { try { return fs.readdirSync(dir); } catch { return []
  */
 export function inherit(area, env = process.env, was = FORMER_NAMES[area] ?? []) {
   const under = was.length ? was : [area];
-  const sources = [...was.map((old) => renamedHome(old, env)), ...under.map((n) => previousHome(n, env)), ...under.map((n) => formerHome(n, env))].filter(Boolean);
+  const sources = [...was.map((old) => renamedHome(old, env)), ...otherOriginHomes([area, ...was], env), ...under.map((n) => previousHome(n, env)), ...under.map((n) => formerHome(n, env))].filter(Boolean);
   if (!sources.length) return [];
   const home = areaHome(area, env);
   if (entries(home).length) return [];

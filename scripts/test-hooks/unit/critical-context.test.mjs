@@ -60,6 +60,7 @@ function plugin(t, { data = (a) => ({ area: a, lines: linesOf(a) }), part = part
     fs.mkdirSync(path.join(dir, "hooks"), { recursive: true });
     fs.copyFileSync(path.join(HOOKS, f), path.join(dir, "hooks", f));
   }
+  write(dir, "lib/data-home.mjs", fs.readFileSync(path.join(HOOKS, "..", "lib", "data-home.mjs"), "utf8"));
   for (const a of AREAS) {
     const d = data(a);
     if (d != null) write(dir, `skills/${a}/hooks/critical.json`, typeof d === "string" ? d : JSON.stringify(d));
@@ -427,6 +428,51 @@ test("a marketplace registered from a local checkout is never behind", (t) => {
   const config = catalogHome(t, { source: { source: "directory", path: "somewhere" } });
   assert.equal(briefing(t, repo(t, "on"), { config }).raw, "");
   assert.deepEqual(helper.behindCatalog({ CLAUDE_CONFIG_DIR: config }), []);
+});
+
+// ---- the install origin -----------------------------------------------------
+
+test("installOrigin reads the origin from the name the host gives this copy's data directory", (t) => {
+  const data = path.join(tempDir(t, "helper-origin-"), "plugins", "data");
+  assert.equal(helper.installOrigin({ CLAUDE_PLUGIN_DATA: path.join(data, `${PLUGIN}-${MARKETPLACE}`) }), MARKETPLACE);
+  assert.equal(helper.installOrigin({ CLAUDE_PLUGIN_DATA: path.join(data, `${PLUGIN}-synced`) }), "synced");
+  assert.equal(helper.installOrigin({ CLAUDE_PLUGIN_DATA: path.join(data, `${PLUGIN}-synced`) + path.sep }), "synced");
+  assert.equal(helper.installOrigin({ CLAUDE_PLUGIN_DATA: path.join(data, `${PLUGIN}-x-y`) }), "x-y");
+  for (const value of [undefined, "", "  ", path.join(data, PLUGIN), path.join(data, `${PLUGIN}-`), path.join(data, "write-like-me-synced"), path.join(data, "somewhere")]) {
+    assert.equal(helper.installOrigin({ CLAUDE_PLUGIN_DATA: value }), null, String(value));
+  }
+});
+
+test("the catalog notice is about the catalog's copy: a copy from another origin never prints it", (t) => {
+  const config = catalogHome(t);
+  const data = (origin) => path.join(config, "plugins", "data", `${PLUGIN}-${origin}`);
+  assert.match(briefing(t, repo(t, "on"), { config, env: { CLAUDE_PLUGIN_DATA: data(MARKETPLACE) } }).context, /Behind the/, "the catalog's copy");
+  assert.match(briefing(t, repo(t, "on"), { config }).context, /Behind the/, "a copy that does not say where it is from, as before");
+  for (const origin of ["synced", "a-fork"]) {
+    assert.equal(briefing(t, repo(t, "on"), { config, env: { CLAUDE_PLUGIN_DATA: data(origin) } }).raw, "", origin);
+    assert.deepEqual(helper.behindCatalog({ CLAUDE_CONFIG_DIR: config, CLAUDE_PLUGIN_DATA: data(origin) }), [], origin);
+  }
+});
+
+test("the briefing carries writing's and design's data over from another install, once, and leaves docs and harness to their first use", (t) => {
+  const root = path.join(tempDir(t, "helper-origin-data-"), "plugins", "data");
+  const catalog = path.join(root, `${PLUGIN}-${MARKETPLACE}`);
+  const synced = path.join(root, `${PLUGIN}-synced`);
+  write(catalog, "writing/observations.jsonl", "{}\n");
+  write(catalog, "design/profile.json", '{"source": "house/ui"}\n');
+  write(catalog, "docs/studio/.install-stamp", "abc");
+  write(catalog, "harness/app/.install-stamp", "abc");
+  const dir = repo(t, "plain");
+  const first = briefing(t, dir, { env: { CLAUDE_PLUGIN_DATA: synced } });
+  assert.match(first.context, /writing, design/, first.context);
+  assert.match(first.message, /writing, design/);
+  assert.ok(first.context.length <= MIGRATION_CHARS);
+  assert.equal(fs.readFileSync(path.join(synced, "writing", "observations.jsonl"), "utf8"), "{}\n");
+  assert.equal(fs.readFileSync(path.join(synced, "design", "profile.json"), "utf8"), '{"source": "house/ui"}\n');
+  assert.equal(fs.existsSync(path.join(synced, "docs")), false, "docs holds installs, copied on first use");
+  assert.equal(fs.existsSync(path.join(synced, "harness")), false, "and so does harness");
+  assert.ok(fs.existsSync(path.join(catalog, "writing", "observations.jsonl")), "a copy: the other install keeps its own");
+  assert.equal(briefing(t, dir, { env: { CLAUDE_PLUGIN_DATA: synced } }).raw, "", "and the second session hears nothing");
 });
 
 // ---- failure ----------------------------------------------------------------

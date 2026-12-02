@@ -53,8 +53,7 @@ there one permission rule, `Bash(aw:*)`, covers everything an agent does outside
 `aw doctor` runs every check and exits 0, 1 or 2. Only three findings are critical (source files beside a hub, a
 config that does not parse, a status file past three times its budget), so an old repository gets a report
 instead of a wall. `aw doctor --baseline` records today's numbers; later runs print what moved.
-`aw doctor --machine` checks the machine instead: Node 22, git, the forge's command line, and the two things the
-move to one plugin leans on (Claude Code 2.1.321 or newer, and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` not set).
+`aw doctor --machine` checks the machine instead: Node 22, git, and the forge's command line.
 
 `aw doctor --html report.html` also writes the report as one page that fetches nothing, for reading a long one
 outside the terminal:

@@ -51,6 +51,12 @@ const ABS_PATH = new RegExp("/(?:Users|home/[a-z]|fast)/");
 // finished crashes the process. A line that is only a comment may name it.
 const NODE_FILE = /^(?:plugins|scripts)\/.*\.(?:mjs|js|cjs)$/;
 const EXIT_CALL = /^(?!\s*(?:\/\/|\/?\*)).*\bprocess\.exit\(/;
+// The plugin installs from more than one origin (the catalog, the plugin
+// directory) and assumes none: plugin code names an origin only through
+// KNOWN_ORIGINS, in the one file that lists them.
+const ORIGIN_FILE = new RegExp(`^plugins/${AREA_PLUGIN}/.*\\.mjs$`);
+const ORIGINS_HOME = `plugins/${AREA_PLUGIN}/lib/data-home.mjs`;
+const ORIGIN_LITERAL = new RegExp(`@synced\\b|${AREA_PLUGIN}-synced\\b|(["'\`])synced\\1|${AREA_PLUGIN}@${AREA_PLUGIN}\\b`);
 // Critical lines are paid for on every request of every session, so each
 // area's lines stay under its own cap, all of them together under the
 // combined target, and each session command's worst case under the host's
@@ -916,7 +922,7 @@ async function validate() {
   } catch (e) { fail(`the plugin directory's checks could not run (${e.message})`, "scripts/validate.mjs"); }
 
   // ---- tree-wide -------------------------------------------------------
-  let text = 0, crlf = 0, abs = 0, junk = 0, exits = 0;
+  let text = 0, crlf = 0, abs = 0, junk = 0, exits = 0, origins = 0;
   for (const f of tracked) {
     if (/(^|\/)(\.DS_Store|node_modules|__pycache__)(\/|$)/.test(f)) { fail(`${f} is junk and is tracked`, f); junk++; }
     const full = at(f);
@@ -932,7 +938,13 @@ async function validate() {
         if (EXIT_CALL.test(line)) { fail(`${f}:${i + 1} calls process.exit: set process.exitCode and let Node unwind`, f); exits++; }
       });
     }
+    if (!VENDORED.test(f) && ORIGIN_FILE.test(f) && f !== ORIGINS_HOME) {
+      body.split("\n").forEach((line, i) => {
+        if (ORIGIN_LITERAL.test(line)) { fail(`${f}:${i + 1} names an install origin: the plugin assumes none, and the origins it knows are KNOWN_ORIGINS in lib/data-home.mjs`, f); origins++; }
+      });
+    }
   }
+  if (!origins) ok("no install origin named in plugin code outside KNOWN_ORIGINS");
   if (!junk) ok("no .DS_Store, node_modules, or __pycache__ tracked");
   if (!crlf) ok(`no CRLF in ${text} tracked text file(s)`);
   if (!abs) ok("no absolute machine paths in tracked files");

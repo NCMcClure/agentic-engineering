@@ -114,6 +114,20 @@ test("silent where only the plugin's earlier id is enabled: that machine has the
   assert.equal(line.includes(EARLIER), false);
 });
 
+test("silent where the plugin is enabled from any origin: the plugin directory's copy is the plugin too", (t) => {
+  const synced = "agentic-engineering@synced";
+  assert.equal(check(fixture(t, { enabled: { [synced]: true }, installed: [synced] })), null);
+  assert.equal(check(fixture(t, { enabled: { [synced]: true } })), null, "enabled is enough, with or without an install record");
+  // Installed from there and turned off: enabling that id is the fix, and the install lines are not offered.
+  const off = check(fixture(t, { enabled: { [synced]: false }, installed: [synced] }));
+  assert.match(off, /It is installed and turned off/);
+  assert.ok(off.includes(`set "${synced}" to true`), off);
+  assert.doesNotMatch(off, /marketplace add/);
+  // A plugin whose name only starts the same is another plugin.
+  const other = check(fixture(t, { enabled: { "agentic-engineering-fork@someone": true }, installed: ["agentic-engineering-fork@someone"] }));
+  assert.match(other, /It is not installed: they type \/plugin marketplace add \S+ and then \/plugin install agentic-engineering@agentic-engineering themselves/);
+});
+
 test("not installed: one line that reaches the model, with the two commands and the way to say no", (t) => {
   const line = check(fixture(t));
   assert.ok(line, "an offer");
