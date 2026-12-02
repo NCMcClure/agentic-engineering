@@ -1,7 +1,52 @@
 ---
 title: The workflow studio
-description: Write a Claude Code workflow, open its graph, and edit it by hand.
+description: Draw a Claude Code workflow as a graph, compile it, and publish it.
 tags: [workflows, studio, graph, scripts]
 ---
 
-This page is being written.
+The workflow studio is a visual editor for Claude Code workflows: you drag nodes, wire their pins, and the graph compiles to a workflow script without loss. Your graphs live in your project, never in the plugin, so they survive restarts and updates, and nothing Claude Code runs changes until you press **Publish**. The studio keeps projects and graphs, not runs. To write a workflow or edit its graph by hand with no canvas, ask for that instead, and the agent takes the `workflow` route.
+
+<Figure src="../../assets/screens/canvas.light.png" alt="The studio with a sample workflow open: a toolbar with Add, Undo, Group, Auto-arrange, Compile, Publish and an orange Save button beside a publish path box; a Variables panel on the left; on the canvas, If, Synthesize, Parallel, Gate and Verify nodes joined by black and colored wires; and on the right a details panel for the selected Verify node showing its kind, label, note, parameters and data inputs." caption="The canvas with one node selected: the details panel edits whatever you click." />
+
+## Opening the studio
+
+<Steps>
+<Step>
+
+**Ask to open the studio.** Say "open the workflow studio". The agent starts it in the background for the project you're in, or for your home folder when there's no project.
+
+</Step>
+<Step>
+
+**Wait for the first launch.** The first time, the studio installs its app into the plugin's own data folder, which takes up to a minute and needs network access once. Later launches skip the install unless an update changed the app's packages. It needs Node 20 or newer, and stops with a message saying so if your Node is older.
+
+</Step>
+<Step>
+
+**Open the address it prints.** The agent hands you the exact local address from the studio's output, since the port is picked at launch. If a studio is already running for this project, you get that one's address instead of a second copy.
+
+</Step>
+</Steps>
+
+## Compile versus Publish
+
+Two buttons write files, and only one of them reaches anything Claude Code runs:
+
+| Button | Writes | Where |
+|---|---|---|
+| **Compile** | The compiled script | The studio's own folder only |
+| **Publish** | The compiled script, saved and compiled again first so it's never stale | The publish path you set, by default a workflow file in your project's workflows folder |
+
+<Callout type="warn" title="Nothing Claude Code runs changes until you publish">
+Compile and Save stay inside the studio's folder. **Publish** asks you to confirm the path first, refuses a path outside your project, and won't publish a graph that fails to compile.
+</Callout>
+
+## Edits from the canvas and from an agent
+
+The graph file is the one truth. When an agent edits that file while the canvas is open, the canvas catches up on its own, so your clicks and an agent's edits coexist without one overwriting the other.
+
+<Figure src="../../assets/figures/two-folders.gif" alt="Two folders side by side, the studio's folder and your project. You draw on the canvas and an agent edits the same graph file, the canvas updates to match, Compile writes a script that stays in the studio's folder, and Publish carries a copy across into the project as the workflow Claude Code runs." caption="Compile stays inside the studio's folder; only Publish crosses into what Claude Code runs." />
+
+## Where your graphs are stored
+
+Your graphs are kept in a studio folder inside your project's Claude Code folder (your home folder's, outside a project), one folder per project and per workflow, so they travel with the project and outlast any plugin update. The exact layout is covered in [State on disk](../../admin/repo-setup/state-on-disk.mdx), and starting the studio without the agent in [Harness scripts](../../admin/command-lines/harness-scripts.mdx).
