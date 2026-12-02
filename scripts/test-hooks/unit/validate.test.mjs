@@ -213,6 +213,20 @@ test("a Node file that calls process.exit fails, a test's one-line command inclu
   assert.equal(result.stdout.match(/^FAIL: /gm).length, 2, result.stdout);
 });
 
+test("plugin code that writes an install origin anywhere but KNOWN_ORIGINS fails", (t) => {
+  const synced = ["syn", "ced"].join("");
+  const result = validate(tree(t, { write: {
+    [`${HOME}/skills/code/scripts/where.mjs`]: `const DIR = "${synced}";\n`,
+    [`${HOME}/skills/code/scripts/id.mjs`]: `export const ID = "${ONE}@${ONE}";\n`,
+    [`${HOME}/skills/code/scripts/fine.mjs`]: `export const ID = \`${ONE}@\${origin}\`; // this skill ${synced} the board\n`,
+  } }));
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, new RegExp(`^FAIL: ${HOME}/skills/code/scripts/where\\.mjs:1 names an install origin: the plugin assumes none, and the origins it knows are KNOWN_ORIGINS in lib/data-home\\.mjs`, "m"));
+  assert.match(result.stdout, new RegExp(`^FAIL: ${HOME}/skills/code/scripts/id\\.mjs:1 names an install origin`, "m"));
+  assert.doesNotMatch(result.stdout, /fine\.mjs/);
+  assert.equal(result.stdout.match(/^FAIL: /gm).length, 2, result.stdout);
+});
+
 test("a hub that is gone, or a CLAUDE.md that is its own file, fails", (t) => {
   const result = validate(tree(t, { remove: ["plugins/AGENTS.md", "CLAUDE.md"], write: { "CLAUDE.md": "# Rules of my own\n" } }));
   assert.equal(result.status, 1);

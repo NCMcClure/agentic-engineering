@@ -10,6 +10,10 @@
 // machine that still runs the old one has the conventions too: either id
 // enabled is enough. The one offered is agentic-engineering.
 //
+// The plugin installs from more than one place (this catalog, Anthropic's
+// plugin directory), and the host keys each copy by where it came from:
+// `agentic-engineering@<origin>`. Any of those enabled is the plugin running.
+//
 // It reads the person's settings ($CLAUDE_CONFIG_DIR or ~/.claude) and their
 // installed-plugin records, then this repo's .claude/settings.json and
 // settings.local.json, each later file winning. Node stdlib, no network. It
@@ -21,7 +25,8 @@ import path from "node:path";
 
 const MARKETPLACE = "agentic-engineering";
 const SOURCE = "NCMcClure/agentic-engineering";
-const PLUGIN = `agentic-engineering@${MARKETPLACE}`;
+const NAME = "agentic-engineering";
+const PLUGIN = `${NAME}@${MARKETPLACE}`;
 // The id the conventions shipped under before they became an area of agentic-engineering.
 const EARLIER = `agentic-teamwork@${MARKETPLACE}`;
 
@@ -33,7 +38,10 @@ function payload() {
   try { return JSON.parse(fs.readFileSync(0, "utf8") || "{}") ?? {}; } catch { return {}; }
 }
 
-/** "missing" when the plugin is not installed, "off" when it is installed and not enabled, null when it runs. */
+/** This plugin's id under any origin. */
+const isPlugin = (id) => id.startsWith(`${NAME}@`) && id.length > NAME.length + 1;
+
+/** { state: "missing" } when the plugin is not installed, { state: "off", id } when it is installed and not enabled, null when it runs. */
 function gap(root, env) {
   const claudeDir = env.CLAUDE_CONFIG_DIR || path.join(env.HOME || os.homedir(), ".claude");
   const enabled = Object.assign({}, ...[
@@ -41,14 +49,16 @@ function gap(root, env) {
     path.join(root, ".claude", "settings.json"),
     path.join(root, ".claude", "settings.local.json"),
   ].map((f) => readJson(f)?.enabledPlugins ?? {}));
-  if (enabled[PLUGIN] === true || enabled[EARLIER] === true) return null;
+  if (enabled[EARLIER] === true || Object.keys(enabled).some((id) => isPlugin(id) && enabled[id] === true)) return null;
   const records = readJson(path.join(env.CLAUDE_CODE_PLUGIN_CACHE_DIR || path.join(claudeDir, "plugins"), "installed_plugins.json"))?.plugins ?? {};
-  return (records[PLUGIN] ?? []).length > 0 ? "off" : "missing";
+  const installed = Object.keys(records).filter((id) => isPlugin(id) && (records[id] ?? []).length > 0);
+  if (!installed.length) return { state: "missing" };
+  return { state: "off", id: installed.includes(PLUGIN) ? PLUGIN : installed[0] };
 }
 
-function offer(state, who, date) {
+function offer({ state, id }, who, date) {
   const fix = state === "off"
-    ? `It is installed and turned off: after they approve the edit, set "${PLUGIN}" to true under enabledPlugins where it is false (their ~/.claude/settings.json, or this repo's .claude/settings.local.json).`
+    ? `It is installed and turned off: after they approve the edit, set "${id}" to true under enabledPlugins where it is false (their ~/.claude/settings.json, or this repo's .claude/settings.local.json).`
     : `It is not installed: they type /plugin marketplace add ${SOURCE} and then /plugin install ${PLUGIN} themselves, and start a new session.`;
   return "This repo follows team conventions that the agentic-engineering plugin brings into every session (the git rules, the test lanes, how a change lands), and this person's Claude Code does not run it. "
     + `Tell the person once, before other work, and offer to set it up. On yes: ${fix} `
