@@ -4,4 +4,49 @@ description: Declare one design system and keep every front end you build on it.
 tags: [design-system, front-end, tokens, consistency]
 ---
 
-This page is being written.
+You pick one design system for all your projects, every repo with a web front end adopts it, and a check fails on anything off-system. The design area builds no system of its own: it works with any system that describes itself in a `design-system.json` at its root, or that you describe once by interview. Which system you use is recorded on your machine and never in a repo, while each repo commits a pin, so its check runs in CI with no plugin and no network.
+
+## Why one system
+
+An agent asked for a new screen writes `rounded-xl` and `#ff6600` because nothing in the repo says not to, and every repo drifts from your system a little differently. A pinned copy of the system's rules gives the agent something to read before it writes, and the check catches what it writes anyway. In a pinned repo the session is told to read the rules first and to pass the check before calling front-end work done.
+
+## Putting every front end on it
+
+<Steps>
+<Step>
+
+**Pick your system once.** Ask the agent to declare your design system and say where it lives: a local folder or a GitHub repo, at a tag rather than a branch so no repo's pin moves under it. Only you start the `system` route. A GitHub source is read through your own `gh` login, so a private system works.
+
+</Step>
+<Step>
+
+**Adopt it in each repo.** The `adopt` route shows you the command that installs the system's kit and asks before running it, since it writes files and may need your login to a private registry. It then wires the system's CSS and root setup into the app and commits the pin. When the system moves to a new tag, ask to upgrade and the pin, rules, and checker move with it.
+
+</Step>
+<Step>
+
+**Check every change.** The `check` route runs the checker and fixes each finding with the system's own tokens and components. A missing component is installed from the system, never hand-rolled, and a look the system doesn't have is a new variant in the system, not a restyle where it's used.
+
+</Step>
+</Steps>
+
+Once you've picked a system, a session in an opted-in repo whose web front end isn't on it yet asks you once whether to adopt it. Say no and that clone isn't asked again.
+
+## What a repo gets when it adopts
+
+| It gets | Where | Why |
+|---------|-------|-----|
+| The pin | `.agents/design.json` | Names the system, its version and tag, the token files, what's banned, and the allow file, so the check needs nothing else. |
+| The rules | `.agents/rules/design.md` | The system's own account of which token and component does what, for the agent to read before it writes. |
+| The checker | `.agents/scripts/design-check.mjs` | One Node file with no dependencies, so the check runs in CI with no plugin and no network. |
+| A way to run it | A `design:check` script, and a lane where the repo keeps a manifest | So you and CI run the same check the agent does. |
+
+All of it is committed, and nothing that was already there is overwritten. Some values have to stay, such as a partner's logo color: the agent adds an exception to the allow file only on your yes, with your reason, and an exception with no reason allows nothing. An exception that no longer matches anything is reported, so the list can't rot.
+
+## What the check won't do
+
+- **Catch a class assembled at run time.** It reads text, not syntax: class strings, the arguments of helpers such as `cn` and `clsx`, and CSS `@apply`. A class built from pieces while the app runs is missed.
+- **Handle a native front end.** It checks web front ends only, and adoption never touches a native app.
+- **Judge how a page looks.** It holds the source to the system; how the result looks is the work of [Design](./design.mdx).
+
+How the checker reads a file, and what it reports, is in [The design guard](../../admin/guards/design-guard.mdx).
