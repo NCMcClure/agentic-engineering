@@ -4,4 +4,71 @@ description: Move from an older plugin or another install and keep what you had.
 tags: [upgrade, migration, plugin-directory, catalog, versions]
 ---
 
-This page is being written.
+If you used `agentcraft`, the plugin's name in 1.x, or one of the separate plugins the areas grew out of, you install `agentic-engineering` beside it, open one session, and only then remove the old one. The order matters because uninstalling a plugin deletes its data folder, and your writing voice and design-system profile are copied out of it when a session of the new plugin starts. Your repos need nothing from you: an older layout is moved at the next session start, and the agent is told what moved.
+
+<Callout type="warn" title="Uninstall the old plugin last">
+Uninstalling deletes that plugin's data folder for good. Open one session of `agentic-engineering` first, so the writing and design areas can copy what you kept there.
+</Callout>
+
+## Moving from 1.x
+
+<Steps>
+<Step>
+
+**Install `agentic-engineering`.** Add the catalog if you haven't, then install it, as on [Installing](./installing.mdx).
+
+</Step>
+<Step>
+
+**Open one session, in any folder.** At its start the writing and design areas copy what they kept under `agentcraft` into the new plugin, once, and never over anything already there. The old copy is left as it was.
+
+</Step>
+<Step>
+
+**Uninstall the old plugin.** Run this in Claude Code:
+
+```text
+/plugin uninstall agentcraft@agentic-engineering
+```
+
+</Step>
+<Step>
+
+**Set back what didn't carry over.** Settings you chose when you installed `agentcraft` start from their defaults. If you'd installed the `aw` launcher in your shell, ask for `setup` again ("set up the aw launcher").
+
+</Step>
+</Steps>
+
+What each area keeps in the plugin's data folder, and when it's copied:
+
+| Area | What it keeps there | When it's copied |
+| --- | --- | --- |
+| Writing | Your voice samples and the revisions it learned | At session start |
+| Design | Your design-system profile | At session start |
+| Docs | The figure studio's install | The first time you open the studio; installed again if it's lost |
+| Harness | The workflow studio's install | The first time you open the studio; installed again if it's lost |
+
+The other four areas keep nothing there: their state lives in your repos and your home folder, which an uninstall doesn't touch.
+
+## From the separate plugins
+
+The areas were plugins of their own once. The catalog no longer lists them, so none of them updates into this one. For each one you still have, install `agentic-engineering`, open one session, then run `/plugin uninstall <old-name>@agentic-engineering`:
+
+| You had | It is now | What to know |
+| --- | --- | --- |
+| `agentcraft` | `agentic-engineering` | Follow the steps above. |
+| but-first-planning | Planning | An older plan workspace is moved to the current layout at the next session start. |
+| agent-works | Agents and Harness | The board, its cards and the machine's locks keep working; the session tells the agent which settings to update. |
+| claudeban | The board in Agents | Never enable both. Uninstall claudeban. |
+| agentic-teamwork | Delivery | A repo's old rules move into the current setup at the next session start, with nothing loosened. |
+| code-diet, codebase-optimizer | Code | Nothing in your repos moves. |
+| perceptual-loop | Design | A repo's old shots folder is renamed at the next session start, with nothing inside rewritten. |
+| docs-parity, system-map, picture-this | Docs | A Chrome profile you signed in to Miro with stays in use, including one from marvelous-miro. animated-storytelling is picture-this's older name. |
+| write-like-me | Writing | Your voice samples and learned revisions are copied at session start. |
+| plugin-workbench, context-doctor, workflow-studio | Harness | Nothing in your repos moves. |
+
+Renamed settings, commands and files are listed with each [Admin](../../admin/index.mdx) page, and every release is in the [Changelog](../../reference/changelog.mdx).
+
+## Not yet: the plugin directory
+
+The plugin is written to install from Anthropic's plugin directory as well as this catalog, but the listing isn't live, so the catalog is the path to follow. Once it is, keep one copy enabled, not both: with both on, the catalog's copy is documented to win and the other to report it isn't loaded. Moving from one to the other copies your writing and design data at session start, as above. What's documented and not yet measured is on [A directory install](../../known-limits/directory-install.mdx).
