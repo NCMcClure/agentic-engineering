@@ -4,4 +4,74 @@ description: Where each area keeps its data, and what to remove when you uninsta
 tags: [state, data-directory, storage, uninstall]
 ---
 
-This page is being written.
+The plugin's own folder is a cached copy that Claude Code replaces on every update, so nothing that has to last is written there. What an area keeps goes to one of three places: the plugin's data directory, which survives updates and is deleted on uninstall; a few folders in your home directory, which survive both; and the repo the work is in. Only two things in all of it are small and cannot be made again: your writing data and your design-system profile.
+
+## The plugin's data directory
+
+Claude Code gives the plugin one data directory, named for the plugin and where it was installed from: `~/.claude/plugins/data/agentic-engineering-agentic-engineering/` for an install from this catalog. Each area keeps to a folder of its own in it:
+
+| Path | What it holds | Who writes it |
+|---|---|---|
+| `writing/observations.jsonl` | Style feedback waiting to be folded into your profile | The writing area's hooks |
+| `writing/changelog.md` | A dated log of every profile change, so each can be undone | The writing area, when it revises the profile |
+| `writing/samples/` | The writing samples you calibrated from | The writing area's `calibrate` route |
+| `writing/state/` | Cooldown timestamps and session flags | The writing area's hooks |
+| `design/profile.json` | The design system you picked: its source and the tag or branch | The design area's `system` route |
+| `docs/app/`, `docs/browsers/` | The figure studio's install and the headless browser that takes stills | The figure studio's setup |
+| `harness/app/` | The workflow studio's install, with its `node_modules` | The workflow studio's launcher |
+
+The writing and design folders are irreplaceable and small, so they are copied from an older or other install at session start. The docs and harness folders are app installs, installed afresh when missing, so they are copied only on first use. A copy never overwrites: it runs only into an empty folder.
+
+## Your home directory
+
+| Path | What it holds | Who writes it |
+|---|---|---|
+| `~/.claude/rules/write-like-me.md` | Your voice profile, which Claude Code loads into every session as one of your rules | The writing area |
+| `~/.agent-works/` | The machine store: running agents, locks and their queues, leases, notes, claims, shared learnings, and each project's guard log | The `aw` command line and the agents guard |
+| `~/.cache/system-map/chrome-profile/` | The Chrome profile the browser tools use, which holds your Miro sign-in | The plugin's browser server |
+| `~/.cache/perceptual-loop/models/` | The landmark models for the design area's keypoint extra, a few MB each | The design area's `keypoints.py`, on first use |
+| `~/.cache/huggingface/`, `~/.cache/torch/` | The CLIP and LPIPS model weights for the design area's semantic extra, about 0.8 GB together | The design area's `semantic.py`, on first use |
+
+The Chrome profile sits in your home rather than the data directory because Claude Desktop, which knows nothing of that directory, has to open the same one. An older profile at `~/.cache/marvelous-miro/chrome-profile/` stays in use until a new one exists. The design extras install their Python packages into uv's own cache, never into the project.
+
+## The repo
+
+| Path | What it holds | Who writes it |
+|---|---|---|
+| `.agents/kanban/` | The board's cards, in the main checkout and shared by every worktree; committed only when `kanban.tracked` is `true` | `aw board`, the agents, and the kanban pane |
+| `.agents/perceptual/` | The shot harness: config, groups, the baseline, `success/` and `decisions/`; `shots/` and `runs/` are git-ignored | The design area's `shot-harness` route and the `pl` command line |
+| `.claude/workflow-studio/` | Workflow studio projects: each graph's `diagram.json` and `compiled.js`, and a `.studio.lock` while it runs | The workflow studio |
+| `.claude/workflows/` | Published workflows, which Claude Code runs | The workflow studio's **Publish** |
+
+Outside a project, the workflow studio keeps its projects in `~/.claude/workflow-studio/`. The rest of `.agents/` belongs to [Agent files](./agent-files.mdx) and [Plan workspaces](./plan-workspaces.mdx).
+
+## The variables that move things
+
+| Variable | What it moves | Default |
+|---|---|---|
+| `WLM_HOME` | The writing area's data folder | `writing/` in the plugin's data directory |
+| `WLM_PROFILE` | The voice profile | `~/.claude/rules/write-like-me.md` |
+| `PT_HOME` | The figure studio's install | `docs/` in the plugin's data directory |
+| `AW_HOME` (or `AGENT_WORKS_HOME`) | The machine store | `~/.agent-works` |
+| `STUDIO_ROOT` | Where the workflow studio keeps projects, when you start its app yourself | `.claude/workflow-studio/` in the project, as the launcher sets it |
+| `PL_CACHE_DIR` | The keypoint models | `perceptual-loop/models` under `LOCALAPPDATA` on Windows, else `XDG_CACHE_HOME`, else `~/.cache` |
+| `HF_HOME`, `TORCH_HOME` | The CLIP and LPIPS weights | `~/.cache/huggingface`, `~/.cache/torch` |
+
+A variable has to be set where the hook or script runs, which for a hook means the environment Claude Code starts in.
+
+## What uninstalling removes
+
+`claude plugin uninstall agentic-engineering@agentic-engineering` deletes the plugin's data directory with it. Everything outside that directory stays: your voice profile, the machine store, the caches and every file in your repos.
+
+<Callout type="warn" title="Uninstalling deletes your writing samples and design profile">
+The writing area's samples and changelog and the design area's profile live in the data directory, and nothing else holds a copy. Pass `--keep-data` to the uninstall to keep the directory, or copy `writing/` and `design/` out first.
+</Callout>
+
+To remove what survives, delete it by hand:
+
+```bash
+rm ~/.claude/rules/write-like-me.md
+rm -r ~/.agent-works ~/.cache/system-map ~/.cache/perceptual-loop
+```
+
+Removing the Chrome profile signs you out of Miro in the browser tools, and removing `~/.agent-works` drops every lock and shared learning on the machine, so do it with no session running.
