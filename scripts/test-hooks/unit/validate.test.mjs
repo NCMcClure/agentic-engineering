@@ -65,6 +65,8 @@ test("this checkout passes", (t) => {
   assert.match(result.stdout, new RegExp(`^note: ${HOME} holds \\d+ tracked files; past 512 the directory holds each version for a human reviewer$`, "m"));
   assert.match(result.stdout, new RegExp(`^note: ${HOME}/skills/harness/app/package-lock\\.json is a lockfile`, "m"));
   assert.match(result.stdout, /^note: the hooks and the MCP server are Node files/m);
+  // docs/ is not on the docs contract until docs/meta.json exists, and the gate says so.
+  assert.match(result.stdout, /^note: docs\/meta\.json does not exist, so the docs tree is not on the docs contract yet; nothing under docs\/ is linted$/m);
 });
 
 test("a new area that meets every rule passes", (t) => {
@@ -797,4 +799,15 @@ test("an area that merged or split in the second half fails with the address it 
     `FAIL: docs/second.md:7: /${PICTURE}:visualize names ${PICTURE} as a plugin, and it is the docs area of ${ONE}; write /${ONE}:docs figure`,
     `FAIL: docs/second.md:8: /${ONE}:${LOOP} names ${LOOP}, an area of ${ONE} before it moved into design; write /${ONE}:design`,
   ]);
+});
+
+test("once docs/meta.json exists, the gate fails on every finding of the docs lint", (t) => {
+  const page = "---\ntitle: Bad\ndescription: A page with a brace.\n---\n\nSome {thing}.\n";
+  const result = gate(tree(t, { write: { "docs/meta.json": '{ "title": "Docs", "pages": ["bad"] }\n', "docs/guide/bad.mdx": page } }));
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stdout, /^FAIL: docs\/guide\/bad\.mdx:6: a brace \(\{\) outside code; .* \(docs\/guide\/bad\.mdx\)$/m);
+  // pages lists bad, which is not beside docs/meta.json; and today's .md files are not pages yet.
+  assert.match(result.stdout, /^FAIL: docs\/meta\.json:1: pages lists bad, /m);
+  assert.match(result.stdout, /^FAIL: docs\/plugins\.md:1: docs\/ holds \.mdx pages, meta\.json files, and assets\/ only; /m);
+  assert.doesNotMatch(result.stdout, /not on the docs contract yet/);
 });

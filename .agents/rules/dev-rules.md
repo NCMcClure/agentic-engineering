@@ -208,6 +208,45 @@ and PR. When a rule changes, change the check in the same commit.
   `plugins/agentic-engineering` and on the repo root (CONTRIBUTING has the
   commands).
 
+## The docs tree
+
+- `docs/` is published: a separate site pulls it from this repo and compiles
+  it with fumadocs. The gate runs `scripts/docs-lint.mjs` on it, and the lint
+  is dormant until `docs/meta.json` exists: until then the gate prints one
+  note and checks nothing under `docs/`.
+- Once live, `docs/` holds `.mdx` pages, `meta.json` files, and `assets/**`,
+  and no symlink. A `meta.json` holds `title` and `pages` (strings), and
+  optionally `description`; never `root` or `icon`. Each plain `pages` entry
+  is a `<name>.mdx` or a folder beside it; fumadocs' special forms (`...`,
+  `z...a`, `---Label---`, `[Text](url)`, `external:[Text](url)`, `...folder`,
+  `!name`) are recognised.
+- A page opens with frontmatter of plain `key: value` lines, `title` and
+  `description` non-empty. Outside code fences and inline code it has no
+  `import` or `export` line, no brace, no HTML comment, no autolink, no bare
+  `<`, and no lowercase tag. Its components are used without import:
+  `Callout` (`type` info, warn, warning, error, success or idea; `title`),
+  `Cards`, `Card` (`title`, `description`, `href`), `Steps`, `Step`, `Tabs`,
+  `Tab` (`title`), `Accordions`, `Accordion` (`title`), `Files`, `Folder`
+  (`name`, bare `defaultOpen`), `File` (`name`), `Figure` (`src` and `alt`
+  required, `caption`). Attributes are string literals or bare booleans, never
+  braces; no `icon`, no `items=` on `Tabs`. Tags balance and nest.
+- Every image is a `Figure` whose `src` is a relative path to the light file
+  under `docs/assets/`. Its dark sibling replaces `.light.` with `.dark.`, or
+  else inserts `.dark` before the extension; a `src` naming the dark file
+  fails, a missing one is fine. Every file under `docs/assets/` is some
+  Figure's `src` or its dark sibling, or is named by the root `README.md`.
+- A link (markdown or `Card href`) is a relative path to an existing `.mdx`
+  page under `docs/` that keeps its extension, a `#hash`, an `https:` URL, or
+  a `mailto:`. A link that leaves `docs/` is written as the absolute GitHub
+  URL. No em-dash and no emoji in a page, generated ones under
+  `docs/reference/` included.
+- `.github/workflows/docs-notify.yml` tells the site when `docs/` changes:
+  on a push to `main` touching `docs/**` only, never a pull request or by
+  hand, in this repo only (never a fork), with `permissions: {}` and no
+  checkout. It sends one request when both `DOCS_NOTIFY_URL` and
+  `DOCS_NOTIFY_TOKEN` are set, and discards the response. The site's repo is
+  named only in the URL secret.
+
 ## Voice and quality bar
 
 - READMEs, descriptions, and cues: concise, declarative, a little wit. State
