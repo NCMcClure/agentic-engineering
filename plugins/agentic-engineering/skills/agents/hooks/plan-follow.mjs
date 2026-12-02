@@ -8,7 +8,9 @@
 // the right value. A call that passes is logged as started. After the call,
 // the unit is logged as returned (a foreground agent) or as launched under its
 // agent id (a background agent, whose PostToolUse fires at launch), and
-// SubagentStop marks that unit returned when the agent ends. A stop is held
+// SubagentStop marks that unit returned when the agent ends, in the plan whose
+// log holds the launch: a subagent run with worktree isolation ends in a work
+// tree of its own, so the plan may be another work tree's. A stop is held
 // once when the plan is in force and nothing was started or filed. A child
 // session started for a board card through the desktop app's session tool is
 // held to the card's model pin and its `after` cards, plan or no plan.
@@ -16,9 +18,10 @@
 // dir (scripts/io.mjs).
 //
 // An event this hook does not handle loads no module. With no approved plan
-// the Agent, SubagentStop and Stop branches look for one small file, start no
-// process and say nothing; only the check on a child session's start reads
-// the board. Fail open, always exit 0.
+// the Agent and Stop branches look for one small file, and the SubagentStop
+// branch lists the repository's work trees and tries one small file in each
+// git dir; none starts a process or says anything. Only the check on a child
+// session's start reads the board. Fail open, always exit 0.
 import fs from "node:fs";
 import { readPayload } from "../../../hooks/critical-context.mjs";
 
@@ -45,7 +48,7 @@ async function main() {
     : null;
   if (!branch) return;
 
-  const { appendPlanEvent, locate, readBoard, readFullBoard, readPlanState } = await import("../scripts/io.mjs");
+  const { appendPlanEvent, locate, planThatLaunched, readBoard, readFullBoard, readPlanState } = await import("../scripts/io.mjs");
   const cwd = [payload.cwd, process.env.CLAUDE_PROJECT_DIR, process.cwd()].find((dir) => typeof dir === "string" && dir && isDir(dir));
   const loc = cwd ? locate(cwd) : null;
   if (!loc?.git) return;
@@ -62,6 +65,14 @@ async function main() {
     const card = findCard(board, id);
     const verdict = card ? sessionGate(card, holdOf(board, card), payload.tool_input) : null;
     if (verdict?.deny) deny(verdict.deny);
+    return;
+  }
+
+  if (branch === "end") {
+    // The launch may sit in another work tree's plan: worktree isolation ends a subagent in a tree of its own.
+    const plan = planThatLaunched(loc, sub);
+    const launch = plan?.events.find((e) => e.t === "agent" && e.agent === sub);
+    if (launch && !plan.events.some((e) => e.t === "returned" && e.unit === launch.unit)) appendPlanEvent(plan.loc, { t: "returned", unit: launch.unit, at });
     return;
   }
 
@@ -82,12 +93,6 @@ async function main() {
     const res = payload.tool_response && typeof payload.tool_response === "object" ? payload.tool_response : {};
     const launched = res.isAsync === true || res.status === "async_launched";
     appendPlanEvent(loc, launched ? { t: "agent", unit, agent: res.agentId, at } : { t: "returned", unit, at });
-    return;
-  }
-
-  if (branch === "end") {
-    const launch = events.find((e) => e.t === "agent" && e.agent === sub);
-    if (launch && !events.some((e) => e.t === "returned" && e.unit === launch.unit)) appendPlanEvent(loc, { t: "returned", unit: launch.unit, at });
     return;
   }
 

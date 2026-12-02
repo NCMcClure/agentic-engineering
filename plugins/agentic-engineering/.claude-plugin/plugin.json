@@ -8,6 +8,11 @@
     "name": "Nicholas McClure",
     "email": "contact@protospatial.com"
   },
+  "license": "MIT",
+  "homepage": "https://github.com/NCMcClure/agentic-engineering",
+  "repository": "https://github.com/NCMcClure/agentic-engineering",
+  "documentationUrl": "https://github.com/NCMcClure/agentic-engineering#readme",
+  "supportUrl": "https://github.com/NCMcClure/agentic-engineering/issues",
   "keywords": [
     "agents",
     "orchestration",
