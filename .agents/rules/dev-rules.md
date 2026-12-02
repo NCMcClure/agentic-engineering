@@ -27,6 +27,12 @@ and PR. When a rule changes, change the check in the same commit.
 - The plugin never references a file outside its own directory: an install is
   a cached copy. `${CLAUDE_PLUGIN_ROOT}` is replaced on update, so state that
   has to last goes under `${CLAUDE_PLUGIN_DATA}/<area>/` (`lib/data-home.mjs`).
+- The plugin does not assume its install origin: it installs from this
+  catalog and from Anthropic's plugin directory, under a different id and
+  data directory for each. The origins it knows are `KNOWN_ORIGINS` in
+  `lib/data-home.mjs`, and validate fails plugin code that names one anywhere
+  else. Under an origin it does not know, it reads no other install's data
+  (`docs/known-limits.md` has what is not yet measured).
 - No absolute machine path, `.DS_Store`, `node_modules/`, build artifact, or
   cache in the tree. LF line endings.
 - The catalog has exactly one entry, `agentic-engineering`, whose name is also

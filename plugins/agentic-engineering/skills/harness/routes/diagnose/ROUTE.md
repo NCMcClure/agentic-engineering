@@ -89,7 +89,8 @@ segment 1.
 Two limits to say out loud when they apply:
 
 - **Compaction findings cover the plugins in focus**, the `agentic-engineering`
-  catalog's by default. `--focus <marketplace>` reads another's.
+  catalog's by default. `--focus <marketplace>` reads another's: for a copy
+  installed from Anthropic's plugin directory, `--focus synced`.
 - **No findings is not a clean bill.** It means nothing here went over a cap,
   was lost, was refused, or reached only the person. A rule the model was
   given and did not follow is not in a transcript's structure: read the turn.

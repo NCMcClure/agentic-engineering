@@ -222,3 +222,44 @@ Not run, and the plan hooks fail open on each:
   plan hooks are registered with anchored matchers; every other matcher in the
   map is a bare alternation, and only the payloads above were recorded, not
   which matcher form delivered them.
+
+## A directory install: NOT YET MEASURED
+
+Nothing in this section has been run. The plugin is to be listed in
+Anthropic's plugin directory, and a copy installed from there is documented to
+load as `agentic-engineering@synced`, beside the catalog's
+`agentic-engineering@agentic-engineering`. With both enabled, the catalog's
+copy is documented to win and the synced one to report not loaded, and no
+migration between the two is documented. None of that can be measured until
+the plugin is listed. The plugin is written so an unknown origin is harmless:
+the one place the code writes the name `synced` is `KNOWN_ORIGINS` in
+`plugins/agentic-engineering/lib/data-home.mjs`; data is copied only between
+directories named exactly `agentic-engineering-<known origin>`, and only into
+a copy whose own origin is known; the catalog's behind notice prints only for
+the catalog's copy or one whose origin cannot be read; and the repo template
+`plugin-check.mjs` counts any enabled `agentic-engineering@<origin>` as
+installed.
+
+Once it is listed, measure each of these against the host, on a scratch
+config as above, and replace this section with numbered findings:
+
+- The basename of `CLAUDE_PLUGIN_DATA` for a directory install. The code
+  infers `agentic-engineering-synced` from finding 6; if it is anything else,
+  change `KNOWN_ORIGINS`, and nothing is carried across until it matches.
+- Whether `enabledPlugins` in `settings.json`, `installed_plugins.json`, and
+  `plugins/cache/` record the copy as `agentic-engineering@synced` (a cache
+  folder `synced/agentic-engineering/<version>`), or record it at all.
+  `plugin-check.mjs` reads the first two; the harness lens attributes by the
+  third, and its routes tell a reader to pass `--focus synced`.
+- Whether disabling the catalog's copy lets the synced one load, and whether
+  uninstalling one copy deletes the other's data directory or only its own.
+- Whether, with both enabled, the hooks run twice or once.
+- That the tool prefix `mcp__agentic-engineering__*`, the agent names
+  `agentic-engineering:<agent>`, and the MCP server's name are the same under
+  the synced id.
+- That a directory install's `bin/` reaches the Bash tool's PATH, as finding 1
+  saw for a marketplace install.
+- That a `userConfig` value set on one id does not carry to the other, as
+  finding 4 saw between two ids.
+- How updates arrive for a directory install: whether `claude plugin update`
+  applies to it, and how often the host refreshes it.

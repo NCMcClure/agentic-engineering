@@ -46,7 +46,8 @@ node "S/context-lens.mjs" list                    # recent sessions on this mach
 ```
 
 The default lens is the `agentic-engineering` catalog's plugins (`--focus
-<marketplace>` for another) plus any hook no plugin claimed. Per segment it lists the start
+<marketplace>` for another, `--focus synced` for a copy installed from
+Anthropic's plugin directory) plus any hook no plugin claimed. Per segment it lists the start
 (what every request carries), then each turn the plugins spoke in, then for
 each compaction which channels were kept, lost, new, or have had no turn yet
 to fire. "Lost" is standing context a request went out without; a per-turn

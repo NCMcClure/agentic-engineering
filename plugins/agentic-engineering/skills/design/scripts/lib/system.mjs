@@ -19,7 +19,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_INCLUDE, PIN, RULES } from "../../../../lib/design-check.mjs";
-import { areaHome } from "../../../../lib/data-home.mjs";
+import { areaHome, inherit } from "../../../../lib/data-home.mjs";
 
 export { PIN, RULES };
 export const AREA = "design";
@@ -29,10 +29,22 @@ export const CHECKER = ".agents/scripts/design-check.mjs";
 export const CHECKER_ASSET = path.join(import.meta.dirname, "..", "..", "routes", "adopt", "assets", "design-check.mjs");
 export const PROFILE_FILE = "profile.json";
 
-/** The area's data directory: `--data` when given, else `${CLAUDE_PLUGIN_DATA}/design`, else null. */
+const asked = new Set();
+
+/**
+ * The area's data directory: `--data` when given, else `${CLAUDE_PLUGIN_DATA}/design`, else null.
+ * The plugin's own is filled first, once a process, from what an older or
+ * other install of this plugin kept there (lib/data-home.mjs).
+ */
 export function dataDir({ data = null, env = process.env } = {}) {
   if (data) return path.resolve(data);
-  try { return areaHome(AREA, env); } catch { return null; }
+  let dir;
+  try { dir = areaHome(AREA, env); } catch { return null; }
+  if (!asked.has(dir)) {
+    asked.add(dir);
+    try { inherit(AREA, env); } catch { /* what could not be copied stays where it was */ }
+  }
+  return dir;
 }
 
 const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } };
