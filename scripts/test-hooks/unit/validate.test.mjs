@@ -476,9 +476,8 @@ test("a reference page that is missing or stale fails, gen-guide --write repairs
   assert.equal(runNode("scripts/gen-guide.mjs", ["--root", dir]).status, 1);
   assert.equal(runNode("scripts/gen-guide.mjs", ["--root", dir, "--write"]).status, 0);
   const index = fs.readFileSync(path.join(dir, INDEX), "utf8");
-  assert.match(index, /^Version 9\.9\.9\.$/m);
-  assert.match(index, new RegExp(`^Install it with \`/plugin marketplace add NCMcClure/agentic-engineering\` then \`/plugin install ${ONE}@agentic-engineering\``, "m"));
-  assert.match(fs.readFileSync(path.join(dir, "docs/reference/changelog.mdx"), "utf8"), /^## 9\.9\.9\n\na bump the reference has not seen\.$/m);
+  assert.match(index, new RegExp(`^The reference lists what \`${ONE}\` 9\\.9\\.9 ships`, "m"));
+  assert.match(fs.readFileSync(path.join(dir, "docs/reference/changelog.mdx"), "utf8"), /^## Version 9\n\n### 9\.9\.9\n\na bump the reference has not seen\.$/m);
   const fresh = gate(dir);
   assert.equal(fresh.status, 0, fresh.stdout);
   fs.rmSync(path.join(dir, INDEX));
