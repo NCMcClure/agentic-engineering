@@ -24,7 +24,9 @@ node scripts/refresh.mjs             # validate, then install agentic-engineerin
 node scripts/install.mjs --dry-run   # print every write, touch nothing
 ```
 
-`refresh.mjs` installs nothing on a red gate. Claude Code loads plugins at
+`refresh.mjs` installs nothing on a red gate. With `claude` on PATH it also
+runs `claude plugin validate --strict` on the plugin, under a throwaway config
+folder, and installs nothing when that is red. Claude Code loads plugins at
 session start, so start a new session to see the change.
 
 The installer copies `agentic-engineering`, the one plugin. If an earlier run left one
@@ -90,6 +92,19 @@ There is one version, in `plugins/agentic-engineering/.claude-plugin/plugin.json
 `plugins/agentic-engineering/CHANGELOG.md` has it as its top entry. An area has no
 version and no changelog of its own: `history/<old-name>.md` beside it holds
 the changelog of each plugin it was made from, and takes no new line.
+
+`plugins/agentic-engineering/` is also what Anthropic's plugin directory
+lists, and the gate fails what the directory refuses. CI has no `claude`, so
+before a release run the host's own validator on the plugin and on the
+catalog, each under a throwaway config folder:
+
+```bash
+CLAUDE_CONFIG_DIR="$(mktemp -d)" claude plugin validate --strict plugins/agentic-engineering
+CLAUDE_CONFIG_DIR="$(mktemp -d)" claude plugin validate --strict .
+```
+
+Both pass. `--profile directory` adds the directory's own subset; today it
+warns only that the plugin has no icon.
 
 A change is released the moment it reaches `main` with a version bump:
 `/plugin marketplace update` picks it up. Tags are the history, and there is

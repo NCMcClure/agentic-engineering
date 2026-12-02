@@ -19,7 +19,7 @@ and PR. When a rule changes, change the check in the same commit.
 - The repo ships one plugin, `plugins/agentic-engineering/`, and `plugins/`
   holds no other directory. What is new goes in as an area.
 - The plugin holds `.claude-plugin/plugin.json`, `README.md`, `CHANGELOG.md`,
-  `hooks/`, `lib/`, `agents/`, `bin/`, `.mcp.json`, and `skills/`: the entry
+  `LICENSE`, `hooks/`, `lib/`, `agents/`, `bin/`, `.mcp.json`, and `skills/`: the entry
   skill and the areas, nothing else.
 - What several areas use sits once, in `lib/`, with a suite of its own name.
   A file a route copies into a user's repo is the one exception, held
@@ -162,7 +162,8 @@ and PR. When a rule changes, change the check in the same commit.
 
 ## Testing locally
 
-- `node scripts/refresh.mjs` validates the tree, then installs `agentic-engineering`
+- `node scripts/refresh.mjs` validates the tree, runs `claude plugin validate
+  --strict` on the plugin when `claude` is on PATH, then installs `agentic-engineering`
   for your user; start a new session to load it.
   `node scripts/install.mjs --uninstall` takes it back off.
 
@@ -174,6 +175,32 @@ and PR. When a rule changes, change the check in the same commit.
   anything else.
 - Users get updates from `main` through `/plugin marketplace update`. Tags are
   for history and diffing, not distribution.
+
+## The directory
+
+- `plugins/agentic-engineering/` is what Anthropic's plugin directory lists and
+  scans, so the gate holds the directory's blocking rules and a change cannot
+  break the listing.
+- It fails: a manifest without `author.name` or `license`; a `homepage`,
+  `repository`, or `*Url` field that is not an `https:` URL; a `LICENSE` in the
+  plugin that is missing or not byte-equal to the root one; a README under 40
+  words outside code fences; a symlink under `plugins/`, a `.gitmodules`, or
+  `filter=lfs` in `.gitattributes`; a plugin file over 5 MiB; more than 10,000
+  tracked files or 50 MiB of tracked bytes; a NUL byte in a plugin file that is
+  not an image or a font; a `.mcp.json` server that is remote without
+  `https://` or `wss://`, or local without `node` on a `${CLAUDE_PLUGIN_ROOT}/`
+  file that exists; a hook or MCP command holding any `$` but
+  `${CLAUDE_PLUGIN_ROOT}`, a `$(`, or a backtick, or a hook command that is not
+  a guard and `node` on a plugin file; a credential shape (`SECRET_PATTERNS`)
+  in a plugin file.
+- It only notes what holds a version for a human reviewer: the plugin's file
+  count past 512, a non-image file over 256 KiB, a `package-lock.json`, and
+  hooks and an MCP server written in Node.
+- The plugin README's `## What it runs` says everything the plugin runs,
+  sends, or fetches, and names every event in `hooks/hooks.json`.
+- Before a release, `claude plugin validate --strict` runs on
+  `plugins/agentic-engineering` and on the repo root (CONTRIBUTING has the
+  commands).
 
 ## Voice and quality bar
 
