@@ -1,7 +1,49 @@
 ---
 title: Harness scripts
-description: Run a repo's hubs, memory, decisions, guard, and doctor scripts.
-tags: [harness, scripts, hubs, memory, doctor]
+description: Run the plugin scanner, the scaffold, and the context lens yourself.
+tags: [harness, scripts, plugin-scan, scaffold, context-lens]
 ---
 
-This page is being written.
+The harness area has two tools of its own you can run with Node 22: the plugin scanner and scaffold, which measure and make plugins, and the context lens, which reads Claude Code session transcripts back. Paths in their output are relative and use forward slashes on every platform, and every token figure is an estimate, characters over four; `claude plugin details <name>` is the ground truth for an installed plugin. A repo's hubs, memory, decisions and doctor run on [The aw command line](./aw-command-line.mdx) instead.
+
+## Before you start
+
+The agent runs these by path during its harness routes, and the plugin ships no launcher for them. In your terminal, set the installed copy's folder once per shell:
+
+```bash
+H=~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/harness
+node "$H/scripts/context-lens.mjs" list
+```
+
+`<version>` is the folder name under that path, which changes with every update. Every command below assumes `$H` is set. None of them needs a session or changes the plugin they read.
+
+## The plugin scanner and scaffold
+
+| Command | What it prints |
+|---|---|
+| `node "$H/core/scripts/plugin-scan.mjs" <plugin-dir>` | The scan as JSON: the component census, each skill's frontmatter, the context footprint, hook and workflow checks, lint findings, and the mechanical grades |
+| `node "$H/core/scripts/plugin-scan.mjs" <plugin-dir> --score <grades.json>` | The judgment grades merged with the mechanical ones: the composite, each dimension's score, the verdict, and `fix_deltas` |
+| `node "$H/core/scripts/plugin-scan.mjs" <plugin-dir> --score <grades.json> --measured <diagnose.json>` | The same score, with what one session showed, from the lens's `diagnose --json` |
+| `node "$H/routes/plugin-create/scripts/plugin-scaffold.mjs" <dir> --spec <spec.json>` | `ok`, the target, and the files created and skipped, after writing a plugin skeleton from the spec |
+
+The scanner exits 0 with its JSON, 1 when the plugin folder or the grades can't be used, and 2 on a usage error. The scaffold exits 1 with `ok: false` and the error; the spec's `name` must equal the last part of `<dir>`. A file the scaffold wrote earlier and you have since written into is skipped, never overwritten, unless you pass `--force`. What the score means is on [Making and scoring plugins](../../guide/harness/making-and-scoring-plugins.mdx).
+
+## The context lens
+
+| Command | What it prints |
+|---|---|
+| `node "$H/scripts/context-lens.mjs" diagnose` | The findings for the newest session in this folder: what went wrong with its context, and the fix |
+| `node "$H/scripts/context-lens.mjs" report <session-id>` | Everything that entered one session's context, by area and hook; a transcript's path works as well as an id |
+| `node "$H/scripts/context-lens.mjs" serve` | The same reading as a page, served on `127.0.0.1:4646` (`--port <n>` to change it) |
+| `node "$H/scripts/context-lens.mjs" list` | The 20 most recent sessions on this machine (`--limit <n>`), with size, id, title and folder |
+
+`diagnose` and `report` take `--json`, and `report --all` lists every entry. With no command, the lens serves the page. What the lens reads is on [Reading a session's context](../../guide/harness/reading-a-sessions-context.mdx).
+
+## Where the lens looks
+
+- **The transcripts.** It reads `<claude-dir>/projects`, where `<claude-dir>` is `--claude-dir`, else `CLAUDE_CONFIG_DIR`, else `~/.claude`.
+- **The session.** With no session named, `diagnose` and `report` take the newest transcript for the working folder, or for the nearest parent folder that has one, which is the running session when an agent calls it.
+- **The plugin.** Entries are credited to the marketplace `--focus` names, `agentic-engineering` by default.
+- **The page.** `serve` binds 127.0.0.1, answers only a loopback host, and serves no file outside `<claude-dir>/projects`, since a transcript holds everything its session saw.
+
+`diagnose` and `report` exit 1 when there is no transcript to read and 2 on an unknown command. A finding never changes the exit code: the findings are a reading, not a gate.
