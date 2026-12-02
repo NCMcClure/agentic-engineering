@@ -3,4 +3,29 @@ title: The pl command line
 description: The pl command that takes, measures, and compares shots, and the two optional extras it can use.
 ---
 
-This page is being written.
+`pl` is the one CLI behind the [design area](./index.mdx), run as `node scripts/pl.mjs <command>`. This page lists its commands and the two optional extras that need Python.
+
+## The CLI
+
+Every command takes `--help` and `--json`. Exit 0 is done or passed, 1 a gate failed or a check found something, 2 a usage or environment error.
+
+| Command | What it does |
+|---|---|
+| `init`, `new-shot`, `new-success` | Scaffold `.agents/perceptual/`, add shots, start a task's success file |
+| `groups` | List, show, resolve a selection, propose the smallest smoke group |
+| `compare` | The numbers, per shot and candidate, into a run folder |
+| `baseline` | `check` and `stale` gate a run, `update` accepts it for named shots only, `tolerances` shows or sets them with a note |
+| `calibrate` | Tolerances from repeated runs, and bistable entries |
+| `iterate` | Render, compare, gate, before and after, a sheet per shot, where the time went |
+| `sheet` | `shot`, `triptych`, `crop`, `contact`, `diff`; PNG, or JPEG with `--jpeg` |
+| `blind` | Neutral copies `A`, `B`, `R` for a critic, the key kept apart |
+| `review` | `add` a question to your queue, `build` the page, `apply` the exported answers |
+| `lint` | A report's verdicts beside a bare metric, claims with no artefact, targets set against the reference |
+| `timing` | Where the iteration time went, and whether the render budget is kept |
+| `video`, `sweep`, `flow` | Clips: probe, frames, contact sheets, clip against clip; jumps, flicker and judder; optical flow per region |
+| `audio` | `probe`, `silence`, `pitch`, `onsets`, `compare`, `spectrogram` |
+| `semantic`, `keypoints` | Optional extras, below |
+
+### Two optional extras
+
+Two measurements need trained models, which Node does not have, so they stay Python scripts beside the CLI: `scripts/semantic.py` (CLIP and LPIPS: how alike two pictures are, or a picture and a description, when no pixel lines up; needs torch) and `scripts/keypoints.py` (MediaPipe landmarks: a character's joints, and whether two pictures agree about them). `pl.mjs semantic ...` and `pl.mjs keypoints ...` hand the arguments over, through `PL_PYTHON` when set, else `uv run --no-project` (uv installs what the script lists, which for `semantic` is around a gigabyte with its models), else `python3` as it is. Without Python, the command exits 2 and says so; nothing else in the plugin needs either file. Both are models with blind spots (counting, text, occlusion, left and right): their help says so.
