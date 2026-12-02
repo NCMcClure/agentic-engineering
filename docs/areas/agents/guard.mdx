@@ -3,4 +3,10 @@ title: The guard
 description: The guard that refuses a command or an edit a repo's rules forbid, and what to do when it refuses.
 ---
 
-This page is being written.
+The guard is the [agents area](./index.mdx) watching what agents do to a repo while they do it.
+
+A hook reads each shell command and each edit before it runs. With a config file in the project (`.agents/agent-works.json`) it stops the mistakes agents make more than once: staging the whole tree or the owner's own files, hand-editing a generated file, an expensive run without a stated reason, and whatever else the project adds as data rules. A command that starts a scarce resource outside its lock gets a warning, or a refusal where the config says `"guard": { "locks": "deny" }`; the command inside `aw lock run ... --` and `aw lease ... --` is judged too. A linked worktree with no copy of the config is judged by the main checkout's. Without the file the guard does nothing.
+
+`node "${CLAUDE_PLUGIN_ROOT}/skills/agents/hooks/guard.mjs" --explain '<command>' [--cwd DIR] [--tool T] [--file PATH] [--json]` says what it would decide and how it read the command. Every key is documented in [references/guard-config.md](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/agents/references/guard-config.md); patterns are JavaScript regular expressions.
+
+**Boundary with delivery.** The [delivery area](../delivery/index.mdx) owns team version-control guardrails: protected branches, force pushes, secrets, junk files and failing tests, in Claude Code, the terminal and CI. This one owns agent-specific guards and everything about how agents share a codebase. The two are meant to run together; where both judge one command (a force push is asked about here and denied there), the stronger answer wins.

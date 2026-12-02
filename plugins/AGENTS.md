@@ -76,3 +76,19 @@ Each is `agentic-engineering/skills/<name>/`.
   Descend to change a grade, a finding or threshold, the app, or a route.
 - `writing` - a calibrated voice profile, AI-tell auditing, and hooks
   that learn from style feedback. Descend to change the profile or the hooks.
+
+## The agents area: layout
+
+Paths are under `agentic-engineering/skills/agents/` unless they say otherwise.
+
+| Path | Holds |
+|---|---|
+| `routes/` | the eight routes; `routes/orchestrate/references/subagent-fallback.md` is what the multi-agent ones do on a host without sessions, subagents or the Workflow tool |
+| `references/` | the contracts, each written once: `homes`, `hubs`, `memory`, `decisions`, `coordination`, `guard-config` |
+| `assets/templates/` | what `aw setup` and the routes fill: config, root and hub `AGENTS.md`, the contracts page, memory, status, decision, glossary, cards, briefs, the report |
+| `scripts/` | `aw.mjs` and one module per command; `scripts/coord/` is the machine's store |
+| `lib/` | the rules as functions: config, cards, the board, the loop, card sync, the guard's rules, a plan approved in plan mode |
+| `hooks/` | the guard, card-sync, `plan-gate` and `plan-follow` (plan mode), the briefing, the critical lines, and `hooks/kanban/` (the pane) |
+| `agentic-engineering/bin/` | the `aw` launchers (the plugin's own, beside `skills/`) |
+
+Its tests are the `agent-works-*` suites and hook cases of the marketplace's own lanes (`npm test` at the root).

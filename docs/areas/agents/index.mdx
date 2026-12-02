@@ -3,4 +3,112 @@ title: Agents
 description: Run work in parallel from a kanban board the person and the agents share, each card built by a subagent in its own worktree.
 ---
 
-This page is being written.
+This area is the half of agent-works that runs work: the board, a round of children, and the locks. The other half, a repo's agent-facing setup (`setup`, `doctor`, `hubs`, `memory`, `decisions`, `guard`), is routes of the harness area now, on the same `aw` command line, which stays here.
+
+Agent workflows rot the same way in every repository. `AGENTS.md` grows until nobody reads it, the same rule is stated in four places that then disagree, task status lives in six, the rules that matter sit in a scratch brief, a round of parallel work lives in one conversation and dies with it, and two sessions on one machine wreck each other's measurements without ever knowing the other was there.
+
+**agent-works** gives every kind of fact one home with a size budget, checks all of them with one command, keeps tasks on a kanban board the person and the agents share, runs a large goal from that board in parallel, each card in its own worktree (built by a subagent, or by a child session when you ask for one), guards the files and runs that need it, and lets agents across projects coordinate through one command-line tool.
+
+It was distilled from a project whose root `AGENTS.md` had reached 494 lines and whose status file 2,446. Every budget and every check here is the lesson of something that went wrong there.
+
+## How it works
+
+### One home per kind of fact
+
+Everything agent-facing lives under `.agents/`, beside the root `AGENTS.md` and its hubs. `./docs` is for the people who use the project; agent-works never writes there and flags agent material it finds in it.
+
+| Fact | Home | Budget |
+|---|---|---|
+| What is where | root `AGENTS.md`, a hub `AGENTS.md` per non-leaf code directory | 200 / 40 lines |
+| Project rules | root `AGENTS.md`, five lines each, linking to the why | inside the 200 |
+| Why, measurements, lessons | `.agents/memory/<folder>/<date>-<slug>.md`, indexes generated (hand-written ones are kept until adopted) | 400 lines, 12 a folder |
+| Status | one status memory: goal, current focus, known issues as card links | 120 lines |
+| What is done | the git log and closed cards, printed by `aw status` | derived |
+| Decisions, words, contracts | `.agents/decisions/`, `.agents/CONTEXT.md`, `.agents/contracts/` | 150 lines a record |
+| Tasks, and checks still owed | kanban cards in `.agents/kanban/`, shared by every worktree | |
+| Briefs for a round of agents | `.agents/briefs/`, tracked | 120 / 80 lines |
+| Reports | the final message or the pull request; never a file | |
+
+The full table, with what never goes where, is [references/homes.md](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/agents/references/homes.md). A project gets its own short copy as `.agents/README.md`, generated and version-stamped.
+
+### A goal bigger than one change
+
+The `orchestrate` route makes the session an orchestrator, and the [board](./board.mdx) the record of the round, so a restart or a compaction loses nothing.
+
+1. It puts the tasks on the board as cards, each with done criteria a stranger could check.
+2. `aw board propose` picks the ready cards that can run side by side: their files do not overlap, neither waits on the other, they share no long-held lock.
+3. You say yes, and `aw board grant` records that approval on each card with the one branch it covers, and with a model pin where you want a card or the whole set kept off the model step-down.
+4. `dispatch` starts each card in its own git worktree with a generated brief: by default a subagent, which asks nothing more of you, and a child session when you asked for sessions. A child session runs one model tier below the orchestrator and never below Opus: a Fable orchestrator's children build on Opus, and the orchestrator reviews work built at or below its own tier. The brief tells the child the same for its subagents, with Sonnet as the floor; a judge inherits, and a workflow keeps the tiers its script names. The subagent half is asked for, not enforced, and nothing steps down outside a round. Where the host cannot start sessions you get a `claude -w` command to run; where there is no terminal either, the cards are worked one at a time.
+5. Each child (`work-card`) builds test-first, opens its pull or merge request, moves its card to review, and reports with a one-line `CARD` summary.
+6. `review-card` checks the diff against the criteria, sends findings back, lands it on green, closes the card, and tells the other children the base moved. What a child could not check becomes a gate.
+
+**A plan approved in plan mode.** In Claude Code the round can start from the built-in plan flow (the host's plan mode, not the plan tree planning keeps in a repository). While a session plans, a hook tells it the format of an `## Orchestration` section, and leaving plan mode is refused for a plan without one: a table of units, each with what it runs as (`session`, a child session in its own worktree with its own pull or merge request; `subagent`, an Agent call inside this session; or `here`), the units it waits on, its files, and its model (`sonnet` for mechanical work to a known pattern, `opus` for design or judgment, `fable` only where the unit needs it). Units that wait on nothing unfinished are a wave and start together. A plan that is one unit of work writes `Orchestration: none, <why>` instead. When you approve, the plan's units are saved for the work tree and handed to the session: session units go on the board as cards with their order, files and model pin, and the plan's `Approval:` line is the yes that `aw board grant` records; a subagent unit is an Agent call that names the unit and carries the plan's model. From then on a named unit started on another model, or before the subagent units it waits on have returned, is refused, and a stop is held once if nothing was started. The plan's models are your word, so they win over the step-down.
+
+What it does not do: an Agent call that names no unit passes unchecked, a `here` unit is not observed (a unit that waits on one is not held for it), a child you start from a terminal is not checked at its start, and two sessions in one work tree share one approved plan. A plan is never trapped: leaving plan mode is refused at most twice for one plan file, and after that the plan reaches you as it is. Two parts have not been seen on a real host and fail open: the check on a child session's start in the desktop app, and what a session is told when you approve a plan and clear the context in one step (the approved plan is kept under the work tree's git dir, and the session briefing prints it again).
+
+This is also why one orchestrator's context window carries a whole round. Each task's work fills its child's window, not the orchestrator's, and what comes back is the one `CARD` line, so the orchestrator spends a few turns per task. When its window does fill and is compacted, the session hook puts the critical lines and the board back and the round carries on, and a child that fills gets its card and cadence back the same way. So a smaller auto-compaction threshold (500K tokens or less) works here in place of a model's default 1M.
+
+<Figure src="../../assets/figures/one-window.gif" alt="How one context window carries a whole round. A window that delegates holds hand-offs and one-line reports, not the work, so a 500K threshold is room for a whole round." />
+
+### What a session is told
+
+Seven lines, at session start, after every compaction, and (the ones for every agent) in subagents: a goal bigger than one change goes to `orchestrate`; the board is the record; nothing starts without a yes or merges without a review; never poll; out-of-scope work goes on the board and an unrun check is owed; scarce things run under a lock; and, in a repository set up for agent work, the hub rules. They print where a repository carries a plugin's marker or the person said to use the plugins, and nowhere else.
+
+## The routes
+
+Ask for a route in words, or type `/agentic-engineering:start-here` and say what you want: the slash menu holds that one entry, and an area cannot be typed. An agent reaches a route as `/agentic-engineering:agents <route>`. There are eight routes here, and six that went to harness; the agent starts all but `setup`, which runs only when you ask for it. The generated [agents routes page](../../reference/routes/agents.mdx) lists them with when to take each, and one with no route at all: the area itself, for when you are unsure where something goes.
+
+## Install
+
+Install the plugin as [Install](../../install.mdx) describes; it needs Node 22 or newer and git. Then, in a repository, ask for the setup ("set this repository up for agent work"): the `setup` route plans, asks a handful of questions, applies, and records a baseline. The board and the locks work without it.
+
+## Coming from 0.x
+
+1.0 runs on **Node 22 and nothing else**: Python is no longer needed, and nothing is built. Every `aw` command is still there with the same arguments, and the machine's store keeps its formats, so two versions on one machine during an update do not corrupt it. The board came from the standalone **claudeban** plugin in 0.2: never enable both, and permission entries for its tools use the prefix `mcp__agentic-engineering__` (it was `mcp__agent-works__` while this was a plugin of its own). For the general upgrade path from the older plugins, see [Install](../../install.mdx).
+
+<Accordions>
+<Accordion title="What the session hook does for a repository that already has a config">
+
+For a repository that already has `.agents/agent-works.json`, the session hook does this once, and silently after that:
+
+- writes `.agents/retired/agent-works/config-additions.json` with the keys that keep three changed defaults as they were, and asks the agent to merge them into the config and delete the file (it never rewrites your config; a reminder stands at session start until they are merged):
+  - `"claude": { "twins": "generated" }`, where the config named no form;
+  - `"guard": { "locks": "deny" }`, where the config did not say;
+  - `"kanban": { "tracked": true }`, where git holds the board's folder;
+- moves a board still in `.agents/board` to `.agents/kanban` (or the folder `paths.kanban` names), from a session in the main checkout.
+
+</Accordion>
+<Accordion title="What changed in 1.0">
+
+| Was | Is |
+|---|---|
+| Python 3.9 and a TypeScript pane | Node 22, `.mjs` only |
+| `aw kanban` | `aw board` (`aw kanban` still answers, for this major version) |
+| the board folder committed by default | untracked by default (`kanban.tracked: true` shares it through git); a board with committed files stays tracked |
+| a gate could be moved to done | a gate closes only with `aw board settle <id> --evidence "..."` |
+| `aw lock run ... -- "a shell line"` passed the string to a shell | the words after `--` are a program and its arguments; a shell line is `-- bash -c "..."`. The same for `aw lease` |
+| `CLAUDE.md` twins: git-ignored generated files by default | a tracked symlink to `AGENTS.md` by default (`claude.twins: "link"`; the one-line file on Windows) |
+| `aw hubs` counted a child as named however the hub mentioned it | in a git repository a child is named only by a bullet that opens with its path in a code span, and the `verify-hubs` marker line is read too |
+| config patterns were Python regular expressions | JavaScript regular expressions (`guard.rules`, `guard.generated`, `resources.<name>.match`, `runs`, `dup.ignore`): inline flags like `(?i)`, named groups written `(?P<n>…)` and atomic groups need rewriting; `aw doctor` reports a pattern that does not compile as `CONFIG_INVALID` |
+| the guard refused a resource's command run outside its lock | it warns, and only when another agent holds the lock; `guard.locks: "deny"` refuses as before |
+| the guard did not look inside `aw lock run ... --` | the wrapped command is judged like any other, also under `aw lease` |
+| a linked worktree without the config was unguarded | it is judged by the main checkout's config |
+| the pane wrote cards and synced issues itself | the pane writes through `aw board`; remote sync is `aw board remote on`, `off` or `sync`, which the pane runs on its timer |
+| `python -B hooks/guard.py --explain` | `node "${CLAUDE_PLUGIN_ROOT}/skills/agents/hooks/guard.mjs" --explain` |
+| no machine check | `aw doctor --machine` |
+| cards said `## Done looks like` | new cards say `## Done when`; the old heading is still read |
+| the plugin options `kanbanDir` and `startMode` | `paths.kanban` in the config, and `aw board config --start-mode` (or the pane's own switch) |
+| ten skills, `kanban-cards` among them | fifteen: `kanban-cards` is `board`; new are `dispatch`, `work-card`, `review-card`, `sync-cards`, `resource-locks`; `setup` is started by you, not by the model |
+| the session hook healed twins and registered the session | it also migrates, prints the board line or the card a worktree is working, and delivers the critical lines; a card-sync hook runs after tool calls and at stops |
+| a board without a config was briefed on nowhere, and nothing could switch the hooks off | a repository with a board and no config hears the board line and card-sync once you answer the marketplace's one question with `on`; answered `off`, or not yet answered, those two hooks say nothing |
+
+</Accordion>
+</Accordions>
+
+## See also
+
+- [The kanban board](./board.mdx): cards, gates, remote sync and the pane.
+- [The aw command line](./aw.mdx): the commands, the launcher, and coordination across projects.
+- [The guard](./guard.mdx): what it stops and how to ask it why.
+- [Agents routes](../../reference/routes/agents.mdx): every route and when to take it.
+- [History of agent-works](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/agents/history/agent-works.md): this area was that plugin once, and its changelog is kept as it was.

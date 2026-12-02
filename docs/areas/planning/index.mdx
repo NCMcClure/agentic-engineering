@@ -3,4 +3,71 @@ title: Planning
 description: Pin down a vague request by interview, then take the work from spec to plan to a test-first build, one issue at a time.
 ---
 
-This page is being written.
+An agent that starts from a one-line request builds its own guess at what was meant, and three sessions later nobody can say what "done" was. The fix is old and unglamorous: get the spec and the architecture right before anybody writes code, then build from that spec rather than from memory.
+
+This area makes that a workflow of files. A specification you read as a website and edit as markdown, a backlog decomposed out of it, and one deterministic script that owns every status change, so the plan, the tracker and the ledgers cannot disagree. All of it lands in a workspace: `.agents/plan/` for the project, and `.agents/plans/<name>/` for a feature or a long task that is too big for a card and too small for an interview. [Workspaces](./workspaces.mdx) covers where each piece lives.
+
+## How it works
+
+Three prefixes mark the phase. `spec-*` authors and sharpens the specification, `plan-*` turns it into a published backlog, `build-*` implements that backlog test-first. `grill` has no prefix because it applies in any phase.
+
+**Spec.** `spec-init` scaffolds the workspace. `spec-write` authors the spec as a progressive-disclosure docs site: thin index pages, small single-topic files, diagrams over prose. `spec-grill` interrogates it one question at a time until the vocabulary is sharp and the decisions are recorded as ADRs. `spec-architect` pressure-tests the design itself (shallow modules, leaky seams) before any code exists. `spec-edit` is how anything changes later: it follows spec anchors into the plan and the published tickets, so a decision never changes in one place only.
+
+**Plan.** `plan-decompose` cuts the spec into an epic, sprint, issue tree of tracer-bullet vertical slices, each with acceptance criteria, a testing checkpoint, and links back to the spec sections it realises. `plan-publish` publishes a sprint to GitHub or GitLab, blockers first, and writes each `#NNN` back into the plan.
+
+**Build.** `build-next-issue` reconciles the plan, the tracker and git, verifies every done-claim itself, and names the next unblocked issue or a parallel dispatch plan. `build-tdd` builds that one issue test-first. `build-sprint` runs a whole sprint through builder subagents, integrated serially, stopping at human gates. `build-user-docs`, `build-assess-drift`, `build-improve-architecture` and `build-audit` are the periodic passes, and `autopilot` chains the lot under one up-front contract.
+
+**One funnel.** Status is never hand-edited. `plan-status.mjs set 01-03-07 done` rewrites the issue file, its sprint and epic tables and fields, and the plan index in one step, then moves the issue's ticket to match (closes it, swaps the status label, sets the Project board's Status). `check` exits 0 only when a node is done and every surface agrees. The markdown is written first, so a tracker that cannot be reached is a warning, never a failure.
+
+<Figure src="../../assets/figures/folders-climb.gif" alt="One command moves a status everywhere. A status is set in one place and derived everywhere else, so the plan, the ledger and the tracker cannot disagree." />
+
+## The routes
+
+Ask for a route in words, or type `/agentic-engineering:start-here` and say what you want: the slash menu holds that one entry, and an area cannot be typed. An agent reaches a route as `/agentic-engineering:planning <route>`. The generated [planning routes page](../../reference/routes/planning.mdx) lists every route, who starts it and when to take it.
+
+Ten of the routes bundle a Claude Code Workflow script as their autonomous mode. [WORKFLOWS.md](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/planning/WORKFLOWS.md) is the contract those scripts share, and [references/subagent-fallback.md](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/planning/references/subagent-fallback.md) is how the same phases run where a session has no `Workflow()` tool.
+
+## Where it speaks
+
+Two lines reach the agent, and only where the repo has opted in to the agentic-engineering plugins (it carries `.agents/plan/`, `.agents/plans/` or another plugin's marker, or you answered the one-time question a session asks): grill what is not fully specified before planning it or handing it off, and, in a repo with a workspace, change a decision through `spec-edit` and build an issue from its acceptance criteria as failing tests. Answer `off` and it says nothing.
+
+The routes work in any repo.
+
+## Install
+
+The area ships in the one plugin, and its routes are then the agent's to take: [Install](../../install.mdx) has the commands. The standalone installer is retired. It copied each skill into a project's `.claude/skills/`, and a route is a document its area reads, not a skill to copy.
+
+## Coming from 4.x
+
+Nothing to do by hand first. The next session start moves an older workspace to the current layout and tells the agent what it moved:
+
+- a `.plan/` folder from before 4.0 becomes `.agents/plan/`;
+- the Python scripts are parked under `.agents/retired/but-first-planning/` and the Node ones are written where they were;
+- a repo whose `.claude/settings.json` ran `plan-gate.py` gets `"taskGate": true`, so the gate stays on.
+
+It never overwrites a file and never edits one of yours. Checkpoint rows that still say `python ... .py`, a `.gitignore` line, and the old settings entry are listed for you (or the agent) to change. Issue files keep their `**GitHub**:` field: the scripts read it as `**Tracker**:`.
+
+| 4.x | 5.0 |
+| --- | --- |
+| `spec-0-init` | `spec-init` |
+| `spec-1-specify` | `spec-write` |
+| `spec-2-grill` | `spec-grill` |
+| `spec-3-architect` | `spec-architect` |
+| `spec-4-edit` | `spec-edit` |
+| `plan-0-decompose` | `plan-decompose` |
+| `plan-1-publish-issues` | `plan-publish` |
+| `python .../plan-status.py` | `node .../plan-status.mjs` |
+| `python .../publish-issues.py` | `node .../publish-issues.mjs` |
+| `python .../verify-plan-tree.py` | `node .../verify-plan-tree.mjs` |
+| `python .../verify-spec-tree.py` | `node .../verify-spec-tree.mjs` |
+| `python .../drift-status.py` | `node .../drift-status.mjs` |
+| `plan-gate.py` in `.claude/settings.json` | the plugin's hook, with `"taskGate": true` |
+| `spec-open.sh`, `install.sh` | `spec-open.mjs`, `install.mjs` |
+
+For the general upgrade path from the older plugins, see [Install](../../install.mdx).
+
+## See also
+
+- [Workspaces](./workspaces.mdx): where the spec, the plan and the tracker live.
+- [Planning routes](../../reference/routes/planning.mdx): every route, who starts it, when to take it.
+- [History of but-first-planning](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/planning/history/but-first-planning.md): this area was that plugin once, and its changelog is kept as it was.
