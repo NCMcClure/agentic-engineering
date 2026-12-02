@@ -71,6 +71,18 @@ One file is still held as a copy, because a user's repo gets it:
 `lib/provider.mjs`. Edit the one in `lib/`, copy it over, and the gate fails a
 copy that has drifted.
 
+## Writing a docs page
+
+`docs/` is published to the docs site as MDX, so a page sticks to the subset
+the site compiles: `.mdx` with a `title` and `description`, no braces or raw
+HTML outside code, every picture a `Figure` under `docs/assets/`, and links to
+other pages with their `.mdx` extension. `.agents/rules/dev-rules.md` ("The
+docs tree") has the full list. Check a page before you commit it:
+
+```bash
+node scripts/docs-lint.mjs
+```
+
 ## When a change alters what an agent sees
 
 A hook, an area's description, a route's cue, a rule a hook injects: run the

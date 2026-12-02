@@ -15,6 +15,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { isLive, lintDocs } from "./docs-lint.mjs";
 import { AREA_PLUGIN, HASH_PAIRS, NEVER_PLUGINS, OLD_NAMES, OLD_PLUGIN_NAMES, addressFinder, fail, failures, gitLsFiles, isHistory, isRecording, isTemplateCopy, namedDirs, namedPaths, note, ok, oldRouteIn, outsideDirs, parseFrontmatter, parseHookCommand, pluginRootPaths, pngSize, readJson, renamedRoute, sha256, skillBody, stringSet } from "./lib.mjs";
 
 const here = import.meta.dirname;
@@ -826,6 +827,20 @@ async function validate() {
     }
     if (failures() === before) ok("the plugin README passes the README check, and neither landing README has an em-dash or an emoji");
   } catch (e) { fail(`the README check could not run (${e.message})`, "scripts/validate.mjs"); }
+
+  // ---- the docs tree ---------------------------------------------------
+  // docs/ is published: a separate site pulls it and compiles it as MDX, so
+  // scripts/docs-lint.mjs holds it to the subset the site takes. The tree is
+  // on that contract once docs/meta.json exists; until then nothing under
+  // docs/ is linted. The lint is repo tooling, so it runs from beside this file.
+  try {
+    if (!isLive(ROOT)) note("docs/meta.json does not exist, so the docs tree is not on the docs contract yet; nothing under docs/ is linted");
+    else {
+      const findings = lintDocs(ROOT);
+      for (const f of findings) fail(`${f.file}:${f.line}: ${f.message}`, f.file);
+      if (!findings.length) ok("the docs tree meets the docs contract (scripts/docs-lint.mjs)");
+    }
+  } catch (e) { fail(`the docs lint could not run (${e.message})`, "scripts/docs-lint.mjs"); }
 
   // ---- the plugin directory --------------------------------------------
   // Anthropic's plugin directory lists plugins/<plugin> and scans that folder
