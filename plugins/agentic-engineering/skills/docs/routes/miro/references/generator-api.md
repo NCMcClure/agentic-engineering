@@ -16,7 +16,7 @@ A generator is a module whose default export is `generate(kit, ...args)`; it ret
 
 ## Color
 
-The palette is the marketplace's house style: neutrals carry a frame, and a color has one job.
+The palette is the plugin's house style: neutrals carry a frame, and a color has one job.
 
 - `gray` is the default card: a white panel with a quiet outline. `teal` is the heavier neutral, a grey face with an ink outline, for the cards that should read first without a color.
 - `blue`, `green`, `purple`, and `yellow` tell kinds apart (a layer, an owner, a stage) and mean nothing else. Use as few as the frame has kinds; past four, tell the rest apart with `gray`, `teal`, a `dashed` outline, or the card's `sub` line.

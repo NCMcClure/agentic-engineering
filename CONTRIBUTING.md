@@ -34,7 +34,7 @@ record, its enable flag), so no hook runs twice. It leaves the old plugin's
 data folder where it is. `--plugins <name>` still takes a list, and an old
 name there is refused with where it moved.
 
-If you already installed this marketplace from GitHub, the installer stops and
+If you already installed this plugin from GitHub, the installer stops and
 says so: Claude Code allows one source per marketplace name. `--force` repoints
 the name at your checkout and parks the old entry; `--uninstall` puts it back.
 

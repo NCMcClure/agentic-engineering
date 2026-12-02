@@ -36,7 +36,7 @@ delete the line.
   `SKILL.md`, its `door.json`, each `routes/<route>/ROUTE.md`). The other
   `<area>-*.test.mjs` suites test that area's scripts and hooks.
 - `validate.test.mjs`, `gen-guide.test.mjs` and `install.test.mjs` test the
-  repo's own tooling, each against a throwaway copy or a fixture marketplace.
+  repo's own tooling, each against a throwaway copy or a fixture catalog.
 - One suite per file in `plugins/agentic-engineering/lib/`, and
   `critical-context.test.mjs` for the session helper and its two commands.
   `area-session.mjs` runs one area's part of those commands alone, for the

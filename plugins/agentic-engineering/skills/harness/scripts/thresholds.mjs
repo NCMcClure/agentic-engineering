@@ -1,6 +1,6 @@
 // The numbers a finding is raised against, in one place.
 //
-// The first three are the host's and this marketplace's own: the gate that
+// The first three are the host's and this plugin's own: the gate that
 // checks a plugin's files (scripts/validate.mjs in the repo this ships from)
 // and the workbench's scanner hold the same values, and a repo test fails
 // when one moves without the others. The rest are this area's judgment.
