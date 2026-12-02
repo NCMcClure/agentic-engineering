@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { after, test } from "node:test";
-import { AREA_PLUGIN as ONE, hookCommand, parseHookCommand } from "../../lib.mjs";
+import { AREA_PLUGIN as ONE, hookCommand, parseHookCommand, pngSize } from "../../lib.mjs";
 import { REPO, runNode, tree } from "./helpers.mjs";
 
 const CATALOG = ".claude-plugin/marketplace.json";
@@ -668,13 +668,23 @@ test("the root README may run long and keep its own sections, but not an em-dash
 // Its blocking rules are the gate's, so every fault that can sit beside the
 // others goes into one tree, and one run is read for each.
 const README_FILE = `${HOME}/README.md`;
+// The start of a PNG of the given size: the signature, then an IHDR chunk's length, name, width and height.
+const pngHeader = (width, height) => {
+  const b = Buffer.alloc(24);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b);
+  b.writeUInt32BE(13, 8);
+  b.write("IHDR", 12, "ascii");
+  b.writeUInt32BE(width, 16);
+  b.writeUInt32BE(height, 20);
+  return b;
+};
 // A token shape, built from its parts so this file holds none.
 const PLANTED = ["gh", "p_", "A".repeat(36)].join("");
 let directoryOnce;
 const directory = () => (directoryOnce ??= (() => {
   const dir = tree({ after: (fn) => cleanups.push(fn) }, {
     json: {
-      [MANIFEST]: ({ license, ...m }) => ({ ...m, homepage: "http://example.invalid/home" }),
+      [MANIFEST]: ({ license, ...m }) => ({ ...m, homepage: "http://example.invalid/home", network: { hosts: ["github.com", "https://example.invalid/x", "*.npmjs.org", "github.com"] } }),
       [MAP]: (m) => ({ ...m, hooks: { ...m.hooks, Stop: [...m.hooks.Stop, { hooks: [{ type: "command", command: `${hookCommand(ONE, "hooks/briefing.mjs")} $HOME` }] }] } }),
       [`${HOME}/.mcp.json`]: (m) => ({ mcpServers: { ...m.mcpServers,
         outside: { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/../../scripts/lib.mjs"] },
@@ -689,6 +699,8 @@ const directory = () => (directoryOnce ??= (() => {
       // Not nul.ts: NUL is a device name on Windows, where no file can carry it.
       [`${HOME}/skills/harness/app/src/sentinel.ts`]: "export const EXIT = '\0exit';\n",
       [`${HOME}/hooks/planted.txt`]: `token: ${PLANTED}\n`,
+      // A PNG's first 24 bytes carry its size: 400 by 300, neither square nor big enough.
+      [`${HOME}/.claude-plugin/icon.png`]: pngHeader(400, 300),
       ".gitmodules": "[submodule \"vendor\"]\n\tpath = vendor\n\turl = https://example.invalid/vendor.git\n",
     },
     // `text` edits run before `write`, and .gitattributes is tracked.
@@ -716,8 +728,30 @@ test("the plugin folder is held to the directory's blocking rules", () => {
     new RegExp(`^FAIL: ${HOME}/\\.mcp\\.json: the plain server is remote at "http://example\\.invalid/mcp"; a remote server is https:// or wss://`, "m"),
     new RegExp(`^FAIL: ${WHERE}: the Stop command .*\\$HOME.* holds a variable, a substitution, or a backtick`, "m"),
     new RegExp(`^FAIL: ${HOME}/hooks/planted\\.txt:1 holds what looks like a credential \\(ghp_`, "m"),
+    new RegExp(`^FAIL: ${HOME}/\\.claude-plugin/icon\\.png is 400 by 300; the directory takes a square PNG, 512 to 2048 px a side`, "m"),
+    new RegExp(`^FAIL: ${MANIFEST}: network\\.hosts names "https://example\\.invalid/x"; a host is written bare, as example\\.com or \\*\\.example\\.com`, "m"),
+    new RegExp(`^FAIL: ${MANIFEST}: network\\.hosts names github\\.com twice`, "m"),
   ]) assert.match(out, finding);
+  assert.doesNotMatch(out, /network\.hosts names "\*\.npmjs\.org"/, "a wildcard host is a host");
   assert.doesNotMatch(out, new RegExp(PLANTED), "a credential's value is never printed");
+});
+
+test("a plugin with no icon fails, and so does a file that is no PNG", (t) => {
+  const icon = `${HOME}/.claude-plugin/icon.png`;
+  const none = validate(tree(t, { remove: [icon] }));
+  assert.equal(none.status, 1);
+  assert.match(none.stdout, new RegExp(`^FAIL: ${HOME}/\\.claude-plugin/icon\\.png is missing: the directory shows a plugin's icon, a square PNG of 512 to 2048 px a side`, "m"));
+  const text = validate(tree(t, { write: { [icon]: "not a picture\n" } }));
+  assert.equal(text.status, 1);
+  assert.match(text.stdout, new RegExp(`^FAIL: ${HOME}/\\.claude-plugin/icon\\.png is not a PNG`, "m"));
+});
+
+test("a PNG's size is read from its header, and anything else has none", () => {
+  assert.deepEqual(pngSize(pngHeader(1024, 1024)), { width: 1024, height: 1024 });
+  assert.deepEqual(pngSize(pngHeader(400, 300)), { width: 400, height: 300 });
+  assert.equal(pngSize(Buffer.from("not a picture\n")), null);
+  assert.equal(pngSize(pngHeader(1024, 1024).subarray(0, 20)), null, "a header cut short");
+  assert.deepEqual(pngSize(fs.readFileSync(path.join(REPO, HOME, ".claude-plugin", "icon.png"))), { width: 1024, height: 1024 }, "the icon this repo ships");
 });
 
 test("the plugin README's What it runs names every event the hook map runs a command on", () => {
