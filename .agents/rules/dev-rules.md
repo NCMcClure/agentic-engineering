@@ -18,7 +18,7 @@ and PR. When a rule changes, change the check in the same commit.
 
 - The repo ships one plugin, `plugins/agentic-engineering/`, and `plugins/`
   holds no other directory. What is new goes in as an area.
-- The plugin holds `.claude-plugin/plugin.json`, `README.md`, `CHANGELOG.md`,
+- The plugin holds `.claude-plugin/` (`plugin.json` and `icon.png`), `README.md`, `CHANGELOG.md`,
   `LICENSE`, `hooks/`, `lib/`, `agents/`, `bin/`, `.mcp.json`, and `skills/`: the entry
   skill and the areas, nothing else.
 - What several areas use sits once, in `lib/`, with a suite of its own name.
@@ -199,6 +199,15 @@ and PR. When a rule changes, change the check in the same commit.
   `${CLAUDE_PLUGIN_ROOT}`, a `$(`, or a backtick, or a hook command that is not
   a guard and `node` on a plugin file; a credential shape (`SECRET_PATTERNS`)
   in a plugin file.
+- The listing's icon is `.claude-plugin/icon.png`: a square PNG, 512 to 2048
+  px a side and under 2 MiB, and the gate fails one that is missing or is not.
+  The directory takes it once, when the plugin is first submitted. Its source
+  is `.agents/icon/icon.html` (AGENTS.md has the command that redraws it).
+- `network.hosts` in `plugin.json` lists the hosts the plugin reaches. The
+  host prints the list and enforces nothing, so it is disclosure: each entry a
+  bare host (`example.com`, `*.example.com`), written once, and added in the
+  same change as the code that first reaches it. A host that cannot be known
+  ahead, such as a self-hosted forge, is described in the README instead.
 - It only notes what holds a version for a human reviewer: the plugin's file
   count past 512, a non-image file over 256 KiB, a `package-lock.json`, and
   hooks and an MCP server written in Node.

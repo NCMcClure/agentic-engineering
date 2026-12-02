@@ -15,6 +15,13 @@ enforces.
 
 - `.agents/rules/` - this repo's own rules. `dev-rules.md` is the contract
   imported above.
+- `.agents/icon/icon.html` - the source of the listing icon,
+  `plugins/agentic-engineering/.claude-plugin/icon.png`: a page that draws it
+  on a 1024 px canvas in the banner's Manrope. Headless Chrome redraws it:
+  `chrome --headless=new --hide-scrollbars --force-device-scale-factor=1
+  --window-size=1024,1024 --virtual-time-budget=5000
+  --allow-file-access-from-files --screenshot=<icon.png> file://<icon.html>`,
+  with both paths absolute.
 - `.agents/picture-this.json`, `.agents/picture-this/figures/` - the figures
   this repo draws of its own areas: each one's source (a React component
   and the model it draws) and the picture-this kit beside them. Their stills

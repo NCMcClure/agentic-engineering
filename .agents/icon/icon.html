@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>agentic-engineering: the listing icon</title>
+<!--
+  The source of plugins/agentic-engineering/.claude-plugin/icon.png, the icon
+  Anthropic's plugin directory shows: the owner's "nm" monogram as nmcclure.com
+  sets it, with a full stop in the site's accent. AGENTS.md has the command
+  that redraws it.
+-->
+<style>
+  @font-face { font-family: "Manrope"; font-weight: 200 800; src: url("../picture-this/figures/banner/fonts/manrope.woff2") format("woff2"); }
+  html, body { margin: 0; background: transparent; }
+  canvas { display: block; }
+</style>
+<canvas id="c" width="1024" height="1024"></canvas>
+<script>
+const SIZE = 1024;        // the directory takes a square PNG, 512 to 2048 px a side
+const PAGE = "#f5f5f3";   // the site's page
+const INK = "#171716";    // the site's ink
+const ACCENT = "#ff5a1f"; // the site's one accent
+const LETTERS = "nm";
+const WEIGHT = 800;
+const WIDTH = 0.8;        // the mark's inked width, full stop included, as a share of the icon
+
+async function draw() {
+  await document.fonts.load(`${WEIGHT} 100px "Manrope"`, `${LETTERS}.`);
+  const ctx = document.getElementById("c").getContext("2d");
+  ctx.fillStyle = PAGE;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+
+  // Sized and centred on its ink, not its line box: the letters have no
+  // ascender or descender, so a line-box centre would sit them low.
+  const whole = `${LETTERS}.`;
+  ctx.textBaseline = "alphabetic";
+  ctx.letterSpacing = "-0.01em";
+  let px = 400;
+  ctx.font = `${WEIGHT} ${px}px "Manrope"`;
+  let m = ctx.measureText(whole);
+  px *= (SIZE * WIDTH) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
+  ctx.font = `${WEIGHT} ${px}px "Manrope"`;
+  m = ctx.measureText(whole);
+  const x = (SIZE - (m.actualBoundingBoxLeft + m.actualBoundingBoxRight)) / 2 + m.actualBoundingBoxLeft;
+  const y = (SIZE - (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent)) / 2 + m.actualBoundingBoxAscent;
+
+  ctx.fillStyle = INK;
+  ctx.fillText(LETTERS, x, y);
+  // The full stop sits where the font would set it after the letters.
+  ctx.fillStyle = ACCENT;
+  ctx.fillText(".", x + ctx.measureText(LETTERS).width, y);
+  document.title = "drawn";
+}
+draw();
+</script>
