@@ -88,6 +88,9 @@ writes it. Check a page before you commit it:
 node scripts/docs-lint.mjs
 ```
 
+Then hold it to the writing profile, which the gate does not run yet:
+`node scripts/docs-lint.mjs --profile docs/guide/<your-page>.mdx`.
+
 The site serves a page `docs/<path>.mdx` at
 `https://www.nmcclure.com/docs/agentic-engineering/<path>`, and a folder's
 `index.mdx` at the folder. Outside `docs/` (the READMEs, this file, the

@@ -27,7 +27,7 @@ config as in [the test setup](./index.mdx#the-test-setup), and replace this
 page with numbered findings:
 
 - The basename of `CLAUDE_PLUGIN_DATA` for a directory install. The code
-  infers `agentic-engineering-synced` from [finding 6](./one-plugin.mdx); if it is anything else,
+  infers `agentic-engineering-synced` from [finding 6](./one-plugin-cutover.mdx); if it is anything else,
   change `KNOWN_ORIGINS`, and nothing is carried across until it matches.
 - Whether `enabledPlugins` in `settings.json`, `installed_plugins.json`, and
   `plugins/cache/` record the copy as `agentic-engineering@synced` (a cache
@@ -41,8 +41,8 @@ page with numbered findings:
   `agentic-engineering:<agent>`, and the MCP server's name are the same under
   the synced id.
 - That a directory install's `bin/` reaches the Bash tool's PATH, as
-  [finding 1](./one-plugin.mdx) saw for a marketplace install.
+  [finding 1](./one-plugin-cutover.mdx) saw for a marketplace install.
 - That a `userConfig` value set on one id does not carry to the other, as
-  [finding 4](./one-plugin.mdx) saw between two ids.
+  [finding 4](./one-plugin-cutover.mdx) saw between two ids.
 - How updates arrive for a directory install: whether `claude plugin update`
   applies to it, and how often the host refreshes it.

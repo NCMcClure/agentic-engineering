@@ -247,12 +247,17 @@ and PR. When a rule changes, change the check in the same commit.
   sentence and anything else (`PLACEHOLDER` in `scripts/docs-lint.mjs`).
 - `docs/` holds `.mdx` pages, `meta.json` files, and `assets/**`,
   and no symlink. A `meta.json` holds `title` and `pages` (strings), and
-  optionally `description`; never `root` or `icon`. Each plain `pages` entry
+  optionally `description` (a string) and `defaultOpen` and `collapsible`
+  (booleans); never `root` or `icon`. Each plain `pages` entry
   is a `<name>.mdx` or a folder beside it; fumadocs' special forms (`...`,
   `z...a`, `---Label---`, `[Text](url)`, `external:[Text](url)`, `...folder`,
   `!name`) are recognised.
 - A page opens with frontmatter of plain `key: value` lines, `title` and
-  `description` non-empty. Outside code fences and inline code it has no
+  `description` non-empty. `tags` is optional, and when present is a YAML
+  flow list on its one line, `tags: [install, upgrade, plugin-directory]`,
+  of three to seven tags, each lowercase letters and digits joined by single
+  hyphens, none twice: the site's schema refuses anything else and fails its
+  build (`tagsProblem` in `scripts/docs-lint.mjs`). Outside code fences and inline code it has no
   `import` or `export` line, no brace, no HTML comment, no autolink, no bare
   `<`, and no lowercase tag. Its components are used without import:
   `Callout` (`type` info, warn, warning, error, success or idea; `title`),
@@ -282,6 +287,16 @@ and PR. When a rule changes, change the check in the same commit.
   not a link. It reads the root `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, the
   plugin's `plugin.json`, and every `.md` in the plugin but its history and
   changelog (`lintSiteLinks` in `scripts/docs-lint.mjs`).
+- Profile checks: the writing profile's mechanical rules (a 55 to 75
+  character one-sentence description, a title of one to five words, tags
+  present, an opening paragraph of 40 to 110 words, sentence-case headings no
+  deeper than H3, at most 120 non-blank lines, one paragraph per line, a
+  language on every fence, Figure alt and caption, titled callouts, Cards on
+  an index only, and the banned words and marks) are `lintProfile` in
+  `scripts/docs-lint.mjs`, each a named constant. Run them on your pages with
+  `node scripts/docs-lint.mjs --profile <page or folder under docs/> ...`.
+  The gate does not run them until the reader-first tree (`docs/guide/`,
+  `docs/admin/`) replaces the old pages, which fail most of them.
 - `.github/workflows/docs-notify.yml` tells the site when `docs/` changes:
   on a push to `main` touching `docs/**` only, never a pull request or by
   hand, in this repo only (never a fork), with `permissions: {}` and no
