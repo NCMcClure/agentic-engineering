@@ -495,9 +495,6 @@ export const PROCEDURE_MIN_ITEMS = 3;
 // it says like the changelog: its length, its words, and its headings are its
 // releases', so it is exempt from the length, words, H2-count and heading-case rules.
 const KEEPS_WHAT_IT_SAYS = new Set([`${DOCS}/reference/changelog.mdx`]);
-// The generated pages carry no tags yet; scripts/gen-guide.mjs is being reworked
-// to write them. Delete this exemption the day it does.
-const UNTAGGED_GENERATED = `${DOCS}/reference/`;
 
 const wordsOf = (s) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
 const unquoted = (s) => s.replace(/"[^"]*"|“[^”]*”/g, (m) => " ".repeat(m.length));
@@ -573,7 +570,6 @@ function checkTitle(page) {
 
 /** 3. Tags: present, and the list the contract takes. */
 function checkTags(page) {
-  if (page.file.startsWith(UNTAGGED_GENERATED)) return [];
   const t = page.meta.get("tags");
   if (!t) return [{ line: 1, message: `the page has no tags; add tags: [one, two, three] to the frontmatter, ${TAGS_MIN} to ${TAGS_MAX} lowercase hyphenated words` }];
   const problem = tagsProblem(t.value);

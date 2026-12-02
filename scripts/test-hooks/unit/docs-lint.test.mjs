@@ -432,12 +432,6 @@ test("profile: the changelog page keeps what it says (no length, words, H2 or he
   assert.ok(profileOf(t, { "docs/guide/log.mdx": text }).length > 0, "the same page elsewhere has findings");
 });
 
-test("profile: a generated reference page needs no tags until the generator writes them", (t) => {
-  const untagged = swap("tags: [reports, schedules, automation, email]\n", "");
-  assert.deepEqual(profileOf(t, { "docs/reference/hooks.mdx": untagged }), []);
-  assert.ok(profileOf(t, { [PAGE]: untagged }).some((f) => /no tags/.test(f.message)));
-});
-
 test("profile: files name the pages to check, and omitted means every page", (t) => {
   const files = { [PAGE]: CONFORMS, "docs/guide/bad.mdx": swap("title: Scheduled reports", "title: One two three four five six") };
   assert.deepEqual(profileOf(t, files, [PAGE]), []);
