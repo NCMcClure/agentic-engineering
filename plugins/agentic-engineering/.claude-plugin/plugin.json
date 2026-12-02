@@ -13,6 +13,23 @@
   "repository": "https://github.com/NCMcClure/agentic-engineering",
   "documentationUrl": "https://github.com/NCMcClure/agentic-engineering#readme",
   "supportUrl": "https://github.com/NCMcClure/agentic-engineering/issues",
+  "network": {
+    "hosts": [
+      "registry.npmjs.org",
+      "github.com",
+      "api.github.com",
+      "gitlab.com",
+      "miro.com",
+      "cdn.playwright.dev",
+      "pypi.org",
+      "files.pythonhosted.org",
+      "storage.googleapis.com",
+      "huggingface.co",
+      "download.pytorch.org",
+      "cdn.jsdelivr.net",
+      "cdn.tailwindcss.com"
+    ]
+  },
   "keywords": [
     "agents",
     "orchestration",

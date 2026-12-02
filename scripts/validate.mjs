@@ -15,7 +15,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { AREA_PLUGIN, HASH_PAIRS, NEVER_PLUGINS, OLD_NAMES, OLD_PLUGIN_NAMES, addressFinder, fail, failures, gitLsFiles, isHistory, isRecording, isTemplateCopy, namedDirs, namedPaths, note, ok, oldRouteIn, outsideDirs, parseFrontmatter, parseHookCommand, pluginRootPaths, readJson, renamedRoute, sha256, skillBody, stringSet } from "./lib.mjs";
+import { isLive, lintDocs } from "./docs-lint.mjs";
+import { AREA_PLUGIN, HASH_PAIRS, NEVER_PLUGINS, OLD_NAMES, OLD_PLUGIN_NAMES, addressFinder, fail, failures, gitLsFiles, isHistory, isRecording, isTemplateCopy, namedDirs, namedPaths, note, ok, oldRouteIn, outsideDirs, parseFrontmatter, parseHookCommand, pluginRootPaths, pngSize, readJson, renamedRoute, sha256, skillBody, stringSet } from "./lib.mjs";
 
 const here = import.meta.dirname;
 const argv = process.argv.slice(2);
@@ -94,7 +95,9 @@ const MOD = { handlers: `plugins/${AREA_PLUGIN}/skills/agents/hooks/kanban/regis
 // gate notes. A safe upper bound stands in for the archive's size: the bytes
 // git tracks, uncompressed.
 const MIB = 1024 * 1024;
-const DIRECTORY = { readmeWords: 40, fileBytes: 5 * MIB, repoFiles: 10000, repoBytes: 50 * MIB, reviewFiles: 512, reviewBytes: 256 * 1024 };
+const DIRECTORY = { readmeWords: 40, fileBytes: 5 * MIB, repoFiles: 10000, repoBytes: 50 * MIB, reviewFiles: 512, reviewBytes: 256 * 1024, iconSide: [512, 2048], iconBytes: 2 * MIB };
+// A host as sandbox.network.allowedDomains writes one: a bare name, with an optional leading wildcard label and port.
+const HOST = /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d+)?$/;
 const IMAGE = /\.(?:png|jpe?g|gif|webp|avif|bmp|ico|svg)$/i;
 const FONT = /\.(?:woff2?|ttf|otf|eot)$/i;
 // The one file that holds the credential shapes, which are not credentials.
@@ -825,6 +828,20 @@ async function validate() {
     if (failures() === before) ok("the plugin README passes the README check, and neither landing README has an em-dash or an emoji");
   } catch (e) { fail(`the README check could not run (${e.message})`, "scripts/validate.mjs"); }
 
+  // ---- the docs tree ---------------------------------------------------
+  // docs/ is published: a separate site pulls it and compiles it as MDX, so
+  // scripts/docs-lint.mjs holds it to the subset the site takes. The tree is
+  // on that contract once docs/meta.json exists; until then nothing under
+  // docs/ is linted. The lint is repo tooling, so it runs from beside this file.
+  try {
+    if (!isLive(ROOT)) note("docs/meta.json does not exist, so the docs tree is not on the docs contract yet; nothing under docs/ is linted");
+    else {
+      const findings = lintDocs(ROOT);
+      for (const f of findings) fail(`${f.file}:${f.line}: ${f.message}`, f.file);
+      if (!findings.length) ok("the docs tree meets the docs contract (scripts/docs-lint.mjs)");
+    }
+  } catch (e) { fail(`the docs lint could not run (${e.message})`, "scripts/docs-lint.mjs"); }
+
   // ---- the plugin directory --------------------------------------------
   // Anthropic's plugin directory lists plugins/<plugin> and scans that folder
   // alone. What it refuses fails here, so a change cannot break the listing;
@@ -854,6 +871,28 @@ async function validate() {
     const license = `${home}/LICENSE`;
     if (!exists(at(license))) fail(`${license} is missing: the directory reads the plugin folder alone, so it carries a copy of LICENSE`, license);
     else if (!exists(at("LICENSE")) || !fs.readFileSync(at(license)).equals(fs.readFileSync(at("LICENSE")))) fail(`${license} differs from LICENSE; copy LICENSE over it`, license);
+
+    // The icon the listing shows. The directory takes it once, the first time
+    // the plugin is submitted, so it is right before it is ever sent.
+    const icon = `${home}/.claude-plugin/icon.png`;
+    const [iconMin, iconMax] = DIRECTORY.iconSide;
+    const wanted = `a square PNG of ${iconMin} to ${iconMax} px a side`;
+    if (!exists(at(icon))) fail(`${icon} is missing: the directory shows a plugin's icon, ${wanted}`, icon);
+    else {
+      const drawn = pngSize(fs.readFileSync(at(icon)));
+      if (!drawn) fail(`${icon} is not a PNG; the directory takes ${wanted}`, icon);
+      else if (drawn.width !== drawn.height || drawn.width < iconMin || drawn.width > iconMax) fail(`${icon} is ${drawn.width} by ${drawn.height}; the directory takes a square PNG, ${iconMin} to ${iconMax} px a side`, icon);
+      if (size(icon) > DIRECTORY.iconBytes) fail(`${icon} is ${mib(size(icon))}; the directory takes an icon under ${mib(DIRECTORY.iconBytes).replace(".0", "")}`, icon);
+    }
+
+    // The hosts the plugin says it reaches: disclosure the host prints and never
+    // enforces, so each is a name a reader can check, written once.
+    const hosts = manifest.network?.hosts;
+    if (hosts !== undefined && !Array.isArray(hosts)) fail(`${manifestFile}: network.hosts is not a list of hosts`, manifestFile);
+    else for (const [i, host] of (hosts ?? []).entries()) {
+      if (typeof host !== "string" || !HOST.test(host)) fail(`${manifestFile}: network.hosts names ${JSON.stringify(host)}; a host is written bare, as example.com or *.example.com`, manifestFile);
+      else if (hosts.indexOf(host) !== i) fail(`${manifestFile}: network.hosts names ${host} twice`, manifestFile);
+    }
 
     // The README says what the plugin is, and what it runs, sends, or fetches.
     const readmeFile = `${home}/README.md`;

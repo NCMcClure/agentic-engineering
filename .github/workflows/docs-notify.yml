@@ -1,0 +1,42 @@
+# Tells the docs site that docs/ changed on main, so it pulls the tree and
+# rebuilds. It sends one request and reads nothing back: the site looks up the
+# current head of main itself.
+#
+# Dormant until both repository secrets exist:
+#   DOCS_NOTIFY_URL    the whole workflow-dispatch URL of the site's build
+#                      workflow; the site's repo is named there and nowhere here
+#   DOCS_NOTIFY_TOKEN  a fine-grained token with Actions: write on the site's
+#                      repo only, and no other repo or permission
+#
+# It never runs for a pull request, by hand, or in a fork, holds no permission
+# of this repo's, checks nothing out, and interpolates nothing from the event.
+# The response body is discarded because this repo's Actions logs are public.
+name: docs-notify
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**"]
+
+permissions: {}
+
+concurrency:
+  group: docs-notify-${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  notify:
+    if: github.repository == 'NCMcClure/agentic-engineering'
+    runs-on: ubuntu-latest
+    env:
+      DOCS_NOTIFY_URL: ${{ secrets.DOCS_NOTIFY_URL }}
+      DOCS_NOTIFY_TOKEN: ${{ secrets.DOCS_NOTIFY_TOKEN }}
+    steps:
+      - name: Tell the docs site
+        if: env.DOCS_NOTIFY_URL != '' && env.DOCS_NOTIFY_TOKEN != ''
+        run: >-
+          curl --fail --silent --show-error -o /dev/null -X POST "$DOCS_NOTIFY_URL"
+          -H "Accept: application/vnd.github+json"
+          -H "Authorization: Bearer $DOCS_NOTIFY_TOKEN"
+          -H "X-GitHub-Api-Version: 2022-11-28"
+          -d '{"ref":"main","inputs":{"project":"agentic-engineering"}}'
