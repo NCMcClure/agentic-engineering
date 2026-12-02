@@ -406,7 +406,7 @@ round-trips them back, and a route covers hand-authoring without the GUI.
 
 <sub>The canvas.</sub>
 
-Every area and route on one page: [docs/plugins.md](docs/plugins.md).
+Every area and route, by an agent's address: [the reference](docs/reference/index.mdx).
 
 ## Working in this repo
 

@@ -1,6 +1,7 @@
 // gen-guide.mjs writes three kinds of file from data: each area's SKILL.md
 // (its frontmatter and `## Route` block, from door.json and each route's own
-// frontmatter), the entry skill's table, and the plugin guide. An area is a
+// frontmatter), the entry skill's table, and the reference pages under
+// docs/reference/, which are held to the docs contract. An area is a
 // skill directory that holds `routes/`; the committed tree's own files are the
 // generator's output. The fixture is a marketplace of the same shape: the
 // one plugin, holding an area named `demo`.
@@ -10,7 +11,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { ENTRY_PLUGIN, GUIDE, ROUTE_END, ROUTE_TABLE_HEAD, areaData, areaFile, areas, generate, generated, guide, readArea, readEntry, routeFile, routeNames } from "../../gen-guide.mjs";
+import { lintDocs } from "../../docs-lint.mjs";
+import { ENTRY_PLUGIN, REFERENCE, ROUTE_END, ROUTE_TABLE_HEAD, areaData, areaFile, areas, generate, generated, mdxText, readArea, readEntry, routeFile, routeNames } from "../../gen-guide.mjs";
 import { parseFrontmatter } from "../../lib.mjs";
 import { REPO, runNode, tempDir, write } from "./helpers.mjs";
 
@@ -44,8 +46,20 @@ function fixture(t, door = ROUTES) {
   write(dir, ALPHA, skill("alpha", "Starts the alpha thing from a card. Use when a card is ready to start. Reads the board first.", 'argument-hint: "<card id> [--now|--later]"\n'));
   write(dir, routeFile(ONE, "demo", "beta"), skill("beta", "Sets beta up in a project. Use when CLAUDE.md is missing or the .agents/ tree is stale."));
   if (door) write(dir, AREA_DATA, `${JSON.stringify(door, null, 2)}\n`);
+  write(dir, `plugins/${ONE}/CHANGELOG.md`, CHANGES);
+  write(dir, `plugins/${ONE}/hooks/hooks.json`, JSON.stringify(HOOKS));
   return dir;
 }
+const CHANGES = "# Changelog\n\n- **0.1.0**: Routes take `<card id>`; a {brace} and a <tag> are text.\n- **0.0.1**: The first one.\n";
+const guard = (file) => `command -v node >/dev/null 2>&1 || exit 0; node "\${CLAUDE_PLUGIN_ROOT}/${file}"`;
+const HOOKS = {
+  hooks: {
+    SessionStart: [{ matcher: "startup|resume", hooks: [{ type: "command", command: guard("hooks/session-start.mjs"), timeout: 10 }] }],
+    Stop: [{ hooks: [{ type: "command", command: guard("skills/demo/hooks/stop.mjs"), timeout: 5 }] }],
+  },
+  modules: ["../skills/demo/hooks/register.mjs"],
+};
+const page = (dir, name) => read(dir, `${REFERENCE}/${name}`);
 const gen = (dir, ...flags) => runNode("scripts/gen-guide.mjs", ["--root", dir, ...flags]);
 const read = (dir, rel) => fs.readFileSync(path.join(dir, rel), "utf8");
 const written = (t, door) => { const dir = fixture(t, door); const result = gen(dir, "--write"); return { dir, result, text: read(dir, AREA) }; };
@@ -57,24 +71,42 @@ const recue = (dir) => write(dir, AREA_DATA, JSON.stringify({ ...ROUTES, default
 
 test("every file the generator writes in this checkout is its output", () => {
   const results = generate(REPO);
-  assert.ok(results.some((r) => r.rel === GUIDE));
+  assert.ok(results.some((r) => r.rel === `${REFERENCE}/index.mdx`));
   assert.deepEqual(results.filter((r) => r.state !== "current").map(generated), []);
 });
 
-test("every area and every route is in the committed guide, and no plugin but the one", () => {
-  const text = fs.readFileSync(path.join(REPO, GUIDE), "utf8");
+test("every area and every route is in its committed routes page, and no plugin but the one", () => {
   const found = areas(REPO);
   assert.equal(found.length, 8);
+  const index = read(REPO, `${REFERENCE}/index.mdx`);
   for (const { plugin, area } of found) {
-    assert.ok(text.includes(`\n## ${area}\n`), area);
+    const text = read(REPO, `${REFERENCE}/routes/${area}.mdx`);
+    assert.ok(index.includes(`| [${area}](./routes/${area}.mdx) | ${routeNames(REPO, plugin, area).length} |`), area);
     for (const route of routeNames(REPO, plugin, area)) assert.ok(text.includes(`\`/${plugin}:${area} ${route}`), `${area} ${route}`);
+    // An area was a plugin once, and the page gives no address under that name.
+    assert.equal(text.includes(`\`/${area}:`), false, `an address under ${area}`);
   }
-  const catalog = JSON.parse(fs.readFileSync(path.join(REPO, ".claude-plugin", "marketplace.json"), "utf8"));
-  // An area was a plugin once, and the guide gives no address under that name.
-  for (const { area } of found) assert.equal(text.includes(`\`/${area}:`), false, `an address under ${area}`);
-  assert.doesNotMatch(text, /Old names/);
-  assert.match(text, new RegExp(`^Install it with \`/plugin marketplace add NCMcClure/agentic-engineering\` then \`/plugin install ${ONE}@${catalog.name}\``, "m"));
-  assert.doesNotMatch(text, /install <name>@/);
+  const catalog = JSON.parse(read(REPO, ".claude-plugin/marketplace.json"));
+  assert.match(index, new RegExp(`^Install it with \`/plugin marketplace add NCMcClure/agentic-engineering\` then \`/plugin install ${ONE}@${catalog.name}\``, "m"));
+  assert.deepEqual(JSON.parse(read(REPO, `${REFERENCE}/routes/meta.json`)).pages, readEntry(REPO).groups.flatMap((g) => g.areas));
+});
+
+// A later change that breaks a page fails here, not only in the slow gate.
+test("this checkout's docs tree meets the docs contract", () => {
+  assert.ok(fs.existsSync(path.join(REPO, "docs/meta.json")), "the tree is live");
+  assert.deepEqual(lintDocs(REPO).map((f) => `${f.file}:${f.line}: ${f.message}`), []);
+});
+
+test("the committed changelog page carries every version of CHANGELOG.md, newest first, and hooks.mdx every command of hooks.json", () => {
+  const versions = [...read(REPO, `plugins/${ONE}/CHANGELOG.md`).matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]);
+  assert.ok(versions.length > 10);
+  assert.deepEqual([...read(REPO, `${REFERENCE}/changelog.mdx`).matchAll(/^## (.+)$/gm)].map((m) => m[1]), versions);
+  const hooks = read(REPO, `${REFERENCE}/hooks.mdx`);
+  const map = JSON.parse(read(REPO, `plugins/${ONE}/hooks/hooks.json`));
+  for (const [event, groups] of Object.entries(map.hooks)) for (const g of groups) for (const h of g.hooks) {
+    const script = /\$\{CLAUDE_PLUGIN_ROOT\}\/([^"]+)"/.exec(h.command)[1];
+    assert.ok(hooks.includes(`| ${event} | ${g.matcher ? `\`${g.matcher.replaceAll("|", "\\|")}\`` : "every"} | \`${script}\` |`), `${event} ${script}`);
+  }
 });
 
 // ---- areas -----------------------------------------------------------------
@@ -149,12 +181,14 @@ test("a missing area, and one a route's description or a cue has left behind, ex
   assert.match(parseFrontmatter(read(dir, AREA)).description, /beta \(first-time beta setup\)\.$/);
 });
 
-test("the generator takes the areas, then the entry skill, then the guide, and says of each what it did", (t) => {
+test("the generator takes the areas, then the entry skill, then the reference pages, and says of each what it did", (t) => {
   const dir = fixture(t);
-  assert.deepEqual(generate(dir).map((r) => [r.label, r.rel, r.state]), [[`area ${ONE}/demo`, AREA, "missing"], ["the guide", GUIDE, "missing"]]);
+  const pages = ["index.mdx", "routes/demo.mdx", "changelog.mdx", "hooks.mdx", "routes/meta.json", "meta.json"].map((p) => `${REFERENCE}/${p}`);
+  assert.deepEqual(generate(dir).map((r) => [r.rel, r.state]), [[AREA, "missing"], ...pages.map((p) => [p, "missing"])]);
+  assert.equal(generate(dir)[0].label, `area ${ONE}/demo`);
   assert.equal(fs.existsSync(path.join(dir, AREA)), false, "without write nothing is written");
-  assert.deepEqual(generate(dir, { write: true }).map((r) => r.state), ["wrote", "wrote"]);
-  assert.deepEqual(generate(dir, { write: true }).map((r) => r.state), ["current", "current"]);
+  assert.deepEqual(generate(dir, { write: true }).map((r) => r.state), Array(7).fill("wrote"));
+  assert.deepEqual(generate(dir, { write: true }).map((r) => r.state), Array(7).fill("current"));
   assert.equal(generated({ rel: AREA, state: "current" }), `${AREA} is current`);
 });
 
@@ -248,7 +282,7 @@ test("quotes in a route's description or a cue reach the area and the guide as t
   assert.match(area, /^\| `alpha` \| the user says "start it" \| Use when the user says "start it"\. \|/m);
   assert.match(area, /^\| `beta` \| set beta up \| Use when it's never run here\. \|/m);
   assert.equal(parseFrontmatter(area).description, 'Does demo work in two steps. Routes are its arguments, not skills: alpha (the user says "start it"); beta (set beta up).');
-  assert.ok(read(dir, GUIDE).includes(`\n| \`${ADDRESS} alpha\` | by the agent | Starts "the alpha thing" from a card. Use when the user says "start it". |\n`));
+  assert.ok(page(dir, "routes/demo.mdx").includes(`\n| \`${ADDRESS} alpha\` | by the agent | Starts "the alpha thing" from a card. Use when the user says "start it". |\n`));
 });
 
 test("a missing, blank, or non-string lead reads as no lead, and the description does not open with a space", (t) => {
@@ -269,22 +303,70 @@ test("an abbreviation's dot does not end the use-when sentence", (t) => {
 
 // ---- the guide ---------------------------------------------------------------
 
-test("the guide names the plugin to install, and lists each area with its routes by an agent's address", (t) => {
+// What the docs contract refuses in prose, each written the way the site reads
+// it as text; code is left as it is, and a table cell stays one line.
+test("mdxText escapes what MDX reads as code outside code, and leaves code alone", () => {
+  assert.equal(mdxText("a <name> and {x} or }{"), "a &lt;name> and &#123;x&#125; or &#125;&#123;");
+  assert.equal(mdxText("run `aw <id> {n}` then ``a ` <b>`` and <c>"), "run `aw <id> {n}` then ``a ` <b>`` and &lt;c>");
+  assert.equal(mdxText("text\n```js\nconst a = { b: <c/> };\n```\nafter {"), "text\n```js\nconst a = { b: <c/> };\n```\nafter &#123;");
+  assert.equal(mdxText("<!-- a comment --> <https://example.com> <div>"), "&lt;!-- a comment --> &lt;https://example.com> &lt;div>");
+  assert.equal(mdxText("one — two—three"), "one, two, three");
+  assert.equal(mdxText("an unmatched ` and {"), "an unmatched ` and &#123;");
+  assert.equal(mdxText("---\ntitle: not frontmatter {x}\n---"), "---\ntitle: not frontmatter &#123;x&#125;\n---");
+  assert.equal(mdxText("a | b\n  c `x|y` <d>", { cell: true }), "a \\| b c `x\\|y` &lt;d>");
+});
+
+test("the reference index names the plugin to install and its version, and each area's page lists its routes by an agent's address", (t) => {
   const { dir } = written(t);
-  const text = guide(dir);
-  assert.equal(text, read(dir, GUIDE));
-  const has = (line) => assert.ok(text.includes(`\n${line}\n`), line);
-  assert.match(text, new RegExp(`^Install it with \`/plugin marketplace add NCMcClure/agentic-engineering\` then \`/plugin install ${ONE}@fixture-market\`\\. A person types one skill, \`/${ONE}:start-here\`, or says what they want in plain words`, "m"));
-  has("Version 0.1.0. [README](../plugins/" + ONE + "/README.md), [changelog](../plugins/" + ONE + "/CHANGELOG.md).");
-  has("| [demo](#demo) | 2 | Does demo work in two steps. |");
-  has("| An agent's address | Started | When |");
-  assert.match(text, new RegExp(`^\\| \`${exact(ADDRESS)} alpha <card id> \\[--now\\\\\\|--later\\]\` \\| by the agent \\| Starts the alpha thing from a card\\. .* \\|$`, "m"));
-  assert.match(text, new RegExp(`^\\| \`${exact(ADDRESS)} beta\` \\| when you ask for it \\| Sets beta up in a project\\. .* \\|$`, "m"));
-  // A route is never an address of its own, and the area is listed once, by its section.
-  assert.doesNotMatch(text, new RegExp(`/${ONE}:(alpha|beta)`));
-  assert.equal(count(text, "\n## demo\n"), 1);
-  // The area's name is no plugin's: nothing reads as one to install or call.
-  assert.doesNotMatch(text, /Old names|demo@fixture-market|`\/demo:/);
+  const index = page(dir, "index.mdx");
+  const has = (text, line) => assert.ok(text.includes(`\n${line}\n`), line);
+  assert.match(index, /^---\ntitle: "Reference"\ndescription: ".+"\n---\n\nGenerated by `node scripts\/gen-guide\.mjs --write` from /);
+  assert.match(index, new RegExp(`^Install it with \`/plugin marketplace add NCMcClure/agentic-engineering\` then \`/plugin install ${ONE}@fixture-market\`\\. A person types one skill, \`/${ONE}:start-here\`, or says what they want in plain words`, "m"));
+  has(index, "Version 0.1.0.");
+  has(index, "| [demo](./routes/demo.mdx) | 2 | Does demo work in two steps. |");
+  const routes = page(dir, "routes/demo.mdx");
+  assert.match(routes, /^---\ntitle: "demo"\ndescription: ".+"\n---\n\nGenerated by `node scripts\/gen-guide\.mjs --write` from /);
+  has(routes, "| An agent's address | Started | When |");
+  assert.match(routes, new RegExp(`^\\| \`${exact(ADDRESS)} alpha <card id> \\[--now\\\\\\|--later\\]\` \\| by the agent \\| Starts the alpha thing from a card\\. .* \\|$`, "m"));
+  assert.match(routes, new RegExp(`^\\| \`${exact(ADDRESS)} beta\` \\| when you ask for it \\| Sets beta up in a project\\. .* \\|$`, "m"));
+  // A route is never an address of its own, and the area's name is no plugin's.
+  assert.doesNotMatch(routes + index, new RegExp(`/${ONE}:(alpha|beta)|demo@fixture-market|\`/demo:`));
+  assert.deepEqual(JSON.parse(page(dir, "routes/meta.json")), { title: "Routes", pages: ["demo"] });
+  assert.deepEqual(lintDocs(dir), []);
+});
+
+test("a route description holding <, {, } and a pipe comes out escaped, and every page lints clean", (t) => {
+  const dir = fixture(t);
+  write(dir, ALPHA, skill("alpha", "Starts <name> with {opts} | `x|<y>`. Use when a <card> is {ready}.", 'argument-hint: "<id> {n}"\n'));
+  gen(dir, "--write");
+  assert.match(page(dir, "routes/demo.mdx"), /^\| `\S+ alpha <id> \{n\}` \| by the agent \| Starts &lt;name> with &#123;opts&#125; \\\| `x\\\|<y>`\. Use when a &lt;card> is &#123;ready&#125;\. \|$/m);
+  assert.match(page(dir, "changelog.mdx"), /^Routes take `<card id>`; a &#123;brace&#125; and a &lt;tag> are text\.$/m);
+  assert.deepEqual(lintDocs(dir), []);
+});
+
+test("the changelog page lists every version, newest first, and goes stale when a line is added", (t) => {
+  const { dir } = written(t);
+  assert.deepEqual([...page(dir, "changelog.mdx").matchAll(/^## (.+)$/gm)].map((m) => m[1]), ["0.1.0", "0.0.1"]);
+  write(dir, `plugins/${ONE}/CHANGELOG.md`, CHANGES.replace("# Changelog\n\n", "# Changelog\n\n- **0.2.0**: Newer.\n"));
+  assert.deepEqual(generate(dir).filter((r) => r.state !== "current").map((r) => r.rel), [`${REFERENCE}/changelog.mdx`]);
+  gen(dir, "--write");
+  assert.deepEqual([...page(dir, "changelog.mdx").matchAll(/^## (.+)$/gm)].map((m) => m[1]), ["0.2.0", "0.1.0", "0.0.1"]);
+});
+
+test("hooks.mdx lists every command of hooks.json with the area that owns it, and the modules", (t) => {
+  const { dir } = written(t);
+  const text = page(dir, "hooks.mdx");
+  has(text, "| SessionStart | `startup\\|resume` | `hooks/session-start.mjs` | the plugin |");
+  has(text, "| Stop | every | `skills/demo/hooks/stop.mjs` | demo |");
+  has(text, "| `skills/demo/hooks/register.mjs` | demo |");
+  function has(s, line) { assert.ok(s.includes(`\n${line}\n`), `${line}\n---\n${s}`); }
+});
+
+test("the version on the index page is the manifest's", (t) => {
+  const { dir } = written(t);
+  write(dir, `plugins/${ONE}/.claude-plugin/plugin.json`, JSON.stringify({ name: ONE, version: "7.7.7", description: "The one plugin." }));
+  gen(dir, "--write");
+  assert.match(page(dir, "index.mdx"), /^Version 7\.7\.7\.$/m);
 });
 
 // ---- the entry skill ----------------------------------------------------------

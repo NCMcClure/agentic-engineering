@@ -219,11 +219,13 @@ export function oldRouteIn(area, route) {
 }
 
 /**
- * Whether a tracked file is history: a CHANGELOG.md, or what an area keeps of
+ * Whether a tracked file is history: a CHANGELOG.md, the page the docs
+ * generator carries the plugin's changelog over to, or what an area keeps of
  * the plugins it was made from, `skills/<area>/history/<old-name>.md`. History
  * keeps what it says.
  */
-export const isHistory = (f) => f.split("/").pop() === "CHANGELOG.md" || /(?:^|\/)skills\/[^/]+\/history\/[^/]+\.md$/.test(f);
+export const CHANGELOG_PAGE = "docs/reference/changelog.mdx";
+export const isHistory = (f) => f.split("/").pop() === "CHANGELOG.md" || f === CHANGELOG_PAGE || /(?:^|\/)skills\/[^/]+\/history\/[^/]+\.md$/.test(f);
 
 /**
  * A name the one plugin itself went by before 2.0.0. It is the plugin renamed,

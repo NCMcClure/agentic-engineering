@@ -39,6 +39,8 @@ const COMPONENTS = {
 };
 const REQUIRED = { Figure: ["src", "alt"] };
 const META_KEYS = new Set(["title", "description", "pages"]);
+/** The whole body of a page of the final map that is not written yet. */
+export const PLACEHOLDER = "This page is being written.";
 
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
 const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
@@ -255,8 +257,12 @@ function lintPage(file, ctx, add) {
     if (line.includes("—")) add(i + 1, "an em-dash; write a comma, a colon, or two sentences");
     if (/\p{Extended_Pictographic}/u.test(line)) add(i + 1, "an emoji; say it in words");
   });
-  const { fm, prose } = tokenize(text);
+  const { fm, fmEnd, prose } = tokenize(text);
   lintFrontmatter(fm, add);
+  // A placeholder holds its sentence and nothing else: it is written over, never added to.
+  const body = text.split("\n").slice(fmEnd);
+  const said = body.findIndex((l) => l.includes(PLACEHOLDER));
+  if (said !== -1 && body.join("\n").trim() !== PLACEHOLDER) add(fmEnd + said + 1, `a placeholder with more beside it; a page that says "${PLACEHOLDER}" holds nothing else, so write over the placeholder and drop the sentence`);
 
   const starts = [0];
   for (let i = 0; i < prose.length; i++) if (prose[i] === "\n") starts.push(i + 1);

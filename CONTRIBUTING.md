@@ -48,7 +48,9 @@ node scripts/install.mjs --uninstall
 
 Three things are written from the tree and never by hand:
 
-- `docs/plugins.md`, the guide.
+- `docs/reference/`, the published reference: the index, a page of routes per
+  area, the entry skill's questions, the hooks, the changelog carried over,
+  and their `meta.json` menus. Nothing else lives in that folder.
 - Each area's `SKILL.md` frontmatter and `## Route` table, from the
   `door.json` beside it and each route's own frontmatter.
 - The areas section of the entry skill, from `start-here.json`.
@@ -77,7 +79,10 @@ copy that has drifted.
 the site compiles: `.mdx` with a `title` and `description`, no braces or raw
 HTML outside code, every picture a `Figure` under `docs/assets/`, and links to
 other pages with their `.mdx` extension. `.agents/rules/dev-rules.md` ("The
-docs tree") has the full list. Check a page before you commit it:
+docs tree") has the full list. A page that says "This page is being written."
+is a placeholder: write over it, keeping its title and description, rather
+than adding a page beside it. Never edit `docs/reference/`: `npm run guide`
+writes it. Check a page before you commit it:
 
 ```bash
 node scripts/docs-lint.mjs

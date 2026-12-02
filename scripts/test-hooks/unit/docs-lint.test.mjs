@@ -91,7 +91,9 @@ const VALID = {
     F,
     `${F}${F.slice(1)}`,
   ),
-  "docs/guides/meta.json": JSON.stringify({ title: "Guides", pages: ["board"] }, null, 2),
+  "docs/guides/meta.json": JSON.stringify({ title: "Guides", pages: ["board", "later"] }, null, 2),
+  // A placeholder: a page of the final map with its real title and description, and nothing else yet.
+  "docs/guides/later.mdx": lines("---", "title: Later", "description: A page still to come.", "---", "", "This page is being written."),
   "docs/guides/board.mdx": lines(
     "---",
     "title: Board",
@@ -176,6 +178,7 @@ const cases = [
   ["a stray .md file", { "docs/notes.md": "# Notes\n" }, "docs/notes.md", 1, /\.mdx/],
   ["an em-dash", { [BAD]: page("A dash — here.") }, BAD, 6, /em-dash/],
   ["an emoji", { [BAD]: page("Ship it \u{1F680}.") }, BAD, 6, /emoji/],
+  ["a placeholder added to", { [BAD]: page("Some text first.", "", "This page is being written.") }, BAD, 8, /placeholder/],
   ["an em-dash in a generated reference page", { "docs/reference/area.mdx": page("A — B.") }, "docs/reference/area.mdx", 6, /em-dash/],
 ];
 
