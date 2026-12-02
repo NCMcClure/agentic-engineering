@@ -4,4 +4,53 @@ description: Keep user docs, screenshots, and the README level with each change.
 tags: [docs, readme, screenshots, user-docs]
 ---
 
-This page is being written.
+The docs area makes user docs part of the change, the way a test is: the commit that moves a button also rewrites the page that describes it and retakes the screenshot that shows it, and a script checks that it did. Docs written after the code ship wrong, and a docs sprint at the end only moves the drift around. It works for any stack and any docs target, and it never blocks a turn: the same check fails the pull request in CI instead.
+
+<Figure src="../../assets/figures/docs-move-with-code.gif" alt="One feature drawn three ways, as code, a docs page and a screenshot. The code changes, a checker marks the page and the shot as behind, an agent is told, and the page is rewritten and the shot retaken until all three agree again." caption="When the code changes, the page and the screenshot change with it, and the agent hears about it before the turn ends if they don't." />
+
+The area has two other parts: [The system map](./system-map.mdx) keeps an architecture diagram true to the code, and [Figures](./figures.mdx) turns a description of a system into an animated picture.
+
+## What every session is told
+
+In a project that has adopted the docs checks, every session starts with one rule: docs move in the same change as their code, screenshots come only from the capture harness, and the commit says `Docs: <pages>` or `Docs: none, <why>`. The rule comes back after a compaction or a clear, and every subagent that writes gets it too. Read-only helpers such as a search agent get nothing, and so does a project that hasn't adopted the checks.
+
+When a turn's changes leave the docs behind, the agent is told before the turn ends and gets one more go at it, while you see one short line. The agent hears the same findings once a session; after that only your line repeats, since the agent has already made its choice.
+
+## What a page must be
+
+Adopting the checks writes a writer contract into your project, so a person and an agent write pages the same way:
+
+| Part | What the contract holds it to |
+|---|---|
+| Roots | Up to three, split by reader (a Guide, Developers, Admin), each with what it may and may never contain; a public root never links into a private one |
+| A page | One topic, an opening summary of two to four sentences, about 120 lines at most, listed in the nav in reading order |
+| Facts | Every command, flag, default and example was run or read from the built product before it was written |
+| Screenshots | Made only by the capture harness, light and dark, the fictional cast only, any secret masked |
+| The change | Pages and shots move in the same commit or pull request, which names them or says why none |
+
+## Screenshots come from a harness
+
+A screenshot is the output of a named shot in your project's capture harness, never a picture someone took by hand. Each shot is taken from the built product on its own port, with scratch data, a pinned clock and animations off, captured at twice the size and shown at actual size. That's what lets a change retake exactly the pictures it made wrong, and nothing else. The harness is picked by what draws the pixels, not by the backend language:
+
+| Your stack | How it is captured |
+|---|---|
+| A web app, any backend | Playwright against the built server |
+| Electron or Tauri | Playwright on the app window, or WebDriver for Tauri |
+| A command line or terminal UI | The output captured as text; VHS images only when color or layout is the point |
+| Unreal Engine | An automation test the editor runs headless, rendering off screen |
+| Qt, wxWidgets or Dear ImGui | A test binary that draws the window off screen and grabs it |
+| Python notebooks and plots | Notebooks run against fixture data with a seed, plots saved at double resolution |
+| iOS, Android or Flutter | The simulator or emulator, driven by a UI test with the status bar and theme set |
+| A library with no UI | No screenshots: the examples on a page are run by the test suite instead |
+
+## A README for people
+
+A README in a repo agents build fills up with prompts, rule restatements and plumbing paths. The `readme` route rewrites one so it tells a person what the project is, why to use it and how, in at most 800 words and standard-readme's section order. Every sentence it cuts moves to its proper home (contributing notes, the docs, the agent files or the changelog) rather than being lost.
+
+## What the area won't do
+
+- **It never blocks a turn.** A finding is a warning in the session; only CI fails the pull request.
+- **It never writes a screenshot by hand.** A shot the harness can't take is described in text instead.
+- **It never checks a project that hasn't opted in.** A project without the adopted checks gets no rule, no warning and no finding.
+
+Adopting the checks in a project and running the checker in CI are covered in [Docs checks](../../admin/guards/docs-checks.mdx).

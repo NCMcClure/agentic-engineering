@@ -4,4 +4,70 @@ description: A repo's modules and calls, extracted from code and drawn on Miro.
 tags: [system-map, architecture, miro, modules]
 ---
 
-This page is being written.
+The system map moves the architecture diagram into the code: each module declares what it is and whom it calls in a comment line, the map is extracted from those lines into a file committed beside the code, and a check holds that file to the real import graph. A map that has fallen behind fails a check instead of misleading the next person who trusts it. The map needs only Node; drawing it on a Miro board is optional, and what reaches the board is linted like code.
+
+<Figure src="../../assets/figures/map-true-to-code.gif" alt="Lines in the code become boxes and arrows on a map. Then the code gains an import with no matching line, a checker flags it, the line is added, the map is brought level, and the map is drawn on a Miro board for people to read." caption="The diagram is drawn from lines in the code, so a call it doesn't show fails a check." />
+
+## The code declares its own shape
+
+A module says what it is in one comment line and whom it calls in another, so the architecture lives next to the code it describes. Those lines are extracted into the map, which is committed and reviewed as a diff. A new module or a new call between modules gets its line in the same commit, so a reviewer reads the change to the architecture right beside the change to the code.
+
+## What the check refuses
+
+The check reads the code, not the map. Every import between modules in JavaScript, TypeScript or Python, and every script one module runs, must have a matching line. Every directory of source files belongs to a module, calls go down the layers and never up, network calls live only in adapter modules, and every export of a module's entry file is either exposed or marked internal:
+
+| Finding | Means | What to do |
+|---|---|---|
+| `MAP_STALE` | The lines changed and the committed map didn't | Ask the agent to regenerate the map and commit it |
+| `MAP_MISSING` | There is no committed map yet | The same: generate it and commit it |
+| `UNDECLARED_IMPORT` | One module imports another with no line saying it calls it | Add the line, or write `Diagram: none, <why>` in the commit |
+| `UNDECLARED_RUN` | One module runs another's script with no line for it | The same as an import |
+| `NODE_MISSING` | A directory of source files belongs to no module | Give it a module line |
+| `LAYER_VIOLATION` | A call goes up the layers, such as a service calling a surface | Move the call, or the module's layer |
+| `EGRESS_OUTSIDE_ADAPTER` | A network call sits in a module that isn't an adapter | Move the call into an adapter |
+| `UNDECLARED_EXPORT` | An entry file exports a name with no line classifying it | Mark it exposed or internal |
+
+A `Diagram: none` line waives an import, a run or a network call, and nothing else: a stale map, a missing module or an unclassified export is one line to fix each. The check also reports, as information only, when the map has changed since it was last drawn on the board.
+
+## The sweep covers what one change doesn't
+
+The check follows a change. The sweep reads every module's lines against its code, including what no check can judge: a label that says nothing, an HTTP call nobody declared, a module on the wrong layer. A small repo is swept in one session. A large one, 8 or more modules or 150 or more source files, gets a writer and a reviewer per module, and the agent tells you how many modules that is and waits for your yes first.
+
+## Drawn on Miro, linted like code
+
+A diagram an agent puts on Miro is rarely one a person can read: captions stack on shared connectors, a straight line draws diagonally, text spills out of its card. So each frame on the board is drawn from code, and a lint reads both the plan and what Miro really drew:
+
+<Steps>
+<Step>
+
+**Build.** Each frame is turned into a picture Miro accepts, and nothing is written while the lint finds overflowing text, collisions, crossed or diagonal connectors, a caption longer than its line, or a card across a border.
+
+</Step>
+<Step>
+
+**Publish.** The frames go to the board through the Miro connector in your own session, and only when you ask.
+
+</Step>
+<Step>
+
+**Check live.** Miro doesn't say where it routed a connector, so a script in the board's browser tab reads what Miro actually drew, and the same lint checks it. With no local browser, the agent says the live check didn't run rather than calling the board checked.
+
+</Step>
+<Step>
+
+**Pull.** The board's layout comes back into the repo, so a card someone dragged in Miro stays put on the next build. Words change in code; positions may change on the board.
+
+</Step>
+</Steps>
+
+<Figure src="../../assets/figures/repo-and-board.gif" alt="A loop between a repo and a Miro board. A generator supplies the words and a layout file the positions, the build lints the plan, the frame is published to the board, a dump of what Miro drew is linted again, and the layout returns to the layout file." caption="Words come from code and positions from the board, and one lint reads both." />
+
+A new project starts with one example frame:
+
+<Figure src="../../assets/screens/frame.png" alt="A frame titled Example pipeline on a pale page: Request, Value check and Build cards in a row joined by arrows captioned submits and approves, Request and Build outlined in blue and Value check in amber, and a white Decisions card under Value check joined by an arrow captioned records." caption="The example frame a new project starts with: neutrals carry the frame, and a color only tells one kind of card from another." />
+
+## What the session is told
+
+In a repo that keeps a system map, every session that writes code is told two things: annotate a new module or call in the same commit, and lint a Miro frame before publishing and check it live after. Both come back after a compaction or a clear. When a turn leaves the map behind, the agent hears the finding, the file and the line, and gets one more go at the turn. A board that's behind the map is never raised there, because publishing is yours to ask for.
+
+Getting a map, connecting Miro, credentials and running the check in CI are covered in [System map setup](../../admin/guards/system-map-setup.mdx).
