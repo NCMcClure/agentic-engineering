@@ -500,6 +500,8 @@ async function validate() {
         if (fm["user-invocable"] !== "false") fail(`${who}: an area carries user-invocable: false, which keeps it out of the slash menu while a model can call it`, file);
         if (fm["disable-model-invocation"] === "true") fail(`${who}: an area stays callable: disable-model-invocation: true hides it from the model, and the host refuses the call`, file);
       }
+      // What a person reads about an area is on the site, not in the install.
+      if (exists(at(dir, "README.md"))) fail(`${who}: an area has no README; what a person reads about it is its pages under docs/areas/${area}/, which the site serves`, `${dir}/README.md`);
       const documents = new Set(gen.routeNames(ROOT, plugin, area));
       for (const route of listDirs(at(dir, "routes"))) {
         const routeFile = gen.routeFile(plugin, area, route);
@@ -816,8 +818,9 @@ async function validate() {
   // ---- the READMEs a person lands on -----------------------------------
   // The plugin's README is held to the rules the plugin gives its users: at
   // most 800 words, standard-readme's section order, a one-line description,
-  // and no agent plumbing. The root README is the plugin's front page,
-  // with a figure for every area, and is held to the voice rules alone.
+  // and no agent plumbing. The root README is the repo's front page on
+  // GitHub, the pitch and a table of the areas that link to the site, and is
+  // held to the voice rules alone.
   try {
     const checker = at("plugins", AREA_PLUGIN, "skills", "docs", "scripts", "readme-check.mjs");
     const { checkReadme } = await import(pathToFileURL(checker).href);
@@ -843,7 +846,11 @@ async function validate() {
   // docs/ is published: a separate site pulls it and compiles it as MDX, so
   // scripts/docs-lint.mjs holds it to the subset the site takes. The tree is
   // on that contract once docs/meta.json exists; until then nothing under
-  // docs/ is linted. The lint is repo tooling, so it runs from beside this file.
+  // docs/ is linted. The lint also holds every link to the site, in the
+  // READMEs, CONTRIBUTING.md, AGENTS.md, the manifest and the plugin's
+  // markdown, to a page that exists under docs/: it already knows the tree
+  // and how a page's path becomes its URL. The lint is repo tooling, so it
+  // runs from beside this file.
   try {
     if (!isLive(ROOT)) note("docs/meta.json does not exist, so the docs tree is not on the docs contract yet; nothing under docs/ is linted");
     else {

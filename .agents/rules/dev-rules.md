@@ -71,6 +71,10 @@ and PR. When a rule changes, change the check in the same commit.
   declared, and resolved by nothing here. The area's
   `SKILL.md`, which the host does fill in, names the data directory for its
   routes.
+- An area has no README and ships no figure or screenshot: what a person
+  reads about it is its pages under `docs/areas/<area>/`, with their pictures
+  under `docs/assets/`. Validate fails `skills/<area>/README.md`, and the
+  reference generator links an area's history alone.
 
 ## The entry skill
 
@@ -153,8 +157,11 @@ and PR. When a rule changes, change the check in the same commit.
    and a file under `docs/reference/` the generator does not write.
 3. Pin the route in `scripts/test-hooks/unit/<area>-skills.test.mjs`, and a
    new area in `areas.test.mjs`.
-4. Bump the version, add the changelog line, and sync the catalog entry and
-   the root README if the pitch changed.
+4. Bump the version, add the changelog line, and sync the catalog entry if
+   the pitch changed. A new area also takes a row in the areas tables of the
+   root README and the plugin's README (the same one-line use in both, linked
+   to its page on the site), its pages under `docs/areas/<area>/` with a
+   `meta.json`, and a place in `docs/areas/meta.json`.
 
 ## Tests
 
@@ -264,6 +271,17 @@ and PR. When a rule changes, change the check in the same commit.
   a `mailto:`. A link that leaves `docs/` is written as the absolute GitHub
   URL. No em-dash and no emoji in a page, generated ones under
   `docs/reference/` included.
+- The site's base URL is `DOCS_SITE` in `scripts/lib.mjs`,
+  `https://www.nmcclure.com/docs/agentic-engineering`, written once; what is
+  generated and names the site reads it. A page `docs/<path>.mdx` is served at
+  `<base>/<path>`, `docs/<folder>/index.mdx` at `<base>/<folder>`, and
+  `docs/index.mdx` at the base. Outside `docs/` a page is linked by that URL,
+  and the lint fails one that names no page, saying which files it looked for,
+  and one with a trailing slash, saying the form to write; a `#hash` is not
+  checked, and a URL that runs into a placeholder (`/<path>`) is a pattern,
+  not a link. It reads the root `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, the
+  plugin's `plugin.json`, and every `.md` in the plugin but its history and
+  changelog (`lintSiteLinks` in `scripts/docs-lint.mjs`).
 - `.github/workflows/docs-notify.yml` tells the site when `docs/` changes:
   on a push to `main` touching `docs/**` only, never a pull request or by
   hand, in this repo only (never a fork), with `permissions: {}` and no
@@ -281,7 +299,10 @@ and PR. When a rule changes, change the check in the same commit.
   that is the name, a one-line description, a why, standard-readme's section
   order (Install, Usage, the plugin's own sections, Contributing), and no
   agent plumbing (`.agents`, `AGENTS.md`, `CLAUDE.md`, `.claude`).
-- The root README is the plugin's front page: the pitch, then a section
-  and a figure for every area. It is exempt from the length and section rules
-  and held to the voice rules: validate fails an em-dash or an emoji in it.
+- The root README is the repo's front page on GitHub: the banner, the pitch,
+  how to install, the two whole-plugin figures, one table of the areas that
+  links each to its page on the site, and links to the docs. The long form is
+  the site, not the README. Being GitHub markdown, not MDX, it keeps its
+  `<picture>` blocks; it is exempt from the length and section rules and held
+  to the voice rules: validate fails an em-dash or an emoji in it.
 - A description says when to reach for the thing, not only what it is.

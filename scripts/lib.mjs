@@ -145,6 +145,13 @@ export const AREA_PLUGIN = "agentic-engineering";
 export const ENTRY_SKILL = "start-here";
 
 /**
+ * Where the site serves docs/, written once. A page docs/<path>.mdx is
+ * <DOCS_SITE>/<path>, docs/<folder>/index.mdx is <DOCS_SITE>/<folder>, and
+ * docs/index.mdx is the base itself. No trailing slash, ever.
+ */
+export const DOCS_SITE = "https://www.nmcclure.com/docs/agentic-engineering";
+
+/**
  * An area was a plugin of its own once, under the area's name, bar the two
  * whose plugin went by another: that name, and the area it is now. The
  * catalog lists none of them, so a file that still names one names nothing.

@@ -88,6 +88,14 @@ writes it. Check a page before you commit it:
 node scripts/docs-lint.mjs
 ```
 
+The site serves a page `docs/<path>.mdx` at
+`https://www.nmcclure.com/docs/agentic-engineering/<path>`, and a folder's
+`index.mdx` at the folder. Outside `docs/` (the READMEs, this file, the
+manifest, a route) a page is linked by that URL, and the lint fails one that
+names no page. Pictures live under `docs/assets/`: a figure's stills and GIFs
+in `figures/`, screenshots in `screens/`. Nothing about an area is kept in the
+plugin for a person to read; an area has no README.
+
 ## When a change alters what an agent sees
 
 A hook, an area's description, a route's cue, a rule a hook injects: run the

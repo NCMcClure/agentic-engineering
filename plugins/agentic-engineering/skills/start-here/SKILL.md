@@ -89,7 +89,8 @@ and ask whether to go on, say more about one area, or start using something.
 When they pick something to use, go to step 3 for that area.
 
 How the plugin is installed and updated is not in those tables: that is
-`/plugin install agentic-engineering@agentic-engineering`, and the plugin's README.
+`/plugin install agentic-engineering@agentic-engineering`, and
+https://www.nmcclure.com/docs/agentic-engineering/install.
 
 ## Direct: arguments, or nobody to ask
 

@@ -5,6 +5,8 @@
 // The rules are stated in .agents/rules/dev-rules.md, "The docs tree"; change
 // both together. Node 22 stdlib only, no MDX parser: a small tokenizer finds
 // frontmatter, fenced code, and inline code, and nothing inside code is linted.
+// It also holds the links to the site from outside docs/ (the READMEs, the
+// manifest, the plugin's markdown) to pages that exist here.
 //
 // Usage: node scripts/docs-lint.mjs [--root <dir>]
 //
@@ -12,6 +14,7 @@
 // without docs/meta.json is not on the contract yet: one line, exit 0.
 import fs from "node:fs";
 import path from "node:path";
+import { AREA_PLUGIN, DOCS_SITE, isHistory, walk } from "./lib.mjs";
 
 export const DOCS = "docs";
 const ASSETS = "assets";
@@ -353,6 +356,47 @@ function lintMeta(file, add) {
   }
 }
 
+// ---- links to the site ------------------------------------------------------
+// Outside docs/, a reader reaches a page by its URL on the site: the page's
+// path under docs/ without .mdx, a folder's index.mdx as the folder, and
+// docs/index.mdx as the base (DOCS_SITE in scripts/lib.mjs). So every such
+// link names a page that exists here, or it is dead the day the site builds.
+
+const PLUGIN_HOME = `plugins/${AREA_PLUGIN}`;
+/** The files outside docs/ whose site links are checked: the front pages, the hub, the manifest, and the plugin's markdown bar its history. */
+function siteLinkers(root) {
+  const plugin = path.join(root, PLUGIN_HOME);
+  const md = isDir(plugin) ? walk(plugin).map(posix).filter((f) => f.endsWith(".md")).map((f) => `${PLUGIN_HOME}/${f}`).filter((f) => !isHistory(f)).sort() : [];
+  return ["README.md", "CONTRIBUTING.md", "AGENTS.md", `${PLUGIN_HOME}/.claude-plugin/plugin.json`, ...md].filter((f) => isFile(path.join(root, f)));
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// The base, not run on into a longer name, then the run of URL characters after it.
+const SITE_URL = new RegExp(`${escapeRe(DOCS_SITE)}(?![\\w-])[^\\s"'()<>\\[\\]\`]*`, "g");
+
+/** What a URL on the site names under docs/: `{ pages }`, the files it may be, or `{ want }`, the form to write instead. */
+export function sitePage(url) {
+  const bare = url.slice(DOCS_SITE.length).split("#")[0].split("?")[0];
+  if (bare.endsWith("/")) return { want: `${DOCS_SITE}${bare.replace(/\/+$/, "")}` };
+  if (!bare) return { pages: [`${DOCS}/index.mdx`] };
+  return { pages: [`${DOCS}${bare}.mdx`, `${DOCS}${bare}/index.mdx`] };
+}
+
+function lintSiteLinks(root, addAt) {
+  for (const rel of siteLinkers(root)) {
+    const add = addAt(path.join(root, rel));
+    readText(path.join(root, rel)).split("\n").forEach((line, i) => {
+      for (const m of line.matchAll(SITE_URL)) {
+        if ("<{".includes(line[m.index + m[0].length] || " ")) continue; // runs into a placeholder: a pattern, not a link
+        const url = m[0].replace(/[.,;:!?*_]+$/, ""); // the sentence's punctuation, not the URL's
+        const got = sitePage(url);
+        if (got.want) add(i + 1, `${url} ends in a slash, a trailing slash the site does not serve; write ${got.want}`);
+        else if (!got.pages.some((p) => isFile(path.join(root, p)))) add(i + 1, `${url} names no page: looked for ${got.pages.join(" and ")}; fix the link or write the page`);
+      }
+    });
+  }
+}
+
 // ---- the tree ---------------------------------------------------------------
 
 /** Every finding under root/docs/: [{ file, line, message }], repo-relative posix paths, 1-based lines. */
@@ -385,6 +429,7 @@ export function lintDocs(root) {
     const rel = relOf(asset);
     if (!ctx.referenced.has(rel) && !README_ASSETS.has(rel)) addAt(asset)(1, "no Figure shows this file (as its src, or the dark sibling of one); add a Figure for it or delete it");
   }
+  lintSiteLinks(root, addAt);
   return findings.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
 }
 

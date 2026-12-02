@@ -80,7 +80,7 @@ function referenceData(root) {
   const own = [...asked, ...names.filter((a) => !asked.includes(a))].map((area) => {
     let lead = "";
     try { lead = readArea(root, AREA_PLUGIN, area).lead; } catch { /* the gate says what is wrong with the data */ }
-    return { area, lead, routes: routesOf(root, AREA_PLUGIN, area), readme: fs.existsSync(path.join(dir, "skills", area, "README.md")), history: historyOf(dir, area) };
+    return { area, lead, routes: routesOf(root, AREA_PLUGIN, area), history: historyOf(dir, area) };
   });
   const start = fs.existsSync(path.join(root, ENTRY_FILE)) ? parseFrontmatter(fs.readFileSync(path.join(root, ENTRY_FILE), "utf8")) ?? {} : null;
   const changelog = path.join(dir, "CHANGELOG.md"), hooks = path.join(dir, "hooks", "hooks.json");
@@ -125,8 +125,9 @@ function indexPage(d) {
 }
 
 function routesPage(a) {
-  // An area has no changelog of its own: it keeps the history of each plugin it was made from.
-  const links = [...(a.readme ? [`[README](${BLOB}/${PLUGIN_HOME}/skills/${a.area}/README.md)`] : []), ...a.history.map((h) => `[${h} history](${BLOB}/${PLUGIN_HOME}/skills/${a.area}/history/${h}.md)`)];
+  // An area has no changelog and no README of its own: it keeps the history of
+  // each plugin it was made from, and its pages are under docs/areas/<area>/.
+  const links = [...a.history.map((h) => `[${h} history](${BLOB}/${PLUGIN_HOME}/skills/${a.area}/history/${h}.md)`)];
   const n = a.routes.length;
   return mdxPage(a.area, `The ${a.area} area's ${n} route${n === 1 ? "" : "s"}: the address an agent calls, who starts each, and when to take it.`,
     "the area's `door.json` and each route's own frontmatter", [

@@ -197,7 +197,7 @@ test("a hooks module that is missing, outside the plugin, or not .mjs fails", (t
 
 test("an absolute machine path in a tracked file fails", (t) => {
   const home = ["", "Users", "someone", "checkout"].join("/");
-  const file = `${HOME}/skills/code/README.md`;
+  const file = `${HOME}/skills/code/references/subagent-fallback.md`;
   const result = validate(tree(t, { text: { [file]: (s) => `${s}\nInstall from ${home}.\n` } }));
   assert.equal(result.status, 1);
   assert.match(result.stdout, new RegExp(`^FAIL: ${file.replace(".", "\\.")} carries an absolute machine path`, "m"));
@@ -595,6 +595,7 @@ test("an area the generator did not write is stale, and one made hidden or given
   assert.match(broken(), /^FAIL: \S+\/tidy: an area carries user-invocable: false/m);
   assert.match(broken(), /^FAIL: \S+\/tidy: an area stays callable: disable-model-invocation: true hides it from the model/m);
   assert.match(broken(), /^FAIL: \S+\/tidy: the area holds 2 end markers and 2 Route table headers; one generated block has one of each/m);
+  assert.match(broken(), /^FAIL: \S+\/tidy: an area has no README; what a person reads about it is its pages under docs\/areas\/tidy\//m);
 });
 
 test("nothing beside the one plugin, and no install line names an area or an old name", () => {
@@ -718,7 +719,7 @@ const directory = () => (directoryOnce ??= (() => {
     // `text` edits run before `write`, and .gitattributes is tracked.
   });
   fs.appendFileSync(path.join(dir, ".gitattributes"), "*.bin filter=lfs diff=lfs merge=lfs -text\n");
-  fs.symlinkSync("README.md", path.join(dir, HOME, "skills", "docs", "linked.md"));
+  fs.symlinkSync("SKILL.md", path.join(dir, HOME, "skills", "docs", "linked.md"));
   execFileSync("git", ["-C", dir, "add", "-A"], { stdio: "pipe" });
   return validate(dir).stdout;
 })());

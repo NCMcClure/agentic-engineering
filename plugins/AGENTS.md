@@ -19,9 +19,10 @@ cached copies, so `../` paths out of it break.
     first word of its arguments. `door.json` says which routes it has and the
     cue for each; `SKILL.md`'s frontmatter and `## Route` table are generated
     from it. `routes/<route>/ROUTE.md` is a route, a document the area reads
-    by path. The area's scripts, hooks, and assets sit beside them, with its
-    own `README.md` and, under `history/<old-name>.md`, the changelog of
-    each plugin it was made from, which takes no new line.
+    by path. The area's scripts, hooks, and assets sit beside them, with,
+    under `history/<old-name>.md`, the changelog of each plugin it was made
+    from, which takes no new line. An area has no README: what a person
+    reads about it is its pages under the root's `docs/areas/<area>/`.
   - `hooks/` - the one hook map (`hooks.json`), the session helper that
     prints every area's critical lines (`critical-context.mjs`,
     `session-start.mjs`), and the briefing. An area's own guards and checks
@@ -91,4 +92,4 @@ Paths are under `agentic-engineering/skills/agents/` unless they say otherwise.
 | `hooks/` | the guard, card-sync, `plan-gate` and `plan-follow` (plan mode), the briefing, the critical lines, and `hooks/kanban/` (the pane) |
 | `agentic-engineering/bin/` | the `aw` launchers (the plugin's own, beside `skills/`) |
 
-Its tests are the `agent-works-*` suites and hook cases of the marketplace's own lanes (`npm test` at the root).
+Its tests are the `agents-*` suites in `scripts/test-hooks/unit/` and the hook cases in `scripts/test-hooks/cases/agents/`, run by this repo's unit lane (`npm test` at the root).
