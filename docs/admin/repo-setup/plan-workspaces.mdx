@@ -62,8 +62,8 @@ When the plugin updates a script, a session start says which copies are behind a
 
 | Tracker | What a plan issue becomes | How status follows |
 |---|---|---|
-| GitHub | An issue labelled with your triage label for its type (`ready-for-agent`, `ready-for-human`, or the review label) | `done` closes it, anything else reopens it, and a Project board named in `tracker.md` has its Status kept in step |
-| GitLab | An issue labelled `epic::<EE>-<slug>` and `type::<TYPE>`, in a milestone per sprint | `status::in-progress` and `status::blocked` follow the plan, and `done` closes it |
+| GitHub | An issue labeled with your triage label for its type (`ready-for-agent`, `ready-for-human`, or the review label) | `done` closes it, anything else reopens it, and a Project board named in `tracker.md` has its Status kept in step |
+| GitLab | An issue labeled `epic::<EE>-<slug>` and `type::<TYPE>`, in a milestone per sprint | `status::in-progress` and `status::blocked` follow the plan, and `done` closes it |
 | Local markdown | Nothing is published | The spec site's Plan page is the board |
 
 Two plans in one repo can both have an issue `01-01-01`, so a named workspace's issue carries its name wherever it leaves the workspace:

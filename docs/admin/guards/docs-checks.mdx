@@ -4,7 +4,7 @@ description: Adopt the user-docs checks in a project and run the checker in CI.
 tags: [docs, checks, ci, user-docs, readme]
 ---
 
-The docs checks hold user docs level with the code: a project opts in with one file, `.agents/docs-parity.json`, and from then on every session is told to move the docs in the same change, a Stop hook runs the checker on each turn, and the same script can fail a pull request in CI. The checker is one Node file with no dependencies, so CI needs no plugin. In the session it only tells the agent; it never blocks a turn.
+The docs checks hold user docs level with the code: a project opts in with one file, `.agents/docs-parity.json`, and from then on every session is told to move the docs in the same change, a Stop hook runs the checker on each turn, and the same script can fail a pull or merge request in CI. The checker is one Node file with no dependencies, so CI needs no plugin. In the session it only tells the agent; it never blocks a turn.
 
 The plain-language version is [Docs](../../guide/explain/docs.mdx).
 
@@ -61,7 +61,7 @@ node .agents/scripts/docs-check.mjs --changed main..HEAD --stale
 | `--changed <base>` | Also `PARITY_MISSING`: a surface whose code changed since `<base>` (a ref, or `A..B`) while its pages and shots did not, unless a `Docs: none, <why>` line in the range's commits or in `--note` says why |
 | `--stale` | Also `SHOT_STALE`: a shot captured before its surface's code last changed |
 | `--no-tree` | Skips the tree checks, with `--changed` or `--stale` |
-| `--note <text>` | Text to search for a `Docs: none, <why>` line, such as a pull request body |
+| `--note <text>` | Text to search for a `Docs: none, <why>` line, such as a pull or merge request's description |
 | `--json` | The report as one JSON object |
 
 It exits 0 when only info remains, 1 on a warning, and 2 on a critical finding, an unreadable config, or an argument it does not know. In a project without the config it prints one line and exits 0, so a copy in CI never fails a repo that has not opted in.

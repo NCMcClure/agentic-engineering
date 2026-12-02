@@ -4,7 +4,7 @@ description: Run the plugin scanner, the scaffold, and the context lens yourself
 tags: [harness, scripts, plugin-scan, scaffold, context-lens]
 ---
 
-The harness area has two tools of its own you can run with Node 22: the plugin scanner and scaffold, which measure and make plugins, and the context lens, which reads Claude Code session transcripts back. Paths in their output are relative and use forward slashes on every platform, and every token figure is an estimate, characters over four; `claude plugin details <name>` is the ground truth for an installed plugin. A repo's hubs, memory, decisions and doctor run on [The aw command line](./aw-command-line.mdx) instead.
+The harness area has three tools of its own you can run with Node 22: the plugin scanner and scaffold, which measure and make plugins; the context lens, which reads Claude Code session transcripts back; and the workflow studio's launcher. Paths in their output are relative and use forward slashes on every platform, and every token figure is an estimate, characters over four; `claude plugin details <name>` is the ground truth for an installed plugin. A repo's hubs, memory, decisions and doctor run on [The aw command line](./aw-command-line.mdx) instead.
 
 ## Before you start
 
@@ -38,6 +38,16 @@ The scanner exits 0 with its JSON, 1 when the plugin folder or the grades can't 
 | `node "$H/scripts/context-lens.mjs" list` | The 20 most recent sessions on this machine (`--limit <n>`), with size, id, title and folder |
 
 `diagnose` and `report` take `--json`, and `report --all` lists every entry. With no command, the lens serves the page. What the lens reads is on [Reading a session's context](../../guide/harness/reading-a-sessions-context.mdx).
+
+## The workflow studio's launcher
+
+The agent opens the studio with its launcher, and you can run the same command. It takes three arguments, the harness folder, the studio root where projects persist, and the plugin's data directory:
+
+```bash
+node "$H/scripts/launch-studio.mjs" "$H" "$PWD/.claude/workflow-studio" ~/.claude/plugins/data/agentic-engineering-agentic-engineering
+```
+
+It copies the app into `harness/app` in the data directory, runs `npm ci` there when the lockfile changed, and starts the dev server, which prints the `Local:` URL to open. A studio already running for that root prints its URL instead, and exits 0. It exits 1 when npm is missing or Node is older than 20, and 2 on a usage error; otherwise it lives as long as the server. **Publish** writes only inside one folder: `WORKFLOW_EXPORT_ROOT` (the launcher fills it from `CLAUDE_PROJECT_DIR` when it is unset), else the project that holds a `.claude/workflow-studio` root. What the buttons do is on [The workflow studio](../../guide/harness/workflow-studio.mdx), and where the projects live on [State on disk](../repo-setup/state-on-disk.mdx).
 
 ## Where the lens looks
 

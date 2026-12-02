@@ -10,29 +10,29 @@ something you can scale, maintain, understand, and hand to a user. `agentic-engi
 is one Claude Code plugin whose eight areas each hold one of those lines, so
 what an agent ships is software you would have signed off on.
 
-**It scales.** [planning](https://www.nmcclure.com/docs/agentic-engineering/areas/planning) settles what is being built before
-anyone builds it. [agents](https://www.nmcclure.com/docs/agentic-engineering/areas/agents) runs many pieces of that work in
+**It scales.** [planning](https://www.nmcclure.com/docs/agentic-engineering/guide/build/planning) settles what is being built before
+anyone builds it. [agents](https://www.nmcclure.com/docs/agentic-engineering/guide/build/agents) runs many pieces of that work in
 parallel without sessions stepping on each other or starving your machine of
-the compute a test-heavy build needs. [delivery](https://www.nmcclure.com/docs/agentic-engineering/areas/delivery) holds every
+the compute a test-heavy build needs. [delivery](https://www.nmcclure.com/docs/agentic-engineering/guide/build/delivery) holds every
 contributor's agents to the same standards, so a team can grow and still move
 fast in one direction.
 
 **You can still follow it.** People no longer read every line an agent
 writes, so the understanding has to live somewhere they will look.
-[docs](https://www.nmcclure.com/docs/agentic-engineering/areas/docs) moves the user docs in the same change as the code, draws the
+[docs](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/docs) moves the user docs in the same change as the code, draws the
 system map from the code itself, and turns a mechanism into an animated
 figure a stakeholder understands at a glance. You always know what changed
 and how it works, and so do the people using it.
 
 **It is good, not only finished.** A great deal of what makes software usable
 is judged by eye or ear: an interface, a render, an animation, a sound.
-[design](https://www.nmcclure.com/docs/agentic-engineering/areas/design) gives an agent a way to iterate on exactly that, and holds
+[design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) gives an agent a way to iterate on exactly that, and holds
 every front end to the design system you already have.
-[code](https://www.nmcclure.com/docs/agentic-engineering/areas/code) keeps the code small and its structure sound as it grows.
+[code](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/code) keeps the code small and its structure sound as it grows.
 
-**It sounds like you, and it compounds.** [writing](https://www.nmcclure.com/docs/agentic-engineering/areas/writing) runs through
+**It sounds like you, and it compounds.** [writing](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/writing) runs through
 all of it: docs, specs, figures and copy come out in one voice, yours.
-[harness](https://www.nmcclure.com/docs/agentic-engineering/areas/harness) is the work on the agent's own surroundings: it keeps a
+[harness](https://www.nmcclure.com/docs/agentic-engineering/guide/harness/harness) is the work on the agent's own surroundings: it keeps a
 repo's instructions and guard rails in order, shows why a session went wrong,
 and turns something you worked out with an agent into a plugin held to a
 standard, so the next project starts ahead.
@@ -51,7 +51,8 @@ goes wrong, and the sum is a project that reaches the goal you set for it.
 ```
 
 Then type `/agentic-engineering:start-here`, or just ask for the work in words.
-[Installing](https://www.nmcclure.com/docs/agentic-engineering/install) covers the question each repo is asked once, upgrading from the
+[Installing](https://www.nmcclure.com/docs/agentic-engineering/guide/getting-started/installing) covers the question each repo is asked once and
+keeping the plugin current; [Upgrading](https://www.nmcclure.com/docs/agentic-engineering/guide/getting-started/upgrading) covers moving from the
 separate plugins or from `agentcraft`, and the plugin directory.
 
 ## How the areas work together
@@ -86,22 +87,24 @@ taken. `/agentic-engineering:start-here` is the only entry in the slash menu.
 
 | Area | Use it to |
 |---|---|
-| [planning](https://www.nmcclure.com/docs/agentic-engineering/areas/planning) | turn an idea into a spec, a backlog, and issues built test-first |
-| [agents](https://www.nmcclure.com/docs/agentic-engineering/areas/agents) | run several tasks at once from a kanban board, and hold what only one session may use |
-| [delivery](https://www.nmcclure.com/docs/agentic-engineering/areas/delivery) | set a repo up on the team's git conventions, test across its lanes, ship a pull or merge request, and land it |
-| [code](https://www.nmcclure.com/docs/agentic-engineering/areas/code) | keep new code at the simplest rung that holds, cut what is not needed, and restructure a messy codebase in stages behind its tests |
-| [design](https://www.nmcclure.com/docs/agentic-engineering/areas/design) | check work judged by eye or ear with shots and gates, and hold a front end to your design system |
-| [docs](https://www.nmcclure.com/docs/agentic-engineering/areas/docs) | keep user docs, the README, and a system map level with the code, and draw how something works as an animated figure |
-| [writing](https://www.nmcclure.com/docs/agentic-engineering/areas/writing) | write prose in your own voice, free of AI tells |
-| [harness](https://www.nmcclure.com/docs/agentic-engineering/areas/harness) | make, score, and fix a plugin, read a session's transcript for what went wrong, build a Claude Code workflow, and keep a repo's agent-facing setup in one home each |
+| [planning](https://www.nmcclure.com/docs/agentic-engineering/guide/build/planning) | turn an idea into a spec, a backlog, and issues built test-first |
+| [agents](https://www.nmcclure.com/docs/agentic-engineering/guide/build/agents) | run several tasks at once from a kanban board, and hold what only one session may use |
+| [delivery](https://www.nmcclure.com/docs/agentic-engineering/guide/build/delivery) | set a repo up on the team's git conventions, test across its lanes, ship a pull or merge request, and land it |
+| [code](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/code) | keep new code at the simplest rung that holds, cut what is not needed, and restructure a messy codebase in stages behind its tests |
+| [design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) | check work judged by eye or ear with shots and gates, and hold a front end to your design system |
+| [docs](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/docs) | keep user docs, the README, and a system map level with the code, and draw how something works as an animated figure |
+| [writing](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/writing) | write prose in your own voice, free of AI tells |
+| [harness](https://www.nmcclure.com/docs/agentic-engineering/guide/harness/harness) | make, score, and fix a plugin, read a session's transcript for what went wrong, build a Claude Code workflow, and keep a repo's agent-facing setup in one home each |
 
 ## Documentation
 
-The long form lives on the site: a page or more per area, with the figures
-and screenshots that show each one working, and a reference generated from
-the plugin's own files.
+The long form lives on the site, split by reader: a Guide for anyone who uses
+the plugin, an Admin part for people who run its command lines and set a repo
+up, and a reference generated from the plugin's own files.
 
-- [The docs](https://www.nmcclure.com/docs/agentic-engineering)
+- [The docs](https://www.nmcclure.com/docs/agentic-engineering): the home page, and where each part starts
+- [The Guide](https://www.nmcclure.com/docs/agentic-engineering/guide): what each area does for you, in plain words, with the figures that show it working
+- [Admin](https://www.nmcclure.com/docs/agentic-engineering/admin): opting a repo in, team rules, the command lines, and the guards
 - [The reference](https://www.nmcclure.com/docs/agentic-engineering/reference): every area and route, by an agent's address
 - [The changelog](plugins/agentic-engineering/CHANGELOG.md)
 - [Known limits](https://www.nmcclure.com/docs/agentic-engineering/known-limits): host behaviors the plugin leans on, and the build each was measured on

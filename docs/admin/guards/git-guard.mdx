@@ -25,16 +25,9 @@ The plain-language version is [Delivery](../../guide/build/delivery.mdx). The ke
 
 The protected-branch rules apply only in a repo on the team conventions (the full mode); the rest also apply where you answered `on` (the portable mode). In a repo that is off, the guard says nothing. The modes are on [Opting a repo in](../repo-setup/opting-a-repo-in.mdx). A **grant** is `git config branch.<branch>.agentic-engineering-push "<who> <when>: <what>"`, and it covers a push only when the whole command is plain `cd`s and pushes of that branch to one configured remote.
 
-## Four layers, one set of rules
+## The other three layers
 
-The same rules run in four places, so a commit made outside Claude Code meets them too:
-
-| Layer | Where it runs | What it holds |
-|---|---|---|
-| Session hooks | Every Claude Code session with the plugin enabled | Every rule above, before the command runs |
-| `.githooks/pre-commit` | Any terminal, once `git config core.hooksPath .githooks` is set in that clone | The commit rules: protected branch, junk, credentials, and the test gate |
-| `permissions.deny` | Claude Code, before any hook fires | The force-push and `--no-verify` spellings, refused outright |
-| CI gate | The forge, on every pull or merge request | That the repo still carries its conventions, and the unit lane |
+The session hook is one of four layers that hold the same rules: the `.githooks/pre-commit` hook catches a commit made in any terminal once a clone sets `core.hooksPath`, Claude Code's deny list refuses the force-push and `--no-verify` spellings before any hook fires, and the CI gate checks that the repo still carries its conventions and runs its unit lane. The four layers, and what each one reads, are on [Team rules](../repo-setup/team-rules.mdx).
 
 ## When a commit is refused
 

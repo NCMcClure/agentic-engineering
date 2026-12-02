@@ -22,7 +22,8 @@ cached copies, so `../` paths out of it break.
     by path. The area's scripts, hooks, and assets sit beside them, with,
     under `history/<old-name>.md`, the changelog of each plugin it was made
     from, which takes no new line. An area has no README: what a person
-    reads about it is its pages under the root's `docs/areas/<area>/`.
+    reads about it is its Guide page under the root's `docs/guide/`, and its
+    Admin pages under `docs/admin/`.
   - `hooks/` - the one hook map (`hooks.json`), the session helper that
     prints every area's critical lines (`critical-context.mjs`,
     `session-start.mjs`), and the briefing. An area's own guards and checks
@@ -77,6 +78,18 @@ Each is `agentic-engineering/skills/<name>/`.
   Descend to change a grade, a finding or threshold, the app, or a route.
 - `writing` - a calibrated voice profile, AI-tell auditing, and hooks
   that learn from style feedback. Descend to change the profile or the hooks.
+
+## The harness area: the vendored studio
+
+The workflow studio, `agentic-engineering/skills/harness/app/` (a Vite app,
+launched by `scripts/launch-studio.mjs`), was vendored from
+`github.com/NCMcClure/workflow-editor`, branch `studio-overhaul`, commit
+`8c65333534077e44cced1bc37beb3fc937512195` (workflow-studio 0.1.0, in
+`skills/harness/history/workflow-studio.md`). It has diverged since: the
+security hardening, the Publish flow and the launcher lock were made here,
+so this plugin is the app's primary home. Bringing the two repositories into
+step is a manual merge by hand, in whichever direction is wanted, never a
+blind re-copy over `app/`.
 
 ## The agents area: layout
 

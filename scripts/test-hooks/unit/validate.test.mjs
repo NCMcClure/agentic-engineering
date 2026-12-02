@@ -68,6 +68,7 @@ test("this checkout passes", (t) => {
   // docs/ is live: the reference is the generator's, and the whole tree meets the docs contract.
   assert.match(result.stdout, /^ok: docs\/reference\/ holds the \d+ files the generator writes, each current/m);
   assert.match(result.stdout, /^ok: the docs tree meets the docs contract \(scripts\/docs-lint\.mjs\)$/m);
+  assert.match(result.stdout, /^ok: every page under docs\/ meets the writing profile's firm rules \(scripts\/docs-lint\.mjs --profile\)/m);
   assert.doesNotMatch(result.stdout, /not on the docs contract yet/);
 });
 
@@ -594,7 +595,7 @@ test("an area the generator did not write is stale, and one made hidden or given
   assert.match(broken(), /^FAIL: \S+\/tidy: an area carries user-invocable: false/m);
   assert.match(broken(), /^FAIL: \S+\/tidy: an area stays callable: disable-model-invocation: true hides it from the model/m);
   assert.match(broken(), /^FAIL: \S+\/tidy: the area holds 2 end markers and 2 Route table headers; one generated block has one of each/m);
-  assert.match(broken(), /^FAIL: \S+\/tidy: an area has no README; what a person reads about it is its pages under docs\/areas\/tidy\//m);
+  assert.match(broken(), /^FAIL: \S+\/tidy: an area has no README; what a person reads about it is its pages under docs\/guide\/ and docs\/admin\/, which the site serves/m);
 });
 
 test("nothing beside the one plugin, and no install line names an area or an old name", () => {
@@ -843,6 +844,39 @@ test("an area that merged or split in the second half fails with the address it 
     `FAIL: notes/second.md:7: /${PICTURE}:visualize names ${PICTURE} as a plugin, and it is the docs area of ${ONE}; write /${ONE}:docs figure`,
     `FAIL: notes/second.md:8: /${ONE}:${LOOP} names ${LOOP}, an area of ${ONE} before it moved into design; write /${ONE}:design`,
   ]);
+});
+
+test("the gate holds every page to the writing profile: a firm finding fails, a heuristic one is a note", (t) => {
+  const GS = "docs/guide/getting-started";
+  const fm = (description) => ["---", "title: A page", `description: ${description}`, "tags: [one, two, three]", "---", ""].join("\n");
+  const ok = "A page that is fine.".padEnd(60, " x").trim() + ".";
+  const opening = Array.from({ length: 45 }, () => "word").join(" ") + ".";
+  const pages = {
+    "long-description": `${fm(`${"x".repeat(199)}.`)}\n${opening}\n`,
+    "no-opening": `${fm(ok)}\n## Straight to a heading\n\n${opening}\n`,
+    "bare-fence": `${fm(ok)}\n${opening}\n\n\`\`\`\nnpm test\n\`\`\`\n`,
+    "no-caption": `${fm(ok)}\n${opening}\n\n<Figure src="../../assets/goal-to-main.gif" alt="A goal moves through the areas as three issues, each in its own session." />\n`,
+  };
+  const dir = tree(t, {
+    json: { [`${GS}/meta.json`]: (m) => ({ ...m, pages: [...m.pages, ...Object.keys(pages)] }) },
+    write: Object.fromEntries(Object.entries(pages).map(([name, text]) => [`${GS}/${name}.mdx`, text])),
+  });
+  const result = gate(dir);
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stdout, new RegExp(`^FAIL: ${GS}/long-description\\.mdx:3: the description is 200 characters; write 55 to 75`, "m"));
+  assert.match(result.stdout, new RegExp(`^FAIL: ${GS}/no-opening\\.mdx:7: the opening is a heading`, "m"));
+  assert.match(result.stdout, new RegExp(`^FAIL: ${GS}/bare-fence\\.mdx:9: a code fence with no language`, "m"));
+  assert.match(result.stdout, new RegExp(`^FAIL: ${GS}/no-caption\\.mdx:9: a Figure with no caption`, "m"));
+  // The same tree with the four pages gone and one heading in title case: a note, and green.
+  for (const name of Object.keys(pages)) fs.rmSync(path.join(dir, GS, `${name}.mdx`));
+  const meta = path.join(dir, GS, "meta.json");
+  fs.writeFileSync(meta, fs.readFileSync(path.join(REPO, GS, "meta.json")));
+  const page = path.join(dir, GS, "how-it-works.mdx");
+  fs.writeFileSync(page, fs.readFileSync(page, "utf8").replace("## Three ways in", "## Three Ways In"));
+  const noted = gate(dir);
+  assert.equal(noted.status, 0, noted.stdout);
+  assert.match(noted.stdout, new RegExp(`^note: ${GS}/how-it-works\\.mdx:\\d+: check "Three Ways In" is in sentence case`, "m"));
+  assert.match(noted.stdout, /^ok: every page under docs\/ meets the writing profile's firm rules \(scripts\/docs-lint\.mjs --profile\), 1 note$/m);
 });
 
 test("the docs tree is live, so the gate fails on every finding of the docs lint, and without docs/meta.json it checks nothing", (t) => {

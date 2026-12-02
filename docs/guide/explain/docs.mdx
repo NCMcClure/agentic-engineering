@@ -4,7 +4,7 @@ description: Keep user docs, screenshots, and the README level with each change.
 tags: [docs, readme, screenshots, user-docs]
 ---
 
-The docs area makes user docs part of the change, the way a test is: the commit that moves a button also rewrites the page that describes it and retakes the screenshot that shows it, and a script checks that it did. Docs written after the code ship wrong, and a docs sprint at the end only moves the drift around. It works for any stack and any docs target, and it never blocks a turn: the same check fails the pull request in CI instead.
+The docs area makes user docs part of the change, the way a test is: the commit that moves a button also rewrites the page that describes it and retakes the screenshot that shows it, and a script checks that it did. Docs written after the code ship wrong, and a docs sprint at the end only moves the drift around. It works for any stack and any docs target, and it never blocks a turn: the same check fails the pull or merge request in CI instead.
 
 <Figure src="../../assets/figures/docs-move-with-code.gif" alt="One feature drawn three ways, as code, a docs page and a screenshot. The code changes, a checker marks the page and the shot as behind, an agent is told, and the page is rewritten and the shot retaken until all three agree again." caption="When the code changes, the page and the screenshot change with it, and the agent hears about it before the turn ends if they don't." />
 
@@ -26,7 +26,7 @@ Adopting the checks writes a writer contract into your project, so a person and 
 | A page | One topic, an opening summary of two to four sentences, about 120 lines at most, listed in the nav in reading order |
 | Facts | Every command, flag, default and example was run or read from the built product before it was written |
 | Screenshots | Made only by the capture harness, light and dark, the fictional cast only, any secret masked |
-| The change | Pages and shots move in the same commit or pull request, which names them or says why none |
+| The change | Pages and shots move in the same commit, or the same pull or merge request, which names them or says why none |
 
 ## Screenshots come from a harness
 
@@ -49,7 +49,7 @@ A README in a repo agents build fills up with prompts, rule restatements and plu
 
 ## What the area won't do
 
-- **It never blocks a turn.** A finding is a warning in the session; only CI fails the pull request.
+- **It never blocks a turn.** A finding is a warning in the session; only CI fails the pull or merge request.
 - **It never writes a screenshot by hand.** A shot the harness can't take is described in text instead.
 - **It never checks a project that hasn't opted in.** A project without the adopted checks gets no rule, no warning and no finding.
 

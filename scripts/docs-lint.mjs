@@ -14,7 +14,8 @@
 // Prints `file:line: message` per finding and sets exit code 1 on any. A tree
 // without docs/meta.json is not on the contract yet: one line, exit 0.
 // --profile runs the writing profile's checks instead (lintProfile below),
-// which the gate does not run yet.
+// which the gate runs too: a heuristic finding prints as `note: file:line:
+// message` and alone leaves the exit code 0.
 import fs from "node:fs";
 import path from "node:path";
 import { AREA_PLUGIN, DOCS_SITE, isHistory, walk } from "./lib.mjs";
@@ -388,6 +389,47 @@ function lintMeta(file, add) {
   }
 }
 
+// ---- what each meta.json lists ----------------------------------------------
+// The sidebar follows meta.json, not the folder, so a page or folder its
+// parent does not list is a page nobody finds. The generator writes its own
+// meta.json under docs/reference/, so that folder is its, not this check's.
+
+const GENERATED = `${DOCS}/reference`;
+const REST = new Set(["...", "z...a"]);
+
+/** The pages array of a meta.json, or null when it does not parse (lintMeta says why). */
+function metaPages(file) {
+  try { const m = JSON.parse(readText(file)); return Array.isArray(m?.pages) ? m.pages.filter((p) => typeof p === "string") : null; } catch { return null; }
+}
+
+/** Whether a pages array shows `name`: by name, by a rest entry, by `...name`, or hidden on purpose by `!name`. */
+const lists = (pages, name) => pages.some((p) => REST.has(p) || p === name || p === `...${name}` || p === `!${name}`);
+
+function lintListing(ctx, pages, metas, addAt) {
+  const rel = (p) => posix(path.relative(ctx.root, p));
+  const generated = (dir) => { const r = rel(dir); return r === GENERATED || r.startsWith(`${GENERATED}/`); };
+  const metaOf = new Map(metas.map((m) => [path.dirname(m), m]));
+  const noMeta = new Set();
+  for (const page of pages) {
+    const folder = path.dirname(page);
+    if (generated(folder)) continue;
+    const meta = metaOf.get(folder);
+    if (!meta) {
+      if (!noMeta.has(folder)) addAt(page)(1, `${rel(folder)}/ holds pages and no meta.json; add ${rel(folder)}/meta.json with a "title" and "pages" listing them in reading order`);
+      noMeta.add(folder);
+      continue;
+    }
+    const listed = metaPages(meta), name = path.basename(page, ".mdx");
+    if (listed && !lists(listed, name)) addAt(page)(1, `${rel(meta)} does not list this page; add "${name}" to its pages, where it falls in reading order`);
+  }
+  for (const meta of metas) {
+    const folder = path.dirname(meta), parent = metaOf.get(path.dirname(folder));
+    if (folder === ctx.docs || !parent || generated(folder)) continue;
+    const listed = metaPages(parent), name = path.basename(folder);
+    if (listed && !lists(listed, name)) addAt(meta)(1, `${rel(parent)} does not list this folder; add "${name}" to its pages, where it falls in reading order`);
+  }
+}
+
 // ---- links to the site ------------------------------------------------------
 // Outside docs/, a reader reaches a page by its URL on the site: the page's
 // path under docs/ without .mdx, a folder's index.mdx as the folder, and
@@ -455,6 +497,7 @@ export function lintDocs(root) {
   })(docs);
 
   for (const meta of metas) lintMeta(meta, addAt(meta));
+  lintListing(ctx, pages, metas, addAt);
   for (const page of pages) { ctx.file = page; lintPage(page, ctx, addAt(page)); }
   const README_ASSETS = readmeAssets(root); // the banner and the front page's figures: the root README's, not a page's
   for (const asset of assets) {
@@ -467,10 +510,12 @@ export function lintDocs(root) {
 
 // ---- the style profile ------------------------------------------------------
 // The writing profile's mechanical rules, held page by page. Not the contract:
-// the site compiles a page that breaks them, so the gate does not run them
-// until the reader-first tree replaces the old one. A writer runs them on
-// their own pages with --profile. Each check is a pure function of one parsed
-// page, returning [{ line, message }]; its threshold is a named constant.
+// the site compiles a page that breaks them, but the gate runs them on every
+// page and fails a firm finding. Two checks guess (heading case, a numbered
+// list that reads as a procedure), so their findings carry `heuristic: true`
+// and are notes: printed, never failed. Each check is a pure function of one
+// parsed page, returning [{ line, message, heuristic? }]; its threshold is a
+// named constant.
 
 export const DESCRIPTION_MIN = 55, DESCRIPTION_MAX = 75;
 export const TITLE_MAX_WORDS = 5;
@@ -495,6 +540,13 @@ export const PROCEDURE_MIN_ITEMS = 3;
 // it says like the changelog: its length, its words, and its headings are its
 // releases', so it is exempt from the length, words, H2-count and heading-case rules.
 const KEEPS_WHAT_IT_SAYS = new Set([`${DOCS}/reference/changelog.mdx`]);
+// The known-limits pages that hold numbered measured findings. Each numbered
+// item there is one finding: its claim in bold, then the run that showed it,
+// which is a record, not a step to carry out, and is not split without
+// splitting the measurement. So their numbered items are exempt from the
+// procedure check and the list-item word cap, and nothing else on them is.
+const MEASURED_FINDINGS = new Set([`${DOCS}/known-limits/one-plugin-cutover.mdx`, `${DOCS}/known-limits/plan-gate.mdx`]);
+const isNumbered = (u) => u.kind === "list" && /^\s*\d+[.)]\s/.test(u.text);
 
 const wordsOf = (s) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
 const unquoted = (s) => s.replace(/"[^"]*"|“[^”]*”/g, (m) => " ".repeat(m.length));
@@ -546,7 +598,7 @@ function readProfilePage(file, text) {
   }
   return { file, base: path.posix.basename(file), raw, plain, kinds, fences, units, meta, tags, prose, fmEnd, hasFm: !!fm,
     headings: raw.flatMap((_, i) => { const m = kinds[i] === "heading" && /^ {0,3}(#{1,6})\s*(.*?)\s*#*\s*$/.exec(plain[i]); return m ? [{ line: i + 1, level: m[1].length, text: m[2] }] : []; }),
-    keeps: KEEPS_WHAT_IT_SAYS.has(file) };
+    keeps: KEEPS_WHAT_IT_SAYS.has(file), measured: MEASURED_FINDINGS.has(file) };
 }
 
 /** 1. The description: one sentence ending in a period, DESCRIPTION_MIN to DESCRIPTION_MAX characters. */
@@ -601,7 +653,7 @@ function checkHeadings(page) {
     else if (h.level > DEEPEST_HEADING) out.push({ line: h.line, message: `an H${h.level}; go no deeper than H3, and split the section or use a table` });
     if (page.keeps) continue;
     const caps = wordsOf(h.text).slice(1).filter((w) => /^[("'“]?[A-Z][a-z]/.test(w));
-    if (caps.length >= TITLE_CASE_CAPITALS) out.push({ line: h.line, message: `check "${h.text}" is in sentence case: ${caps.join(", ")} keep a capital only if a product noun or UI label` });
+    if (caps.length >= TITLE_CASE_CAPITALS) out.push({ line: h.line, message: `check "${h.text}" is in sentence case: ${caps.join(", ")} keep a capital only if a product noun or UI label`, heuristic: true });
   }
   if (!page.keeps && !page.headings.some((h) => h.level === 2)) {
     const n = page.units.reduce((sum, u) => sum + wordsOf(u.text).length, 0);
@@ -621,15 +673,16 @@ function checkHeadingNames(page) {
   });
 }
 
-/** 7. Length: at most PAGE_MAX_LINES non-blank lines, and no paragraph over PARAGRAPH_MAX_WORDS words. */
+/** 7. Length: at most PAGE_MAX_LINES non-blank lines, and no paragraph or list item over PARAGRAPH_MAX_WORDS words. */
 function checkLength(page) {
   if (page.keeps) return [];
   const out = [], n = page.raw.filter((l) => l.trim()).length;
   if (n > PAGE_MAX_LINES) out.push({ line: 1, message: `the page is ${n} non-blank lines; keep it to ${PAGE_MAX_LINES}, and split it by purpose when it outgrows that` });
   for (const u of page.units) {
-    if (u.kind !== "text") continue;
-    const w = wordsOf(u.text).length;
-    if (w > PARAGRAPH_MAX_WORDS) out.push({ line: u.line, message: `a paragraph of ${w} words; keep one to ${PARAGRAPH_MAX_WORDS}, and break it at its second point` });
+    if (u.kind !== "text" && u.kind !== "list") continue;
+    if (page.measured && isNumbered(u)) continue;
+    const w = wordsOf(u.text.replace(/^\s*([-*+]|\d+[.)])\s/, "")).length; // the marker is not a word
+    if (w > PARAGRAPH_MAX_WORDS) out.push({ line: u.line, message: `a ${u.kind === "list" ? "list item" : "paragraph"} of ${w} words; keep one to ${PARAGRAPH_MAX_WORDS}, and break it at its second point` });
   }
   return out;
 }
@@ -704,13 +757,14 @@ function checkWords(page) {
   return out;
 }
 
-/** 14. A numbered list whose items mostly open on a bold sentence reads as a procedure (a heuristic, so a check). */
+/** 14. A numbered list whose items mostly open on a bold sentence reads as a procedure (a heuristic, so a note). */
 function checkProcedure(page) {
+  if (page.measured) return []; // its numbered lists are measured findings, not steps
   const out = [];
   let run = [];
   const flush = () => {
     const bold = run.filter((u) => /^\s*\d+[.)]\s+\*\*[^*]*\.\*\*|^\s*\d+[.)]\s+\*\*[^*]+\*\*\./.test(u.text));
-    if (run.length >= PROCEDURE_MIN_ITEMS && bold.length * 2 > run.length) out.push({ line: run[0].line, message: "check this numbered list: its items open on bold imperatives, so this reads as a procedure: use Steps" });
+    if (run.length >= PROCEDURE_MIN_ITEMS && bold.length * 2 > run.length) out.push({ line: run[0].line, message: "check this numbered list: its items open on bold imperatives, so this reads as a procedure: use Steps", heuristic: true });
     run = [];
   };
   let prevEnd = -1;
@@ -738,13 +792,16 @@ function docsPages(root) {
   return walk(docs).map(posix).filter((f) => f.endsWith(".mdx")).map((f) => `${DOCS}/${f}`).filter((f) => !f.startsWith(`${DOCS}/${ASSETS}/`)).sort();
 }
 
-/** Profile findings for the named pages (repo-relative .mdx paths; omitted, every page under docs/): [{ file, line, message, check }]. */
+/**
+ * Profile findings for the named pages (repo-relative .mdx paths; omitted, every page under docs/):
+ * [{ file, line, message, check, severity }], severity "fail" for a firm rule and "note" for a heuristic one.
+ */
 export function lintProfile(root, files) {
   root = path.resolve(root);
   const findings = [];
   for (const file of files ?? docsPages(root)) {
     const page = readProfilePage(file, readText(path.join(root, file)));
-    for (const [check, fn] of Object.entries(PROFILE_CHECKS)) for (const f of fn(page)) findings.push({ file, line: f.line, message: f.message, check });
+    for (const [check, fn] of Object.entries(PROFILE_CHECKS)) for (const f of fn(page)) findings.push({ file, line: f.line, message: f.message, check, severity: f.heuristic ? "note" : "fail" });
   }
   return findings.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
 }
@@ -769,11 +826,13 @@ function profileMain(root, paths) {
   const got = profileTargets(root, paths);
   if (got.error) { console.log(`docs-lint --profile: ${got.error}`); return 1; }
   const findings = lintProfile(root, got.files);
-  for (const f of findings) console.log(`${f.file}:${f.line}: ${f.message}`);
-  if (!findings.length) { console.log(`docs-lint --profile: ${got.files.length} page(s) meet the style profile`); return 0; }
+  for (const f of findings) console.log(`${f.severity === "note" ? "note: " : ""}${f.file}:${f.line}: ${f.message}`);
+  const firm = findings.filter((f) => f.severity === "fail"), notes = findings.length - firm.length;
+  const noted = notes ? `, ${notes} note(s)` : "";
+  if (!firm.length) { console.log(`docs-lint --profile: ${got.files.length} page(s) meet the style profile${noted}`); return 0; }
   const by = {};
-  for (const f of findings) by[f.check] = (by[f.check] ?? 0) + 1;
-  console.log(`docs-lint --profile: ${findings.length} finding(s) in ${new Set(findings.map((f) => f.file)).size} of ${got.files.length} page(s): ${Object.entries(by).map(([k, n]) => `${k} ${n}`).join(", ")}`);
+  for (const f of firm) by[f.check] = (by[f.check] ?? 0) + 1;
+  console.log(`docs-lint --profile: ${firm.length} finding(s) in ${new Set(firm.map((f) => f.file)).size} of ${got.files.length} page(s): ${Object.entries(by).map(([k, n]) => `${k} ${n}`).join(", ")}${noted}`);
   return 1;
 }
 

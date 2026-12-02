@@ -13,7 +13,7 @@ A repo's git rules live in the optional `teamwork` block of `.agents/manifest.js
 | Session hooks | Every Claude Code session with the plugin on | Judges each `git commit` and `git push` before it runs, runs the lint and coupled-file checks after an edit, and reports what a turn leaves behind |
 | `.githooks/pre-commit` | Any terminal, once a clone runs `git config core.hooksPath .githooks` | The commit rules for people committing outside Claude Code: protected branch, junk, credentials, and the test gate |
 | `permissions.deny` in `.claude/settings.json` | Claude Code, before a hook fires | Refuses `git push --force`, `-f`, `--force-with-lease`, and `--no-verify` on a commit or push |
-| CI gate | The forge, on every pull or merge request | The one check nobody can configure away locally |
+| CI gate | The forge, on every pull or merge request | That the repo still carries its conventions, and its unit lane: the one check nobody can configure away locally |
 
 The pre-commit hook is a Node script with no dependencies, so it runs in any clone and in CI without the plugin. Each clone turns it on once; the bootstrap does not set `core.hooksPath` for you unless asked to.
 

@@ -22,7 +22,7 @@ Every kind of fact an agent reads has one home in a repo, and each home has a si
 | Agent-facing contracts | `.agents/contracts/` | None |
 | Tasks, and checks still owed | Cards in the main checkout's `.agents/kanban/`, shared by every worktree | None |
 | Briefs for a round of agents | `.agents/briefs/common.md` and `.agents/briefs/rounds/<date>-<slug>.md`, tracked by git | 120 and 80 lines |
-| Reports | The agent's final message, the pull request's body, or the card | Never a file |
+| Reports | The agent's final message, the pull or merge request's description, or the card | Never a file |
 
 The budgets are `budgets.*` in `.agents/agent-works.json`, and the paths are `paths.*` in the same file. A file that is over for a good reason is accepted one finding at a time under `accept`, with its why, rather than by raising a budget for every file. The full table, with what never goes where, is [One home per kind of fact](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/agents/references/homes.md).
 

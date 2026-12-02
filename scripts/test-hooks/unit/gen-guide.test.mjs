@@ -50,6 +50,7 @@ function fixture(t, door = ROUTES) {
   write(dir, `plugins/${ONE}/hooks/hooks.json`, JSON.stringify(HOOKS));
   // The page the reference index sends you to for installing, which is written by hand.
   write(dir, "docs/guide/getting-started/installing.mdx", "---\ntitle: Installing\ndescription: Put the plugin on your machine.\n---\n\nInstall it.\n");
+  write(dir, "docs/guide/getting-started/meta.json", JSON.stringify({ title: "Getting started", pages: ["installing"] }));
   return dir;
 }
 // What start-here asks about the fixture's one area, and the skill it belongs to.

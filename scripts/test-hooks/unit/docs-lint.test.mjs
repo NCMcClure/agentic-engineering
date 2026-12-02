@@ -195,6 +195,9 @@ const cases = [
   ["an em-dash", { [BAD]: page("A dash — here.") }, BAD, 6, /em-dash/],
   ["an emoji", { [BAD]: page("Ship it \u{1F680}.") }, BAD, 6, /emoji/],
   ["a placeholder added to", { [BAD]: page("Some text first.", "", "This page is being written.") }, BAD, 8, /placeholder/],
+  ["a page its folder's meta.json does not list", { "docs/guides/extra.mdx": lines("---", "title: Extra", "description: D.", "---", "", "Text.") }, "docs/guides/extra.mdx", 1, /docs\/guides\/meta\.json does not list this page; add "extra" to its pages/],
+  ["a folder of pages with no meta.json", { "docs/more/a.mdx": lines("---", "title: A", "description: D.", "---", "", "Text.") }, "docs/more/a.mdx", 1, /docs\/more\/ holds pages and no meta\.json; add docs\/more\/meta\.json/],
+  ["a folder its parent's meta.json does not list", { "docs/guides/sub/meta.json": JSON.stringify({ title: "Sub", pages: ["a"] }), "docs/guides/sub/a.mdx": lines("---", "title: A", "description: D.", "---", "", "Text.") }, "docs/guides/sub/meta.json", 1, /docs\/guides\/meta\.json does not list this folder; add "sub" to its pages/],
   ["an em-dash in a generated reference page", { "docs/reference/area.mdx": page("A — B.") }, "docs/reference/area.mdx", 6, /em-dash/],
 ];
 
@@ -207,7 +210,7 @@ cases.push(
   ["a site link with a trailing slash", { "CONTRIBUTING.md": lines("# c", "", `See [the board](${DOCS_SITE}/guides/board/).`) }, "CONTRIBUTING.md", 3, new RegExp(`trailing slash.*write ${SITE}/guides/board(?!/)`)],
   ["the base with a trailing slash", { "CONTRIBUTING.md": lines("# c", `${DOCS_SITE}/`) }, "CONTRIBUTING.md", 2, new RegExp(`write ${SITE}(?!/)`)],
   ["a manifest URL to no page", { [MANIFEST]: lines("{", `  "documentationUrl": "${DOCS_SITE}/gone"`, "}") }, MANIFEST, 2, /docs\/gone\.mdx/],
-  ["a site link in the plugin's README", { "plugins/agentic-engineering/README.md": lines("# p", `[x](${DOCS_SITE}/areas/x)`) }, "plugins/agentic-engineering/README.md", 2, /docs\/areas\/x\.mdx/],
+  ["a site link in the plugin's README", { "plugins/agentic-engineering/README.md": lines("# p", `[x](${DOCS_SITE}/guide/x)`) }, "plugins/agentic-engineering/README.md", 2, /docs\/guide\/x\.mdx/],
 );
 
 test("site links to a page, to a folder's index, and to the base pass, a #hash ignored", (t) => {
@@ -226,6 +229,18 @@ for (const [name, edits, file, line, message] of cases) {
     expectFinding(lintDocs(docsTree(t, edits)), file, line, message);
   });
 }
+
+test("every page is listed: by name, by a rest entry, or by !name; a generated page under docs/reference/ needs no listing", (t) => {
+  const page = lines("---", "title: A", "description: D.", "---", "", "Text.");
+  const root = docsTree(t, {
+    "docs/guides/meta.json": JSON.stringify({ title: "Guides", pages: ["board", "later", "!hidden", "...deep"] }, null, 2),
+    "docs/guides/hidden.mdx": page,
+    "docs/guides/deep/meta.json": JSON.stringify({ title: "Deep", pages: ["..."] }, null, 2),
+    "docs/guides/deep/a.mdx": page,
+    "docs/reference/generated.mdx": page,
+  });
+  assert.deepEqual(lintDocs(root), []);
+});
 
 test("fails: a symlink under docs/", (t) => {
   const root = docsTree(t);
@@ -249,7 +264,7 @@ test("the command prints file:line: message and fails on a finding", (t) => {
 
 // ---- the style profile ------------------------------------------------------
 // lintProfile holds a page to the writing profile's mechanical rules. The gate
-// does not run it yet; a writer runs it on their own pages with --profile.
+// runs it on every page and fails a firm finding; a heuristic one is a note.
 // One page conforms to everything; each case breaks one rule in it and asserts
 // the line and message, and each rule has a passing edge beside it.
 
@@ -355,6 +370,7 @@ const profileCases = [
   // 7. length
   ["a page of more than 120 non-blank lines", CONFORMS + Array.from({ length: 100 }, (_, i) => `${i + 4}. The item.`).join("\n") + "\n", 1, /129 non-blank lines.*120/],
   ["a paragraph of 125 words", swap(DIALOG, LONG), 21, /125 words.*120/],
+  ["a list item of 125 words", swap("2. You can read it.", `2. ${LONG}`), 42, /list item of 125 words.*120/],
   // 8. one paragraph per line
   ["a hard-wrapped paragraph", swap(OPENING, WRAPPED), 7, /hard-wrapped.*join/],
   ["a hard-wrapped list item", swap("2. You can read it.", "2. You can\n   read it."), 42, /hard-wrapped/],
@@ -410,6 +426,7 @@ const profilePasses = [
   ["a numbered list of plain items", CONFORMS],
   ["a numbered list of bold labels", swap(LIST, "1. **Verdict**\n2. **Table**\n3. **Counts**")],
   ["a paragraph of exactly 120 words", swap(DIALOG, words(120))],
+  ["a list item of exactly 120 words", swap("2. You can read it.", `2. ${words(120)}`)],
 ];
 for (const [name, text] of profilePasses) {
   test(`profile passes: ${name}`, (t) => {
@@ -432,6 +449,23 @@ test("profile: the changelog page keeps what it says (no length, words, H2 or he
   assert.ok(profileOf(t, { "docs/guide/log.mdx": text }).length > 0, "the same page elsewhere has findings");
 });
 
+// A measured finding is one numbered item that opens on its claim in bold and
+// holds the run that showed it, so on a known-limits findings page it is not a
+// procedure and may run past the word cap; the same list anywhere else is held.
+const FINDINGS = swap(LIST, `1. **The host refuses it.** ${LONG}\n2. **The hook sees it.** Once.\n3. **The data is deleted.** Twice.`);
+test("profile: a known-limits findings list is neither a procedure nor held to the word cap, and only there", (t) => {
+  assert.deepEqual(profileOf(t, { "docs/known-limits/plan-gate.mdx": FINDINGS }), []);
+  const elsewhere = profileOf(t, { "docs/known-limits/directory-install.mdx": FINDINGS }).map((f) => f.check).sort();
+  assert.deepEqual(elsewhere, ["length", "procedure"], "another page in the folder is held");
+});
+
+test("profile: the heading-case and procedure checks are heuristics, so their findings are notes; the rest fail", (t) => {
+  const findings = profileOf(t, { [PAGE]: swap("## Setting it up", "## Setting It Up Now", swap(LIST, "1. **Open it.** A.\n2. **Pick it.** B.\n3. **Save it.** C.")) });
+  assert.deepEqual(findings.map((f) => [f.check, f.severity]), [["headings", "note"], ["procedure", "note"]], show(findings));
+  const firm = profileOf(t, { [PAGE]: swap(`${F}bash`, F) });
+  assert.deepEqual(firm.map((f) => [f.check, f.severity]), [["fence-language", "fail"]], show(firm));
+});
+
 test("profile: files name the pages to check, and omitted means every page", (t) => {
   const files = { [PAGE]: CONFORMS, "docs/guide/bad.mdx": swap("title: Scheduled reports", "title: One two three four five six") };
   assert.deepEqual(profileOf(t, files, [PAGE]), []);
@@ -443,7 +477,7 @@ test("profile: a placeholder fails the opening rule", (t) => {
   assert.ok(findings.some((f) => f.line === 7 && /opening/.test(f.message)), show(findings));
 });
 
-test("the command takes --profile with files and folders, prints findings, and fails on any", (t) => {
+test("the command takes --profile with files and folders, prints findings, and fails on any firm one", (t) => {
   const root = tempDir(t, "docs-profile-cli-");
   const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text); };
   write("docs/meta.json", JSON.stringify({ title: "T", pages: ["guide"] }));
@@ -455,6 +489,11 @@ test("the command takes --profile with files and folders, prints findings, and f
   const bad = runNode("scripts/docs-lint.mjs", ["--root", root, "--profile", path.join(root, "docs/guide"), path.join(root, "docs/admin/bad.mdx")]);
   assert.equal(bad.status, 1, bad.stdout);
   assert.match(bad.stdout, /^docs\/admin\/bad\.mdx:2: .*one to five/m);
+  // A heuristic finding alone is printed as a note and does not fail the run.
+  write("docs/notes/case.mdx", swap("## Setting it up", "## Setting It Up Now"));
+  const noted = runNode("scripts/docs-lint.mjs", ["--root", root, "--profile", path.join(root, "docs/notes")]);
+  assert.equal(noted.status, 0, noted.stdout);
+  assert.match(noted.stdout, /^note: docs\/notes\/case\.mdx:27: check "Setting It Up Now" is in sentence case/m);
   const outside = runNode("scripts/docs-lint.mjs", ["--root", root, "--profile", path.join(root, "README.md")]);
   assert.equal(outside.status, 1);
   assert.match(outside.stdout, /under docs\//);

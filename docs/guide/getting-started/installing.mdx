@@ -53,7 +53,7 @@ None of it sends telemetry, and all of it is Node unless named:
 | Hooks | 24 short commands that run at set moments in a session: when it starts, on each prompt, around tool calls, and when it stops. They read the repo's files and git config and run local `git`. Once a repo turns them on, two run the repo's own tests and plan check. | None. No hook opens a connection. |
 | The board | The `/kanban` pane and six board tools the agent uses, plus `aw`, the board's command line, on the agent's PATH. | None, unless you turn on the board's remote sync, which uses `gh` or `glab` under your login. |
 | A browser server | Starts with the session, for drawing on a Miro board. Chrome opens only when one of its tools is called. | Fetches its server from npm on first start, with usage statistics off. |
-| Only when someone asks | `gh` or `glab` for pull requests and issues, the two studio apps and the figure studio's Chromium, two optional Python scripts that download models, and the spec site on localhost. | Only when you or the agent start one. |
+| Only when someone asks | `gh` or `glab` for pull or merge requests and issues, the two studio apps and the figure studio's Chromium, two optional Python scripts that download models, and the spec site on localhost. | Only when you or the agent start one. |
 
 Every hook, with what it runs and when, is listed in [Hooks](../../reference/hooks.mdx).
 

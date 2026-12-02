@@ -30,7 +30,7 @@ The gate refuses `ExitPlanMode` for a plan file that does not end with its `## O
 
 8. **`permission_mode` is `plan` on UserPromptSubmit, PreToolUse, PostToolUse, and Stop while a session plans.** SessionStart and SubagentStart carry no `permission_mode`. So a prompt in plan mode is where the section's format is told.
 
-9. **A plan-file write is an ordinary `Write` or `Edit`.** Its `file_path` is the plan file, with `permission_mode: "plan"`. A `plansDirectory` passed with `--settings` was not honoured: the plan file went to the default plans folder.
+9. **A plan-file write is an ordinary `Write` or `Edit`.** Its `file_path` is the plan file, with `permission_mode: "plan"`. A `plansDirectory` passed with `--settings` was not honored: the plan file went to the default plans folder.
 
 10. **PreToolUse on `ExitPlanMode` carries the plan, and a deny's reason reaches the model.** `tool_input` is `{ plan, planFilePath }`, the plan's markdown read from the file. A hook that denied the first call with a reason saw the model edit the plan file as the reason said and call again with the longer plan.
 

@@ -71,7 +71,7 @@ node .agents/scripts/system-map.mjs --write               # regenerate the map, 
 | `1` | A warning: a stale map, an undeclared import, a module no node owns, and the rest |
 | `2` | The check itself could not run |
 
-`--json` prints the findings for a machine, and `--note "<text>"` adds text, such as a pull request description, to search for a `Diagram: none, <why>` line. The CI step `map-init` adds runs on Node 22 with enough history fetched for the range: `node .agents/scripts/system-map.mjs --changed <base>..HEAD --note "<the pull request description>"`. The copy is a snapshot, so copy it again after a plugin update. A repo without `.agents/system-map.json` is untouched: the script prints one line and exits 0.
+`--json` prints the findings for a machine, and `--note "<text>"` adds text, such as a pull or merge request's description, to search for a `Diagram: none, <why>` line. The CI step `map-init` adds runs on Node 22 with enough history fetched for the range: `node .agents/scripts/system-map.mjs --changed <base>..HEAD --note "<the request's description>"`. The copy is a snapshot, so copy it again after a plugin update. A repo without `.agents/system-map.json` is untouched: the script prints one line and exits 0.
 
 ## Where it does not reach
 

@@ -8,7 +8,7 @@ The design area holds two gates. The design guard is a hook on each shell comman
 
 The plain-language versions are [Design](../../guide/quality/design.mdx) and [One design system](../../guide/quality/one-design-system.mdx).
 
-## The look-work guard
+## What the design guard refuses
 
 The guard is inert until a project has `.agents/perceptual/config.json`, and silent where you turned the plugin off and the perceptual folder is not committed. It reads `budget.match` (the patterns of the commands that render) and `budget.free` (default 3) from that config:
 
@@ -22,7 +22,7 @@ A render whose size the text does not say (a pattern with no shot names) goes th
 A refusal reaches the agent as the reason, and starts like this: "perceptual-loop budget: this command renders 12 shots (--group smoke); more than 3 needs its reason in the command." It goes on to list the smaller runs that would answer the question. The guard reads the command the way a shell does: a render inside `bash -c "..."` or `powershell -Command "..."` is seen, a commit message that quotes one is not, and a render behind `aw lock run <resource> ... -- <command>` or `aw lease ... -- <command>` is judged as the command it runs. The commands themselves are on [The pl command line](../command-lines/pl-command-line.mdx).
 
 <Callout type="info" title="The design guard matches command text, so it is no security boundary">
-A render command quoted as an argument of another program still matches, and a render hidden in a script or in `$(...)` is not seen. It keeps cooperating agents to the budget; it does not stop one that is trying to get round it.
+A render command quoted as an argument of another program still matches, and a render hidden in a script or in `$(...)` is not seen. It keeps cooperating agents to the budget; it does not stop one that is trying to get around it.
 </Callout>
 
 ## The design check
@@ -34,8 +34,8 @@ Adopting a system (the `adopt` route) commits three files: the pin `.agents/desi
 | Key | What it pins |
 |---|---|
 | `system`, `version`, `source`, `ref` | Which design system, at which version and tag, and where it came from |
-| `tokens` | The files where raw colour values may be defined |
-| `banned.values` | `["color"]` bans raw colours outside the token files |
+| `tokens` | The files where raw color values may be defined |
+| `banned.values` | `["color"]` bans raw colors outside the token files |
 | `banned.classes` | Class families, each a `name` and a `pattern` (a hand-set radius, say) |
 | `allow` | The repo path of the allow file |
 | `include`, `exclude` | The globs scanned; by default every `.css`, `.scss`, `.ts`, `.tsx`, `.js`, `.jsx`, `.vue`, `.svelte`, `.html`, and `.astro` file |
@@ -46,7 +46,7 @@ The checker always skips `node_modules`, build output, `.agents/`, `*.d.ts`, `*.
 
 | Rule | It finds |
 |---|---|
-| `color` | A hex colour or a colour function (`rgb`, `hsl`, `oklch` and the rest) holding a number once every `var(...)` is taken out, so `hsl(var(--primary))` passes and `hsl(210 40% 98%)` does not |
+| `color` | A hex color or a color function (`rgb`, `hsl`, `oklch` and the rest) holding a number once every `var(...)` is taken out, so `hsl(var(--primary))` passes and `hsl(210 40% 98%)` does not |
 | A family name | A class whose utility matches that family's pattern, read from `class` and `className` strings, `cn`, `clsx`, `cva` and their kin, and CSS `@apply` |
 | `allow` | An allow entry with no reason, or one that matches nothing now, so the list cannot rot |
 
@@ -64,7 +64,7 @@ It exits 0 with nothing found, 1 with a finding, and 2 when there is no readable
 An exception goes in the allow file the pin names, and the `check` route adds one only after you say yes. An entry with no `reason` allows nothing:
 
 ```json
-{ "allow": [ { "file": "src/charts/**", "rule": "color", "text": "#0b6e4f", "reason": "the partner's logo colour, fixed by contract" } ] }
+{ "allow": [ { "file": "src/charts/**", "rule": "color", "text": "#0b6e4f", "reason": "the partner's logo color, fixed by contract" } ] }
 ```
 
 `text` narrows an entry to that value; without it, the entry allows the rule in every file its glob matches. To move a repo to a new tag of the system, change the tag in your profile and ask for the adopt route with `--upgrade`: it moves the pin, keeps its token files and globs, and replaces the checker and the rules.
@@ -72,6 +72,6 @@ An exception goes in the allow file the pin names, and the `check` route adds on
 ### What the check won't do
 
 - **Classes built at run time.** It reads text, not syntax, so a class assembled from pieces is missed.
-- **Named colours.** `red` and `white` are not looked for.
+- **Named colors.** `red` and `white` are not looked for.
 - **Native front ends.** It covers web source only.
 - **How a page looks.** That is the look-work loop of [Design](../../guide/quality/design.mdx).
