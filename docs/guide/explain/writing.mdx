@@ -4,4 +4,69 @@ description: Write prose in your own voice, free of the tells of a model.
 tags: [writing, voice, prose, ai-tells]
 ---
 
-This page is being written.
+The writing area keeps a profile of how you write and holds the prose Claude writes for people to it: emails, docs, READMEs, reports, posts, and chat replies. The profile loads into every session as one of your own rules. When you say a draft is "too formal" or "not my voice", the remark is recorded, folded into the profile later, and logged so you can undo it. Nothing is learned until you've calibrated once from your own samples, which only you can start.
+
+<Figure src="../../assets/figures/profile-page-revised.gif" alt="You tell Claude a draft sounds too formal, and a hook writes the remark down. When the turn ends, a second hook finds it pending and Claude forks a helper, which rewrites one line of your profile, logs the old and new wording, and clears the remark. The next session starts with the new line in its instructions." caption="Say how you write once, and it becomes a line in the profile every later session loads." />
+
+## What the profile covers
+
+| It covers | It never covers |
+|-----------|-----------------|
+| Emails, docs, READMEs, reports, posts, summaries, and chat replies | Code |
+| Your tone, rhythm, vocabulary, and formatting habits, written as instructions | Commit messages |
+| Rewrites of text you hand it, and checks of text that already exists | Pull request descriptions |
+
+The profile is kept short on purpose, inside a fixed line budget, because every line of it is paid for in every session you start. Five true things about how you write beat twenty guesses. Without a profile, Claude writes to plain defaults and mentions once that calibrating would make its drafts sound like you.
+
+## How it learns your voice
+
+| When | What happens |
+|------|--------------|
+| You give style feedback ("too formal", "doesn't sound like me", "stop using em-dashes") | The remark is recorded, and Claude is told to honor it in the reply it's writing now. |
+| Claude finishes a turn with feedback waiting | A helper folds the remark into the profile as an in-place revision of one line, and logs the old and new wording. It runs at most once a session and an hour apart, and nothing asks you first. |
+| A new session starts | The revised line is already in Claude's instructions, and it comes back after a compaction too. |
+
+The learning runs only once you have a profile, and on a machine without Node it stays off.
+
+## Setting it up
+
+<Steps>
+<Step>
+
+**Calibrate once.** Say "calibrate my writing voice". Claude asks for two to four samples of prose you wrote (a few hundred words in all is enough), studies them, runs a short interview, and writes your profile. The samples are kept, so a later rebuild can reuse them; with none to hand, it works from the interview alone.
+
+</Step>
+<Step>
+
+**Write as usual.** Ask for a draft, a rewrite, or a reply, and Claude writes it in your voice, then rereads it for clusters of AI tells before you see it.
+
+</Step>
+<Step>
+
+**Check text you already have.** Ask Claude to check a document for AI tells, and it gives a verdict on what it finds and rewrites the text in your voice if you want.
+
+</Step>
+</Steps>
+
+## What counts as an AI tell
+
+One tell means little, since people use em-dashes and lists of three too. A draft fails only when tells stack up in one passage, and the fix is a rewrite in your voice, not a synonym swapped in:
+
+| Kind | Looks like | Instead |
+|------|------------|---------|
+| Style words | "underscores", "crucial", "landscape", "leverage", "delve into" | The word you'd say aloud to a colleague: "use", "look at" |
+| Rhetorical habits | Runs of three, "not only X but Y", trailing "highlighting the need for" clauses, hedging | Assert the point, and make lists as long as the content |
+| Rhythm and shape | Same-length sentences, an intro that previews, a closing summary | A short sentence after a long one, and stop at the last real point |
+| Formatting | Bold-label pseudo-lists, bullets for connected ideas, a cluster of em-dashes | Real prose, or a real list |
+
+The full list, with its caveats and the detection research it draws on from 2025 and 2026, is the [AI tells catalog](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/writing/references/ai-tells.md).
+
+## Seeing, undoing, or pausing what it learned
+
+Ask to review your writing profile, a route only you start. Claude shows the profile, its line count against the budget, and the recent revisions with their old and new wording. From there you can revert a revision, prune lines that overlap, edit any line yourself, or pause learning and resume it later; a full rebuild is calibrating again.
+
+<Callout type="warn" title="Uninstalling the plugin deletes your samples and change log">
+Unless you keep the plugin's data when you uninstall, your writing samples and the log of revisions go with it. Your profile stays, since it lives with your own rules. Where each piece lives is in [State on disk](../../admin/repo-setup/state-on-disk.mdx).
+</Callout>
+
+Every route is listed in [Writing routes](../../reference/routes/writing.mdx). If you used write-like-me as a plugin of its own, see [Upgrading](../getting-started/upgrading.mdx).
