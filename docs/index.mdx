@@ -3,4 +3,38 @@ title: Agentic Engineering
 description: One Claude Code plugin with eight areas, each a fix for a problem that keeps turning up when engineering with agents.
 ---
 
-This page is being written.
+Agents can write the code. What they don't do on their own is keep a project something you can scale, maintain, understand, and hand to a user. `agentic-engineering` is one Claude Code plugin whose eight areas each hold one of those lines, so what an agent ships is software you would have signed off on.
+
+**It scales.** Planning settles what is being built before anyone builds it. Agents runs many pieces of that work in parallel without sessions stepping on each other or starving your machine of the compute a test-heavy build needs. Delivery holds every contributor's agents to the same standards, so a team can grow and still move fast in one direction.
+
+**You can still follow it.** People no longer read every line an agent writes, so the understanding has to live somewhere they will look. Docs moves the user docs in the same change as the code, draws the system map from the code itself, and turns a mechanism into an animated figure a stakeholder understands at a glance. You always know what changed and how it works, and so do the people using it.
+
+**It is good, not only finished.** A great deal of what makes software usable is judged by eye or ear: an interface, a render, an animation, a sound. Design gives an agent a way to iterate on exactly that, and holds every front end to the design system you already have. Code keeps the code small and its structure sound as it grows.
+
+**It sounds like you, and it compounds.** Writing runs through all of it: docs, specs, figures and copy come out in one voice, yours. Harness is the work on the agent's own surroundings: it keeps a repo's instructions and guard rails in order, shows why a session went wrong, and turns something you worked out with an agent into a plugin held to a standard, so the next project starts ahead.
+
+No single area is the point. Each closes one way a project built with agents goes wrong, and the sum is a project that reaches the goal you set for it.
+
+> The premise: agents didn't make the fundamentals optional. They made them necessary.
+
+## One plugin, not a pile
+
+There used to be twelve plugins here, listing about eighty skills between them, and a job does not say which one it needs. Now there is one thing to remember. `/agentic-engineering:start-here` asks what you want to do, explains the area that does it, and hands off to the route that does the work. You can also skip it and ask for the work in plain words.
+
+<Figure src="./assets/routes-behind-names.gif" alt="How one plugin keeps 78 routes behind nine names. A session lists nine names, not 78 routes: a route is a document that takes no room in the context window until an area reads it." caption="A session lists nine names, not 78 routes. A route is a document that takes no room in the context window until an area reads it." />
+
+## Where to go next
+
+<Cards>
+<Card title="Install" description="Add the catalog, install the plugin, turn its hooks on for a repo, and keep it up to date." href="./install.mdx" />
+<Card title="How it works" description="How a person reaches the plugin through start-here, how an agent calls an area by name, and why a route costs nothing until it is taken." href="./how-it-works.mdx" />
+<Card title="Planning" description="Pin down a vague request by interview, then take the work from spec to plan to a test-first build, one issue at a time." href="./areas/planning/index.mdx" />
+<Card title="Agents" description="Run work in parallel from a kanban board the person and the agents share, each card built by a subagent in its own worktree." href="./areas/agents/index.mdx" />
+<Card title="Delivery" description="Team git conventions that hold whoever is typing, from setting a repo up to tests across the lanes to a merged pull request." href="./areas/delivery/index.mdx" />
+<Card title="Code" description="Build at the simplest rung that holds, reuse before building, track debt, and restructure a repo that has already accreted." href="./areas/code/index.mdx" />
+<Card title="Design" description="Hold work judged by eye or ear to measured shots, leave taste to its owner, and keep a web front end on one design system." href="./areas/design/index.mdx" />
+<Card title="Docs" description="Keep user docs, the README, a system map, and animated figures moving in the same change as the code." href="./areas/docs/index.mdx" />
+<Card title="Writing" description="Write human-facing prose in your own voice, free of the tells that mark text as written by a model." href="./areas/writing/index.mdx" />
+<Card title="Harness" description="Everything that shapes what an agent knows and may do, from a plugin's hooks to a session's context to a repo's agent-facing setup." href="./areas/harness/index.mdx" />
+<Card title="Reference" description="The generated pages: every area's routes, the hooks, and the changelog." href="./reference/index.mdx" />
+</Cards>
