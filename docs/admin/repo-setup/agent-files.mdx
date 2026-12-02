@@ -4,4 +4,90 @@ description: One home per kind of fact an agent reads, and how a repo is set up.
 tags: [agent-files, hubs, memory, decisions, setup]
 ---
 
-This page is being written.
+Every kind of fact an agent reads has one home in a repo, and each home has a size budget, because a file that grows past its budget stops being read and a fact written in four places ends up disagreeing with itself. Everything agent-facing lives under `.agents/`, beside the root `AGENTS.md` and its hubs; `./docs` is for the people who use the project. One command, `aw doctor`, checks every home at once. The plain-language versions are [Agents](../../guide/build/agents.mdx) and [Harness](../../guide/harness/harness.mdx).
+
+## One home per kind of fact
+
+| Kind of fact | Its home | Budget |
+|---|---|---|
+| What is where | The root `AGENTS.md`, and a hub `AGENTS.md` in every code directory that has subdirectories | 200 lines, 40 a hub |
+| Project rules | The root `AGENTS.md` under Rules, five lines each, linking to the why | Inside the root's 200 |
+| How the homes work | `.agents/README.md`, generated and stamped with the plugin's version | 120 lines |
+| Why, measurements, lessons | A memory, `.agents/memory/<folder>/<date>-<slug>.md` | 400 lines a file, 12 files a folder |
+| Memory indexes | `INDEX.md` at every level, generated from each memory's description | 160 characters a line |
+| Status | The one status memory: goal, current focus, known issues as card links | 120 lines |
+| What is done | The git log and the closed cards, which `aw status` prints | Derived, never written |
+| Decisions | `.agents/decisions/NNNN-slug.md`, with a generated index | 150 lines a record |
+| Words | The glossary, `.agents/CONTEXT.md` | 300 characters a row |
+| Agent-facing contracts | `.agents/contracts/` | None |
+| Tasks, and checks still owed | Cards in the main checkout's `.agents/kanban/`, shared by every worktree | None |
+| Briefs for a round of agents | `.agents/briefs/common.md` and `.agents/briefs/rounds/<date>-<slug>.md`, tracked by git | 120 and 80 lines |
+| Reports | The agent's final message, the pull request's body, or the card | Never a file |
+
+The budgets are `budgets.*` in `.agents/agent-works.json`, and the paths are `paths.*` in the same file. A file that is over for a good reason is accepted one finding at a time under `accept`, with its why, rather than by raising a budget for every file. The full table, with what never goes where, is [One home per kind of fact](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/agents/references/homes.md).
+
+## Hubs and the CLAUDE.md twin
+
+A hub is an `AGENTS.md` that says what each child directory holds, and the root one carries the project's rules. Claude Code reads `CLAUDE.md`, so every `AGENTS.md` has a twin beside it with no content of its own. `claude.twins` in the config picks the form:
+
+| `claude.twins` | The twin is |
+|---|---|
+| `link` | A tracked symlink to `AGENTS.md`; the default where the config does not say, and a one-line file on Windows |
+| `generated` | A git-ignored one-line file, `@AGENTS.md`, healed at session start |
+| `committed` | A tracked one-line file |
+| `off` | No twin |
+
+## The routes that keep these files
+
+The harness area owns a repo's agent-facing setup, on the `aw` command line that lives in the agents area:
+
+| Route | Use it when |
+|---|---|
+| `memory` | Reading project memory, recording a lesson, or updating the status |
+| `decisions` | A hard-to-reverse choice, a new term for the glossary, or a contract page |
+| `hubs` | A directory was added or moved, or a hub finding came up |
+| `guard` | The agents guard refused or warned, or a mistake must not recur |
+| `doctor` | Agent files are bloated or repeated, or the machine lacks a tool |
+| `setup` | Setting a repo up for agent work, or installing the `aw` launcher |
+
+The agent takes the first five on its own; `setup` runs only when you ask for it. The commands behind them are [The aw command line](../command-lines/aw-command-line.mdx).
+
+## What setup does to a repo
+
+`setup` plans first and shows what it would create, change and leave alone, then applies on your yes. It writes `.agents/agent-works.json` (whose presence turns the agents guard on and marks the repo for the plugin), `.agents/README.md`, a root `AGENTS.md` if there is none, the memory tree with its status memory, the decisions folder and its index, the glossary, lines in `.gitignore`, and the `CLAUDE.md` twins.
+
+It never overwrites a file that is there, except the generated `.agents/README.md`, and never moves one: agent material it finds under `./docs` is reported with the `git mv` to run. A config written by `setup` commits the board (`kanban.tracked: true`) unless you ask for a local one; without a config, the board stays out of git.
+
+## Coming from agent-works 0.x
+
+<Accordions>
+<Accordion title="What the session hook does for a repo that already has a config">
+
+For a repo with `.agents/agent-works.json`, the session hook does this once and silently after that. It writes `.agents/retired/agent-works/config-additions.json` with the keys that keep three changed defaults as they were, and asks the agent to merge them into the config and delete the file; it never rewrites your config, and a reminder stands at session start until they are merged. It also moves a board still in `.agents/board` to `.agents/kanban`, from a session in the main checkout.
+
+| Key it adds | Written when |
+|---|---|
+| `"claude": { "twins": "generated" }` | The config named no form for the twins |
+| `"guard": { "locks": "deny" }` | The config did not say how to treat a command run outside its lock |
+| `"kanban": { "tracked": true }` | Git holds the board's folder |
+
+</Accordion>
+<Accordion title="What changed in 1.0">
+
+| Was | Is |
+|---|---|
+| Python 3.9 and a TypeScript pane | Node 22, `.mjs` only, nothing built |
+| `aw kanban` | `aw board`; `aw kanban` still answers for this major version |
+| A gate could be moved to done | A gate closes only with `aw board settle <id> --evidence "<the command and its result>"` |
+| `aw lock run ... -- "a shell line"` passed the string to a shell | The words after `--` are a program and its arguments; a shell line is `-- bash -c "<line>"` |
+| `CLAUDE.md` twins were git-ignored generated files by default | A tracked symlink to `AGENTS.md` by default (`claude.twins: "link"`) |
+| Config patterns were Python regular expressions | JavaScript regular expressions; inline flags like `(?i)` and `(?P<n>...)` groups need rewriting, and `aw doctor` reports one that does not compile as `CONFIG_INVALID` |
+| The guard refused a resource's command run outside its lock | It warns; `guard.locks: "deny"` refuses as before |
+| `python -B hooks/guard.py --explain` | The agents guard's `--explain`, covered in [The agents guard](../guards/agents-guard.mdx) |
+| No machine check | `aw doctor --machine` |
+| Cards said `## Done looks like` | New cards say `## Done when`; the old heading is still read |
+| The plugin options `kanbanDir` and `startMode` | `paths.kanban` in the config, and `aw board config --start-mode` |
+| The `kanban-cards` skill | The agents area's `board` route |
+
+</Accordion>
+</Accordions>

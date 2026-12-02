@@ -4,4 +4,88 @@ description: Stricter git rules for a team, and the four layers they come from.
 tags: [team-rules, git, teamwork, manifest, layers]
 ---
 
-This page is being written.
+A repo's git rules live in the optional `teamwork` block of `.agents/manifest.json`, laid over defaults that protect the default branch, ask before a push, refuse credentials and junk, and force no test run. Every key is optional, and a key of the wrong type takes its default rather than failing, so a guard that cannot read a setting keeps guarding. Four layers read the same block, which is what keeps a rule the same at a commit, an edit and a stop. The plain-language version is [Delivery](../../guide/build/delivery.mdx).
+
+## Four layers, one set of rules
+
+| Layer | Where it runs | What it enforces |
+|---|---|---|
+| Session hooks | Every Claude Code session with the plugin on | Judges each `git commit` and `git push` before it runs, runs the lint and coupled-file checks after an edit, and reports what a turn leaves behind |
+| `.githooks/pre-commit` | Any terminal, once a clone runs `git config core.hooksPath .githooks` | The commit rules for people committing outside Claude Code: protected branch, junk, credentials, and the test gate |
+| `permissions.deny` in `.claude/settings.json` | Claude Code, before a hook fires | Refuses `git push --force`, `-f`, `--force-with-lease`, and `--no-verify` on a commit or push |
+| CI gate | The forge, on every pull or merge request | The one check nobody can configure away locally |
+
+The pre-commit hook is a Node script with no dependencies, so it runs in any clone and in CI without the plugin. Each clone turns it on once; the bootstrap does not set `core.hooksPath` for you unless asked to.
+
+## The keys of the teamwork block
+
+| Key | What it does | Default |
+|---|---|---|
+| `protectedBranches` | Branches a commit or push is refused on | The manifest's `default_branch`, else `main` and `master` |
+| `branchPrefixes` | Branch prefixes; the first is the one a refusal suggests | None: any `<type>/<topic>` |
+| `requireTestsPass` | Runs the test command before every commit and when a turn ends with source changed, and refuses on failure | `false` |
+| `test` | `command`, `dir`, `sourcePatterns` (what counts as source for the stop gate), `testPatterns`, `timeoutSeconds` | No command, `.`, common source extensions, none, `240` |
+| `build` | `command` and `dir`, run in place of the tests by the hard gate where a repo has none yet | No command |
+| `lint` | `command` run on each edited file matching `filePatterns`, with `{file}` as its path; a failure goes back to the agent | No command |
+| `coupledFiles` | Groups of `files` with a `message`: editing one names the others | None |
+| `secretPatternsExtra` | Credential patterns added to the built-in ones | None |
+| `junkPatterns` | Paths that are never committed; `.env.example`, `.env.sample` and `.env.template` never count | `.DS_Store`, `Thumbs.db`, `node_modules/`, `__pycache__/`, `.env` files |
+| `scan` | `maxFileBytes`: how much of each staged file the credential scan reads | `524288` |
+| `rules` | Switches one rule off with `false`: `blockCommitOnProtected`, `blockPushToProtected`, `blockForcePush`, `blockNoVerify`, `blockSecrets`, `blockJunk`, `askBeforePush`, `stopGate` | Every rule on |
+| `escapeHatch` | The variable that lets one command through when set on it | `TEAMWORK_ALLOW` |
+| `provider` | `github`, `gitlab`, or `auto` to read the forge off the remote | `auto` |
+| `remote` | The remote the briefing and the guard read | `origin` |
+| `docs` | `files` and `watchPatterns`, kept for tools that read them; no hook checks documentation | `README.md`, `CLAUDE.md` |
+
+`testPatterns` is read into the settings, but no hook acts on it today. How the guard uses `escapeHatch`, and what each refusal says, is [The git guard](../guards/git-guard.mdx). A block that makes passing tests a hard gate and tightens the branches looks like this:
+
+```json
+{
+  "teamwork": {
+    "requireTestsPass": true,
+    "test": { "command": "npm test", "sourcePatterns": ["^src/"], "timeoutSeconds": 240 },
+    "protectedBranches": ["main", "release"],
+    "branchPrefixes": ["feature/", "fix/", "chore/"],
+    "lint": { "command": "eslint {file}", "filePatterns": ["\\.ts$"] },
+    "coupledFiles": [{ "files": ["schema.sql", "src/models/*"], "message": "Schema and models change together." }],
+    "rules": { "askBeforePush": false }
+  }
+}
+```
+
+## Setting a repo up
+
+<Steps>
+<Step>
+
+**Ask for the bootstrap.** In the repo, ask the agent to put it on the team conventions. The bootstrap is a route only a person starts. It reads the folder first and asks only what it cannot read: a one-line description, a template (`library` or `node-service`) for a folder with no source yet, and the forge where the remote does not name one.
+
+</Step>
+<Step>
+
+**Read the dry run.** The agent runs the scaffold with `--dry-run` and shows every path it would write: the manifest with its `lanes`, the root `AGENTS.md` and its `CLAUDE.md` link, the repo's check scripts under `.agents/scripts/`, a managed `.gitignore` block, the CI gate (`.github/workflows/team-conventions.yml` or `.gitlab/ci/team-conventions.yml`), the deny rules merged into `.claude/settings.json`, and `.githooks/pre-commit`. A folder that already has files gets the conventions around its code, and no file it did not write is overwritten.
+
+</Step>
+<Step>
+
+**Let it run.** The real run ends with the repo's own check, which prints `verify-standard.mjs: conventions ok` when the tree meets the conventions. Asking for `init-project --strict` instead writes the same files plus `"requireTestsPass": true` and the test command.
+
+</Step>
+<Step>
+
+**Commit, then push when you choose.** Everything is local: nothing is created on a forge, committed or pushed. A repo with no commits takes its first one on the default branch, which the git guard allows exactly once; a repo with history commits on a branch.
+
+</Step>
+</Steps>
+
+## Coming from agentic-teamwork 0.x
+
+The first session after the update moves an old layout. The settings become the `teamwork` block with everything the old file enforced spelled out, so nothing loosens, and the old files are parked under `.agents/retired/agentic-teamwork/`, which you may delete once the move is committed.
+
+| Was | Is |
+|---|---|
+| `.claude/teamwork.json` | The `teamwork` block of `.agents/manifest.json` |
+| `.claude/rules/team-workflow.md` | The plugin's session lines; the file is retired |
+| A bash `.githooks/pre-commit` with `lib-guard.sh` | A Node `.githooks/pre-commit` that reads the manifest |
+| `/teamwork-init` | `bootstrap` and `init-project` |
+| `/teamwork-audit` | `audit-project` |
