@@ -71,8 +71,8 @@ test("the rubric has a section for every check the scorer knows, and marks the m
   const known = runScore(scan, { grades }).dimensions.flatMap((d) => d.checks.map((c) => [c.id, c.kind]));
   const sections = [...text("core", "references", "rubric.md").matchAll(/^### ([A-Z]{2}\d) · (.*)$/gm)].map((m) => [m[1], /\(mechanical/.test(m[2]) ? "m" : "j"]);
   assert.deepEqual(sections, known);
-  assert.equal(known.filter(([, kind]) => kind === "m").length, 18, "the README counts them");
-  assert.match(text("README.md"), /^Eighteen of the rubric's checks are mechanical/m);
+  assert.equal(known.filter(([, kind]) => kind === "m").length, 18, "the docs page counts them");
+  assert.match(fs.readFileSync(path.join(REPO, "docs", "areas", "harness", "plugins.mdx"), "utf8"), /^Eighteen of the rubric's checks are mechanical/m);
 });
 
 test("each house check the rubric sends to mechanical-checks.md has its rule and its fix there", () => {
