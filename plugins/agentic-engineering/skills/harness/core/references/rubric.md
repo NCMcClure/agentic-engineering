@@ -230,7 +230,9 @@ that narrates mechanical loops. Signals locate; you judge.
 ### CS3 · No orphans (mechanical)
 
 Graded by the script from `orphans`: files nothing in the plugin references.
-`README.md` and `CHANGELOG.md` are structural and never count. Two kinds of
+`README.md` and `CHANGELOG.md` are structural and never count, and neither does
+the changelog a skill keeps of the plugin it was made from, a markdown file
+directly in `skills/<skill>/history/`. Two kinds of
 file are reached without their name being written: an agent, by its address
 (`<plugin>:<name>`), and a file in a `templates/` tree a scaffold copies
 whole, where a file outside the tree names that directory.

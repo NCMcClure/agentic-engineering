@@ -1,0 +1,46 @@
+---
+title: Setting the map up
+description: Give a repo a system map, connect Miro and its credentials, and run the map check by hand and in CI.
+---
+
+This page covers what a repo needs before [the system map](./system-map.mdx) works: the plugin, the browser tools for drawing on Miro, the credentials (there are none to hand over), and how to run the check yourself.
+
+## Getting a map
+
+[Install](../../install.mdx) covers adding the plugin; start a new session after installing. The map and its check need Node 22 and nothing else. Then ask for a map in words, which is the `map-init` route, once per repo. It proposes the `@system` annotations from the import graph, writes `.agents/system-map.json` and the committed map, records the board, publishes the first frame, and on request copies the checker in for CI.
+
+Drawing it on a board also needs:
+
+- Node 22.12 or newer (20.19 also works for the browser server), with npx.
+- Google Chrome, for the live check.
+- The Miro MCP connected, for publishing.
+
+The `browser-setup` route, which you ask for, checks the machine and gets the browser connected: it checks Node, npx, and Chrome, connects the bundled browser server on the current surface, and waits while you sign in to Miro once. An agent reaches these as `/agentic-engineering:docs map-init` and `/agentic-engineering:docs browser-setup`.
+
+Coming from `marvelous-miro`: this plugin replaces it, with the same scripts and skills under a name that says what they are for. If you had that one installed, uninstall it and install this one; it will not update in place. A repo that adopted the map needs no change, and a Chrome profile you signed in to Miro with under `~/.cache/marvelous-miro/` stays the one in use. A checker copied into a repo for CI keeps working, and names the old slash commands in two of its messages until it is copied in again. [Install](../../install.mdx) has the general upgrade path.
+
+## Credentials
+
+The plugin holds none, and asks for none.
+
+- **Publishing** goes through the Miro MCP you connect yourself (the Miro connector, or `claude mcp add --transport http miro https://mcp.miro.com/`). Its sign-in is between you and Miro; no script here sees a token, and there is no API key to set.
+- **The live check** drives a Chrome window through the bundled `miro-browser` server (chrome-devtools-mcp, pinned to one version, fetched by `npx` on first start). That Chrome uses a profile of its own under `~/.cache/system-map/chrome-profile`, and you sign in to Miro there once, yourself. The agent never types a password, and no script reads the profile.
+- **The repo** gets a board URL and item ids (`miro/board.json`, `.agents/system-map.json`), nothing that grants access. Who can see a board is set in Miro, by you.
+
+Nothing assumes a Miro organisation, team, or space: you name the board, or ask for a new one. A repo whose boards must carry a classification label before anything lands on them can set `requireClassification` in `.agents/system-map.json`; the publish gate then refuses until the label is recorded as confirmed.
+
+## The check, by hand and in CI
+
+The Stop hook runs the second of these for you, in a repo that carries `.agents/system-map.json`:
+
+```bash
+node <plugin root>/scripts/system-map.mjs                  # check the whole repo
+node <plugin root>/scripts/system-map.mjs --changed HEAD   # only what this change touched
+node <plugin root>/scripts/system-map.mjs --write          # regenerate the map, then check
+```
+
+It exits 0 clean, 1 on a warning, 2 when it cannot run, and `--json` prints the findings for a machine. The script is one file with no imports of its own, so `map-init` can copy it to `.agents/scripts/system-map.mjs` for a pipeline step. A repo without `.agents/system-map.json` is untouched.
+
+## Where it does not reach
+
+The live check needs a local browser, so a cloud or remote session can build, lint, and publish, but says the live check did not run. The import cross-check reads JS/TS and Python; modules in other languages are declared by annotation alone. Calls the checker cannot see (HTTP, queues, events, a script path built at runtime) are found by reading the code, which is what the sweep's reviewers are for.

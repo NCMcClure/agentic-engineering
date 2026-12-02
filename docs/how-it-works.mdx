@@ -1,0 +1,32 @@
+---
+title: How it works
+description: How a person reaches the plugin through start-here, how an agent calls an area by name, and why a route costs nothing until it is taken.
+---
+
+The areas are not a pile of tools. A goal too big for one change gets questioned into a spec and a plan, each issue runs as a card in a session of its own, and the change that comes out is tested first, judged by eye where that matters, documented in the same change, written in your voice, reviewed, and landed. Each area names the next one, so nobody has to remember the step.
+
+<Figure src="./assets/goal-to-main.gif" alt="How a goal moves through the areas. Each area takes the work from the one before or checks what it built, so a big goal lands as small changes: tested, documented, reviewed." caption="One goal, three issues, three sessions. Every hand-off drawn here is a line in one area that names another." />
+
+## One skill a person types
+
+The plugin once meant twelve plugins and about eighty skills, and a job does not say which one it needs. Now there is one thing to remember. `/agentic-engineering:start-here` is the only entry in the slash menu. Given no arguments, it asks which areas you want, explains each one you chose, asks how you want to use it, and hands off to the route that does the work.
+
+Given a task after its name (`/agentic-engineering:start-here ship this change`), or run where nobody can answer, it asks nothing and names the area and route that fit. You can also skip it and ask for the work in plain words, and the agent picks the area.
+
+A person never types an area's name: the host keeps areas out of the slash menu and refuses one typed by hand. That is by design, and it is why the plugin has exactly one command.
+
+## Eight areas an agent calls
+
+An area is a kind of work, not a tool: planning, agents, delivery, code, design, docs, writing, harness. A new route has an obvious home, and the list stays eight names long as the plugin grows.
+
+An agent that knows its area calls it by name, `agentic-engineering:<area>`, with a route as the first word of its arguments and the task after it. Called with the task alone, the area picks the route itself. Some areas also do a job of their own when called bare: writing in your voice, or opening the workflow studio.
+
+## Routes are documents
+
+What used to be a skill is a `ROUTE.md` under its area. It is never listed, so it costs the skill listing nothing, and it costs the context window nothing until its area reads it. The listing holds nine names where it once held about eighty.
+
+A route is not a skill to call under its own name. The area reads the route's document and follows it, which is why a route always travels as the first word of an area's arguments.
+
+Some routes only run when a person asks for them: setting a repo up, scoring a plugin, rebuilding a voice profile. An agent that finds one in its path says that it needs a person and takes nothing else on in its place.
+
+The areas and their routes are listed in the [reference](./reference/index.mdx), generated from the plugin's own files.

@@ -1,0 +1,10 @@
+{
+  "title": "Harness",
+  "pages": [
+    "index",
+    "plugins",
+    "context",
+    "workflows",
+    "scripts"
+  ]
+}

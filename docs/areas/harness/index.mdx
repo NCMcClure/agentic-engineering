@@ -1,0 +1,29 @@
+---
+title: Harness
+description: Everything that shapes what an agent knows and may do, from a plugin's hooks to a session's context to a repo's agent-facing setup.
+---
+
+An agent acts on what reached its context and on what it was allowed to do, and both are set by files nobody reads in a session: a plugin's hooks and skill listing, a workflow script, a repo's agent-facing setup. You cannot tell a good Claude Code plugin from a context-hogging one by reading its README, and the person never sees a SessionStart briefing at all. This area makes those files, scores them, and reads back from a session's transcript what they really did.
+
+It joins three areas that used to stand apart: plugin-workbench (the plugin routes), context-doctor (`diagnose` and `lens`), and workflow-studio (the studio and the `workflow` route). It also carries the setup half of agent-works: the routes for a repo's hubs, memory, decisions, guard, and doctor.
+
+## What it covers
+
+<Cards>
+  <Card title="Making and scoring plugins" description="Make a plugin, score it into a scorecard with a verdict, fix what it finds, and reinstall a marketplace from the working tree." href="./plugins.mdx" />
+  <Card title="Reading a session's context" description="See what entered a session's context, by area and hook, and diagnose a session that ignored a rule or ran short of room." href="./context.mdx" />
+  <Card title="Workflows" description="Write a workflow script or edit its graph by hand, or open the visual studio on a canvas." href="./workflows.mdx" />
+  <Card title="The repo's agent-facing scripts" description="The scripts behind a repo's hubs, memory, decisions, guard, and doctor, and how to run them yourself." href="./scripts.mdx" />
+</Cards>
+
+## Asking for it
+
+Ask in words ("score this plugin", "why did my last session forget the rules after it compacted?", "open the workflow studio"), or type `/agentic-engineering:start-here` and say what you want: the slash menu holds that one entry, and an area cannot be typed. An agent reaches a route as `/agentic-engineering:harness <route>`. The routes, who starts each, and what each takes are on the generated [routes page](../../reference/routes/harness.mdx).
+
+Node 22 for the scripts, no dependencies; the studio's app takes its own from npm on first launch. [Install](../../install.mdx) covers adding the plugin, and has the general upgrade path from the plugins this area joins.
+
+## See also
+
+- [Making and scoring plugins](./plugins.mdx), [Reading a session's context](./context.mdx), [Workflows](./workflows.mdx), [The repo's agent-facing scripts](./scripts.mdx)
+- [Routes of the harness area](../../reference/routes/harness.mdx), generated from the area's own files
+- History of the plugins this area was made from: [plugin-workbench](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/harness/history/plugin-workbench.md) and [workflow-studio](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/harness/history/workflow-studio.md). The changelogs of the two here that had one are kept as they were; the changelog of agent-works is kept with the agents area.

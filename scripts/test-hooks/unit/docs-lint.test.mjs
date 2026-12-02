@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { isLive, lintDocs } from "../../docs-lint.mjs";
+import { DOCS_SITE } from "../../lib.mjs";
 import { runNode, tempDir } from "./helpers.mjs";
 
 const F = "```";
@@ -16,7 +17,8 @@ const lines = (...l) => `${l.join("\n")}\n`;
 const page = (...body) => lines("---", "title: A page", "description: A page that breaks one rule.", "---", "", ...body);
 
 const VALID = {
-  "README.md": lines("# x", '<img src="docs/assets/banner.gif">', '<source srcset="docs/assets/banner.dark.gif">'),
+  "README.md": lines("# x", '<img src="docs/assets/banner.gif">', '<source srcset="docs/assets/banner.dark.gif">',
+    `The docs are at ${DOCS_SITE}, the board at ${DOCS_SITE}/guides/board#lanes.`),
   "docs/meta.json": JSON.stringify({
     title: "Agentic Engineering",
     description: "The docs.",
@@ -91,7 +93,9 @@ const VALID = {
     F,
     `${F}${F.slice(1)}`,
   ),
-  "docs/guides/meta.json": JSON.stringify({ title: "Guides", pages: ["board"] }, null, 2),
+  "docs/guides/meta.json": JSON.stringify({ title: "Guides", pages: ["board", "later"] }, null, 2),
+  // A placeholder: a page of the final map with its real title and description, and nothing else yet.
+  "docs/guides/later.mdx": lines("---", "title: Later", "description: A page still to come.", "---", "", "This page is being written."),
   "docs/guides/board.mdx": lines(
     "---",
     "title: Board",
@@ -176,8 +180,32 @@ const cases = [
   ["a stray .md file", { "docs/notes.md": "# Notes\n" }, "docs/notes.md", 1, /\.mdx/],
   ["an em-dash", { [BAD]: page("A dash — here.") }, BAD, 6, /em-dash/],
   ["an emoji", { [BAD]: page("Ship it \u{1F680}.") }, BAD, 6, /emoji/],
+  ["a placeholder added to", { [BAD]: page("Some text first.", "", "This page is being written.") }, BAD, 8, /placeholder/],
   ["an em-dash in a generated reference page", { "docs/reference/area.mdx": page("A — B.") }, "docs/reference/area.mdx", 6, /em-dash/],
 ];
+
+// A link to the site, from a file outside docs/, names a page that exists:
+// <base>/<path> is docs/<path>.mdx or docs/<path>/index.mdx, the base docs/index.mdx.
+const SITE = DOCS_SITE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const MANIFEST = "plugins/agentic-engineering/.claude-plugin/plugin.json";
+cases.push(
+  ["a site link to no page", { "README.md": lines("# x", '<img src="docs/assets/banner.gif">', "", `Read ${DOCS_SITE}/guides/none.`) }, "README.md", 4, /guides\/none.*docs\/guides\/none\.mdx.*docs\/guides\/none\/index\.mdx/],
+  ["a site link with a trailing slash", { "CONTRIBUTING.md": lines("# c", "", `See [the board](${DOCS_SITE}/guides/board/).`) }, "CONTRIBUTING.md", 3, new RegExp(`trailing slash.*write ${SITE}/guides/board(?!/)`)],
+  ["the base with a trailing slash", { "CONTRIBUTING.md": lines("# c", `${DOCS_SITE}/`) }, "CONTRIBUTING.md", 2, new RegExp(`write ${SITE}(?!/)`)],
+  ["a manifest URL to no page", { [MANIFEST]: lines("{", `  "documentationUrl": "${DOCS_SITE}/gone"`, "}") }, MANIFEST, 2, /docs\/gone\.mdx/],
+  ["a site link in the plugin's README", { "plugins/agentic-engineering/README.md": lines("# p", `[x](${DOCS_SITE}/areas/x)`) }, "plugins/agentic-engineering/README.md", 2, /docs\/areas\/x\.mdx/],
+);
+
+test("site links to a page, to a folder's index, and to the base pass, a #hash ignored", (t) => {
+  const root = docsTree(t, {
+    "docs/guides/index.mdx": lines("---", "title: Guides", "description: The guides.", "---", "", "See [the board](./board.mdx)."),
+    "docs/guides/meta.json": JSON.stringify({ title: "Guides", pages: ["index", "board", "later"] }, null, 2),
+    // The last is a pattern, not a link: a URL that runs into a placeholder.
+    "CONTRIBUTING.md": lines("# c", `${DOCS_SITE}/guides, ${DOCS_SITE}/guides/board#top, and ${DOCS_SITE}#start.`, `A page is \`${DOCS_SITE}/<path>\`.`),
+    [MANIFEST]: JSON.stringify({ homepage: "https://github.com/NCMcClure/agentic-engineering", documentationUrl: DOCS_SITE }, null, 2),
+  });
+  assert.deepEqual(lintDocs(root), []);
+});
 
 for (const [name, edits, file, line, message] of cases) {
   test(`fails: ${name}`, (t) => {

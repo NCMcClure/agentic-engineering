@@ -1,0 +1,49 @@
+---
+title: The system map
+description: A map of a repo's modules and the calls between them, extracted from the code, drawn on Miro, and checked on every change.
+---
+
+An architecture diagram is true on the day it is drawn. After that the code moves and the picture does not, and nobody finds out until a new person trusts it. system-map moves the diagram into the code: each module declares what it is and whom it calls, the map is extracted from those lines into a committed file, and a checker holds that file to the real import graph. A map that has fallen behind fails a check instead of waiting to mislead someone.
+
+The map still has to be drawn where people will look, and that place is a Miro board. A diagram an agent puts on one is rarely one a person can read: captions stack on shared connectors, a "straight" line draws diagonally, text spills out of its card. So what reaches the board is linted like code.
+
+## How the map works
+
+<Figure src="../../assets/figures/map-true-to-code.gif" alt="How a system map stays true to the code. The diagram is drawn from lines in the code, so a call it does not show fails a check instead of waiting to mislead someone." />
+
+**The code declares its own shape.** Each module says what it is and whom it calls in comment lines:
+
+```js
+// @system node intake "Intake" layer=service
+// @system calls queue "hands on approved request"
+// @system exposes take "takes one request and checks it"
+```
+
+**The map is a committed file.** `scripts/system-map.mjs` extracts those lines into `diagrams/system-map.json`, committed beside the code and reviewed as a diff. A new module or a new call between modules gets its line in the same commit, so a reviewer reads the change to the architecture next to the change to the code.
+
+**The check reads the code, not the map.** The real import graph (JS/TS and Python) and the scripts a module runs as child processes must each have a `calls` line, every directory of source files belongs to a node, calls go down the layers, network calls live in adapters, and every export of an entry file is classified. A stale map is `MAP_STALE`; an import nobody declared is `UNDECLARED_IMPORT`. An import that deliberately needs no edge takes `Diagram: none, <why>` in the commit message. The grammar and every finding are in [grammar.md](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/docs/routes/map-sync/references/grammar.md).
+
+**Told in session, failed in CI.** A Stop hook runs the checker on what a turn changed since the last commit. When the turn left the map behind, the agent is told the finding, the file and the line, gets one more go at the turn, and you see one short line. The same findings reach the agent once a session; after that only your line repeats. It never blocks, and a board that is behind the map is never raised there: publishing is yours to ask for. The same script in CI fails the pull request.
+
+**The sweep covers what one change does not.** The check follows a change. The whole-repo sweep reads every module's annotations against its code, including what no checker can judge: a label that says nothing, an HTTP call nobody declared, a module on the wrong layer. `scripts/map-sweep.mjs` sizes the repo first. A small one is read in one session; a large one (8 or more modules, or 150 or more source files) fans out a writer and a reviewer per module, and only after you say yes.
+
+The map needs Node and nothing else. A repo can adopt it and never touch a board.
+
+## Where it is drawn
+
+On Miro, from code. A project keeps a `miro.config.mjs` that names the board and lists its frames. Each frame comes from a generator, a small module that receives a drawing kit and returns a scene of cards, text, and arrows. The system map's generator is one line, and any other diagram or flow can be a frame beside it.
+
+<Figure src="../../assets/screens/frame.png" alt="A frame of four cards on a pale page: three stages in a row joined by captioned arrows, two outlined in blue and the middle one in yellow, and a white card under the middle stage." caption="The example frame a new project starts with, drawn from the build's SVG with the routes and captions the lint predicts for Miro: neutrals carry the frame, and a color only tells one kind of card from another." />
+
+1. **Build.** Each scene becomes Miro SVG, and the build writes nothing while the legibility lint finds overflowing text, collisions, crossed or diagonal connectors, captions longer than their run, or cards across a border. Each check encodes how Miro really draws ([how-miro-draws.md](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/docs/routes/miro/references/how-miro-draws.md)).
+2. **Publish.** The files go to the board through the Miro MCP.
+3. **Live check.** Miro's read does not return connector routes or caption positions, so a script run in the board's browser tab dumps what Miro actually drew, and the same lint reads it.
+4. **Pull.** The board's layout comes back into `miro/<frame>.layout.json`, so a card someone dragged in Miro survives the next build. Content changes in code; layout may change on the board.
+
+<Figure src="../../assets/figures/repo-and-board.gif" alt="How a Miro frame goes round from code to board and back. Words come from code and positions from the board, and one lint reads both the plan and what Miro really drew." />
+
+**Two lines stay in the agent's context**, in a repo that has opted in to the agentic-engineering plugins and carries a system map or a `miro.config.mjs`: annotate a new module or call in the same commit, and lint before publishing and check live after. They come back after a compaction or a `/clear` and reach subagents that write code. In a repo with a Miro project, the session also says one line when the machine lacks what the live check needs.
+
+Node 22, no dependencies of its own. The scripts read files and git; only the publish and the live check reach Miro, and they go through your sessions.
+
+Next: [setting the map up](./system-map-setup.mdx), covering Miro, credentials, and running the check by hand and in CI. The routes behind it are `map-init`, `map-sync`, `miro`, and `browser-setup`, listed on the [routes page](../../reference/routes/docs.mdx).

@@ -1,0 +1,34 @@
+---
+title: Known limits
+description: What the plugin leans on in the Claude Code host and has measured, each finding with the build it was seen on, and what it has not measured yet.
+---
+
+What this plugin leans on in the host and has measured, and what it has
+not. Each finding names the build it was seen on, because a host behavior is
+true of a build, not forever.
+
+<Cards>
+  <Card title="The one-plugin cutover" description="Findings 1 to 7: what the host does with a plugin's bin/, its variables, its areas, its data, and a stub." href="./one-plugin.mdx" />
+  <Card title="The plan gate" description="Findings 8 to 13: what the host hands a hook while a session plans." href="./plan-gate.mdx" />
+  <Card title="A directory install" description="Not yet measured: what to check once the plugin is listed in Anthropic's plugin directory." href="./directory-install.mdx" />
+</Cards>
+
+## The test setup
+
+The findings of [the one-plugin cutover](./one-plugin.mdx) were run this way,
+and [a directory install](./directory-install.mdx) is to be measured the same
+way. [The plan gate](./plan-gate.mdx) says how its own runs differed.
+
+The setup bounds what these runs prove. Every `claude` command ran with a
+scrubbed environment, a scratch `HOME`, and a scratch `CLAUDE_CONFIG_DIR`. The
+marketplace, `spike-mkt`, was a git repository served on 127.0.0.1 and added
+by URL (`claude plugin marketplace add http://127.0.0.1:<port>/spike-mkt.git`),
+the source kind a real install has. Sessions were headless,
+`claude -p --output-format stream-json --verbose`, the prompt on stdin. A
+scratch config has no login, so `ANTHROPIC_BASE_URL` pointed at a local
+stand-in that records every request and answers with a scripted reply: a
+`Skill`, `Bash`, or `Read` call, then a line of text. The host was real and
+the model was not. That leaves three things unproven: no account was signed
+in, so anything the server switches per account ran at the build's default;
+nothing here says how a real model routes; and no interactive terminal session
+was run, so "typed by a person" in the findings means a prompt that opens with a slash.
