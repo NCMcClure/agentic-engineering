@@ -4,4 +4,43 @@ description: Pin a vague request down, then go from spec to plan to build.
 tags: [planning, spec, plan, interview, tdd]
 ---
 
-This page is being written.
+Planning takes a vague request to a built feature through files, not memory. An interview pins the request down, a spec you read as a website fixes what done means, a backlog of issues is cut from that spec, and each issue is built test-first against its acceptance criteria. One command owns every status change, so the plan, the tracker and the record of finished work can't disagree. Everything lives in a workspace inside your repo: one for the project, and a named one for each feature or long task.
+
+## Three phases and an interview
+
+The work moves through three phases, and each phase's routes share a prefix, so you can tell where you are from the name. The interview, `grill`, belongs to no phase: the agent reaches for it whenever a request isn't fully specified.
+
+| Phase | What you get | What to ask for |
+| --- | --- | --- |
+| Interview | One question at a time, each with the agent's recommendation, until the request is pinned down | "Grill me on this before you plan it" |
+| Spec | A spec site with a glossary and recorded decisions, interrogated for gaps and pressure-tested before any code exists | "Write a spec for the billing export", "Poke holes in the spec" |
+| Plan | Epics, sprints and issues, each issue a thin vertical slice with acceptance criteria, published to GitHub or GitLab if you use one | "Break the spec into issues", "Publish sprint one" |
+| Build | The next unblocked issue built test-first, a whole sprint run by subagents, and periodic passes for drift, architecture and user docs | "What's next?", "Build the next issue", "Run this sprint" |
+
+`autopilot` runs every phase in order, from spec to docs, under a contract you agree up front, and stops for you once. A decision that changes later goes through `spec-edit`, which follows it into the plan and the published tickets, so it never changes in one place only. Every route, who starts it and when to take it is on [Planning routes](../../reference/routes/planning.mdx).
+
+## One command moves every status
+
+Nobody hand-edits a status, the agent included. Marking an issue done is one command: it rewrites the issue, works each parent's status out from its children up to the plan's index, adds a row to the record of finished work with the proof the builder gave, and moves the ticket last.
+
+<Figure src="../../assets/figures/folders-climb.gif" alt="A command marks issue 07 done; the sprint's row and status update, the epic's row updates while it stays in progress because another sprint hasn't started, the plan index is left alone, a finished-work row is added with a passing test as proof, and ticket 42 on GitHub or GitLab is closed last." caption="One status is set in one place and worked out everywhere else." />
+
+The markdown is written before the tracker is touched, so a forge that can't be reached costs you a warning, never a lost status. The same command checks a node later and names any place that drifted.
+
+## The spec you read as a website
+
+The project's spec is a small documentation site. You read it in a browser, comment on it inline, and the agent edits the markdown behind it. Ask the agent to open the spec and it serves the site for you.
+
+<Figure src="../../assets/screens/spec-site.light.png" alt="A spec site page titled From a subject to a figure: a sidebar of sections with the current page highlighted, a short summary, a five-box flow diagram whose Pick one box is orange, and a boxed warning that a model read from code is approved first." caption="The site is monochrome on purpose: the one orange step is the one its author marked." />
+
+The site's Plan page reads the plan tree on every refresh. Where the repo publishes nowhere, that page is the board.
+
+<Figure src="../../assets/screens/plan-view.light.png" alt="The Plan page: a progress bar reading 4 of 11 issues done, 2 in progress, 1 blocked, a Next up box naming issue 01-02-04, and an epic opened to a sprint table whose five issues show done, in progress, blocked and not started, with their acceptance counts and blockers." caption="Only the issue being worked and the blocked one take the orange." />
+
+## A workspace per feature
+
+The project workspace specs the whole system and comes with the spec site. A feature, a migration or a long refactor is smaller than that and still more than one session's work, so it gets a named workspace of its own: a few flat spec pages, its own plan and its own record, made without a single question. A named workspace reads the project's glossary and decisions where they exist, and its pages are plain markdown you read on disk or on your forge.
+
+The tracker is your choice of three: GitHub, GitLab, or none. On a forge, each plan issue becomes an issue and its status follows the plan, through the `gh` or `glab` you're already signed in to. Once a plan is published, the agent works it from [The kanban board](./kanban-board.mdx), where its issues show up as cards.
+
+What lands on disk, the scripts a workspace carries, and the gate that refuses to close a task over a broken plan are on [Plan workspaces](../../admin/repo-setup/plan-workspaces.mdx).
