@@ -3,4 +3,17 @@ title: The kanban board
 description: Put work on the board instead of doing it now, read and move cards, and owe a check this session cannot run.
 ---
 
-This page is being written.
+The board is where the [agents area](./index.mdx) keeps its tasks: the record of a round, shared by the person and every agent.
+
+Tasks and their status have one place: cards on the project's board, Markdown files in the main checkout that every worktree shares. `/kanban` opens it as a pane (columns, a Suggested lane for what agents propose). Agents reach the same cards through six tools (`surface_task`, `list_tasks`, `move_task`, `plan_task`, `owe_gate`, `settle_gate`) or through `aw board` from any shell; the pane and the tools write every change through that command, so one set of rules holds. A check that could not be run is not forgotten: it becomes a **gate** card that says what it is owed for and what running it needs, and it closes only by being settled with its evidence.
+
+- **Sprints** time-box the work: while one is active, the board shows its cards and nothing else. **Epics** hold a goal larger than one session; an agent handed an epic slices it into cards instead of building it.
+- **Plan issues** written by planning (the project's under `.agents/plan/`, a named workspace's under `.agents/plans/<name>/`) show on the board as read-only cards.
+- **Remote sync** (`aw board remote on`, then `aw board remote sync`, or `/kanban sync on`) keeps cards in step with GitHub (`gh`) or GitLab (`glab`) issues: a card is an issue, its column a project-board status or a `status:` label, a sprint a milestone, an epic the parent of its cards' issues.
+- The board is working state: its folder is kept out of git through the repository's own `info/exclude`. A repository that shares its board through git says `"kanban": { "tracked": true }`.
+
+## Keeping the board true
+
+Two hooks keep the board true. At session start the briefing prints the board in one line, or, in a worktree a card names, which card this session is working and what done means. After a tool call, and at a stop, the card-sync hook tells the model when a card is behind the work (a request opened owes review, a merge owes done) and asks about cards the session worked on; `sync-cards` sweeps what no hook could see.
+
+How a round of cards runs, from the yes that starts it to the review that closes it, is on the [agents overview](./index.mdx).
