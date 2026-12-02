@@ -296,6 +296,18 @@ export const gitLsFiles = (root) =>
 
 export const sha256 = (file) => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+/**
+ * A PNG's size, read from its first chunk: `{ width, height }`, or null when
+ * the bytes are no PNG or stop before the size. The signature is eight bytes,
+ * then the IHDR chunk's length, its name, and the two sizes, four bytes each.
+ */
+export function pngSize(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 24) return null;
+  if (!bytes.subarray(0, 8).equals(PNG_SIGNATURE) || bytes.toString("ascii", 12, 16) !== "IHDR") return null;
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
 const state = { failures: 0 };
 export const ok = (what) => console.log(`ok: ${what}`);
 export const fail = (what, where) => {
