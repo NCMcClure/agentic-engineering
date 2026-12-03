@@ -48,7 +48,9 @@ node scripts/install.mjs --uninstall
 
 Three things are written from the tree and never by hand:
 
-- `docs/plugins.md`, the guide.
+- `docs/reference/`, the published reference: the index, a page of routes per
+  area, the entry skill's questions, the hooks, the changelog carried over,
+  and their `meta.json` menus. Nothing else lives in that folder.
 - Each area's `SKILL.md` frontmatter and `## Route` table, from the
   `door.json` beside it and each route's own frontmatter.
 - The areas section of the entry skill, from `start-here.json`.
@@ -73,15 +75,38 @@ copy that has drifted.
 
 ## Writing a docs page
 
-`docs/` is published to the docs site as MDX, so a page sticks to the subset
-the site compiles: `.mdx` with a `title` and `description`, no braces or raw
-HTML outside code, every picture a `Figure` under `docs/assets/`, and links to
-other pages with their `.mdx` extension. `.agents/rules/dev-rules.md` ("The
-docs tree") has the full list. Check a page before you commit it:
+`docs/` is published to the docs site as MDX and split by reader, so first
+decide who the page is for:
+
+| Part | Reader | What goes there |
+|---|---|---|
+| `docs/guide/` | Anyone who uses the plugin | What an area does for you, in plain words and pictures, and the one command to type. No scripts, config keys, or CI. |
+| `docs/admin/` | People who run its command lines and set a repo or CI up | Commands, config, guards, and where state lives. |
+| `docs/known-limits/` | Maintainers | A host behavior the plugin leans on, measured on a named build. |
+| `docs/reference/` | Anyone looking up a route | Nothing by hand: `npm run guide` writes it. |
+
+A subject with a plain side and a technical side gets one page in each of
+the Guide and Admin, linked both ways; anything else has one owner, and other
+pages link to it. List the page in its folder's `meta.json`, in reading
+order. `.agents/rules/dev-rules.md` ("The docs tree") has the full rules.
+Check the contract (what the site compiles) and the writing profile (how a
+page reads) before you commit; the gate runs both:
 
 ```bash
 node scripts/docs-lint.mjs
+node scripts/docs-lint.mjs --profile docs/guide/<section>/<your-page>.mdx
 ```
+
+A `note:` line from the profile is a guess (heading case, a list that reads
+as a procedure): look, and change the page only if the guess is right.
+
+The site serves a page `docs/<path>.mdx` at
+`https://www.nmcclure.com/docs/agentic-engineering/<path>`, and a folder's
+`index.mdx` at the folder. Outside `docs/` (the READMEs, this file, the
+manifest, a route) a page is linked by that URL, and the lint fails one that
+names no page. Pictures live under `docs/assets/`: a figure's stills and GIFs
+in `figures/`, screenshots in `screens/`. Nothing about an area is kept in the
+plugin for a person to read; an area has no README.
 
 ## When a change alters what an agent sees
 

@@ -1,0 +1,40 @@
+---
+title: "Planning routes"
+description: "The planning area's 18 routes, who starts each, and what each is for."
+tags: [routes, planning, arguments, reference]
+---
+
+You reach for planning to turn an idea into a spec, a backlog, and built issues. An agent calls one of its routes as `/agentic-engineering:planning <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `grill` when none plainly does.
+
+Three phases, each leaving files in a workspace: write and sharpen a spec, decompose it into a backlog, then build that backlog one issue at a time, test-first. The project's workspace is `.agents/plan/`, which `spec-init` scaffolds the first time; a feature or a long task gets its own, `.agents/plans/<name>/`, made when you ask for its spec.
+
+## The routes
+
+| Route | What it is for | Who starts it | Arguments |
+|---|---|---|---|
+| `grill` | a vague or ambiguous ask: one question at a time | The agent | None |
+| `spec-init` | scaffold a workspace: the project's, or a named one | You | `[--plan <name>] [--refresh]` |
+| `spec-write` | author the spec from a brief or a codebase | The agent | None |
+| `spec-grill` | interrogate the spec for gaps and contradictions | The agent | None |
+| `spec-architect` | pressure-test the design, record ADRs | The agent | None |
+| `spec-edit` | change a spec page, keep plan and tracker level | The agent | None |
+| `spec-open` | serve the spec site to read and comment on | You | None |
+| `plan-decompose` | the spec into epics, sprints, and issues | The agent | None |
+| `plan-publish` | a sprint of the plan tree into GitHub or GitLab issues | The agent | None |
+| `build-next-issue` | what is next: the unblocked issue, or a dispatch plan | The agent | None |
+| `build-tdd` | one plan issue: criteria to failing tests to done | The agent | None |
+| `build-sprint` | a sprint's issues in parallel, by subagents | The agent | None |
+| `build-audit` | a finished plan tree: what the plan missed | You | None |
+| `build-assess-drift` | where spec, plan, and code disagree | The agent | None |
+| `build-improve-architecture` | deepening refactors in built code, fed back to ADRs | The agent | None |
+| `build-rubber-duck` | talk a stuck problem through, changing no file | The agent | None |
+| `build-user-docs` | end-user docs from the spec and what shipped | The agent | None |
+| `autopilot` | every phase in order, spec to docs, one human gate | You | None |
+
+`spec-init`, `spec-open`, `build-audit`, and `autopilot` start only when you ask for them; the agent never starts them on its own.
+
+What the area is for, and when to reach for it, is on [Planning](../../guide/build/planning.mdx).
+
+The area keeps the history of the plugin it was made from: [but-first-planning](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/planning/history/but-first-planning.md).
+
+This page is generated from the area's `door.json`, `start-here.json`, and each route's frontmatter by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.

@@ -1,0 +1,13 @@
+{
+  "title": "Routes",
+  "pages": [
+    "planning",
+    "agents",
+    "delivery",
+    "code",
+    "design",
+    "docs",
+    "writing",
+    "harness"
+  ]
+}

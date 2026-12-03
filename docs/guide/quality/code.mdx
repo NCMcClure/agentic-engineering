@@ -1,0 +1,59 @@
+---
+title: Code
+description: Build at the lowest rung that holds, and restructure what accreted.
+tags: [code, simplicity, reuse, debt, restructure]
+---
+
+The code area keeps an agent from over-building, and cleans up a repo that has already accreted. Before the code, one ladder line tells the agent to stop at the simplest rung that holds. At review, a scan flags what can be cut, and each cut lands only if your repo's own checks stay green. Restructuring runs in stages behind those same checks: nothing moves until you've seen the plan, and any change that turns something red is put back.
+
+<Figure src="../../assets/figures/cut-by-cut.gif" alt="A review run starts from a clean tree and notes its starting commit. The first cut goes in alone, the checks pass, and it becomes a commit. The second cut fails a check, one repair is tried, it still fails, and the file is copied back. The third cut passes and lands, and the report counts sixteen lines cut against twenty-two hoped for." caption="A red cut costs only itself, and the report counts the lines that landed, never the lines hoped for." />
+
+## Four moments, one ladder
+
+Every line an agent writes gets paid for more than once: when it's written, again at review, and again in every later session that loads it as context. The area prices the line at each of those moments:
+
+| When | Route | What it does |
+|------|-------|--------------|
+| Before the code | `ladder`, `reuse` | Climbs the ladder and stops at the first rung that holds. `reuse` searches this repo, and any other checkout you list, for something that already does the job. |
+| At review | `review` | A scan flags cut candidates (a wrapper with one caller, an abstraction with one implementation, a dependency the platform already covers, dead code), and the agent judges each one and reports the cut and its replacement. |
+| Every later session | `debt` | Finds each `debt:` marker the agent left on a deliberate shortcut and re-judges it, so a deferral expires on its trigger instead of rotting. |
+| On the way out | `capture` | Asks what this work built that another project would want, and writes one row per candidate to `.agents/reuse-opportunities.md`. Nothing is filed or moved for you. |
+
+The ladder runs YAGNI, then what the repo already has, the standard library, the platform, an installed dependency, one line, and only then the minimum that works. Four things are never climbed past: trust-boundary validation, data-loss handling, security, and accessibility.
+
+When you ask the agent to apply the review's cuts, each one goes into the tree alone, your repo's checks run on it, and it's committed on green or put back on red. The run starts only from a clean tree, since a cut landed over your uncommitted changes would carry them into its commit. The report gives what was realized beside what was predicted.
+
+## Where the ladder speaks
+
+The ladder line and a nudge after each edit (when a new `debt:` marker names a ceiling but no trigger) reach the agent only in a repo that has opted in; [The one question](../getting-started/one-question.mdx) explains how. They come back after a compaction or `/clear`, and they reach subagents that write code, never the read-only agent types, which have no use for build rules. The routes work in any repo.
+
+## Restructuring a repo that accreted
+
+A repo that piled up anyway has roots full of loose files, god-files, and shallow pass-through layers that neither a newcomer nor an agent can find their way through. Ask for the whole sweep, or for one stage, and the area runs three stages in order on a branch of its own:
+
+| Stage | What it does |
+|-------|--------------|
+| Organize | Moves loose files into folders with their history kept, rewrites the imports that pointed at them, and writes an `AGENTS.md` hub in the root and each non-leaf code folder: one line per child, saying what it holds. |
+| Decompose | Splits god-files into focused modules, leaving shims behind so old imports still resolve. |
+| Deepen | Reshapes shallow modules and leaky seams one at a time, so there's one deeper module to learn where there were several. |
+
+<Figure src="../../assets/figures/drifted-to-organized.gif" alt="A read-only scan finds three loose root files and a 2,140-line file, and the plan waits for a yes. Stage one moves the loose files and writes hubs for the root and src, and the round is committed. Stage two carves a piece from the long file, a test fails after three repairs, and the piece goes back; the next two pieces pass. Stage three folds three thin modules into the client they wrap." caption="Each stage runs only after you approve the plan, and a change that breaks something new is undone before the next one starts." />
+
+The sweep detects Python, JavaScript and TypeScript, Go, and Rust from their manifests, and runs a generic mode on anything else. It needs a git repository and the repo's own toolchain on your PATH (`npm` and `tsc`, `uv` and `pytest`, `go`, `cargo`), and it never installs one.
+
+Asking for `deepen` on its own gives you a review rather than changes: one page, opened for you, with a card per candidate showing the files, a before and after diagram, and the problem and the fix in a sentence each.
+
+<Figure src="../../assets/screens/report.light.png" alt="An architecture review page for the agentic-engineering scripts folder listing three candidates. The first card, Give the gate data one reader, shows a Before diagram where validate.mjs reads the plugin JSON files a second time along an orange line labeled reads it again, an After diagram where both scripts call one gateData module, and Problem and Solution rows below." caption="This repo's own scripts folder: the orange line is the leak the first candidate removes." />
+
+## A few rules worth knowing
+
+- **Nothing moves until you've seen the plan.** Organize on its own stops between its plan and its apply; the sweep shows its run plan and waits for your yes.
+- **Every change is checked and put back on red.** A compile or smoke check, the targeted tests, and lint run against the failures that were already there, so only a newly red result counts.
+- **Scripts supply the facts.** A scan profiles the tree and grades the hubs against it: a critical finding fails a stage, a warning is reported.
+- **Decisions are written down.** An architecture review reads your glossary and decision records, and offers a new record when a choice would otherwise be argued again.
+
+<Callout type="warn" title="Nothing is deleted or pushed">
+The work stays on its branch until you push it, `git clean` is never run, and cruft goes to an `archive/` folder for you to review rather than being deleted. Re-running is safe: finished work is skipped.
+</Callout>
+
+The result of a sweep is one commit per round on that branch, for you to review before you merge. To run the scripts yourself, see [Code scripts](../../admin/command-lines/code-scripts.mdx); every route is listed in [Code routes](../../reference/routes/code.mdx). If you used code-diet or codebase-optimizer as plugins of their own, see [Upgrading](../getting-started/upgrading.mdx).

@@ -1,0 +1,44 @@
+---
+title: Harness
+description: Find why a session ignored a rule, and fix what shaped its context.
+tags: [harness, context, rules, compaction, plugins]
+---
+
+The harness area covers everything that shapes what an agent knows and may do: a plugin's hooks and skill listing, a workflow script, and a repo's agent-facing setup. An agent acts only on what reached its context, and you never see most of that, so a plugin's README can't tell you what it costs. The harness makes those files, scores them against one rubric, and reads back from a session's transcript what they really did. Reading a transcript never changes anything; a fix is a separate ask.
+
+## Where to start
+
+| If you want to | Read |
+|---|---|
+| Score a plugin before you install it, or make and fix one | [Making and scoring plugins](./making-and-scoring-plugins.mdx) |
+| Find why a session forgot a rule after it compacted | [Reading a session's context](./reading-a-sessions-context.mdx) |
+| See what entered a session's context, by area and hook | [Reading a session's context](./reading-a-sessions-context.mdx) |
+| Draw a Claude Code workflow as a graph and publish it | [The workflow studio](./workflow-studio.mdx) |
+| Set a repo up for agent work: its hubs, memory, decisions, guard and doctor | [Agent files](../../admin/repo-setup/agent-files.mdx) |
+| Run the plugin scanner or the context lens yourself | [Harness scripts](../../admin/command-lines/harness-scripts.mdx) |
+
+## What you can ask for
+
+You ask in plain words: "score this plugin", "why did my last session forget the rules after it compacted?", "open the workflow studio". Each request lands on one of the area's routes, and the agent takes it from there:
+
+| You say something like | The agent takes |
+|---|---|
+| "Why did that session ignore the rule?" | `diagnose`, which names each fault and its fix |
+| "What went into the context?" | `lens`, which reports everything that entered, by area and hook |
+| "Make a plugin", "improve this plugin's score" | `plugin-create` or `plugin-improve` |
+| "Write a workflow", "edit its graph by hand" | `workflow`, with no canvas |
+| "Record this lesson", "the guard refused that" | `memory`, `decisions`, `hubs`, `guard` or `doctor` |
+
+## What only you start
+
+Three of the harness routes start only when you ask, because each one acts on something you own rather than on the work in front of the agent:
+
+| Route | What it does | Why it waits for you |
+|---|---|---|
+| `plugin-evaluate` | Scores a plugin into a scorecard with a verdict | You choose which plugin, local or from a repo, is worth scoring |
+| `marketplace-refresh` | Reinstalls a marketplace from your working tree | It changes what your next session loads |
+| `setup` | Sets a repository up for agent work and installs the launcher | It writes files into your repo and your machine |
+
+The others an agent takes on its own when the work calls for one. Every route, who starts it and what it takes is listed in [Harness routes](../../reference/routes/harness.mdx).
+
+Coming from plugin-workbench, context-doctor or workflow-studio, which this area replaces, see [Upgrading](../getting-started/upgrading.mdx).

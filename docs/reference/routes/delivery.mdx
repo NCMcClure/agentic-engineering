@@ -1,0 +1,28 @@
+---
+title: "Delivery routes"
+description: "The delivery area's six routes, who starts each, and what each is for."
+tags: [routes, delivery, arguments, reference]
+---
+
+You reach for delivery to set up, check, or ship a repo the team's way. An agent calls one of its routes as `/agentic-engineering:delivery <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `tdd` when none plainly does.
+
+Most of it runs unasked: hooks judge commits and pushes against the team's git conventions. What a person starts by name is the setup, the audit, and the two ends of landing work.
+
+## The routes
+
+| Route | What it is for | Who starts it | Arguments |
+|---|---|---|---|
+| `tdd` | tests: red, green, refactor, across the repo's lanes | The agent | None |
+| `ship` | commit, push, open the pull or merge request | The agent | `[--stack] [--draft]` |
+| `land` | merge a reviewed request once its checks are green | The agent | `<number> \| --branch <b>` |
+| `audit-project` | check this repo against the conventions, repair drift | The agent | `[--fix]` |
+| `bootstrap` | put a new repo on the conventions before code is written | You | None |
+| `init-project` | scaffold a repo from a template, or upgrade one in place | You | `[--upgrade] [--name <n>] [--template library\|node-service] [--forge github\|gitlab\|none] [--strict] [--dry-run]` |
+
+`bootstrap` and `init-project` start only when you ask for them; the agent never starts them on its own.
+
+What the area is for, and when to reach for it, is on [Delivery](../../guide/build/delivery.mdx).
+
+The area keeps the history of the plugin it was made from: [agentic-teamwork](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/delivery/history/agentic-teamwork.md).
+
+This page is generated from the area's `door.json`, `start-here.json`, and each route's frontmatter by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.

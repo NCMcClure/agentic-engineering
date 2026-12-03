@@ -1,0 +1,76 @@
+---
+title: "What start-here asks"
+description: "The questions start-here asks you, and the route each answer hands off to."
+tags: [start-here, questions, areas, routes, reference]
+---
+
+When you type `/agentic-engineering:start-here`, it asks you four questions, one per section below, and each answer picks areas. For each area you pick it offers up to four uses, and the one you choose hands the work to a route an agent then runs. Give it the task as its argument and it asks nothing: it names the area and route that fit.
+
+## Plan it, run it, land it
+
+You choose among planning, agents, and delivery under the **Build** label.
+
+| Area | You want to | It hands off to | Who starts it |
+|---|---|---|---|
+| [Planning routes](./routes/planning.mdx) | be questioned on a goal until nothing about it is left unsaid | `/agentic-engineering:planning grill` | The agent |
+|  | write or extend the spec for a project or a feature | `/agentic-engineering:planning spec-write` | The agent |
+|  | break a finished spec into epics, sprints, and issues | `/agentic-engineering:planning plan-decompose` | The agent |
+|  | find the next unblocked issue of the plan | `/agentic-engineering:planning build-next-issue` | The agent |
+| [Agents routes](./routes/agents.mdx) | build a goal bigger than one change, or resume a round | `/agentic-engineering:agents orchestrate` | The agent |
+|  | see what is on the board, add to it, or move a card | `/agentic-engineering:agents board` | The agent |
+|  | hold a port, a simulator, or a GPU only one session may use | `/agentic-engineering:agents locks` | The agent |
+| [Delivery routes](./routes/delivery.mdx) | put a new repo on the team conventions before any code is written | `/agentic-engineering:delivery bootstrap` | You |
+|  | check the repo against the conventions and repair what drifted | `/agentic-engineering:delivery audit-project` | The agent |
+|  | commit the work in hand and open its pull or merge request | `/agentic-engineering:delivery ship` | The agent |
+|  | merge a reviewed request once its checks are green | `/agentic-engineering:delivery land` | The agent |
+
+`bootstrap` starts only when you ask for it.
+
+## Keep the code and the look sound
+
+You choose among code and design under the **Quality** label.
+
+| Area | You want to | It hands off to | Who starts it |
+|---|---|---|---|
+| [Code routes](./routes/code.mdx) | hunt over-engineering in the working diff before a request | `/agentic-engineering:code review` | The agent |
+|  | check what already exists before building something | `/agentic-engineering:code reuse` | The agent |
+|  | the whole sweep, stage by stage | `/agentic-engineering:code restructure` | The agent |
+|  | find shallow modules and leaky seams and nothing else | `/agentic-engineering:code deepen` | The agent |
+| [Design routes](./routes/design.mdx) | start any change to how something looks, moves, or sounds | `/agentic-engineering:design` | The agent |
+|  | set a project up so it can render a shot on command | `/agentic-engineering:design shot-harness` | You |
+|  | check an animation, a transition, or a clip | `/agentic-engineering:design motion` | The agent |
+|  | hold your front ends to the design system you already use | `/agentic-engineering:design system` | You |
+
+`shot-harness` and `system` start only when you ask for them. `/agentic-engineering:design` with no route lets the agent pick the route that fits.
+
+## Document it and write it
+
+You choose among docs and writing under the **Explain** label.
+
+| Area | You want to | It hands off to | Who starts it |
+|---|---|---|---|
+| [Docs routes](./routes/docs.mdx) | bring the docs level with a change before it is committed | `/agentic-engineering:docs sync` | The agent |
+|  | cut a README down to what a newcomer needs | `/agentic-engineering:docs readme` | The agent |
+|  | bring the system map and its board level with a code change | `/agentic-engineering:docs map-sync` | The agent |
+|  | turn a system, a mechanism, or an idea into a figure | `/agentic-engineering:docs figure` | The agent |
+| [Writing routes](./routes/writing.mdx) | build or rebuild the voice profile | `/agentic-engineering:writing calibrate` | You |
+|  | draft something in their voice | `/agentic-engineering:writing` | The agent |
+|  | check a draft for AI-writing tells | `/agentic-engineering:writing audit` | The agent |
+|  | see or undo what the learning loop changed | `/agentic-engineering:writing review` | You |
+
+`calibrate` and `review` start only when you ask for them. `/agentic-engineering:writing` with no route lets the agent pick the route that fits.
+
+## Shape what agents know and may do
+
+You find harness under the **Harness** label.
+
+| Area | You want to | It hands off to | Who starts it |
+|---|---|---|---|
+| [Harness routes](./routes/harness.mdx) | make a new plugin, or wrap skills and scripts they already have | `/agentic-engineering:harness plugin-create` | The agent |
+|  | score a plugin and get a scorecard with a verdict | `/agentic-engineering:harness plugin-evaluate` | You |
+|  | find out why a session ignored a rule or forgot its instructions | `/agentic-engineering:harness diagnose` | The agent |
+|  | open the visual editor | `/agentic-engineering:harness` | The agent |
+
+`plugin-evaluate` starts only when you ask for it. `/agentic-engineering:harness` with no route lets the agent pick the route that fits.
+
+This page is generated from `start-here.json` and each area's `door.json` by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.

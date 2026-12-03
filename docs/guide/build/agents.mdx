@@ -1,0 +1,73 @@
+---
+title: Agents
+description: Run a goal in parallel from a board you and the agents share.
+tags: [agents, parallel, subagents, worktrees, kanban, rounds]
+---
+
+The agents area runs work in parallel from a kanban board you and the agents share. A goal bigger than one change goes on the board as cards; once you say yes, each card is built in its own git worktree, by a subagent unless you ask for child sessions, and nothing merges without a review. The board is the record, so a restart or a compaction loses nothing. Anything only one session may use at a time, such as a port or a simulator, runs under a lock.
+
+<Figure src="../../assets/figures/one-window.gif" alt="An orchestrator window hands card 12 and card 13 to two child sessions, each with a window of its own; one child starts a helper, the children leave each other notes, each returns one line, and when the orchestrator's window fills and is compacted a session hook puts its instructions back, the same for a child one level down." caption="Each card's work fills its builder's window; the orchestrator keeps one line per card." />
+
+## What happens in one round
+
+Ask for several tasks built, a sprint worked, or a round resumed, and the session becomes the orchestrator. It works from the board, not from memory, so it can pick a round up again after a restart.
+
+<Steps>
+<Step>
+
+**Cards go on the board.** The orchestrator cuts the goal into tasks, each with done criteria a stranger could check, and puts them on [The kanban board](./kanban-board.mdx). A vague goal is grilled first, one question at a time.
+
+</Step>
+<Step>
+
+**The board proposes what can run together.** Cards run side by side only when their files don't overlap, neither waits on the other, and they don't need the same lock. You see the set, each held card with its reason, and the model each builder will run on.
+
+</Step>
+<Step>
+
+**You say yes.** Your approval is recorded on each card, with the one branch it covers. Nothing starts without it.
+
+</Step>
+<Step>
+
+**Each card starts in its own worktree.** A subagent builds it by default, which asks nothing more of you. A child session, one you can open and steer, starts only when you ask for sessions in words, press **Start** on a card in the board pane, or approve a plan that says so.
+
+</Step>
+<Step>
+
+**Each builder works test-first and reports.** It opens its pull or merge request, moves its card to review, and sends back one line. A check it couldn't run becomes a gate card instead of a claim.
+
+</Step>
+<Step>
+
+**The orchestrator reviews and lands.** It reads the diff against the card's criteria, re-runs what the risk calls for, sends findings back, merges on green, closes the card, and tells the other builders the base moved. Then it proposes the next set.
+
+</Step>
+</Steps>
+
+A child session runs one model tier below the orchestrator and never below Opus, so the orchestrator always reviews work built at or below its own tier. A model you pin on a card is your word and wins over that step-down.
+
+<Callout title="A smaller compaction threshold is enough">
+Each card's work fills its builder's window, and the orchestrator spends a few turns per card. When its window does fill, the session hook puts the instructions back and the board puts the round back, so an auto-compaction threshold of 500K tokens or less works here.
+</Callout>
+
+## Starting a round from plan mode
+
+A round can also start from Claude Code's own plan mode (the host's plan flow, not the plan tree [Planning](./planning.mdx) keeps). A plan written there has to end with an Orchestration table that says who builds each part: a subagent, a child session, or this session, what each part waits on, and the model it runs on. Without one, the session that gets the plan approved builds everything itself, in order, so leaving plan mode is refused until the table is there. A plan that is one piece of work says so in one line instead. When you approve, the parts become cards and calls held to the plan's order and models. The table's format is on [Agents routes](../../reference/routes/agents.mdx).
+
+## What a round won't check
+
+The round holds the session to an approved plan, with these gaps:
+
+- **A subagent call that names no part of the plan** passes unchecked.
+- **A part the session does itself** isn't observed, and a part that waits on one isn't held for it.
+- **A child you start from a terminal** isn't checked when it starts.
+- **Two sessions in one work tree** share one approved plan.
+- **A plan is never trapped:** leaving plan mode is refused at most twice for one plan file, and after that the plan reaches you as it is.
+- **Two checks haven't been seen on a real host** and let everything through if they fail: the check on a child session's start in the desktop app, and what a session is told when you approve a plan and clear the context in one step. See [The plan gate](../../known-limits/plan-gate.mdx).
+
+## Locks for what one session can use
+
+A dev-server port, a simulator, a GPU, or a database only one session can use at a time goes under a lock, and the agent takes it before it starts. Sessions on one machine then take turns in the order they asked, and the lock goes back when the command ends, however it ends. Without it, two sessions break each other's runs in ways that look like flaky code.
+
+The board, the locks and the rest run on one command line, covered on [The aw command line](../../admin/command-lines/aw-command-line.mdx). What the guard refuses is on [The agents guard](../../admin/guards/agents-guard.mdx), where each kind of agent-facing fact lives is on [Agent files](../../admin/repo-setup/agent-files.mdx), and moving from agent-works 0.x is on [Upgrading](../getting-started/upgrading.mdx).

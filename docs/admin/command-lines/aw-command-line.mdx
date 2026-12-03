@@ -1,0 +1,93 @@
+---
+title: The aw command line
+description: The aw commands for the board, the locks, setup, and the doctor.
+tags: [aw, cli, board, locks, doctor]
+---
+
+`aw` is one Node program, standard library only, behind the agents area and the harness routes that set a repo up: the board, the locks, hubs, memory, decisions and the doctor all run through it. Every command takes `--help` and `--json`. Exit codes are the same everywhere: 0 clean, 1 warnings or "not now", 2 critical or a usage error, and `aw lock` adds 3 for "still queued". The plain-language version is [Agents](../../guide/build/agents.mdx).
+
+## Before you start
+
+Inside a Claude Code session the agent types plain `aw`: Claude Code puts the plugin's `bin/` folder on its Bash tool's PATH, and nowhere else. Your own terminal doesn't get it, so `aw` there needs a launcher. Ask the agent to "install the aw launcher" (the harness `setup` route runs it), or run the installed copy once by its path:
+
+```bash
+node ~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/agents/scripts/aw.mjs setup --install-launcher
+```
+
+`<version>` is the folder name under that path, which changes with every update. The command writes `aw` and `aw.cmd` into `~/.local/bin`, or into the folder you name after the flag (`--install-launcher <dir>`), and says so when that folder isn't on your PATH yet. The launcher finds the newest installed copy each time it runs, so an update needs no reinstall. It looks under `~/.claude/plugins/cache` only; set `AGENT_WORKS_CLI` to the full path of `aw.mjs` if your Claude Code config lives elsewhere.
+
+## Every command
+
+`aw --help` prints this list, and `aw <command> --help` explains one:
+
+| Command | What it is for |
+|---|---|
+| `aw setup --plan`, `aw setup --apply` | Set a repo up for agent work, or adopt the agent files it has; `--plan` writes nothing |
+| `aw doctor` | Every check in one read-only run (below) |
+| `aw status` | Derived status: the board, owed gates, locks, claims, recent merges |
+| `aw hubs` | Verify the `AGENTS.md` hub tree |
+| `aw twins` | Write or check the `CLAUDE.md` twin beside every `AGENTS.md` |
+| `aw memory` | Project memory: `lint`, `index`, `new`, `touch` |
+| `aw decisions` | Decision records and the glossary: `new`, `index`, `lint` |
+| `aw links` | Check the links and paths in the agent files |
+| `aw dup` | Find a rule stated in more than one place |
+| `aw board` | The task board (below); `aw kanban` is its earlier name |
+| `aw lock`, `aw lease`, `aw sys` | One-at-a-time resources, declared shared use, live machine readings (below) |
+| `aw note`, `aw notes` | Short notes to other agents |
+| `aw claim`, `aw claims` | Claim a shared counter, such as a version number, until a merge lands |
+| `aw learn` | Lessons shared across projects: `add`, `search`, `show`, `list` |
+| `aw who` | Who is running on this machine |
+
+`--root <dir>` before the command works as if `aw` started in that folder, and `aw --version` prints the plugin's version. The coordination commands share one store per machine, `~/.agent-works/` (or `AW_HOME`), described on [State on disk](../repo-setup/state-on-disk.mdx).
+
+## The doctor reports, it does not fail you
+
+`aw doctor` runs the checks of hubs, memory, decisions, links, dup, twins and the board, plus its own, and never changes a file. Without a config the defaults apply, so an old repo gets a report before anything is set up:
+
+| Command | What it does |
+|---|---|
+| `aw doctor` | The report, eight findings per code |
+| `aw doctor --all` | Every finding |
+| `aw doctor --baseline` | Record today's sizes and counts; later runs print what moved |
+| `aw doctor --html <file>` | Also write the report as one self-contained page |
+| `aw doctor --accepted` | The findings the config's `accept` list took out, each with its reason |
+| `aw doctor --machine` | Check the machine instead: Node 22, git, the forge's command line, the Claude Code build |
+
+It exits 2 on a critical finding, 1 on a warning, and 0 otherwise, since an info finding never fails a run. Only three findings are critical:
+
+- **`HUB_ISOLATION`.** Source files sit beside an `AGENTS.md`. It stays a warning until the repo has a root `AGENTS.md`.
+- **`CONFIG_INVALID`.** `.agents/agent-works.json` doesn't parse, or a key has the wrong shape.
+- **A status file over three times its budget.** The one status memory has grown past three times the size the config allows it.
+
+A critical finding is never accepted, whatever the config's `accept` list says. The HTML page shows the same report:
+
+<Figure src="../../assets/screens/doctor.light.png" alt="The lower half of an aw doctor HTML page: a Links section of eight WARNING rows coded PATH_MISSING, each naming a file and line and the path it cannot find, a Tasks and briefs section with one BRIEF_STRAY warning and its advice, and a Sizes row of counters such as rootAgentsLines 56 and hubs 6." caption="This repository's own report: warnings only, so no row takes the orange accent a critical finding gets." />
+
+## The board from a terminal
+
+Every worktree reads and writes the one board at the main checkout, under a lock, so two writers never mint the same id. These are the actions a person reaches for; `aw board --help` lists the rest:
+
+| Command | What it does |
+|---|---|
+| `aw board list` | The cards, by `--scope sprint`, `backlog`, `all`, `gates`, `plan` or an epic's id |
+| `aw board add "<title>" --suggest` | File a card in Suggested; a title already on the board exits 1 and adds nothing |
+| `aw board move <id> <column>` | Move a card to a column, or to `suggested` or `archived` |
+| `aw board owe "<title>" --ref <ref> --needs <check>` | Record a check that is still owed, as a gate card |
+| `aw board settle <id> --evidence "<command and result>"` | Close a gate with the evidence that settles it |
+| `aw board remote on`, `aw board remote sync` | Turn tracker sync on (GitHub or GitLab), then run a pass; `--dry-run` shows it first |
+
+The board exits 0 when done, 1 on a finding, a refusal or a duplicate, 2 on a request it cannot carry out as given, and 3 when `wait` reaches its timeout. The plain-language version is [The kanban board](../../guide/build/kanban-board.mdx).
+
+## Locks and leases
+
+A lock is one holder at a time with a fair queue; a lease is a declaration of shared use that nobody enforces:
+
+| Command | What it does |
+|---|---|
+| `aw lock run <resource> --for "<what, how long>" -- <command>` | Queue, run the command under the lock, kill it at the time limit, and always release |
+| `aw lock acquire <resource> --for "<what>"`, `aw lock release <resource>` | Hold one lock across several commands |
+| `aw lock status --all` | Who holds what, in every project |
+| `aw lease <resource> --share <0..1> --mem <size> --for "<what>" -- <command>` | Declare what you'll use while the command runs |
+| `aw sys`, `aw sys --quiet-for timing` | Live GPU, CPU, memory and disk beside the leases; the second exits 0 when the machine is quiet enough to time something, 1 when not |
+
+`gpu`, `gpu-exclusive` and any resource the config marks `"scope": "machine"` lock machine-wide; every other name locks per project. `aw lock run` exits 3 after `--wait` seconds (480 by default) while still queued, and keeps the place for 10 minutes, so you run the same command again. It exits 124 when it killed the command at its limit and 127 when the command couldn't start. The command after `--` runs without a shell, so a line that needs one is `-- bash -c "make && make test"`.

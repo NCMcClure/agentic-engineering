@@ -1,0 +1,33 @@
+---
+title: "Design routes"
+description: "The design area's 11 routes, who starts each, and what each is for."
+tags: [routes, design, arguments, reference]
+---
+
+You reach for design to check work judged by eye or ear, or by a design system. An agent calls one of its routes as `/agentic-engineering:design <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `define-success` when none plainly does.
+
+The session writes down what will prove a change, renders a few reproducible shots before and after, gates the numbers against the last accepted run, and looks at the picture before calling it done. Questions of taste wait for the person on one review page. For a web front end, it holds every repo to the one design system you already have: you name it once, each repo pins it, and a check fails on anything off-system.
+
+## The routes
+
+| Route | What it is for | Who starts it | Arguments |
+|---|---|---|---|
+| `define-success` | about to start, or nothing says what will prove it | The agent | `<task in a sentence>` |
+| `iterate` | a change is being made and checked: a few proving shots | The agent | `<shot> [<shot> <shot>] \| --group <g> --match <glob>` |
+| `judge` | a difference needs a verdict, or taste waits for the owner | The agent | None |
+| `probe` | a colour, shape, or timing differs and the cause is unknown | The agent | None |
+| `calibrate` | a gate fails on something untouched, or numbers wobble | The agent | None |
+| `motion` | what a still cannot show: animation, smoothness, a clip | The agent | None |
+| `audio` | sound is produced or changed, or must stay in sync | The agent | None |
+| `shot-harness` | no .agents/perceptual/ folder, or no shot renders on command | You | `[what the project renders, and what the reference is]` |
+| `system` | declare or see the one design system your front ends use | You | `[<local folder or owner/repo> [--ref <tag>]]` |
+| `adopt` | a web front end is not yet on the design system | The agent | `[--upgrade]` |
+| `check` | front-end work in a pinned repo, or the design check fails | The agent | `[paths...]` |
+
+`shot-harness` and `system` start only when you ask for them; the agent never starts them on its own.
+
+What the area is for, and when to reach for it, is on [Design](../../guide/quality/design.mdx).
+
+The area keeps the history of the plugin it was made from: [perceptual-loop](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/design/history/perceptual-loop.md).
+
+This page is generated from the area's `door.json`, `start-here.json`, and each route's frontmatter by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.

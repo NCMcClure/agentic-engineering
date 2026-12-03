@@ -1,0 +1,40 @@
+---
+title: The one question
+description: The one question a repo is asked, and what team, on, and off do.
+tags: [opt-in, modes, team, portable, repo]
+---
+
+Until you answer one question, the plugin says nothing in a repo. The agent asks it once per clone, before other work in your first session there: use the team conventions, use the plugin only, or keep it silent. Your answer is remembered in that clone, so you're never asked again there. It decides only what the plugin says without being asked: every area still works in any repo when you ask for it, whichever answer you gave.
+
+## The three answers
+
+| Answer | What the plugin does | You get it without being asked when |
+| --- | --- | --- |
+| `team` | The repo's team conventions plus the plugin's own discipline. If the repo isn't on the conventions yet, the agent asks first; on your yes it runs `bootstrap`, which sets the repo up locally and pushes nothing. | The repo already has the team conventions committed. |
+| `on` | The plugin's portable discipline only, and none of the repo conventions. | Someone committed an area's own settings to the repo, such as a planning workspace or a docs config. |
+| `off` | Nothing. The plugin stays silent in that repo. | Never. |
+
+The answer takes effect from the next session, not the one that asked.
+
+## What once per clone means
+
+A clone is one copy of the repo on one machine. The answer is kept in that copy's local settings and never committed, so it's yours alone:
+
+- **A teammate is asked for their own clone.** Your `off` doesn't silence the plugin for them, and their `team` doesn't turn it on for you.
+- **A fresh clone asks again.** So does a second clone of the same repo on the same machine, while the worktrees of one clone share its answer.
+- **Only the main session asks.** A subagent never sees the question, and gets none of the plugin's lines until the repo has an answer.
+- **An empty folder is asked until it's a repo.** With no git yet there's nowhere to keep the answer, so each session asks until you run `git init`. A folder with files and no git is never asked at all.
+
+## The repo's choice outranks your off
+
+<Callout type="info" title="A committed opt-in beats a personal off">
+If the repo has the team conventions or an area's settings committed, the plugin speaks there even when you answered `off`, because the repo chose it for everyone who works in it. Your `off` only silences a repo that hasn't opted in.
+</Callout>
+
+The same goes in the other direction: a repo with the team conventions committed runs in full even if you answered `on`.
+
+## Changing your mind
+
+Tell the agent what you want now, in plain words: "turn the plugin off in this repo", or "switch this repo to the team conventions". It records the new answer in place of the old one, and the plugin follows it from the next session. To set it yourself, the setting's exact name and form are on [Opting a repo in](../../admin/repo-setup/opting-a-repo-in.mdx).
+
+How the plugin reaches the right area once it's on is covered in [How it works](./how-it-works.mdx).

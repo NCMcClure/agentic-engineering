@@ -1,0 +1,28 @@
+---
+title: "Code routes"
+description: "The code area's eight routes, who starts each, and what each is for."
+tags: [routes, code, arguments, reference]
+---
+
+You reach for code to keep code small, and restructure what has grown messy. An agent calls one of its routes as `/agentic-engineering:code <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `ladder` when none plainly does.
+
+On any coding task the agent takes the simplest rung that works, checks what already exists, and marks what it defers as debt; a repo that has already accreted is restructured in stages on a branch, each checked by its own tests and reverted on red.
+
+## The routes
+
+| Route | What it is for | Who starts it | Arguments |
+|---|---|---|---|
+| `ladder` | any coding task: the simplest rung that holds | The agent | None |
+| `reuse` | before building: what this repo and others already have | The agent | `<the thing, in plain words>` |
+| `review` | hunt over-engineering in the diff, cut behind a check | The agent | `[repo] [--base <ref>] [--apply]` |
+| `debt` | inventory the debt: markers, and whether each still holds | The agent | `[--write <file>]` |
+| `capture` | wrapping up: what another project could use | The agent | None |
+| `restructure` | the whole sweep: organize, split god-files, deepen | The agent | None |
+| `organize` | the file tree alone: a bloated root, AGENTS.md hubs | The agent | None |
+| `deepen` | the seams alone: shallow modules, leaky interfaces | The agent | None |
+
+What the area is for, and when to reach for it, is on [Code](../../guide/quality/code.mdx).
+
+The area keeps the history of the plugins it was made from: [code-diet](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/code/history/code-diet.md) and [codebase-optimizer](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/code/history/codebase-optimizer.md).
+
+This page is generated from the area's `door.json`, `start-here.json`, and each route's frontmatter by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.
