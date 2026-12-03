@@ -15,7 +15,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { isLive, lintDocs, lintProfile } from "./docs-lint.mjs";
+import { isLive, lintDocs, lintFigureSources, lintProfile } from "./docs-lint.mjs";
 import { AREA_PLUGIN, HASH_PAIRS, NEVER_PLUGINS, OLD_NAMES, OLD_PLUGIN_NAMES, addressFinder, fail, failures, gitLsFiles, isHistory, isRecording, isTemplateCopy, namedDirs, namedPaths, note, ok, oldRouteIn, outsideDirs, parseFrontmatter, parseHookCommand, pluginRootPaths, pngSize, readJson, renamedRoute, sha256, skillBody, stringSet } from "./lib.mjs";
 
 const here = import.meta.dirname;
@@ -866,6 +866,13 @@ async function validate() {
       for (const p of profile) (p.severity === "note" ? note : fail)(`${p.file}:${p.line}: ${p.message}`, p.file);
       if (notes.length === profile.length) ok(`every page under docs/ meets the writing profile's firm rules (scripts/docs-lint.mjs --profile)${notes.length ? `, ${notes.length} note${notes.length === 1 ? "" : "s"}` : ""}`);
     }
+    // The site renders a figure live from its source where this repo has one,
+    // so the sources keep what it relies on: a GIF has a source folder of its
+    // own name, and a source imports only react and its own folder and reads
+    // no timer, random number, or wall clock.
+    const figures = lintFigureSources(ROOT);
+    for (const f of figures) fail(`${f.file}:${f.line}: ${f.message}`, f.file);
+    if (!figures.length) ok("every figure GIF has its source, and the figure sources import react and their own folder alone and draw from the clock (scripts/docs-lint.mjs --figures)");
   } catch (e) { fail(`the docs lint could not run (${e.message})`, "scripts/docs-lint.mjs"); }
 
   // ---- the plugin directory --------------------------------------------

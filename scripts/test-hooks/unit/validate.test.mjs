@@ -896,3 +896,19 @@ test("the docs tree is live, so the gate fails on every finding of the docs lint
   assert.match(dormant.stdout, /^note: docs\/meta\.json does not exist, so the docs tree is not on the docs contract yet; nothing under docs\/ is linted$/m);
   assert.doesNotMatch(dormant.stdout, /^FAIL: docs\//m);
 });
+
+// The site renders a figure live from its source, so the gate holds the three
+// things it relies on (scripts/docs-lint.mjs, lintFigureSources): a GIF has a
+// source folder of its name, and a source imports only react and its own
+// folder and reads no timer or random number.
+test("a figure GIF with no source, and a figure source that imports a package or reads a timer, fail", (t) => {
+  const figure = ".agents/picture-this/figures/one-window/figure.tsx";
+  const result = validate(tree(t, {
+    text: { [figure]: (s) => `${s}\nimport * as THREE from "three";\nexport const later = setTimeout(() => {}, 1);\n` },
+    remove: [".agents/picture-this/figures/two-folders"],
+  }));
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, new RegExp(`^FAIL: ${figure.replaceAll(".", "\\.")}:\\d+: imports "three": a figure source imports only react and files in the figures folder`, "m"));
+  assert.match(result.stdout, new RegExp(`^FAIL: ${figure.replaceAll(".", "\\.")}:\\d+: calls setTimeout: a figure is drawn as a function of its clock`, "m"));
+  assert.match(result.stdout, /^FAIL: docs\/assets\/figures\/two-folders\.gif:1: has no source: the site draws a figure from \.agents\/picture-this\/figures\/two-folders\/figure\.tsx/m);
+});

@@ -313,6 +313,19 @@ and PR. When a rule changes, change the check in the same commit.
   else inserts `.dark` before the extension; a `src` naming the dark file
   fails, a missing one is fine. Every file under `docs/assets/` is some
   Figure's `src` or its dark sibling, or is named by the root `README.md`.
+- The site renders a figure live from its source where this repo has one,
+  fetched at the same commit, and shows the GIF otherwise. So the gate holds
+  the sources to what the site relies on (`lintFigureSources` in
+  `scripts/docs-lint.mjs`; `node scripts/docs-lint.mjs --figures` by hand).
+  `.agents/picture-this.json` keeps `figuresDir`. A GIF under `docs/assets/`
+  has `<figuresDir>/<its stem>/figure.tsx`, a folder named exactly for it,
+  unless its stem is in `STILL_ONLY`, the pictures with no source here. A
+  source under `figuresDir`, the kit included, imports only `react`
+  (`FIGURE_PACKAGES`) and files inside that folder, since the site bundles
+  nothing else. And none calls `setTimeout`, `setInterval`, `Math.random`,
+  `Date.now`, `new Date`, `performance.now`, or `crypto`'s random functions:
+  a figure is drawn as a function of its clock, so a frame is the same
+  picture every time it is drawn.
 - A link (markdown or `Card href`) is a relative path to an existing `.mdx`
   page under `docs/` that keeps its extension, a `#hash`, an `https:` URL, or
   a `mailto:`. A link that leaves `docs/` is written as the absolute GitHub
