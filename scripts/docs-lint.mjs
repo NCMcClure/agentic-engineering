@@ -10,6 +10,7 @@
 //
 // Usage: node scripts/docs-lint.mjs [--root <dir>]
 //        node scripts/docs-lint.mjs [--root <dir>] --profile [page or folder under docs/ ...]
+//        node scripts/docs-lint.mjs [--root <dir>] --figures
 //
 // Prints `file:line: message` per finding and sets exit code 1 on any. A tree
 // without docs/meta.json is not on the contract yet: one line, exit 0.
@@ -508,6 +509,94 @@ export function lintDocs(root) {
   return findings.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
 }
 
+// ---- figure sources ---------------------------------------------------------
+// The site does not only show a figure's GIF: where this repo has the figure's
+// source, it fetches it at the same commit and renders the component live. So
+// three things about the sources are the site's to rely on, and are held here:
+// a GIF under docs/assets/ has a source folder of its own name, found through
+// `figuresDir` in .agents/picture-this.json; a source imports only `react` and
+// files inside that folder, since the site bundles nothing else; and nothing in
+// a source reads a timer, a random number, or the wall clock, since a figure is
+// drawn as a function of its clock and must draw the same frame twice.
+
+const PICTURE_THIS = ".agents/picture-this.json";
+/** GIFs the site keeps as a picture, by stem: the worked example is drawn from the plugin's own study, and has no source here. */
+export const STILL_ONLY = new Set(["iso-flow"]);
+/** What a figure source may import besides files in the figures folder. */
+export const FIGURE_PACKAGES = new Set(["react"]);
+const FIGURE_SOURCE = /\.(?:tsx?|jsx?|mjs|cjs)$/;
+// What a relative import may resolve to: the file as written, a module by its extension, or a folder's index.
+const RESOLVES = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".json", ".css", "/index.ts", "/index.tsx", "/index.js"];
+// A specifier, wherever a module names one: import (with or without bindings), export from, import() and require().
+const SPECIFIERS = [
+  /\bimport\s+(?:type\s+)?(?:[\w$*\s{},]+?\s+from\s+)?(["'])([^"'\n]+)\1/g,
+  /\bexport\s+(?:type\s+)?[\w$*\s{},]+?\s+from\s+(["'])([^"'\n]+)\1/g,
+  /\b(?:import|require)\s*\(\s*(["'])([^"'\n]+)\1\s*\)/g,
+];
+// What makes a frame depend on when it is drawn, or on chance.
+const UNCLOCKED = [
+  [/\bsetTimeout\b/g, "setTimeout"], [/\bsetInterval\b/g, "setInterval"], [/\bMath\.random\b/g, "Math.random"],
+  [/\bDate\.now\b/g, "Date.now"], [/\bnew\s+Date\b/g, "new Date"], [/\bperformance\.now\b/g, "performance.now"],
+  [/\bcrypto\.(?:randomUUID|getRandomValues)\b/g, null],
+];
+/** Source text with its comments blanked to spaces, newlines kept, so a name in a comment is not a call and lines still line up. */
+const withoutComments = (text) => text
+  .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
+  .replace(/(^|[^:"'`\\])\/\/[^\n]*/g, (m, lead) => lead + " ".repeat(m.length - lead.length));
+const lineAt = (text, index) => text.slice(0, index).split("\n").length;
+
+/** Every finding about the figure sources: [{ file, line, message }]. Nothing where the repo shows no figure GIF and keeps no figures folder. */
+export function lintFigureSources(root) {
+  root = path.resolve(root);
+  const findings = [];
+  const add = (file, line, message) => findings.push({ file, line, message });
+  const assets = path.join(root, DOCS, ASSETS);
+  const gifs = isDir(assets) ? walk(assets).map(posix).filter((f) => f.endsWith(".gif") && !isDarkName(f)).sort() : [];
+  const config = path.join(root, PICTURE_THIS);
+
+  let figuresDir = null;
+  if (isFile(config)) {
+    let named;
+    try { named = JSON.parse(readText(config)).figuresDir; } catch { named = undefined; }
+    if (typeof named !== "string" || !named.trim()) {
+      if (gifs.length) add(PICTURE_THIS, 1, "has no figuresDir; the site finds each figure's source through it, so name the folder (\"figuresDir\": \".agents/picture-this/figures\")");
+    } else if (!isDir(path.join(root, named))) add(PICTURE_THIS, 1, `figuresDir names ${named}, which is no folder; name the folder the figure sources are in`);
+    else figuresDir = named.replace(/\/+$/, "");
+  } else if (gifs.length) add(PICTURE_THIS, 1, "is missing; the site finds each figure's source through its figuresDir, so keep the file");
+  if (!figuresDir) return findings;
+
+  // A GIF's source is the folder of its own name: the site looks nowhere else.
+  for (const gif of gifs) {
+    const stem = path.posix.basename(gif, ".gif");
+    if (STILL_ONLY.has(stem)) continue;
+    const source = `${figuresDir}/${stem}/figure.tsx`;
+    if (!isFile(path.join(root, source))) add(`${DOCS}/${ASSETS}/${gif}`, 1, `has no source: the site draws a figure from ${source}; name the figure's folder for its GIF, or list ${stem} in STILL_ONLY in scripts/docs-lint.mjs if it is a picture only`);
+  }
+
+  const home = path.join(root, figuresDir);
+  for (const rel of walk(home).map(posix).filter((f) => FIGURE_SOURCE.test(f)).sort()) {
+    const file = `${figuresDir}/${rel}`;
+    const text = readText(path.join(home, rel));
+    const seen = new Set();
+    for (const pattern of SPECIFIERS) for (const m of text.matchAll(pattern)) {
+      const at = m.index + m[0].lastIndexOf(m[2]);
+      if (seen.has(at)) continue;
+      seen.add(at);
+      const spec = m[2], line = lineAt(text, at);
+      if (FIGURE_PACKAGES.has(spec)) continue;
+      if (!spec.startsWith(".")) { add(file, line, `imports "${spec}": a figure source imports only react and files in the figures folder, which is all the site bundles; draw it with the kit, or copy what it needs in`); continue; }
+      const target = path.resolve(path.dirname(path.join(home, rel)), spec);
+      if (!inside(home, target)) add(file, line, `imports "${spec}", which leaves the figures folder; the site fetches that folder alone, so keep what a figure needs inside it`);
+      else if (!RESOLVES.some((ext) => isFile(target + ext))) add(file, line, `imports "${spec}", which names no file in the figures folder`);
+    }
+    const code = withoutComments(text);
+    for (const [pattern, name] of UNCLOCKED) for (const m of code.matchAll(pattern)) {
+      add(file, lineAt(code, m.index), `calls ${name ?? m[0]}: a figure is drawn as a function of its clock, so the same frame is the same picture; read the time from the kit's clock (useFigure) and derive anything else from it`);
+    }
+  }
+  return findings.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
+}
+
 // ---- the style profile ------------------------------------------------------
 // The writing profile's mechanical rules, held page by page. Not the contract:
 // the site compiles a page that breaks them, but the gate runs them on every
@@ -841,6 +930,12 @@ function main(argv) {
   const root = path.resolve(i === -1 ? path.join(import.meta.dirname, "..") : argv[i + 1] ?? ".");
   const p = argv.indexOf("--profile");
   if (p !== -1) return profileMain(root, argv.slice(p + 1).filter((a, k, all) => a !== "--root" && all[k - 1] !== "--root"));
+  if (argv.includes("--figures")) {
+    const found = lintFigureSources(root);
+    for (const f of found) console.log(`${f.file}:${f.line}: ${f.message}`);
+    console.log(found.length ? `docs-lint --figures: ${found.length} finding(s)` : "docs-lint --figures: the figure sources meet the contract");
+    return found.length ? 1 : 0;
+  }
   if (!isLive(root)) {
     console.log(`docs-lint: ${DOCS}/meta.json does not exist, so the docs tree is not on the contract yet; nothing checked`);
     return 0;

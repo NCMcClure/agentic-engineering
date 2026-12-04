@@ -7,9 +7,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { isLive, lintDocs, lintProfile } from "../../docs-lint.mjs";
+import { isLive, lintDocs, lintFigureSources, lintProfile } from "../../docs-lint.mjs";
 import { DOCS_SITE } from "../../lib.mjs";
-import { runNode, tempDir } from "./helpers.mjs";
+import { REPO, runNode, tempDir } from "./helpers.mjs";
 
 const F = "```";
 const lines = (...l) => `${l.join("\n")}\n`;
@@ -497,4 +497,140 @@ test("the command takes --profile with files and folders, prints findings, and f
   const outside = runNode("scripts/docs-lint.mjs", ["--root", root, "--profile", path.join(root, "README.md")]);
   assert.equal(outside.status, 1);
   assert.match(outside.stdout, /under docs\//);
+});
+
+// ---- figure sources ---------------------------------------------------------
+// The site renders a figure live from its source where this repo has one, so
+// three things about the sources are part of the contract: a GIF a page shows
+// has a folder of its own name, a source imports only `react` and files in the
+// figures folder, and nothing in one reads a timer, a random number, or the
+// wall clock.
+const FIGURES = ".agents/picture-this/figures";
+const FIGURE_TREE = {
+  ".agents/picture-this.json": JSON.stringify({ version: 1, figuresDir: FIGURES, stillsDir: "docs/assets/figures" }),
+  "docs/assets/figures/one-window.gif": "gif",
+  "docs/assets/figures/one-window.dark.gif": "gif",
+  // The worked example's GIF is drawn from the plugin's own study: it has no folder here, by name.
+  "docs/assets/iso-flow.gif": "gif",
+  "docs/assets/iso-flow.dark.gif": "gif",
+  [`${FIGURES}/one-window/figure.tsx`]: lines(
+    '"use client";',
+    'import type { ReactNode } from "react";',
+    "import {",
+    "  Stage,",
+    "  useFigure,",
+    '} from "../kit/stage";',
+    'import data from "./model.json";',
+    "export default function Figure() { return null; }",
+  ),
+  [`${FIGURES}/one-window/model.json`]: "{}\n",
+  [`${FIGURES}/kit/stage.tsx`]: lines(
+    '"use client";',
+    'import { useEffect } from "react";',
+    'import "./kit.css";',
+    "// A comment may say setTimeout or Math.random: it runs nothing.",
+    "export const Stage = () => { requestAnimationFrame(() => {}); return null; };",
+    "export const useFigure = () => 0;",
+  ),
+  [`${FIGURES}/kit/kit.css`]: ".pt-stage {}\n",
+};
+
+function figureFindings(t, edits = {}) {
+  const root = tempDir(t, "docs-figures-");
+  for (const [rel, content] of Object.entries({ ...FIGURE_TREE, ...edits })) {
+    if (content === null) continue;
+    fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+    fs.writeFileSync(path.join(root, rel), content);
+  }
+  return lintFigureSources(root);
+}
+const figureFinding = (found, file, line, message) => assert.ok(
+  found.some((f) => f.file === file && f.line === line && message.test(f.message)),
+  `no finding at ${file}:${line} matching ${message}; got ${JSON.stringify(found, null, 2)}`,
+);
+
+test("figure sources: a tree that keeps the three rules yields nothing, and so does this checkout", (t) => {
+  assert.deepEqual(figureFindings(t), []);
+  assert.deepEqual(lintFigureSources(REPO), []);
+  // A repo that draws no figure has nothing to hold.
+  assert.deepEqual(figureFindings(t, Object.fromEntries(Object.keys(FIGURE_TREE).map((k) => [k, null]))), []);
+});
+
+test("figure sources: a GIF a page can show has a source folder of its own name", (t) => {
+  const found = figureFindings(t, { "docs/assets/figures/lost.gif": "gif", "docs/assets/figures/lost.dark.gif": "gif" });
+  figureFinding(found, "docs/assets/figures/lost.gif", 1, /has no source: the site draws a figure from \.agents\/picture-this\/figures\/lost\/figure\.tsx/);
+  assert.equal(found.length, 1, "the dark sibling is the same figure, and the worked example is exempt by name");
+  // A folder with no figure.tsx in it is not a source.
+  figureFinding(figureFindings(t, { [`${FIGURES}/one-window/figure.tsx`]: null }), "docs/assets/figures/one-window.gif", 1, /has no source/);
+});
+
+test("figure sources: the config names the figures folder, where there is a GIF to find a source for", (t) => {
+  figureFinding(figureFindings(t, { ".agents/picture-this.json": JSON.stringify({ version: 1 }) }), ".agents/picture-this.json", 1, /has no figuresDir/);
+  figureFinding(figureFindings(t, { ".agents/picture-this.json": null }), ".agents/picture-this.json", 1, /is missing/);
+  figureFinding(figureFindings(t, { ".agents/picture-this.json": JSON.stringify({ figuresDir: "figures/nowhere" }) }), ".agents/picture-this.json", 1, /figuresDir names figures\/nowhere, which is no folder/);
+});
+
+test("figure sources: a source imports react and files in the figures folder, and nothing else", (t) => {
+  const figure = `${FIGURES}/one-window/figure.tsx`;
+  const withLines = (...extra) => figureFindings(t, { [figure]: lines('"use client";', ...extra, "export default function Figure() { return null; }") });
+  const found = withLines(
+    'import * as THREE from "three";',
+    'import { motion } from "framer-motion";',
+    'import { readJson } from "../../../../scripts/lib.mjs";',
+    'import gone from "./gone";',
+    'export { thing } from "lodash";',
+    'const later = () => import("d3");',
+    'const fs = require("node:fs");',
+    'import "react-dom";',
+  );
+  figureFinding(found, figure, 2, /imports "three": a figure source imports only react and files in the figures folder/);
+  figureFinding(found, figure, 3, /imports "framer-motion"/);
+  figureFinding(found, figure, 4, /imports "\.\.\/\.\.\/\.\.\/\.\.\/scripts\/lib\.mjs", which leaves the figures folder/);
+  figureFinding(found, figure, 5, /imports "\.\/gone", which names no file/);
+  figureFinding(found, figure, 6, /imports "lodash"/);
+  figureFinding(found, figure, 7, /imports "d3"/);
+  figureFinding(found, figure, 8, /imports "node:fs"/);
+  figureFinding(found, figure, 9, /imports "react-dom"/);
+  assert.equal(found.length, 8);
+  // A specifier is reported on its own line, however the statement is laid out.
+  figureFinding(withLines("import {", "  a,", '} from "three";'), figure, 4, /imports "three"/);
+});
+
+test("figure sources: a figure draws from its clock, so no timer, random number, or wall clock", (t) => {
+  const figure = `${FIGURES}/one-window/figure.tsx`;
+  const found = figureFindings(t, { [figure]: lines(
+    '"use client";',
+    "const a = setTimeout(() => {}, 10);",
+    "const b = setInterval(() => {}, 10);",
+    "const c = Math.random();",
+    "const d = Date.now();",
+    "const e = new Date();",
+    "const f = crypto.randomUUID();",
+    "const g = performance.now();",
+    "/* setInterval in a block comment",
+    "   and Math.random on its second line */",
+    "const h = 1; // Date.now in a line comment",
+    "export default function Figure() { return null; }",
+  ) });
+  figureFinding(found, figure, 2, /calls setTimeout: a figure is drawn as a function of its clock/);
+  figureFinding(found, figure, 3, /calls setInterval/);
+  figureFinding(found, figure, 4, /calls Math\.random/);
+  figureFinding(found, figure, 5, /calls Date\.now/);
+  figureFinding(found, figure, 6, /calls new Date/);
+  figureFinding(found, figure, 7, /calls crypto\.randomUUID/);
+  figureFinding(found, figure, 8, /calls performance\.now/);
+  assert.equal(found.length, 7, "a name in a comment runs nothing");
+});
+
+test("figure sources: --figures prints each finding and fails, and passes a clean tree", (t) => {
+  const root = tempDir(t, "docs-figures-cli-");
+  const write = (rel, content) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), content); };
+  for (const [rel, content] of Object.entries(FIGURE_TREE)) write(rel, content);
+  const clean = runNode("scripts/docs-lint.mjs", ["--root", root, "--figures"]);
+  assert.equal(clean.status, 0, clean.stdout);
+  assert.match(clean.stdout, /^docs-lint --figures: the figure sources meet the contract$/m);
+  write(`${FIGURES}/one-window/figure.tsx`, 'import x from "three";\n');
+  const bad = runNode("scripts/docs-lint.mjs", ["--root", root, "--figures"]);
+  assert.equal(bad.status, 1, bad.stdout);
+  assert.match(bad.stdout, /^\.agents\/picture-this\/figures\/one-window\/figure\.tsx:1: imports "three"/m);
 });
