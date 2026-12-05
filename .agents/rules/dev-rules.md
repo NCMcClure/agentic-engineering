@@ -32,7 +32,7 @@ and PR. When a rule changes, change the check in the same commit.
   data directory for each. The origins it knows are `KNOWN_ORIGINS` in
   `lib/data-home.mjs`, and validate fails plugin code that names one anywhere
   else. Under an origin it does not know, it reads no other install's data
-  (`docs/known-limits.md` has what is not yet measured).
+  (`docs/known-limits/directory-install.mdx` has what is not yet measured).
 - No absolute machine path, `.DS_Store`, `node_modules/`, build artifact, or
   cache in the tree. LF line endings.
 - The catalog has exactly one entry, `agentic-engineering`, whose name is also
@@ -71,6 +71,10 @@ and PR. When a rule changes, change the check in the same commit.
   declared, and resolved by nothing here. The area's
   `SKILL.md`, which the host does fill in, names the data directory for its
   routes.
+- An area has no README and ships no figure or screenshot: what a person
+  reads about it is its Guide page and its Admin pages under `docs/`, with
+  their pictures under `docs/assets/`. Validate fails `skills/<area>/README.md`, and the
+  reference generator links an area's history alone.
 
 ## The entry skill
 
@@ -89,8 +93,8 @@ and PR. When a rule changes, change the check in the same commit.
   `agentic-engineering:<name>`, a tool of the plugin's mod as `mcp__agentic-engineering__<tool>`.
   Every address in a tracked file resolves to something the plugin ships; an
   old plugin's name, or a route named as a skill, fails with what to write.
-- A changelog, an area's history, a recording, and a template copy keep what
-  they say. A test
+- A changelog (and its generated page, `docs/reference/changelog.mdx`), an
+  area's history, a recording, and a template copy keep what they say. A test
   that needs an address nothing ships at builds it from its parts.
 - A `${CLAUDE_PLUGIN_ROOT}` path in the plugin's markdown names a file in it.
 
@@ -148,11 +152,18 @@ and PR. When a rule changes, change the check in the same commit.
    the area's `door.json`. An area: `skills/<area>/` with a `door.json` and a
    route, and a place in a group of `start-here.json`.
 2. `npm run guide` writes each area's frontmatter and table, the entry skill's
-   areas section, and `docs/plugins.md`. Validate fails a stale copy of any.
+   areas section, and every file under `docs/reference/` (`docsTargets()` in
+   `scripts/gen-guide.mjs`). Validate fails a stale or missing copy of any,
+   and a file under `docs/reference/` the generator does not write.
 3. Pin the route in `scripts/test-hooks/unit/<area>-skills.test.mjs`, and a
    new area in `areas.test.mjs`.
-4. Bump the version, add the changelog line, and sync the catalog entry and
-   the root README if the pitch changed.
+4. Bump the version, add the changelog line, and sync the catalog entry if
+   the pitch changed. A new area also takes a row in the areas tables of the
+   root README and the plugin's README (the same one-line use in both, linked
+   to its Guide page on the site); a Guide page, `docs/guide/<section>/<area>.mdx`
+   in the section named for its `start-here` group and listed in that
+   section's `meta.json`; and an Admin page under `docs/admin/` for each
+   command line, config, or guard it adds, linked both ways with the Guide page.
 
 ## Tests
 
@@ -220,17 +231,75 @@ and PR. When a rule changes, change the check in the same commit.
 ## The docs tree
 
 - `docs/` is published: a separate site pulls it from this repo and compiles
-  it with fumadocs. The gate runs `scripts/docs-lint.mjs` on it, and the lint
-  is dormant until `docs/meta.json` exists: until then the gate prints one
-  note and checks nothing under `docs/`.
-- Once live, `docs/` holds `.mdx` pages, `meta.json` files, and `assets/**`,
+  it with fumadocs. The gate runs both halves of `scripts/docs-lint.mjs` on
+  every page: the contract (`lintDocs`, what the site compiles) and the
+  writing profile (`lintProfile`, how a page reads). A firm finding of
+  either fails; the profile's two guesses, heading case and a numbered list
+  that reads as a procedure, print as notes. `node scripts/docs-lint.mjs`
+  and `node scripts/docs-lint.mjs --profile <page or folder>` run them by
+  hand. (Without `docs/meta.json` the lint is dormant: one note, nothing
+  checked.)
+- The tree is split by reader, and the reader sets the words a page may use.
+  `guide/` is for anyone who uses the plugin: plain words, the one command
+  (`/agentic-engineering:start-here`, an install line), pictures, and
+  contractions; no script, config key, variable, CI step, or source path.
+  Its sections are Getting started and the four `start-here` group headers.
+  `admin/` is for people who run the command lines and set a repo or CI up:
+  commands, config keys, variables, and paths in the repo and the home
+  directory, with contractions used lightly. `reference/` is generated.
+  `known-limits/` is for maintainers: measured host behavior, each with its
+  build, almost no contractions.
+- One page owns each subject; another page states the one fact it needs and
+  links to the owner, with the owner's `title` as the link text. A subject
+  with a plain side and a technical side gets two pages, a Guide page and an
+  Admin page, each linking the other.
+- Every page holds to the profile: frontmatter with a `title` of one to five
+  words, a `description` of one sentence of 55 to 75 characters ending in a
+  period, and three to seven `tags`; an opening paragraph of 40 to 110 words
+  straight under the frontmatter that answers the page's question and never
+  describes the page; H2 sections, H3 at most; a table for a set of like
+  things, `Steps` for a procedure; at most two callouts, each titled with its
+  point; a `Figure` with an alt of eight words or more that describes what is
+  shown and a short caption saying what to notice; `Cards` only on an index;
+  at most 120 non-blank lines, one paragraph or list item per line and 120
+  words; a language on every fence; no "please", "simply", "easy", "Note:",
+  en-dash, or exclamation mark. Each threshold is a named constant in
+  `scripts/docs-lint.mjs`. The changelog page (`KEEPS_WHAT_IT_SAYS`) and the
+  numbered findings on two known-limits pages (`MEASURED_FINDINGS`) are the
+  only exemptions, each from the rules its content cannot meet.
+- A page's slug is its title kebab-cased with a leading article dropped
+  (`The kanban board` is `kanban-board.mdx`). A section holds two to six
+  pages in reading order. Every folder of pages has a `meta.json`, and every
+  page and folder is listed in its parent's `pages`; the lint fails one that
+  is not, naming the entry to add. `docs/reference/` is the generator's.
+- `docs/reference/` is generated by `npm run guide` from the plugin's own
+  files and never edited by hand: the gate fails a page there that is stale
+  or missing, and any file there the generator does not write. Every page
+  is in the writing profile's Reference shape, tags included, and ends on
+  the line that says what it is generated from; the profile holds it like
+  any page, the changelog by its own exemptions. Its changelog
+  page is the plugin's `CHANGELOG.md` carried over, and keeps what it says
+  like the changelog (`CHANGELOG_PAGE` in `scripts/lib.mjs`). Text the
+  generator carries into a page goes through `mdxText()`, which escapes `<`,
+  `{` and `}` outside code and turns an em-dash into a comma.
+- A page whose whole body is "This page is being written." is a placeholder
+  for a page of the final map, with its real title and description. It is
+  written over in place, never added to and never joined by a page beside
+  it, so that each page has one owner. The lint fails a page that holds the
+  sentence and anything else (`PLACEHOLDER` in `scripts/docs-lint.mjs`).
+- `docs/` holds `.mdx` pages, `meta.json` files, and `assets/**`,
   and no symlink. A `meta.json` holds `title` and `pages` (strings), and
-  optionally `description`; never `root` or `icon`. Each plain `pages` entry
+  optionally `description` (a string) and `defaultOpen` and `collapsible`
+  (booleans); never `root` or `icon`. Each plain `pages` entry
   is a `<name>.mdx` or a folder beside it; fumadocs' special forms (`...`,
   `z...a`, `---Label---`, `[Text](url)`, `external:[Text](url)`, `...folder`,
-  `!name`) are recognised.
+  `!name`) are recognized.
 - A page opens with frontmatter of plain `key: value` lines, `title` and
-  `description` non-empty. Outside code fences and inline code it has no
+  `description` non-empty. `tags` is optional, and when present is a YAML
+  flow list on its one line, `tags: [install, upgrade, plugin-directory]`,
+  of three to seven tags, each lowercase letters and digits joined by single
+  hyphens, none twice: the site's schema refuses anything else and fails its
+  build (`tagsProblem` in `scripts/docs-lint.mjs`). Outside code fences and inline code it has no
   `import` or `export` line, no brace, no HTML comment, no autolink, no bare
   `<`, and no lowercase tag. Its components are used without import:
   `Callout` (`type` info, warn, warning, error, success or idea; `title`),
@@ -249,6 +318,17 @@ and PR. When a rule changes, change the check in the same commit.
   a `mailto:`. A link that leaves `docs/` is written as the absolute GitHub
   URL. No em-dash and no emoji in a page, generated ones under
   `docs/reference/` included.
+- The site's base URL is `DOCS_SITE` in `scripts/lib.mjs`,
+  `https://www.nmcclure.com/docs/agentic-engineering`, written once; what is
+  generated and names the site reads it. A page `docs/<path>.mdx` is served at
+  `<base>/<path>`, `docs/<folder>/index.mdx` at `<base>/<folder>`, and
+  `docs/index.mdx` at the base. Outside `docs/` a page is linked by that URL,
+  and the lint fails one that names no page, saying which files it looked for,
+  and one with a trailing slash, saying the form to write; a `#hash` is not
+  checked, and a URL that runs into a placeholder (`/<path>`) is a pattern,
+  not a link. It reads the root `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, the
+  plugin's `plugin.json`, and every `.md` in the plugin but its history and
+  changelog (`lintSiteLinks` in `scripts/docs-lint.mjs`).
 - `.github/workflows/docs-notify.yml` tells the site when `docs/` changes:
   on a push to `main` touching `docs/**` only, never a pull request or by
   hand, in this repo only (never a fork), with `permissions: {}` and no
@@ -266,7 +346,10 @@ and PR. When a rule changes, change the check in the same commit.
   that is the name, a one-line description, a why, standard-readme's section
   order (Install, Usage, the plugin's own sections, Contributing), and no
   agent plumbing (`.agents`, `AGENTS.md`, `CLAUDE.md`, `.claude`).
-- The root README is the plugin's front page: the pitch, then a section
-  and a figure for every area. It is exempt from the length and section rules
-  and held to the voice rules: validate fails an em-dash or an emoji in it.
+- The root README is the repo's front page on GitHub: the banner, the pitch,
+  how to install, the two whole-plugin figures, one table of the areas that
+  links each to its page on the site, and links to the docs. The long form is
+  the site, not the README. Being GitHub markdown, not MDX, it keeps its
+  `<picture>` blocks; it is exempt from the length and section rules and held
+  to the voice rules: validate fails an em-dash or an emoji in it.
 - A description says when to reach for the thing, not only what it is.

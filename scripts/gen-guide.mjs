@@ -12,8 +12,12 @@
 //   start-here.json beside the skill; whether a use names a route that is
 //   there, and whether only a person starts it, is read from the tree. The
 //   rest of that skill is written by hand and never touched.
-// - docs/plugins.md: the plugin and its version from the catalog and the
-//   manifest, and every area with its routes.
+// - docs/reference/: the published reference, MDX held to the docs contract
+//   and written in the writing profile's Reference shape (both in
+//   scripts/docs-lint.mjs). An index (what the reference lists, a map of its
+//   pages, a row per area that sends you to its routes), a page of routes per
+//   area, the questions start-here asks, the hooks, the changelog carried
+//   over, and the meta.json files that order them.
 //
 // Usage: node scripts/gen-guide.mjs [--write] [--root <dir>]
 //
@@ -22,57 +26,308 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { tokenize } from "./docs-lint.mjs";
 import { AREA_PLUGIN, ENTRY_SKILL as ENTRY, parseFrontmatter, readJson, skillBody } from "./lib.mjs";
-
-export const GUIDE = "docs/plugins.md";
 
 // Where the catalog is added from: the repo this plugin ships from.
 export const SOURCE = "NCMcClure/agentic-engineering";
 
 const cell = (text) => String(text ?? "").replace(/\s+/g, " ").replaceAll("|", "\\|").trim();
 
-/** The whole guide as text, for the checkout at `root`. */
-export function guide(root) {
-  const catalog = readJson(path.join(root, ".claude-plugin", "marketplace.json"));
-  const entry = catalog.plugins.find((p) => p.name === AREA_PLUGIN) ?? { name: AREA_PLUGIN };
-  const dir = path.join(root, "plugins", AREA_PLUGIN);
-  let manifest = {};
-  try { manifest = readJson(path.join(dir, ".claude-plugin", "plugin.json")); } catch { /* the gate fails a manifest that does not read */ }
-  const own = areas(root).map(({ area }) => {
-    let lead = "";
-    try { lead = readArea(root, AREA_PLUGIN, area).lead; } catch { /* the gate says what is wrong with the data */ }
-    return { area, lead, routes: routesOf(root, AREA_PLUGIN, area), readme: fs.existsSync(path.join(dir, "skills", area, "README.md")), history: historyOf(dir, area) };
+// What MDX reads as code in prose, written as the text it stands for.
+const ENTITY = { "<": "&lt;", "{": "&#123;", "}": "&#125;" };
+
+/**
+ * Source text as prose the docs contract takes (scripts/docs-lint.mjs): code
+ * spans and fenced blocks as they are, and outside them `<`, `{` and `}` as
+ * entities, which also leaves no tag, comment, or autolink. An em-dash, which
+ * no page may hold even in code, becomes a comma. With `cell`, the text is
+ * one table cell: one line, its pipes escaped. Code is found by the lint's
+ * own tokenizer, so the two never disagree on where it is.
+ */
+export function mdxText(text, { cell: inCell = false } = {}) {
+  let src = String(text ?? "").replace(/\s*—\s*/g, ", ");
+  if (inCell) src = cell(src);
+  // A line before the text, so its first line is never read as frontmatter.
+  const plain = tokenize(`\n${src}`).prose.split("\n").slice(1);
+  return src.split("\n").map((line, i) => (plain[i] === "" ? line : line.replace(/[<{}]/g, (c, at) => (plain[i][at] === c ? ENTITY[c] : c)))).join("\n");
+}
+
+// ---- the reference pages ---------------------------------------------------
+// docs/reference/ is the published reference: MDX the docs site compiles,
+// held to the docs contract like every page under docs/, and written in the
+// writing profile's Reference shape (`lintProfile` in scripts/docs-lint.mjs):
+// a title, a one-sentence description, tags, an opening paragraph that states
+// what holds for every row, tables under H2s each followed by a line for what
+// it cannot hold, and last the line that says the page is generated. Every
+// file in it is one of these; the gate fails a stale one and any file that is
+// not one.
+export const REFERENCE = "docs/reference";
+const PLUGIN_HOME = `plugins/${AREA_PLUGIN}`;
+// A link that leaves docs/ is the file on GitHub: the site publishes docs/ alone.
+const BLOB = `https://github.com/${SOURCE}/blob/main`;
+// The hand-written page on getting the plugin onto a machine, as the index links it.
+const INSTALLING = "../guide/getting-started/installing.mdx";
+// Each area's own page under docs/guide/, titled with the area's name; a
+// routes page links it from docs/reference/routes/.
+const AREA_PAGES = { planning: "build/planning", agents: "build/agents", delivery: "build/delivery", code: "quality/code", design: "quality/design", docs: "explain/docs", writing: "explain/writing", harness: "harness/harness" };
+
+// The pages that are not an area's, each with what its frontmatter says; the
+// index's Cards describe each by its own description.
+const PAGES = {
+  index: { title: "Reference", description: "Every route, what start-here asks, the hooks, and the changelog.", tags: ["reference", "routes", "start-here", "hooks", "changelog"] },
+  "start-here": { title: "What start-here asks", description: "The questions start-here asks you, and the route each answer hands off to.", tags: ["start-here", "questions", "areas", "routes", "reference"] },
+  hooks: { title: "Hooks", description: "What runs at each session event, which script runs it, and who owns it.", tags: ["hooks", "session-events", "scripts", "guards", "reference"] },
+  changelog: { title: "Changelog", description: "Every release of the plugin, newest first, as each one shipped.", tags: ["changelog", "releases", "versions", "reference"] },
+};
+
+const cap = (s) => (s ? `${s[0].toUpperCase()}${s.slice(1)}` : s);
+/** An area's routes page's title: "Planning routes". */
+export const routesTitle = (area) => `${cap(area)} routes`;
+// The profile spells out one to nine in prose and writes digits above that.
+const spell = (n) => ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][n] ?? String(n);
+const plural = (n, word) => `${spell(n)} ${word}${n === 1 ? "" : "s"}`;
+const andList = (items) => (items.length < 3 ? items.join(" and ") : `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`);
+const sentence = (text) => (text && !/[.!?]$/.test(text) ? `${text}.` : text);
+
+const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
+/**
+ * A page: quoted frontmatter (a value may hold a colon) with its tags as a
+ * one-line flow list, the body, and last the line that says what the page is
+ * generated from and that it is never edited by hand.
+ */
+const mdxPage = ({ title, description, tags }, from, body) => {
+  const generatedLine = `This page is generated from ${andList(from)} by \`node scripts/gen-guide.mjs --write\`; change ${from.length > 1 ? "those files" : "that file"}, never this page, since \`npm run validate\` fails a copy that has drifted.`;
+  return `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(description)}\ntags: [${tags.join(", ")}]\n---\n\n${[...body, "", generatedLine].join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
+};
+const readOr = (file, fallback) => { try { return readJson(file); } catch { return fallback; } };
+const arrayOf = (value) => (Array.isArray(value) ? value : []);
+
+/** What every reference page reads, once: the manifest, start-here's data, the areas in the order a person is asked about them. */
+function referenceData(root) {
+  const dir = path.join(root, PLUGIN_HOME);
+  const manifest = readOr(path.join(dir, ".claude-plugin", "plugin.json"), {});
+  let front = null;
+  if (hasEntry(root)) try { front = readEntry(root); } catch { /* the gate fails data that does not parse */ }
+  const names = areas(root).map((a) => a.area);
+  const asked = (front?.groups ?? []).flatMap((g) => g.areas).filter((a, i, all) => names.includes(a) && all.indexOf(a) === i);
+  const askedAbout = new Map((front?.areas ?? []).map((a) => [a.name, a]));
+  const own = [...asked, ...names.filter((a) => !asked.includes(a))].map((area) => {
+    let door = { lead: "", default: "" };
+    try { door = readArea(root, AREA_PLUGIN, area); } catch { /* the gate says what is wrong with the data */ }
+    const ask = askedAbout.get(area);
+    return { area, lead: door.lead, default: door.default, cue: ask?.cue ?? "", how: ask?.how ?? "", routes: routesOf(root, AREA_PLUGIN, area), history: historyOf(dir, area) };
   });
   const start = fs.existsSync(path.join(root, ENTRY_FILE)) ? parseFrontmatter(fs.readFileSync(path.join(root, ENTRY_FILE), "utf8")) ?? {} : null;
-  const out = [
-    "# The plugin",
+  const changelog = path.join(dir, "CHANGELOG.md"), hooks = path.join(dir, "hooks", "hooks.json");
+  // The gate fails a manifest or a hook map that does not read; a page here reads what it can.
+  return {
+    manifest, front, own, start,
+    changelog: fs.existsSync(changelog) ? fs.readFileSync(changelog, "utf8").replace(/\r\n?/g, "\n") : null,
+    hooks: readOr(hooks, null),
+  };
+}
+
+const startHere = `\`/${AREA_PLUGIN}:${ENTRY}\``;
+
+/** The index: what the reference lists, a map of its other pages, and a row per area that sends you to its routes. */
+function indexPage(d) {
+  const version = d.manifest.version ? ` ${d.manifest.version}` : "";
+  const cards = [...(d.start && d.front ? ["start-here"] : []), ...(d.hooks ? ["hooks"] : []), ...(d.changelog !== null ? ["changelog"] : [])];
+  return mdxPage(PAGES.index, ["the plugin's manifest", "`start-here.json`", "each area's `door.json`"], [
+    `The reference lists what \`${AREA_PLUGIN}\`${version} ships, read from the plugin's own files: every area's routes, the questions ${startHere} asks you, the hooks that run in a session, and every release. It is for looking a name up once you know the plugin; what an area is for is on that area's page, and getting the plugin onto your machine is on [Installing](${INSTALLING}).`,
     "",
-    "Generated by `node scripts/gen-guide.mjs --write` from the catalog, the plugin's manifest, each area's `door.json`, and each route's own description. Do not edit it by hand: the gate fails a copy that has drifted.",
+    ...(cards.length ? ["## The map", "", "<Cards>", ...cards.map((slug) => `<Card title="${PAGES[slug].title}" description="${PAGES[slug].description}" href="./${slug}.mdx" />`), "</Cards>", ""] : []),
+    "## Find an area's routes",
     "",
-    `Install it with \`/plugin marketplace add ${SOURCE}\` then \`/plugin install ${AREA_PLUGIN}@${catalog.name}\`. A person types one skill, \`/${AREA_PLUGIN}:${ENTRY}\`, or says what they want in plain words: nothing else of the plugin is in the slash menu. The addresses below are an agent's, which calls an area with the route as the first word of its arguments. A route marked *when you ask for it* is never started on the agent's own.`,
-    "",
-    `## ${AREA_PLUGIN}`,
-    "",
-    cell(entry.description),
-    "",
-    `Version ${manifest.version ?? ""}. [README](../plugins/${AREA_PLUGIN}/README.md), [changelog](../plugins/${AREA_PLUGIN}/CHANGELOG.md).`,
-    "",
-    "| Area | Routes | For |",
+    "| If you want to | Read | Routes |",
     "|---|---|---|",
-    ...own.map((a) => `| [${a.area}](#${a.area}) | ${a.routes.length} | ${cell(a.lead)} |`),
-  ];
-  if (start) out.push("", `## ${ENTRY}`, "", cell(start.description), "", `The one skill a person types: \`/${AREA_PLUGIN}:${ENTRY}${start["argument-hint"] ? ` ${cell(start["argument-hint"])}` : ""}\`.`);
-  for (const a of own) {
-    out.push("", `## ${a.area}`, "", cell(a.lead));
-    // An area has no changelog of its own: it keeps the history of each plugin it was made from.
-    const links = [...(a.readme ? [`[README](../plugins/${AREA_PLUGIN}/skills/${a.area}/README.md)`] : []), ...a.history.map((h) => `[${h} history](../plugins/${AREA_PLUGIN}/skills/${a.area}/history/${h}.md)`)];
-    if (links.length) out.push("", `${links.join(", ")}.`);
-    if (!a.routes.length) continue;
-    // A route by the address that reaches it: the area, then the route as its first argument.
-    out.push("", "| An agent's address | Started | When |", "|---|---|---|");
-    for (const r of a.routes) out.push(`| \`/${AREA_PLUGIN}:${a.area} ${r.name}${r.hint ? ` ${cell(r.hint)}` : ""}\` | ${r.person ? "when you ask for it" : "by the agent"} | ${cell(r.description)} |`);
+    // What a person picks the area for, as start-here asks it; the area's lead where start-here has no data.
+    ...d.own.map((a) => `| ${mdxText(a.cue || a.lead, { cell: true })} | [${routesTitle(a.area)}](./routes/${a.area}.mdx) | ${a.routes.length} |`),
+    "",
+    `You never type an area: ask in plain words or type ${startHere}, and the agent calls the area for you.`,
+  ]);
+}
+
+/** An area's routes: what you reach for it to do and how an agent calls a route, how it works, then a row per route. */
+function routesPage(a) {
+  const n = a.routes.length;
+  const person = a.routes.filter((r) => r.person).map((r) => `\`${r.name}\``);
+  const guide = AREA_PAGES[a.area];
+  // An area has no changelog and no README of its own: it keeps the history of each plugin it was made from.
+  const history = a.history.map((h) => `[${h}](${BLOB}/${PLUGIN_HOME}/skills/${a.area}/history/${h}.md)`);
+  const reach = sentence(a.cue ? `You reach for ${a.area} to ${mdxText(cell(a.cue))}` : mdxText(cell(a.lead)));
+  return mdxPage({
+    title: routesTitle(a.area),
+    description: `The ${a.area} area's ${plural(n, "route")}, who starts ${n === 1 ? "it, and what it is for" : "each, and what each is for"}.`,
+    tags: [...new Set(["routes", a.area, "arguments", "reference"])],
+  }, ["the area's `door.json`", "`start-here.json`", "each route's frontmatter"], [
+    `${reach ? `${reach} ` : ""}An agent calls one of its routes as \`/${AREA_PLUGIN}:${a.area} <route>\`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits${a.default ? `, or \`${a.default}\` when none plainly does` : ""}.`,
+    "",
+    ...(a.how ? [mdxText(cell(a.how)), ""] : []),
+    ...(n ? ["## The routes", "", "| Route | What it is for | Who starts it | Arguments |", "|---|---|---|---|",
+      ...a.routes.map((r) => `| \`${r.name}\` | ${mdxText(r.cue, { cell: true })} | ${r.person ? "You" : "The agent"} | ${r.hint ? `\`${cell(r.hint)}\`` : "None"} |`), ""] : []),
+    ...(person.length ? [`${andList(person)} ${person.length === 1 ? "starts only when you ask for it; the agent never starts it" : "start only when you ask for them; the agent never starts them"} on its own.`, ""] : []),
+    ...(guide ? [`What the area is for, and when to reach for it, is on [${cap(a.area)}](../../guide/${guide}.mdx).`, ""] : []),
+    ...(history.length ? [`The area keeps the history of the plugin${history.length === 1 ? "" : "s"} it was made from: ${andList(history)}.`] : []),
+  ]);
+}
+
+/** What start-here asks: a table per question, each use's hand-off, and a line for what only you start. */
+function startHerePage(d) {
+  const byName = new Map(d.front.areas.map((a) => [a.name, a]));
+  const pages = new Set(d.own.map((a) => a.area));
+  const area = (name) => (pages.has(name) ? `[${routesTitle(name)}](./routes/${name}.mdx)` : name);
+  const n = d.front.groups.length;
+  return mdxPage(PAGES["start-here"], ["`start-here.json`", "each area's `door.json`"], [
+    `When you type ${startHere}, it asks you ${plural(n, "question")}, one per section below, and each answer picks areas. For each area you pick it offers up to four uses, and the one you choose hands the work to a route an agent then runs. Give it the task as its argument and it asks nothing: it names the area and route that fit.`,
+    "",
+    ...d.front.groups.flatMap((g) => {
+      const uses = g.areas.flatMap((name) => (byName.get(name)?.uses ?? []).map((use, i) => ({ name, use, first: i === 0 })));
+      const person = [...new Set(uses.filter(({ use }) => use.starts === "person").map(({ use }) => `\`${use.to}\``))];
+      // A use that names the area alone leaves the route to the agent.
+      const bare = [...new Set(uses.filter(({ name, use }) => use.to === name).map(({ use }) => `\`${use.address}\``))];
+      const after = [
+        ...(person.length ? [`${andList(person)} ${person.length === 1 ? "starts only when you ask for it." : "start only when you ask for them."}`] : []),
+        ...(bare.length ? [`${andList(bare)} with no route ${bare.length === 1 ? "lets" : "let"} the agent pick the route that fits.`] : []),
+      ].join(" ");
+      return [
+        `## ${mdxText(cell(g.title))}`,
+        "",
+        `${g.areas.length === 1 ? `You find ${g.areas[0]}` : `You choose among ${andList(g.areas)}`} under the **${mdxText(cell(g.header))}** label.`,
+        "",
+        "| Area | You want to | It hands off to | Who starts it |",
+        "|---|---|---|---|",
+        ...uses.map(({ name, use, first }) => `| ${first ? area(name) : ""} | ${mdxText(use.want, { cell: true })} | \`${use.address}\` | ${use.starts === "person" ? "You" : "The agent"} |`),
+        "",
+        ...(after ? [after, ""] : []),
+      ];
+    }),
+  ]);
+}
+
+// Who owns a script: the area it sits under, or the plugin itself for hooks/.
+const ownerOf = (script) => /^skills\/([^/]+)\//.exec(script)?.[1] ?? "the plugin";
+
+// The hooks page's sections, by the moment their events fire, each with the
+// line its table cannot hold. An event no moment names goes under OTHER_EVENTS,
+// so a new one is never left off the page.
+const HOOK_MOMENTS = [
+  { title: "When a session or subagent starts", events: ["SessionStart", "SubagentStart"] },
+  { title: "When you send a prompt", events: ["UserPromptSubmit"] },
+  { title: "Before and after a tool call", events: ["PreToolUse", "PostToolUse"], after: "A PreToolUse command can refuse the call before it runs; a PostToolUse command sees only what already happened." },
+  { title: "When a turn or subagent stops", events: ["Stop", "SubagentStop", "TaskCompleted"], after: "A Stop command can keep the turn going rather than let it end, so the agent reads what it left behind before you get the reply." },
+];
+const OTHER_EVENTS = "Other events";
+// The commands that speak for every area at once, by what each prints.
+const SHARED_HOOKS = { "hooks/session-start.mjs": "each area's critical lines", "hooks/briefing.mjs": "the session briefing" };
+const LINES_HOOK = "hooks/session-start.mjs", BRIEFING_HOOK = "hooks/briefing.mjs";
+
+/** What a matcher runs on, as a table cell: none is every time, a pure alternation of names their list in code, anything else the matcher as written. */
+export function runsOn(matcher) {
+  if (!matcher) return "Every time";
+  const names = (/^\^\((.*)\)\$$/.exec(matcher)?.[1] ?? matcher).split("|");
+  return names.every((name) => /^[\w-]+$/.test(name)) ? names.map((name) => `\`${name}\``).join(", ") : `\`${cell(matcher)}\``;
+}
+
+/** The hooks: the counted opening, a table per moment with the line it cannot hold, and the modules. */
+function hooksPage(map) {
+  const rows = [];
+  for (const [event, groups] of Object.entries(map.hooks ?? {})) {
+    for (const g of arrayOf(groups)) {
+      for (const h of arrayOf(g?.hooks)) {
+        const command = String(h?.command ?? "");
+        rows.push({ event, matcher: g?.matcher, command, script: /\$\{CLAUDE_PLUGIN_ROOT\}\/([^"\s]+)/.exec(command)?.[1] });
+      }
+    }
   }
-  return `${out.join("\n")}\n`;
+  const modules = arrayOf(map.modules).map((m) => path.posix.normalize(path.posix.join("hooks", String(m))));
+  const events = new Set(rows.map((r) => r.event));
+  const on = (event, script) => rows.some((r) => r.event === event && r.script === script);
+  const shared = Object.keys(SHARED_HOOKS).filter((s) => rows.some((r) => r.script === s));
+  // A guard is quiet when Node is missing unless its command prints a systemMessage.
+  const speaking = rows.filter((r) => /systemMessage/.test(r.command));
+  const speaks = (said) => {
+    const who = said.map((r) => `the ${r.event} run of ${r.script ? `\`${r.script}\`` : "its command"}`);
+    if (said.length > 1) return `${cap(andList(who))} speak when Node is missing; every other command stays silent.`;
+    const message = /"systemMessage"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(said[0].command)?.[1];
+    return `Only ${who[0]} speaks when Node is missing${message ? `: it shows "${mdxText(message)}"${/[.!?]$/.test(message) ? "" : "."}` : "."}`;
+  };
+  const briefingMainOnly = on("SessionStart", BRIEFING_HOOK) && !on("SubagentStart", BRIEFING_HOOK) && on("SubagentStart", LINES_HOOK);
+  const moments = [
+    ...HOOK_MOMENTS.map((m) => ({ ...m, rows: m.events.flatMap((e) => rows.filter((r) => r.event === e)) })),
+    { title: OTHER_EVENTS, rows: rows.filter((r) => !HOOK_MOMENTS.some((m) => m.events.includes(r.event))) },
+  ].filter((m) => m.rows.length);
+  const row = (r) => `| ${r.event} | ${runsOn(r.matcher)} | ${r.script ? `\`${r.script}\`` : mdxText(r.command, { cell: true })} | ${r.script ? ownerOf(r.script) : "the plugin"} |`;
+  return mdxPage(PAGES.hooks, ["the plugin's `hooks/hooks.json`"], [
+    [
+      `The plugin runs ${plural(rows.length, "command")} across ${plural(events.size, "session event")}${modules.length ? ` and loads ${plural(modules.length, "module")} into the host` : ""}.`,
+      "Every command runs `node` on one of the plugin's scripts behind a guard, so a machine without Node loses the hooks rather than the session.",
+      ...(shared.length ? [`${cap(spell(shared.length))} command${shared.length === 1 ? " speaks" : "s speak"} for every area at once: ${shared.map((s, i) => `\`${s}\` ${i === 0 ? "prints " : ""}${SHARED_HOOKS[s]}`).join(" and ")}. The rest are an area's own guards and checks.`] : []),
+      "Scripts are named from the plugin's root.",
+    ].join(" "),
+    "",
+    ...moments.flatMap((m) => {
+      const said = speaking.filter((r) => m.rows.includes(r));
+      const after = [
+        ...(said.length ? [speaks(said)] : []),
+        ...(briefingMainOnly && m.rows.some((r) => r.event === "SessionStart") ? ["The briefing runs on SessionStart only, so a subagent gets the critical lines and not the briefing."] : []),
+        ...(m.after ? [m.after] : []),
+      ].join(" ");
+      return [`## ${m.title}`, "", "| Event | Runs on | Script | Owner |", "|---|---|---|---|", ...m.rows.map(row), "", ...(after ? [after, ""] : [])];
+    }),
+    ...(modules.length ? ["## Modules loaded into the host", "", "The host loads each module below into its own process instead of running it as a command; paths are from the plugin's root.", "", "| Module | Owner |", "|---|---|", ...modules.map((m) => `| \`${m}\` | ${ownerOf(m)} |`)] : []),
+  ]);
+}
+
+/**
+ * The changelog, entry for entry: an H2 per major version and under it each
+ * `- **<version>**: <text>` an H3 and its text, converted and never rewritten.
+ */
+function changelogPage(text, manifestVersion) {
+  const before = [], entries = [];
+  for (const line of text.split("\n")) {
+    if (/^#\s/.test(line)) continue;
+    const m = /^- \*\*([^*]+)\*\*:?\s*(.*)$/.exec(line);
+    if (m) entries.push({ version: m[1].trim(), lines: [m[2]] });
+    else if (line.trim()) (entries.at(-1)?.lines ?? before).push(line.trim());
+  }
+  const majors = [];
+  for (const e of entries) {
+    const major = /^v?(\d+)(?:\.|$)/.exec(e.version)?.[1];
+    const title = major === undefined ? "Other releases" : `Version ${major}`;
+    if (majors.at(-1)?.title !== title) majors.push({ title, entries: [] });
+    majors.at(-1).entries.push(e);
+  }
+  const current = entries[0]?.version ?? manifestVersion;
+  return mdxPage(PAGES.changelog, ["the plugin's `CHANGELOG.md`"], [
+    `Each release of the plugin has one entry, newest first${current ? `; the current version is ${mdxText(current)}` : ""}. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.`,
+    "",
+    ...(before.length ? [mdxText(before.join("\n")), ""] : []),
+    ...majors.flatMap((m) => [`## ${m.title}`, "", ...m.entries.flatMap((e) => [`### ${mdxText(e.version)}`, "", mdxText(e.lines.join(" ")), ""])]),
+  ]);
+}
+
+/**
+ * Every file under docs/reference/, as `{ label, rel, render }`: the index, a
+ * page of routes per area, the entry skill's questions, the hooks, the
+ * changelog, and the two meta.json files that order them. A page whose source
+ * is not in the tree is not written.
+ */
+export function docsTargets(root) {
+  const d = referenceData(root);
+  const ref = (rel) => `${REFERENCE}/${rel}`;
+  const hasStart = Boolean(d.start && d.front);
+  const hasLog = d.changelog !== null;
+  return [
+    { label: "the reference index", rel: ref("index.mdx"), render: () => indexPage(d) },
+    ...d.own.map((a) => ({ label: `the ${a.area} routes page`, rel: ref(`routes/${a.area}.mdx`), render: () => routesPage(a) })),
+    ...(hasStart ? [{ label: "the start-here page", rel: ref("start-here.mdx"), render: () => startHerePage(d) }] : []),
+    ...(hasLog ? [{ label: "the changelog page", rel: ref("changelog.mdx"), render: () => changelogPage(d.changelog, d.manifest.version) }] : []),
+    ...(d.hooks ? [{ label: "the hooks page", rel: ref("hooks.mdx"), render: () => hooksPage(d.hooks) }] : []),
+    { label: "the routes menu", rel: ref("routes/meta.json"), render: () => json({ title: "Routes", pages: d.own.map((a) => a.area) }) },
+    { label: "the reference menu", rel: ref("meta.json"), render: () => json({ title: "Reference", pages: ["index", ...(hasStart ? ["start-here"] : []), "routes", ...(d.hooks ? ["hooks"] : []), ...(hasLog ? ["changelog"] : [])] }) },
+  ];
 }
 
 /** The plugins an area was made from that left a history, by name: `skills/<area>/history/<name>.md`. */
@@ -222,16 +477,17 @@ export const routeNames = (root, plugin, area) =>
 export const readArea = (root, plugin, area) =>
   readRoutes(path.join(root, areaData(plugin, area)), routeNames(root, plugin, area), (route) => path.join(root, routeFile(plugin, area, route)));
 
-/** An area's routes for the guide, in its data's order where that reads, else by name: `{ name, hint, person, description }`. */
+/** An area's routes for the reference, in its data's order where that reads, else by name: `{ name, hint, person, cue }`. */
 function routesOf(root, plugin, area) {
   const names = routeNames(root, plugin, area);
   let door = null;
   try { door = readArea(root, plugin, area); } catch { /* the gate says what is wrong with the data */ }
   const order = door ? [...door.routes.filter((r) => r.fm).map((r) => r.name), ...door.unrouted] : names;
   const person = new Set((door?.routes ?? []).filter((r) => r.starts === "person").map((r) => r.name));
+  const cues = new Map((door?.routes ?? []).map((r) => [r.name, r.cue]));
   return order.map((name) => {
     const fm = parseFrontmatter(fs.readFileSync(path.join(root, routeFile(plugin, area, name)), "utf8")) ?? {};
-    return { name, hint: fm["argument-hint"] ?? "", person: person.has(name), description: fm.description ?? "" };
+    return { name, hint: fm["argument-hint"] ?? "", person: person.has(name), cue: cues.get(name) ?? "" };
   });
 }
 
@@ -347,13 +603,13 @@ export const hasEntry = (root) => fs.existsSync(path.join(root, ENTRY_DATA));
  * "missing", or "failed" (the generator refuses it, and `message` says why).
  * With `write`, a file that is not current is written and its state is
  * "wrote". The areas first, then the entry skill, which reads their data,
- * then the guide, which reads what both now say.
+ * then the reference pages, which read what both now say.
  */
 export function generate(root, { write = false } = {}) {
   const targets = [
     ...areas(root).map(({ plugin, area }) => ({ label: `area ${plugin}/${area}`, rel: areaFile(plugin, area), render: () => renderArea(root, plugin, area) })),
     ...(hasEntry(root) ? [{ label: "the entry skill", rel: ENTRY_FILE, render: () => renderEntry(root) }] : []),
-    { label: "the guide", rel: GUIDE, render: () => guide(root) },
+    ...docsTargets(root),
   ];
   return targets.map(({ label, rel, render }) => {
     const file = path.join(root, rel);

@@ -1,0 +1,31 @@
+---
+title: Agentic Engineering
+description: One Claude Code plugin, eight areas, and the one command you type.
+tags: [overview, plugin, claude-code, start-here, areas]
+---
+
+`agentic-engineering` is one Claude Code plugin with eight areas, each a fix for one way a project built with agents goes wrong: planning, agents, delivery, code, design, docs, writing, and harness. Agents can write the code; the areas keep it something you can scale, follow, and sign off on. You reach all of it through one command, `/agentic-engineering:start-here`, or by asking for the work in plain words. These docs are split by reader, so start with the part written for you.
+
+<Cards>
+<Card title="Guide" description="For anyone who uses the plugin: installing it, the one question a repo is asked, and what each area does for you, in plain words." href="./guide/index.mdx" />
+<Card title="Admin" description="For people who run its command lines and set up a repo or CI: opting a repo in, team rules, guards, checks, and scripts." href="./admin/index.mdx" />
+<Card title="Reference" description="Generated from the plugin's own files: every area's routes, what start-here asks, the hooks, and the changelog." href="./reference/index.mdx" />
+<Card title="Known limits" description="For maintainers: the Claude Code behaviors the plugin leans on, each measured on a named build, and what is not measured yet." href="./known-limits/index.mdx" />
+</Cards>
+
+<Callout title="Not sure which? Type start-here">
+Type `/agentic-engineering:start-here` and say what you want to do. It finds the area that fits, explains it, and hands off to the route that does the work.
+</Callout>
+
+## What each area holds
+
+Agents did not make the fundamentals optional; they made them necessary. Each area holds one of them, so what an agent ships is software you would have signed off on:
+
+| The promise | Areas | What they do |
+| --- | --- | --- |
+| It scales | [Planning](./guide/build/planning.mdx), [Agents](./guide/build/agents.mdx), [Delivery](./guide/build/delivery.mdx) | Planning settles what is being built before anyone builds it. Agents runs pieces of that work in parallel without sessions colliding or starving the machine. Delivery holds every contributor's agents to the same git standards, so a team grows and still moves in one direction. |
+| You can still follow it | [Docs](./guide/explain/docs.mdx) | Docs moves the user docs in the same change as the code, draws the system map from the code itself, and turns a mechanism into an animated figure a stakeholder reads at a glance. |
+| It is good, not only finished | [Design](./guide/quality/design.mdx), [Code](./guide/quality/code.mdx) | Design lets an agent iterate on work judged by eye or ear and holds every front end to your design system. Code keeps the code small and its structure sound as it grows. |
+| It sounds like you, and it compounds | [Writing](./guide/explain/writing.mdx), [Harness](./guide/harness/harness.mdx) | Writing puts docs, specs, figures and copy in one voice, yours. Harness keeps a repo's instructions and guard rails in order, shows why a session went wrong, and turns what you worked out with an agent into a plugin held to a standard. |
+
+No single area is the point. Each closes one way a project goes wrong, and the sum is a project that reaches the goal you set for it.

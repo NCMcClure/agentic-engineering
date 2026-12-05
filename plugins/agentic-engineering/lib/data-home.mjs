@@ -39,7 +39,7 @@ const PREVIOUS_PLUGIN = "agentcraft";
 /**
  * Where this plugin installs from: the catalog, and the plugin directory,
  * whose origin the host is documented to name `synced` (not yet measured:
- * docs/known-limits.md). The one place that name is written.
+ * docs/known-limits/directory-install.mdx). The one place that name is written.
  */
 export const KNOWN_ORIGINS = [MARKETPLACE, "synced"];
 

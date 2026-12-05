@@ -1,0 +1,10 @@
+{
+  "title": "Guards",
+  "pages": [
+    "agents-guard",
+    "git-guard",
+    "design-guard",
+    "docs-checks",
+    "system-map-setup"
+  ]
+}

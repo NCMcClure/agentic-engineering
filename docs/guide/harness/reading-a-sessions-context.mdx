@@ -1,0 +1,48 @@
+---
+title: Reading a session's context
+description: See what entered a session's context and why a rule was missed.
+tags: [context, diagnose, lens, hooks, sessions]
+---
+
+Two harness routes read a session's transcript back to show what a plugin really put in its context. `diagnose` names the faults that have a known cause and the change that fixes each, and `lens` reports everything that entered, by area and hook, and who saw it. The agent can't tell which of its context came from which area, or what a compaction lost; Claude Code records all of it in the transcript. Reading changes nothing: no part of either route edits a plugin, a hook or a transcript.
+
+<Figure src="../../assets/figures/lost-at-compaction.gif" alt="A session-start hook puts its context into the model's window once; the window compacts and the context is gone, with no error shown; the lens reads the session transcript back and raises a finding, COMPACT_LOST, that names the fix." caption="A rule lost at a compaction raises no error: the transcript is the one place it shows." />
+
+## What `diagnose` finds
+
+Ask "why did that session ignore the rule?" and the agent reads the transcript for faults, each named with where it happened and the change in the plugin that fixes it:
+
+| Level | It finds |
+|---|---|
+| Critical | A hook over the host's 10,000-character cap, start context a compaction didn't bring back, a skill call the host refused |
+| Warning | A hook near the cap or failing, output that reached only you, the same text on every turn or said twice, critical lines over their total, context that came back only on a resume, a route not read again after a compaction, skills listed by name only, a skill called twice, a search agent handed the build rules |
+| Info | What limits the reading: a resume that repeated the start, a hook no plugin claimed, a partial transcript |
+
+A script raises every finding, each a fact of the transcript measured against a fixed number, never a guess about what the model made of it. The agent explains them, and fixes one only when you ask.
+
+## What `lens` shows
+
+Ask "what went into the context?" and the lens reports, by area and by hook:
+
+- each hook's output and who saw it: the model, you, or nobody
+- the skill listing, and which entries kept their description
+- the API's own token count for each request
+- every skill call, and whether the host refused it
+- what each compaction kept and what it lost
+
+It has two modes:
+
+| Mode | What it does |
+|---|---|
+| Report | Prints the reading in the terminal, for the newest session in your project unless you name another |
+| Serve | Opens a page on your own machine with a list of sessions, the findings as its first card, and a chart of context size per request |
+
+<Figure src="../../assets/screens/context-lens.light.png" alt="The Context Lens page: a session list on the left with Release notes for 2.4 selected; on the right, badges for 8 API requests, a peak of 164,000 tokens and 1 compaction, a Findings card with one critical COMPACT_LOST and two warnings, HOOK_REPEATS and DUP_TEXT, each with its fix, and the top of a bar chart with the compaction marked by a dashed line." caption="Each finding names its fix, and the chart marks the compaction." />
+
+The page answers only to your own machine and serves nothing outside the folder where Claude Code keeps its transcripts, since a transcript holds everything its session saw.
+
+## What the numbers can be trusted for
+
+The text is the transcript's own, and a request's size is the API's own count, so both are exact. A token figure for one item, such as a single hook's output, is an estimate (characters divided by four) and is marked as one. Use the request sizes to judge how full the window was, and the per-item figures to compare items with each other.
+
+A diagnosis can also go into a plugin's scorecard: see [Making and scoring plugins](./making-and-scoring-plugins.mdx). Running the lens by hand is covered in [Harness scripts](../../admin/command-lines/harness-scripts.mdx).

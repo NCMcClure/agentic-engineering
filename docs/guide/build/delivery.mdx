@@ -1,0 +1,72 @@
+---
+title: Delivery
+description: Git conventions every session keeps, from first commit to merge.
+tags: [git, delivery, pull-requests, tests, conventions]
+---
+
+Delivery holds a team's git conventions whoever is typing: an experienced engineer, a prototyper at full speed, or the agent itself. A repo opts in with one committed file, and from then on session hooks, a pre-commit hook, Claude Code's deny list and a CI gate apply the same rules. A commit or push on a protected branch, a force push, skipping the hooks and a staged credential are refused; any other push asks you first. Asking an agent to behave is a wish, not a control.
+
+## Four layers, one set of rules
+
+An agent's instructions can be compacted away, and people forget faster than that. So the rules live in four places, each catching what the one before it can't reach:
+
+| Layer | Where it runs | What it does |
+| --- | --- | --- |
+| Session hooks | Every Claude Code session with the plugin | Judge each commit and push before it runs, brief the session, and report what a turn leaves behind |
+| Pre-commit hook | Any terminal, once the clone points git at it | The same commit-time rules for people committing outside Claude Code |
+| Claude Code's deny list | Claude Code, before any hook fires | Refuses the force-push and skip-the-hooks spellings outright |
+| CI gate | Your forge, on every pull or merge request | The one check nobody can configure away on their own machine |
+
+The session briefing tells you when this clone isn't pointed at the pre-commit hook, so you're never guarded in one place and bare in another without knowing.
+
+## What the guard refuses
+
+The guard reads a shell command the way a shell does. Each command in a chain is judged in the repo it really runs in, followed through a change of folder, a git call aimed at another folder, or a nested shell, and the strictest verdict wins for the whole line.
+
+<Figure src="../../assets/figures/four-commands-one-answer.gif" alt="One shell call chains four commands; the guard cuts it where a shell would, leaving a git push inside a quoted commit message as plain words, follows the folder into three repos, finds the commit fine, the push from docs asking first and the push to main in site refused, and stops the whole call." caption="Each git call is judged where it runs, and one refusal stops the line." />
+
+| You try to | The guard |
+| --- | --- |
+| Commit or push on a protected branch | Refuses, and tells you to branch first and ship the branch |
+| Force push, in any spelling | Refuses |
+| Commit or push with `--no-verify` | Refuses, and tells you to fix what the checks report instead |
+| Commit a credential that is staged or about to be | Refuses, naming the file and line, never the value |
+| Commit junk such as `.DS_Store`, `node_modules/` or a `.env` file | Refuses; deleting tracked junk is fine, and so is `.env.example` |
+| Push anything else | Asks you first, unless you approved that branch's push ahead of time |
+| Make the first commit of a new repo | Allows it, wherever it lands, since there's no base to branch from |
+
+The default branch is protected unless the team names others. A team can also make passing tests a hard gate on every commit; the settings, and the one-command escape hatch for when the guard is wrong, are on [Team rules](../../admin/repo-setup/team-rules.mdx) and [The git guard](../../admin/guards/git-guard.mdx).
+
+## What the session hears
+
+At session start the briefing costs about 100 tokens: the branch, whether it's protected or behind its base, the repo's test commands, and anything that needs a hand, such as an upgrade to run or a forge CLI that isn't installed. A few rules then stay in context, come back after a compaction or a clear, and reach subagents too: tests first, never stage a credential, never force push or push unasked, and branch and land through a reviewed request.
+
+When a turn ends, the stop gate tells the agent once what it's leaving behind: uncommitted work, a stray file at the repo root, or source changed with no test run. Where the team made tests a hard gate, it runs them and holds the turn until they pass.
+
+## Setting it up
+
+<Steps>
+<Step>
+
+**Install the plugin.** See [Installing](../getting-started/installing.mdx).
+
+</Step>
+<Step>
+
+**Ask for the bootstrap in the repo.** Ask in plain words, or type:
+
+```text
+/agentic-engineering:start-here put this repo on the team conventions
+```
+
+The agent asks at most three things it can't read from the folder (a one-line description, a template for an empty folder, and the forge), shows you a dry run, then writes the conventions. Nothing is pushed and nothing is created on a forge.
+
+</Step>
+<Step>
+
+**Sign in to `gh` or `glab`.** Opening and landing pull or merge requests goes through your forge's own CLI, and signing in is yours to do. `ship` and `land` work the same on GitHub and GitLab.
+
+</Step>
+</Steps>
+
+A repo without the committed file can still use the portable rules (force push, skipping the hooks, credentials, junk, and the push question) without the branch conventions; that choice is [The one question](../getting-started/one-question.mdx). Every route, who starts it and what it does is on [Delivery routes](../../reference/routes/delivery.mdx).

@@ -1,0 +1,83 @@
+---
+title: Docs checks
+description: Adopt the user-docs checks in a project and run the checker in CI.
+tags: [docs, checks, ci, user-docs, readme]
+---
+
+The docs checks hold user docs level with the code: a project opts in with one file, `.agents/docs-parity.json`, and from then on every session is told to move the docs in the same change, a Stop hook runs the checker on each turn, and the same script can fail a pull or merge request in CI. The checker is one Node file with no dependencies, so CI needs no plugin. In the session it only tells the agent; it never blocks a turn.
+
+The plain-language version is [Docs](../../guide/explain/docs.mdx).
+
+## Setting it up
+
+<Steps>
+<Step>
+
+**Install the plugin.** See [Installing](../../guide/getting-started/installing.mdx). Node 22 or newer is the only requirement.
+
+</Step>
+<Step>
+
+**Ask to adopt the checks in the project.** Say "set up the docs checks here", which is the `init` route. The agent reads the tree for the stack, the docs target, and the surfaces a reader meets, asks only what the tree did not answer, and shows you the config and the writer contract before it writes `.agents/docs-parity.json` and `.agents/docs-contract.md`. It overwrites nothing.
+
+</Step>
+<Step>
+
+**Copy the checker into CI if you want it gated there.** Say yes when the agent asks about CI. It copies the checker to `.agents/scripts/docs-check.mjs` and adds a GitHub Actions or GitLab CI job; with the README check on, `readme-check.mjs` is copied the same way. A copy is a snapshot, so copy it again after a plugin update.
+
+</Step>
+</Steps>
+
+## The config file
+
+Paths and globs are relative to the repo; `**` matches any depth. These are the keys most projects set:
+
+| Key | What it does | Default |
+|---|---|---|
+| `target` | `site:<generator>`, `docs-folder`, `wiki:github`, `wiki:gitlab`, or `readme` | `docs-folder` |
+| `docsRoot` | The folder holding the pages | `docs` |
+| `nav` | The nav manifest: `meta.json`, `mkdocs`, `summary`, `sidebar`, `none`, or `auto` | `auto` |
+| `frontmatter` | Keys every page must carry | `[]` |
+| `pageBudget` | Lines per page before `PAGE_BUDGET`; `0` turns it off | `120` |
+| `roots` | `{name, path, private?, deny?}` per audience root; `deny` is a list of regular expressions | `[]` |
+| `images.dir`, `images.themes` | The folder of docs images, and `["light", "dark"]` to require a dark twin | none, `["default"]` |
+| `surfaces` | The code-to-docs map: per surface its `code`, `pages`, `shots`, and capture `group` | `[]` |
+| `accept` | `{code, path?, why}`: findings the owner accepted | `[]` |
+| `readme` | Opts the READMEs into the README check at Stop; `{}` is enough | none |
+
+Keep a surface's `code` narrow: a surface of `src/**` reports every refactor, and a reported refactor teaches everyone to write `Docs: none` without reading. Every field and finding code is in [the config reference](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/docs/references/config.md).
+
+## What the checker reports
+
+Run the repo's copy from the project root, or the installed one at `~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/docs/scripts/docs-check.mjs`:
+
+```bash
+node .agents/scripts/docs-check.mjs --changed main..HEAD --stale
+```
+
+| Flag | Reports |
+|---|---|
+| none | The tree checks: images exist and have their dark twin, no image is orphaned, links resolve, no public page links into a private root, the nav and the pages agree, and each page has its frontmatter, opening summary, budget, and its root's deny patterns kept out |
+| `--changed <base>` | Also `PARITY_MISSING`: a surface whose code changed since `<base>` (a ref, or `A..B`) while its pages and shots did not, unless a `Docs: none, <why>` line in the range's commits or in `--note` says why |
+| `--stale` | Also `SHOT_STALE`: a shot captured before its surface's code last changed |
+| `--no-tree` | Skips the tree checks, with `--changed` or `--stale` |
+| `--note <text>` | Text to search for a `Docs: none, <why>` line, such as a pull or merge request's description |
+| `--json` | The report as one JSON object |
+
+It exits 0 when only info remains, 1 on a warning, and 2 on a critical finding, an unreadable config, or an argument it does not know. In a project without the config it prints one line and exits 0, so a copy in CI never fails a repo that has not opted in.
+
+## The README check
+
+`readme-check.mjs` holds the root README, and any README `readme.paths` names, to a page written for a person:
+
+- **At most 800 words**, fenced code included.
+- **A title that is the name**, `# <name>`, then a one-line description of at most 120 characters.
+- **A why**: a prose paragraph before the first section.
+- **standard-readme's section order**: Install, Usage, the project's own sections, then Contributing, and License when a `LICENSE` sits beside it.
+- **No agent plumbing**: `.agents`, `AGENTS.md`, `CLAUDE.md`, or `.claude` as a path, unless a `readme.accept` entry with its `why` clears that term in that file.
+
+It exits 1 on any finding and 0 otherwise; a text block past 10 lines or prose addressed to an agent is a warning that never fails. It runs by hand anywhere (`node readme-check.mjs --root <repo>`), and the Stop hook runs it on a README a turn changed only where the config has a `readme` block. To rewrite one that fails, ask the agent to cut the README down: the `readme` route moves each sentence it cuts to where it belongs.
+
+<Callout type="info" title="A docs-parity 0.1 config is read as it is">
+A project adopted under docs-parity 0.1 needs no new config. The writer contract moves from `.agents/contracts/docs.md` to `.agents/docs-contract.md` at the next session start, and a `docs_check.py` your CI still runs keeps working on the same config until you swap it for the Node copy.
+</Callout>

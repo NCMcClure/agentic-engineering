@@ -1,0 +1,25 @@
+---
+title: "Writing routes"
+description: "The writing area's three routes, who starts each, and what each is for."
+tags: [routes, writing, arguments, reference]
+---
+
+You reach for writing to write in your own voice, and catch AI tells. An agent calls one of its routes as `/agentic-engineering:writing <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `audit` when none plainly does.
+
+A calibrated profile of how the person writes, applied to prose a human will read, with hooks that learn from style feedback.
+
+## The routes
+
+| Route | What it is for | Who starts it | Arguments |
+|---|---|---|---|
+| `audit` | check existing text for AI tells, optionally rewrite it | The agent | None |
+| `calibrate` | build or rebuild the voice profile from samples | You | None |
+| `review` | show, prune, or undo what the learning loop changed | You | None |
+
+`calibrate` and `review` start only when you ask for them; the agent never starts them on its own.
+
+What the area is for, and when to reach for it, is on [Writing](../../guide/explain/writing.mdx).
+
+The area keeps the history of the plugin it was made from: [write-like-me](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/writing/history/write-like-me.md).
+
+This page is generated from the area's `door.json`, `start-here.json`, and each route's frontmatter by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.

@@ -104,7 +104,8 @@ build the perfect workflow together, each editing in the form they prefer.
    `meta.name`. Read the **entire** script — `meta` and the body after it.
 2. **Resolve the workflow's home under the studio root.** Graphs live at
    `<studio-root>/<project-id>/workflows/<workflow-id>/diagram.json` (the
-   studio's storage layout — see the plugin README). If the workflow already
+   studio's storage layout — see
+   https://www.nmcclure.com/docs/agentic-engineering/admin/repo-setup/state-on-disk#the-repo). If the workflow already
    has a `diagram.json` there, read it first so you can preserve node ids (and
    thus saved positions), then rewrite that file; never start from scratch over
    an existing layout.

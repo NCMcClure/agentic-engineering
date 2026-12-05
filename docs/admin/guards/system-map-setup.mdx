@@ -1,0 +1,82 @@
+---
+title: System map setup
+description: Give a repo a system map, connect Miro, and run the check in CI.
+tags: [system-map, miro, setup, ci, credentials]
+---
+
+A repo gets its system map by asking for one: the `map-init` route proposes the `@system` annotations from the import graph, writes the committed map, and records the board. The map and its check need Node 22 and nothing else. Drawing on Miro adds Chrome and the Miro MCP, and the plugin holds no credentials: you sign in to Miro yourself, once, and no script sees a token.
+
+The plain-language version is [The system map](../../guide/explain/system-map.mdx).
+
+## Before you start
+
+| You need | Why |
+|---|---|
+| Node 22 or newer | The map and its check run on it, with no dependencies. |
+| Node 22.12 or newer (or 20.19 or newer on the 20 line), with npx | The bundled browser server for the live check is fetched by npx and needs it. |
+| Google Chrome | The live check drives a Chrome window. |
+| The Miro MCP, connected by you | Publishing goes through it: the Miro connector, or `claude mcp add --transport http miro https://mcp.miro.com/`. |
+
+Only the first row is needed for the map and its check. Without the other three the repo still gets its map and the check; the board waits.
+
+## Setting it up
+
+<Steps>
+<Step>
+
+**Install the plugin and start a new session.** See [Installing](../../guide/getting-started/installing.mdx). The browser server starts with a session, so one opened before the install does not have it.
+
+</Step>
+<Step>
+
+**Ask for a map.** Say "give this repo a system map", which is the `map-init` route, once per repo. The agent shows you the proposed modules, then the calls, exports, and exceptions as one table, and writes `.agents/system-map.json`, the `@system` lines, and `diagrams/system-map.json` only after you agree.
+
+</Step>
+<Step>
+
+**Ask for browser setup if you will draw on Miro.** The `browser-setup` route checks Node, npx, and Chrome, says the exact command for anything missing and waits for your yes, and connects the bundled `miro-browser` server on the surface you use. An install that needs an administrator password runs in your own terminal.
+
+</Step>
+<Step>
+
+**Sign in to Miro once in the window it opens.** The Chrome profile keeps the session for every later check. Then name the board, or ask for a new one, and the agent publishes the first frame.
+
+</Step>
+</Steps>
+
+## The plugin holds no credentials
+
+| What | Where it lives | Who holds it |
+|---|---|---|
+| The Miro sign-in for publishing | The Miro MCP you connect | You and Miro; no script here sees a token, and there is no API key to set |
+| The Miro sign-in for the live check | A Chrome profile of its own under `~/.cache/system-map/chrome-profile` | You, signing in once; the agent never types a password, and no script reads the profile |
+| The board URL and item ids | `miro/board.json` and `.agents/system-map.json`, committed | The repo; nothing in them grants access |
+| Who can see a board | Miro's sharing settings | You |
+
+Nothing assumes a Miro organization, team, or space: you name the board, or ask for a new one. A repo whose boards must carry a classification label sets `requireClassification` in `.agents/system-map.json`, and publishing is refused until the label is recorded as confirmed.
+
+## Running the check by hand and in CI
+
+The Stop hook runs the check for you in a repo that carries `.agents/system-map.json`. To run it yourself, use the copy `map-init` puts at `.agents/scripts/system-map.mjs` when you ask for the check in CI, or the installed one at `~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/docs/scripts/system-map.mjs`. From the repo root:
+
+```bash
+node .agents/scripts/system-map.mjs                       # check the whole repo
+node .agents/scripts/system-map.mjs --changed main..HEAD  # only what this branch touched
+node .agents/scripts/system-map.mjs --write               # regenerate the map, then check
+```
+
+| Exit | Means |
+|---|---|
+| `0` | Clean, or only info left (such as a board behind the map) |
+| `1` | A warning: a stale map, an undeclared import, a module no node owns, and the rest |
+| `2` | The check itself could not run |
+
+`--json` prints the findings for a machine, and `--note "<text>"` adds text, such as a pull or merge request's description, to search for a `Diagram: none, <why>` line. The CI step `map-init` adds runs on Node 22 with enough history fetched for the range: `node .agents/scripts/system-map.mjs --changed <base>..HEAD --note "<the request's description>"`. The copy is a snapshot, so copy it again after a plugin update. A repo without `.agents/system-map.json` is untouched: the script prints one line and exits 0.
+
+## Where it does not reach
+
+The live check needs a local browser, so a cloud or remote session can build, lint, and publish, but says the live check did not run. The import cross-check reads JS, TS, and Python; modules in other languages are declared by annotation alone. Calls the checker cannot see (HTTP, queues, events, a script path built at run time) are found by reading the code, which is what the sweep's reviewers are for.
+
+<Callout type="info" title="marvelous-miro does not update in place">
+If you had `marvelous-miro` installed, uninstall it and install this plugin. A repo that adopted the map needs no change, and a Chrome profile you signed in with under `~/.cache/marvelous-miro/` stays the one in use.
+</Callout>

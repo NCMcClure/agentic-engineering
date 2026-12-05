@@ -1,0 +1,79 @@
+---
+title: Figures
+description: Ask for an animated figure of a system and get stills for a README.
+tags: [figures, animation, diagrams, readme]
+---
+
+The docs area turns a description of a system, or a feature in your codebase, into an animated figure. It drafts three rough views designed from that subject, you pick one, and it finishes that one as a React component that drops into MDX, plus pictures for a plain README. Every still is an exact frame of the live figure, because a figure is drawn as a function of one clock, so any instant can be reproduced. There are no templates: each picture starts from the subject.
+
+<Figure src="../../assets/screens/iso-flow.light.png" alt="An isometric diagram on a dotted ground: a flat Your app tile sends a photo to an API block, which answers accepted and passes a job to a stack of Jobs plates; a Resizer block highlighted in orange takes the next job and sends a thumbnail to an Object store cylinder. A strip below reads 02, Work later." caption="One frame of the worked example. Live, the pulse travels and the strip under it steps through the beats." />
+
+## From a subject to a finished figure
+
+You ask in plain words ("draw how the job queue works", "the README needs a picture of the sync flow"), and the agent takes the `figure` route:
+
+<Steps>
+<Step>
+
+**Find the lens.** Four questions about the subject (what it is at one size, what happens, why you can't already see it, what you should be able to say afterward) pick which of eight lenses leads, and where a second one goes if the subject needs two.
+
+</Step>
+<Step>
+
+**Model the subject.** What it's made of, what is inside what, what passes or changes, and the beats of the story are written down before anything is drawn. When the model comes from code, each entry names the file and line it was read from, and you approve the model first.
+
+</Step>
+<Step>
+
+**Draft three views.** Each draft draws the same model a different way, and each view is stated in words before it's drawn, so you can read what a draft set out to show beside what it shows.
+
+</Step>
+<Step>
+
+**Check each draft.** Before you see them, each draft is checked for defects, tested for being a stock diagram with new labels, and shown without captions to a reader that knows nothing about your system. What that reader understood is reported beside the draft.
+
+</Step>
+<Step>
+
+**Refine the one you pick.** The chosen draft is finished and placed in your repo with its model, in a small house kit of plain CSS and React that's yours from then on.
+
+</Step>
+</Steps>
+
+## The eight lenses
+
+What hides the mechanism picks the picture. Not every subject is boxes with arrows:
+
+| Lens | Example subject |
+|---|---|
+| Structure | A disk's shell, liner and platter, pulled apart along one axis |
+| Path | How an upload becomes a thumbnail |
+| Time | How a rolling deploy keeps a site up, one server per tick |
+| Field | How a spell-checker counts the edits between two words, as a grid of cells |
+| Transformation | How merge sort puts a list in order, before and after in one frame |
+| Difference | An upload with and without a queue, side by side |
+| Cases | A branching process, one small tile per case |
+| Scale | How empty the solar system is, on a true scale and a squeezed one |
+
+A third lens is never added: a third question is a second figure. The plugin ships thirteen worked studies, at least one per lens, to learn a technique from rather than to copy.
+
+## For a README
+
+The `stills` route captures a finished figure for a plain README and hands back the snippet that shows it: light and dark stills of its key frame, a strip of every step in one row, or a looping GIF.
+
+## Drawn in 3D
+
+The same model and layout can be drawn in 3D, in matte clay, frosted glass and soft shadow, with the labels still flat on top:
+
+<Figure src="../../assets/screens/iso-flow-3d.light.png" alt="The same upload flow in 3D on a soft white ground: a pale clay tile for Your app, a dark matte block for the API, translucent frosted plates for Jobs, a solid orange block for the Resizer and a pale clay cylinder for the Object store, each casting a short shadow, with flat labels above." caption="The same model in 3D: clay for things, glass for what holds other things, one orange accent." />
+
+## A few rules worth knowing
+
+- **The kit is React.** Figures embed in MDX on fumadocs or any React site; any other target gets the stills only.
+- **A still uses the studio's fonts.** It matches your live docs in geometry, not in typeface.
+- **The cold read is a model looking at a picture.** It catches a figure that doesn't explain itself; it isn't a substitute for showing a person.
+- **A GIF is the costly export.** It's 720 px wide at 15 frames a second by default, its size is printed every time, one past 5 MB comes with a warning, and one past GitHub's 10 MB isn't written.
+- **3D is built in code, not modeled.** It gets clay, frosted glass and soft short shadows right, and has no glow, no bloom, and no reflections beyond a plain lit room.
+- **3D costs the site that shows it live.** It needs three packages there, about 165 MB installed, and the agent asks before adding them. Its stills need none of them.
+
+The studio, its exports and its one-time install are covered in [The figure studio](../../admin/command-lines/figure-studio.mdx).

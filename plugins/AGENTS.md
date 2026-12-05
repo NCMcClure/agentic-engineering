@@ -19,9 +19,11 @@ cached copies, so `../` paths out of it break.
     first word of its arguments. `door.json` says which routes it has and the
     cue for each; `SKILL.md`'s frontmatter and `## Route` table are generated
     from it. `routes/<route>/ROUTE.md` is a route, a document the area reads
-    by path. The area's scripts, hooks, and assets sit beside them, with its
-    own `README.md` and, under `history/<old-name>.md`, the changelog of
-    each plugin it was made from, which takes no new line.
+    by path. The area's scripts, hooks, and assets sit beside them, with,
+    under `history/<old-name>.md`, the changelog of each plugin it was made
+    from, which takes no new line. An area has no README: what a person
+    reads about it is its Guide page under the root's `docs/guide/`, and its
+    Admin pages under `docs/admin/`.
   - `hooks/` - the one hook map (`hooks.json`), the session helper that
     prints every area's critical lines (`critical-context.mjs`,
     `session-start.mjs`), and the briefing. An area's own guards and checks
@@ -78,3 +80,31 @@ Each is `agentic-engineering/skills/<name>/`.
   Descend to change a grade, a finding or threshold, the app, or a route.
 - `writing` - a calibrated voice profile, AI-tell auditing, and hooks
   that learn from style feedback. Descend to change the profile or the hooks.
+
+## The harness area: the vendored studio
+
+The workflow studio, `agentic-engineering/skills/harness/app/` (a Vite app,
+launched by `scripts/launch-studio.mjs`), was vendored from
+`github.com/NCMcClure/workflow-editor`, branch `studio-overhaul`, commit
+`8c65333534077e44cced1bc37beb3fc937512195` (workflow-studio 0.1.0, in
+`skills/harness/history/workflow-studio.md`). It has diverged since: the
+security hardening, the Publish flow and the launcher lock were made here,
+so this plugin is the app's primary home. Bringing the two repositories into
+step is a manual merge by hand, in whichever direction is wanted, never a
+blind re-copy over `app/`.
+
+## The agents area: layout
+
+Paths are under `agentic-engineering/skills/agents/` unless they say otherwise.
+
+| Path | Holds |
+|---|---|
+| `routes/` | the eight routes; `routes/orchestrate/references/subagent-fallback.md` is what the multi-agent ones do on a host without sessions, subagents or the Workflow tool |
+| `references/` | the contracts, each written once: `homes`, `hubs`, `memory`, `decisions`, `coordination`, `guard-config` |
+| `assets/templates/` | what `aw setup` and the routes fill: config, root and hub `AGENTS.md`, the contracts page, memory, status, decision, glossary, cards, briefs, the report |
+| `scripts/` | `aw.mjs` and one module per command; `scripts/coord/` is the machine's store |
+| `lib/` | the rules as functions: config, cards, the board, the loop, card sync, the guard's rules, a plan approved in plan mode |
+| `hooks/` | the guard, card-sync, `plan-gate` and `plan-follow` (plan mode), the briefing, the critical lines, and `hooks/kanban/` (the pane) |
+| `agentic-engineering/bin/` | the `aw` launchers (the plugin's own, beside `skills/`) |
+
+Its tests are the `agents-*` suites in `scripts/test-hooks/unit/` and the hook cases in `scripts/test-hooks/cases/agents/`, run by this repo's unit lane (`npm test` at the root).

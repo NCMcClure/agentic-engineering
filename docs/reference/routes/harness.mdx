@@ -1,0 +1,35 @@
+---
+title: "Harness routes"
+description: "The harness area's 13 routes, who starts each, and what each is for."
+tags: [routes, harness, arguments, reference]
+---
+
+You reach for harness to make plugins, read what a session got, build workflows. An agent calls one of its routes as `/agentic-engineering:harness <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `diagnose` when none plainly does.
+
+One rubric scores a plugin from its files and its fixes are applied by the points each is worth; a session transcript is read back for what reached the agent and what went wrong; a node editor and hand-writing rules cover Claude Code workflows.
+
+## The routes
+
+| Route | What it is for | Who starts it | Arguments |
+|---|---|---|---|
+| `plugin-improve` | raise an existing plugin's score, fix scorecard findings | The agent | `<path \| owner/repo \| git URL>[#ref] [--report <dir with score.json + grades.json>] [--bar <tier \| composite>] [--output <dir>] [--measured <diagnose.json>]` |
+| `plugin-create` | make a new plugin, or wrap existing skills or scripts | The agent | `<plugin idea \| existing dir to wrap> [--dir <parent>] [--bar <composite>]` |
+| `plugin-evaluate` | score a plugin into a scorecard with a verdict | You | `<path \| owner/repo \| git URL>[#ref] [--output <dir>] [--measured <diagnose.json>]` |
+| `marketplace-refresh` | reinstall a marketplace from the working tree | You | `[--plugins a,b] [--dry-run]` |
+| `diagnose` | what went wrong with a session's context, and the fix | The agent | `[session id or transcript path] [--json]` |
+| `lens` | what entered an agent's context, by area and hook | The agent | `[report\|serve] [session id or transcript path]` |
+| `workflow` | write or edit a workflow script or its graph by hand | The agent | None |
+| `memory` | read project memory, record a lesson, update status | The agent | None |
+| `decisions` | a hard-to-reverse choice, a new term, a contract page | The agent | None |
+| `hubs` | a directory added or moved, an AGENTS.md hub finding | The agent | None |
+| `guard` | the guard refused or warned, or a mistake must not recur | The agent | None |
+| `doctor` | agent files bloated or repeated, or the machine lacks a tool | The agent | None |
+| `setup` | set a repository up for agent work, install the launcher | You | None |
+
+`plugin-evaluate`, `marketplace-refresh`, and `setup` start only when you ask for them; the agent never starts them on its own.
+
+What the area is for, and when to reach for it, is on [Harness](../../guide/harness/harness.mdx).
+
+The area keeps the history of the plugins it was made from: [plugin-workbench](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/harness/history/plugin-workbench.md) and [workflow-studio](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/harness/history/workflow-studio.md).
+
+This page is generated from the area's `door.json`, `start-here.json`, and each route's frontmatter by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.

@@ -1,0 +1,97 @@
+---
+title: Design
+description: Hold look work to measured shots and leave taste to its owner.
+tags: [design, visual, shots, taste, audio]
+---
+
+The design area gives work judged by eye or ear (an image, an animation, a sound) the loop code already has: a reproducible shot, numbers that catch a regression, and a sheet the agent opens with its own vision after every change. A model can look at a picture but can't measure it, so the area measures and draws what it measured as a picture the agent can read. Defects are the agent's to fix; taste stays yours, asked in one sitting.
+
+<Figure src="../../assets/figures/toward-a-reference.gif" alt="A rendered cabin scene sits beside its reference. A difference map marks one area, the agent boxes it and enlarges that box from both pictures, and the scores show 0.98 for the whole frame but 0.75 inside the box. The agent changes that one thing, renders again, and the box's score rises to 0.90." caption="A model can look but can't measure, so the area hands it the numbers and a map of where to look next." />
+
+## What the agent can see
+
+Ask an agent to "make it look right" and it either stops at the first plausible picture or asks you after every change, and nothing catches the shot it broke three steps ago. Each kind of work gets a way to be seen:
+
+| Work | What the agent gets |
+|------|---------------------|
+| A still | Numbers against its reference, a map of where the two differ, and an enlarged crop of any place it boxes, with numbers of its own. A whole frame can score 0.98 and hide a fault that its box alone scores 0.75. |
+| Motion | A trace of a clip across time that flags the frame whose step stands out, the frames around it laid side by side, and a drawing of which way things moved between them, and how far. |
+| Sound | A spectrogram with time across and pitch up, and the times each sound starts, so a click shows as a tall line and is named by its time. |
+
+<Figure src="../../assets/figures/motion-between-frames.gif" alt="A 24-frame clip of a moving ball where every still looks fine. A trace of each step flags frame 13, the frames around it are laid out left to right, and arrows show the ball moved 16 pixels into frame 13 against 8 elsewhere. After the fix the trace is flat." caption="An agent that only ever sees stills can still find a stutter, fix it, and show the motion is even again." />
+
+## The rules the agent works by
+
+| Principle | What it means |
+|-----------|---------------|
+| A reproducible instant | Every check is a named shot: the state, the viewpoint, and what each source made of it. |
+| A gate, not a score | Numbers compare a candidate with its own accepted run, inside tolerances measured from run-to-run noise. A gate says an entry moved and which way, never better or worse. |
+| A metric that moved isn't a verdict | The agent opens the picture, goes to the source, and gives each difference one of six verdicts in [the doctrine](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/design/references/doctrine.md). |
+| The smallest run that answers the question | One to three proving shots per iteration, a group once it works, everything once at the end. |
+| Measure the reference, don't fit pictures | Probes read the rule out of the source system, since a rule fitted to three pictures breaks on the fourth. |
+| The owner's eye, in batches | Taste questions become cards on one review page, each with the reference, before, after, and a recommendation. |
+
+## How a look is checked
+
+<Steps>
+<Step>
+
+**Measure.** Each shot is compared with its reference and with its own accepted run. Exposure and white balance are fitted first, so a brighter picture is reported once as brighter rather than four times, and repeated runs set how much wobble counts as noise.
+
+</Step>
+<Step>
+
+**Look.** After every change the agent opens a sheet of reference, before, and after side by side, with what the run changed and where. The numbers decide where to look; the picture decides what the difference is.
+
+</Step>
+<Step>
+
+**Over time, and by ear.** A clip is judged as a sequence, never as stills, which is what finds jumps, flicker, and judder. A sound is judged by its loudness, silences, clipping, pitch, and onsets, with a spectrogram to look at.
+
+<Figure src="../../assets/figures/sound-you-can-see.gif" alt="An agent writes a chime sound it cannot hear. A spectrogram shows two notes as level lines and a tall line between them at 0.38 seconds. The onset count finds three starts where two were expected. The agent smooths the join, and the redrawn spectrogram and onset check come back clean." caption="An agent with no ears can still see what's wrong with a sound, and when, then check its own fix." />
+
+</Step>
+<Step>
+
+**Judge.** A finished change gets a blind second look from a critic that sees only two neutral pictures, never what was meant. Your taste questions go on one review page, and your answers become rulings that later sessions follow.
+
+<Figure src="../../assets/screens/review.light.png" alt="A review page titled Look questions for review, one of two decided, with an orange Export decisions button. The card shows three stills of the same diagram labeled 2D, 3D, and 3D dark, with Side by side, Slider, and Blink buttons, three measured numbers, the agent's verdict different-ok, and two options with the first, recommended one marked in orange." caption="The only orange on the page is your answer and the export." />
+
+</Step>
+</Steps>
+
+## Setting it up
+
+<Steps>
+<Step>
+
+**Install the plugin.** See [Installing](../getting-started/installing.mdx). Everything runs on Node 22; `ffmpeg` is needed only for pictures that aren't PNG, video files, and sounds that aren't WAV.
+
+</Step>
+<Step>
+
+**Ask for the task as usual.** The agent starts by writing down what will prove the change, before it touches anything.
+
+</Step>
+<Step>
+
+**Ask for a shot harness.** Only you start the `shot-harness` route: it wires your project's render command into a state folder, so any shot renders on command.
+
+</Step>
+<Step>
+
+**Let it iterate.** The agent renders a few proving shots per change, looks, fixes defects, and queues taste questions for you.
+
+</Step>
+</Steps>
+
+The commands behind each stage are in [The pl command line](../../admin/command-lines/pl-command-line.mdx), and the hook that keeps renders inside their budget is [The design guard](../../admin/guards/design-guard.mdx).
+
+## What the area won't do
+
+- **Decide taste.** It prepares the comparison and asks once.
+- **Call a number a verdict.** Its numbers are regression signals; none says which of two pictures is right.
+- **Coordinate agents.** Locks on a renderer one session may use, and owed full runs, belong to [Agents](../build/agents.mdx).
+- **Listen.** It reports the sample peak, not the true peak, and whether a sound is good stays yours, queued with its spectrogram.
+
+A UI a first-time visitor must find their way through is walked by [First use](first-use.mdx). Every route is listed in [Design routes](../../reference/routes/design.mdx). If you used perceptual-loop as a plugin of its own, see [Upgrading](../getting-started/upgrading.mdx).

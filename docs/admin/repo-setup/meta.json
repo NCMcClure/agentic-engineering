@@ -1,0 +1,10 @@
+{
+  "title": "Repo setup",
+  "pages": [
+    "opting-a-repo-in",
+    "team-rules",
+    "agent-files",
+    "plan-workspaces",
+    "state-on-disk"
+  ]
+}

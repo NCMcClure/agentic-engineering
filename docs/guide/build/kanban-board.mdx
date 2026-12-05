@@ -1,0 +1,58 @@
+---
+title: The kanban board
+description: Put work on the board, move its cards, and owe the checks you skip.
+tags: [kanban, board, cards, gates, sprints]
+---
+
+The kanban board is where every task and its status live: cards kept as Markdown files in your main checkout, which every worktree shares. You open it as a pane beside the chat with `/kanban`; the agents reach the same cards through tools of their own. Every change, from a drag or an agent's call, goes through one command, so one set of rules holds. A check nobody could run becomes a gate card, and it closes only when someone settles it with evidence.
+
+## What the pane shows
+
+Type `/kanban` and the pane opens with one lane per column: **Backlog**, **In progress**, **Review** and **Done** unless your board names its own. A **Suggested** lane appears first whenever an agent has proposed work, since those cards wait on you. A line under the lanes says how many cards are ready, how many gates are owed, and how many suggestions are waiting.
+
+| You want to | In the pane |
+| --- | --- |
+| Narrow what you see | Click **Scope** to cycle through the active sprint, the backlog, one epic, or everything; click **Showing** to see only gates |
+| Take or drop a suggestion | Open the card and click **Accept** to move it into the backlog, or **Dismiss** |
+| Start a ready card | Click **Start**, or drag it into **In progress**; a builder takes it in its own worktree |
+| Run an owed gate | Open the gate and click **Run it**; the session runs the check and settles it if it passes |
+| Slice an epic | Open the epic and click **Break down**; the session files its slices as cards and builds none of them |
+| Change the board from the prompt | `/kanban add`, `/kanban epic`, `/kanban sprint`, or `/kanban sync`, followed by what you mean |
+
+Closed, the pane costs nothing. Open, it watches the board's folder every 3 seconds and redraws when a card changes, whoever changed it.
+
+## Cards, gates, sprints and epics
+
+Most of the board is ordinary task cards, but four other kinds of thing share it:
+
+| Term | Meaning |
+| --- | --- |
+| Card | One task: what, why, where, and the done criteria a stranger could check |
+| Suggested card | Work an agent noticed outside its task and filed for you instead of doing it now |
+| Gate | A check that is owed: what it is owed for and what running it needs. It reaches **Done** only when settled with evidence, never by a drag |
+| Sprint | A time box: while one is active, the board shows its cards and nothing else. Starting and closing a sprint is yours |
+| Epic | A goal larger than one session. An agent handed an epic slices it into cards instead of building it |
+| Plan issue | An issue from a published [Planning](./planning.mdx) workspace, shown as a read-only card |
+
+A plan issue's fields belong to the plan. Moving one runs the plan's own status command in its worktree, and it reaches done through the merge that ships it, so the board and the plan never disagree.
+
+## What agents do on the board
+
+An agent puts a task on the board for you to consider without stopping its current work, lists and moves cards, files a card into an epic or a sprint, owes a gate it can't run, and settles a gate once the check has passed. An agent never calls work verified that it couldn't check: it owes the gate and says so in its report. How a round of cards runs, from your yes to the review that closes it, is on [Agents](./agents.mdx).
+
+## Remote sync and git
+
+Remote sync keeps each card in step with an issue on GitHub or GitLab, through the `gh` or `glab` you're signed in to. A card is an issue, its column is a project-board status or a status label, a sprint is a milestone, and an epic is the parent of its cards' issues. Turn it on with `/kanban sync on`; while the pane is open it syncs every 2 minutes by default, and `/kanban sync now` syncs at once.
+
+The board stays out of git by default, because cards are working state that changes every few minutes. Its folder is excluded through the repo's own local exclude file, which changes no tracked file and covers every worktree. A repo can share its board through git instead, and one set up for agent work through the [Harness](../harness/harness.mdx) area's `setup` does so unless you choose otherwise.
+
+## How the board stays true
+
+The agents keep the board level with the work, and you don't have to remind them:
+
+- **At session start** the briefing shows the board in one line, or, in a worktree a card names, which card this session is building and what done means.
+- **After each tool call** the agent hears when a card is behind the work: a request opened owes a move to review, a merge owes done.
+- **At a stop** the session is held once to ask about each card it worked on whose state may have moved.
+- **On request** the `sync-cards` route sweeps what no hook could see, when the board has drifted from the work.
+
+These reminders go to the agent; no hook moves a card on its own. The `aw board` commands behind every change are on [The aw command line](../../admin/command-lines/aw-command-line.mdx).

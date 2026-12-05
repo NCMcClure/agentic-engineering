@@ -1,0 +1,36 @@
+---
+title: Known limits
+description: Host behaviors the plugin leans on, each measured on a named build.
+tags: [known-limits, claude-code, host-behavior, measurements, maintainers]
+---
+
+Known limits is for the plugin's maintainers. Each page records a host behavior the plugin leans on, with the Claude Code build it was measured on, because a host behavior is true of a build, not forever. The one-plugin cutover and the plan gate hold numbered findings from real runs; a directory install lists what is still to be measured. The cutover ran against a scripted stand-in for the model and the plan gate on a real one, so read the test setup before relying on a finding.
+
+## The map
+
+<Cards>
+  <Card title="The one-plugin cutover" description="Findings 1 to 7: what the host does with a plugin's bin/, its variables, its areas, its data, and a stub." href="./one-plugin-cutover.mdx" />
+  <Card title="The plan gate" description="Findings 8 to 13: what the host hands a hook while a session plans." href="./plan-gate.mdx" />
+  <Card title="A directory install" description="Not yet measured: what to check once the plugin is listed in Anthropic's plugin directory." href="./directory-install.mdx" />
+</Cards>
+
+## The test setup
+
+The findings of [The one-plugin cutover](./one-plugin-cutover.mdx) were run this way, and [A directory install](./directory-install.mdx) is to be measured the same way. [The plan gate](./plan-gate.mdx#how-the-runs-differed) says how its own runs differed.
+
+The setup bounds what these runs prove:
+
+| Part | How it was set |
+|---|---|
+| Environment | Every `claude` command ran with a scrubbed environment, a scratch `HOME`, and a scratch `CLAUDE_CONFIG_DIR`. |
+| Marketplace | `spike-mkt`, a git repository served on 127.0.0.1 and added by URL (`claude plugin marketplace add http://127.0.0.1:<port>/spike-mkt.git`), the source kind a real install has. |
+| Sessions | Headless, `claude -p --output-format stream-json --verbose`, the prompt on stdin. |
+| Model | A scratch config has no login, so `ANTHROPIC_BASE_URL` pointed at a local stand-in that records every request and answers with a scripted reply: a `Skill`, `Bash`, or `Read` call, then a line of text. |
+
+The host was real and the model was not. That leaves three things unproven:
+
+| Not proven | Why |
+|---|---|
+| Anything the server switches per account | No account was signed in, so it ran at the build's default. |
+| How a real model routes | The model was scripted, so nothing here says how a real model routes. |
+| What a person types | No interactive terminal session was run, so "typed by a person" in the findings means a prompt that opens with a slash. |

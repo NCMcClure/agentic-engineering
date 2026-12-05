@@ -1,0 +1,49 @@
+---
+title: Guide
+description: What the plugin does for you, in plain words, and where to start.
+tags: [guide, start-here, areas, getting-started]
+---
+
+The Guide is for anyone who uses `agentic-engineering`. It assumes nothing beyond Claude Code and the one command you type, `/agentic-engineering:start-here`, and it tells you what each part of the plugin does for you, what you'll see, and what to say to the agent. You won't find scripts, config keys or CI steps here: those live in [Admin](../admin/index.mdx), which assumes you're comfortable in a terminal.
+
+The plugin is eight areas, each a fix for a problem that keeps turning up when you build with agents: code written before anyone settled what it was for, parallel work that dies with its conversation, docs that ship after the code, a picture nobody looked at. You never pick an area by name. You type the one command, or ask for the work in plain words, and the agent finds the area that fits.
+
+## The map
+
+Build, Quality, Explain and Harness are the four labels `start-here` shows you when it asks which areas you want, so the sections here and the questions there use the same words.
+
+<Cards>
+<Card title="Getting started" description="Installing, The one question, How it works, and Upgrading: the plugin on your machine and in your repo." href="./getting-started/installing.mdx" />
+<Card title="Build" description="Planning, Agents, The kanban board, and Delivery: plan it, run it, land it." href="./build/planning.mdx" />
+<Card title="Quality" description="Code, Design, and One design system: keep the code and the look sound." href="./quality/code.mdx" />
+<Card title="Explain" description="Docs, The system map, Figures, and Writing: document it and write it." href="./explain/docs.mdx" />
+<Card title="Harness" description="Harness, Making and scoring plugins, Reading a session's context, and The workflow studio: shape what agents know and may do." href="./harness/harness.mdx" />
+</Cards>
+
+## Where to start
+
+Each row names the page that owns the subject:
+
+| If you want to | Read |
+| --- | --- |
+| Install the plugin and keep it up to date | [Installing](./getting-started/installing.mdx) |
+| Decide whether the plugin speaks up in a repo | [The one question](./getting-started/one-question.mdx) |
+| See how one command reaches eight areas | [How it works](./getting-started/how-it-works.mdx) |
+| Move from `agentcraft` or one of the older plugins | [Upgrading](./getting-started/upgrading.mdx) |
+| Turn a vague idea into a spec, a plan, and built issues | [Planning](./build/planning.mdx) |
+| Build a goal bigger than one change, in parallel | [Agents](./build/agents.mdx) |
+| See what's on the board, add to it, or move a card | [The kanban board](./build/kanban-board.mdx) |
+| Ship a change as a pull or merge request and land it on green checks | [Delivery](./build/delivery.mdx) |
+| Keep new code small, or restructure code that grew messy | [Code](./quality/code.mdx) |
+| Get a render, an animation or a sound checked by measured shots | [Design](./quality/design.mdx) |
+| Keep every front end you build on one design system | [One design system](./quality/one-design-system.mdx) |
+| Keep the docs, screenshots and README level with the code | [Docs](./explain/docs.mdx) |
+| See a repo's modules and the calls between them on a board | [The system map](./explain/system-map.mdx) |
+| Get an animated figure of how something works | [Figures](./explain/figures.mdx) |
+| Write in your own voice, free of the tells of a model | [Writing](./explain/writing.mdx) |
+| Find out why a session ignored a rule or lost its instructions | [Reading a session's context](./harness/reading-a-sessions-context.mdx) |
+| Make a plugin, score it, or write a workflow | [Making and scoring plugins](./harness/making-and-scoring-plugins.mdx), [The workflow studio](./harness/workflow-studio.mdx) |
+
+Every route each area holds, with who starts it, is listed in [Reference](../reference/index.mdx).
+
+New here? Start with [Installing](./getting-started/installing.mdx).
