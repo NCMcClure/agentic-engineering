@@ -4,9 +4,13 @@ description: "Every release of the plugin, newest first, as each one shipped."
 tags: [changelog, releases, versions, reference]
 ---
 
-Each release of the plugin has one entry, newest first; the current version is 2.1.2. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
+Each release of the plugin has one entry, newest first; the current version is 2.2.0. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
 
 ## Version 2
+
+### 2.2.0
+
+First use, in `design`: a UI is built for a visitor who arrives blind. Two routes. `journey` agrees the intended path with the person one question at a time, writes it to `.agents/perceptual/journeys/<name>.json`, draws its strip, and hands picture-this a model of it. `first-use` measures what pulls the eye on each screen (a classical saliency model, Itti, Koch and Niebur adapted for screens, in plain Node), has a new blind reader, `agentic-engineering:first-timer`, say what each screen is for and where it would act, and scores both against the journey: ranked findings (unnoticed, outcompeted, misled, misread, noisy, scattered, small, detour), a scorecard, and deltas against the last run. Nothing gates. New `pl` commands: `journey`, `attention`, `first-use`. One new critical line carries the doctrine to every agent.
 
 ### 2.1.2
 

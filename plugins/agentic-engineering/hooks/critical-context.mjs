@@ -49,7 +49,7 @@ export const AREAS = ["delivery", "agents", "harness", "code", "docs", "planning
 // Agents that must not get the lines: read-only searchers and planners that
 // never act on them, host helpers, and an unanchored judge that must never
 // see what the builder meant.
-export const DENYLIST = new Set(["Explore", "Plan", "web-fetch", "claude-code-guide", "statusline-setup", "agentic-engineering:vision-critic"]);
+export const DENYLIST = new Set(["Explore", "Plan", "web-fetch", "claude-code-guide", "statusline-setup", "agentic-engineering:vision-critic", "agentic-engineering:first-timer"]);
 export const SHARED_LINE = "Nothing is done until it's checked, and a claim isn't a check.";
 export const MODES = ["full", "portable", "any"];
 export const AUDIENCES = ["main", "all"];

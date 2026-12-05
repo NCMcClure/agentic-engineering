@@ -51,7 +51,7 @@ nothing and hands the task to the area and route that fit. The
 | [agents](https://www.nmcclure.com/docs/agentic-engineering/guide/build/agents) | run several tasks at once from a kanban board, and hold what only one session may use |
 | [delivery](https://www.nmcclure.com/docs/agentic-engineering/guide/build/delivery) | set a repo up on the team's git conventions, test across its lanes, ship a pull or merge request, and land it |
 | [code](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/code) | keep new code at the simplest rung that holds, cut what is not needed, and restructure a messy codebase in stages behind its tests |
-| [design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) | check work judged by eye or ear with shots and gates, and hold a front end to your design system |
+| [design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) | check work judged by eye or ear, walk a UI as a first-time visitor, and hold a front end to your design system |
 | [docs](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/docs) | keep user docs, the README, and a system map level with the code, and draw how something works as an animated figure |
 | [writing](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/writing) | write prose in your own voice, free of AI tells |
 | [harness](https://www.nmcclure.com/docs/agentic-engineering/guide/harness/harness) | make, score, and fix a plugin, read a session's transcript for what went wrong, build a Claude Code workflow, and keep a repo's agent-facing setup in one home each |
