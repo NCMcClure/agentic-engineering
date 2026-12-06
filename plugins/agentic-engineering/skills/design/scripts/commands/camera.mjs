@@ -7,9 +7,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { emit, pairs, parseArgs, PlError } from "../lib/args.mjs";
-import { CHANNELS, compileRigs, frameCount, project, resolveRecipe, sample, validateMove } from "../lib/camera.mjs";
+import { CHANNELS, DEFAULT_SUBJECT, compileRigs, frameCount, project, resolveWithSubject, sample, subjectLeaves, validateMove } from "../lib/camera.mjs";
 import * as library from "../lib/camera-library.mjs";
-import { BINDINGS, MARKER, TOOLS, buildJob, blenderArgv, mcpCall, renderSettings, toBlender, toUnreal, unrealRenderArgv, unrealScriptArgv, verify } from "../lib/camera-native.mjs";
+import { BINDINGS, MARKER, TOOLS, buildJob, blenderArgv, mcpCall, renderSettings, toBlender, toUnreal, unrealRenderArgv, verify } from "../lib/camera-native.mjs";
 import { ENV, SCRIPTS, UNREAL_STOCK_ONLY, doctor, needTool, renderUnreal, runBlender, runUnreal, versionNote } from "../lib/dcc.mjs";
 import { NAME_RX, findRoot, loadConfig, runsDir, shotPath, writeJson } from "../lib/project.mjs";
 
@@ -26,24 +26,32 @@ The library (recipes and shooting styles; --data is the area's data directory, -
 
 A move, before any render:
   resolve  ID | FILE [--params K=V]... [--fps N[/D]] [--subject X,Y,Z] [--root DIR] --out MOVE.json
-                                                        a pinned recipe (or a recipe or move file) into a plain keyed move
+                                                        a pinned recipe (or a recipe or move file) into a plain keyed move;
+                                                        one line says when the subject leaves the frame, and when a pin was edited
   sample   MOVE.json [--t SECONDS]... [--subject X,Y,Z] every channel at each time, and where the subject lands in frame
 
 In a tool (--tool blender | unreal):
-  apply    MOVE.json --tool blender --blend FILE [--scene NAME] [--camera NAME] [--frame-start N]
+  apply    MOVE.json --tool blender --blend FILE [--scene NAME] [--camera NAME] [--frame-start N] [--replace]
   apply    MOVE.json --tool unreal --uproject FILE --sequence /Game/.. --map /Game/.. [--camera NAME]
            [--binding spawnable|possessable] [--replace] [--tick-resolution N] [--print-job]
-                                                        build the camera and its keys, read every frame back, and verify it
+                                                        build the camera and its keys, read every frame back, and verify it.
+                                                        It writes into the person's own project: the .blend is saved; in Unreal
+                                                        a Level Sequence is made, and for a possessable a camera actor and the map
   verify   RESULT.json --move MOVE.json                 a result's read-back against the move (exit 1 when out of tolerance)
   render   MOVE.json --tool T --shot NAME [--source ID] --quality preview|final [--size WxH] [--deterministic]
            [--dof] [--motion-blur] [--engine workbench|eevee|cycles] [--samples N] [--device cpu|gpu]
            (and the same target flags as apply) [--print-job] [--collect]
                                                         preview: <shot>/<source>.mp4; final: <shot>/frames/<source>/000000.png, ...
 
+  --replace     Blender: take over a camera that already has animation or a parent, and a scene whose frame rate
+                or range the move would change (without it apply refuses both, and changes nothing).
+                Unreal: delete a sequence that exists and build it again
+  --binding     Unreal: spawnable (the sequence owns the camera; the default with the editor closed) or possessable
+                (an actor in the level; the default with --print-job, since it is the binding measured in an open editor)
   --print-job   write the job and print the script's path and arguments instead of running the tool: for an
                 Unreal editor that is open, where the agent makes the call through a tool that runs an editor
                 Python file, then runs verify (or render --collect) on the result
-  --collect     after a render started that way has finished: move its files into the shot
+  --collect     Unreal only, after a render started that way has finished: move its files into the shot
   --job-dir     where the job and result files go (default: .agents/perceptual/runs/camera/<name>/)
   --timeout     seconds before a tool is stopped (default: none)
 
@@ -56,7 +64,7 @@ const FLAGS = {
   params: { type: "string", multi: true }, fps: { type: "string" }, subject: { type: "string" }, out: { type: "string" }, t: { type: "float", multi: true },
   tool: { type: "string" }, blend: { type: "string" }, scene: { type: "string", default: "Shot" }, camera: { type: "string", default: "ShotCam" },
   "frame-start": { type: "int", default: 1 }, uproject: { type: "string" }, sequence: { type: "string" }, map: { type: "string" },
-  binding: { type: "string", default: "spawnable" }, "tick-resolution": { type: "int", default: 24000 }, "print-job": { type: "bool" },
+  binding: { type: "string" }, "tick-resolution": { type: "int", default: 24000 }, "print-job": { type: "bool" },
   move: { type: "string" }, shot: { type: "string" }, source: { type: "string", default: "candidate" }, quality: { type: "string", default: "preview" },
   size: { type: "string" }, deterministic: { type: "bool" }, dof: { type: "bool" }, "motion-blur": { type: "bool" }, engine: { type: "string" },
   samples: { type: "int" }, device: { type: "string" }, collect: { type: "bool" }, "job-dir": { type: "string" }, timeout: { type: "float", default: 0 },
@@ -170,7 +178,8 @@ function cmdResolve(opts) {
   if (!what) throw new PlError("resolve takes a pinned recipe's id, or the file of a recipe or a move");
   if (!opts.out) throw new PlError("resolve needs somewhere to write the move (--out move.json)");
   const params = Object.fromEntries(pairs(opts.params, "--params").map(([k, v]) => [k, v !== "" && Number.isFinite(Number(v)) ? Number(v) : v]));
-  let source, from;
+  let source, from, pin = null;
+  const notes = [], said = [];
   if (/\.json$/i.test(what) || fs.existsSync(what)) {
     source = readJsonFile(path.resolve(what), "the recipe or move");
     from = what;
@@ -179,25 +188,39 @@ function cmdResolve(opts) {
     if (pinned.kind !== "recipe") throw new PlError(`'${what}' is a style: it names recipes (${(pinned.content.recipes ?? []).join(", ")}); resolve one of those`);
     source = pinned.recipe;
     from = `the pin of '${what}'`;
+    pin = { id: what, local: pinned.local, sha256: pinned.sha256, recorded: pinned.recorded };
+    if (pinned.local) notes.push(`the pin of '${what}' was edited since it was pinned (its hash is not the one pin.json records); it is used as it stands, since the repo's copy is the authority. \`camera status\` shows it as local, and \`camera pin ${what} --upgrade --force\` puts the source back.`);
   }
-  let move;
+  let move, subject = null;
   if (source?.kind === "move") {
     if (opts.params.length) throw new PlError("--params are a recipe's; a move file has none");
     const problems = validateMove(source);
     if (problems.length) throw new PlError(`${from} is not a sound move: ${problems.join("; ")}`);
     move = compileRigs(source);
+    // a move file names no subject, so its framing is checked only against one the caller gives
+    if (opts.subject) { const at = point(opts.subject, "--subject"); subject = { at, moves: false, onPurpose: false, leaves: subjectLeaves(move, at) }; }
   } else {
     const ctx = {};
     if (opts.fps) ctx.fps = rateOf(opts.fps);
     if (opts.subject) ctx.subject = { position: point(opts.subject, "--subject") };
-    move = guarded(() => resolveRecipe(source, params, ctx));
+    const resolved = guarded(() => resolveWithSubject(source, params, ctx));
+    move = resolved.move;
+    const at = resolved.subjectAt(0), end = resolved.subjectAt(move.duration);
+    subject = { at: ctx.subject?.position ?? [...DEFAULT_SUBJECT.position], moves: at.some((v, k) => v !== end[k]), onPurpose: source.leavesSubject === true, leaves: subjectLeaves(move, resolved.subjectAt) };
+  }
+  if (subject?.leaves.length) {
+    const first = subject.leaves[0], who = `the subject ${subject.moves ? "(walking from" : "at"} (${subject.at.map((v) => round(v, 3)).join(", ")})${subject.moves ? ")" : ""}`;
+    if (subject.onPurpose) said.push(`the subject leaves the frame at ${first.from} s, which is what '${move.name}' is for: the move turns away from it`);
+    else {
+      notes.push(`${who} is ${subject.leaves.map((s) => `${s.how} from ${s.from} s to ${s.to} s`).join(", and ")} of this ${move.duration} s move: sample it (camera sample) and change the parameters, or the recipe, before anything renders`);
+    }
   }
   const out = path.resolve(opts.out);
   writeJson(out, move);
   const sampled = CHANNELS.filter((c) => move.channels[c]?.samples);
-  emit({ move: out, name: move.name, duration: move.duration, fps: move.fps, frames: frameCount(move), sampled }, opts.json,
-    `wrote ${out}: '${move.name}', ${move.duration} s at ${move.fps[0]}${move.fps[1] === 1 ? "" : `/${move.fps[1]}`} fps (${frameCount(move)} frames)`
-    + `${sampled.length ? `; a rig compiled ${sampled.join(", ")} to one key per frame` : "; every channel keeps its exact curve"}`);
+  emit({ move: out, name: move.name, duration: move.duration, fps: move.fps, frames: frameCount(move), sampled, subject, pin, notes }, opts.json,
+    [`wrote ${out}: '${move.name}', ${move.duration} s at ${move.fps[0]}${move.fps[1] === 1 ? "" : `/${move.fps[1]}`} fps (${frameCount(move)} frames)`
+    + `${sampled.length ? `; a rig compiled ${sampled.join(", ")} to one key per frame` : "; every channel keeps its exact curve"}`, ...said, ...notes.map((n) => `note: ${n}`)].join("\n"));
   return 0;
 }
 
@@ -225,14 +248,18 @@ function cmdSample(opts) {
 function targetOf(tool, opts, move) {
   if (tool === "blender") {
     if (!opts.blend) throw new PlError("--tool blender needs the .blend to work in (--blend FILE); one that does not exist yet is made");
-    return { target: { scene: opts.scene, camera: opts.camera, file: path.resolve(opts.blend) }, native: toBlender(move, { frameStart: opts.frameStart }) };
+    // without `replace` the script refuses a camera that already has animation or a parent, and a scene whose rate or range would change
+    return { target: { scene: opts.scene, camera: opts.camera, file: path.resolve(opts.blend), replace: Boolean(opts.replace) }, native: toBlender(move, { frameStart: opts.frameStart }) };
   }
   for (const flag of ["sequence", "map"]) if (!opts[flag]) throw new PlError(`--tool unreal needs --${flag}, a content path such as /Game/Shots/${flag === "map" ? "Stage" : "S010"}`);
-  if (!BINDINGS.includes(opts.binding)) throw new PlError(`--binding must be ${BINDINGS.join(" or ")}, got '${opts.binding}'`);
+  // With the editor open the default is the binding the probes measured there. A spawnable is built through a
+  // sequence player, which was measured only with the editor closed.
+  const binding = opts.binding ?? (opts.printJob ? "possessable" : "spawnable");
+  if (!BINDINGS.includes(binding)) throw new PlError(`--binding must be ${BINDINGS.join(" or ")}, got '${binding}'`);
   if (!opts.printJob && !opts.collect && !opts.uproject) throw new PlError("--tool unreal needs the project (--uproject FILE.uproject), unless the job is only printed (--print-job)");
   const route = opts.printJob ? "editor" : "commandlet";
   return {
-    target: { sequence: opts.sequence, camera: opts.camera, binding: opts.binding, map: opts.map, route, replace: opts.replace, saveMap: route === "commandlet" },
+    target: { sequence: opts.sequence, camera: opts.camera, binding, map: opts.map, route, replace: opts.replace, saveMap: route === "commandlet" },
     native: toUnreal(move, { tickResolution: opts.tickResolution }),
   };
 }
@@ -247,26 +274,37 @@ function writeJob(file, job, resultFile) {
   fs.rmSync(resultFile, { force: true });
 }
 
-/** What `--print-job` prints: how the script is run by hand, or through a tool that runs an editor Python file. */
-function printed(tool, { jobFile, resultFile, blend, uproject }) {
+/** What to say of the binding a printed Unreal job uses: the open editor's default, or the one asked for and what was measured of it there. */
+function bindingLine(target, asked) {
+  if (!asked) return `binding: ${target.binding}, the default with the editor open: it is the binding the probes measured in an open editor (the camera is an actor in the level, and the map is left unsaved)`;
+  return target.binding === "spawnable"
+    ? "binding: spawnable, as asked: the sequence player it is built through was measured only with the editor closed, so in an open editor this is a first run. Read the result before going on"
+    : "binding: possessable, as asked: the camera is an actor in the level, and the map is left unsaved";
+}
+
+/**
+ * What `--print-job` prints: for Unreal, the call an agent makes through a tool that runs an editor Python file
+ * (the job is built for the open editor, so no closed-editor command line is offered for it: run the command
+ * again without --print-job for that); for Blender, how the script is run by hand.
+ */
+function printed(tool, { jobFile, resultFile, blend, target = null, asked = false }) {
   const call = mcpCall({ script: SCRIPTS[tool], job: jobFile, result: resultFile });
-  const argv = tool === "blender"
-    ? blenderArgv({ blend: blend && fs.existsSync(blend) ? blend : null, script: SCRIPTS.blender, job: jobFile, result: resultFile })
-    : unrealScriptArgv({ uproject: uproject ? path.resolve(uproject) : "<project.uproject>", script: SCRIPTS.unreal, job: jobFile, result: resultFile });
   const lines = [`job: ${jobFile}`, `result (written by the script): ${resultFile}`, `script: ${call.file_path}`];
   if (tool === "unreal") {
-    lines.push("with a tool that runs an editor Python file, call it with:", `  file_path: ${call.file_path}`, `  args_json: ${call.args_json}`,
-      `the script's run(args) takes that object; the result file is the truth, and its one log line starts with ${MARKER}`,
-      "with the editor closed, the same job runs as (one argument per line):", ...argv.map((a) => `  ${a}`));
-  } else {
-    lines.push("run it as (one argument per line, after the Blender executable):", ...argv.map((a) => `  ${a}`));
+    lines.push(bindingLine(target, asked),
+      "this call creates assets in the person's open project, and a render blocks their editor until it ends: ask them once before the first call into the open editor",
+      "with a tool that runs an editor Python file, call it with:", `  file_path: ${call.file_path}`, `  args_json: ${call.args_json}`,
+      `the script's run(args) takes that object; the result file is the truth, and its one log line starts with ${MARKER}`);
+    return { doc: { job: jobFile, result: resultFile, script: call.file_path, call, binding: target.binding }, text: lines.join("\n") };
   }
+  const argv = blenderArgv({ blend: blend && fs.existsSync(blend) ? blend : null, script: SCRIPTS.blender, job: jobFile, result: resultFile });
+  lines.push("run it as (one argument per line, after the Blender executable):", ...argv.map((a) => `  ${a}`));
   return { doc: { job: jobFile, result: resultFile, script: call.file_path, call, argv }, text: lines.join("\n") };
 }
 
 function verdictLines(v) {
   const lines = [`checked ${v.checked} frame${v.checked === 1 ? "" : "s"} against the move`];
-  for (const [c, w] of Object.entries(v.worst)) lines.push(`  ${c.padEnd(9)} worst error ${w.error === Infinity ? "missing" : w.error.toExponential(2)} ${w.unit} (tolerance ${w.tolerance})`);
+  for (const [c, w] of Object.entries(v.worst)) lines.push(`  ${c.padEnd(9)} worst error ${w.error === Infinity ? "missing" : w.error.toExponential(2)} ${w.unit} (tolerance ${Number(w.tolerance.toPrecision(3))})`);
   lines.push(...v.problems.map((p) => `problem: ${p}`));
   lines.push(v.ok ? "verified: every channel is within tolerance on every frame" : "not verified");
   return lines;
@@ -288,7 +326,7 @@ function cmdApply(opts, env) {
   const jobFile = path.join(dir, "apply.job.json"), resultFile = path.join(dir, "apply.result.json");
   writeJob(jobFile, job, resultFile);
   if (opts.printJob) {
-    const p = printed(tool, { jobFile, resultFile, blend: opts.blend, uproject: opts.uproject });
+    const p = printed(tool, { jobFile, resultFile, blend: opts.blend, target, asked: opts.binding !== undefined });
     emit({ ...p.doc, next: `pl.mjs camera verify ${resultFile} --move ${opts._[0]}` }, opts.json, `${p.text}\nthen: pl.mjs camera verify "${resultFile}" --move "${opts._[0]}"`);
     return 0;
   }
@@ -364,13 +402,18 @@ function cmdRender(opts, env) {
   if (!["preview", "final"].includes(opts.quality)) throw new PlError(`--quality must be preview or final, got '${opts.quality}'`);
   if (!opts.shot || !NAME_RX.test(opts.shot)) throw new PlError(`render needs the shot its footage belongs to (--shot NAME): one word of letters, digits, '_', '-' and '.'${opts.shot ? `, got '${opts.shot}'` : ""}`);
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(opts.source)) throw new PlError(`--source is a short word without dots, got '${opts.source}'`);
+  if (opts.collect && tool !== "unreal") {
+    throw new PlError("--collect is for an Unreal render started elsewhere (with --print-job, in an open editor): it moves that render's files into the shot. "
+      + "A Blender render writes straight into the shot, so there is nothing to collect: run this without --collect to render.");
+  }
   const root = rootOf(opts);
   const shotDir = shotPath(opts.shot, root, loadConfig(root));
   const out = shotOutput(shotDir, opts.source, opts.quality);
   const size = sizeOf(opts);
   const { target, native } = targetOf(tool, opts, move);
   const settings = guarded(() => renderSettings(tool, opts.quality, { deterministic: opts.deterministic, dof: opts.dof, motionBlur: opts.motionBlur || move.motionBlur === true,
-    engine: opts.engine ?? null, samples: opts.samples ?? null, device: opts.device ?? null, mode: opts.printJob ? "queue" : "preset" }));
+    engine: opts.engine ?? null, samples: opts.samples ?? null, device: opts.device ?? null, mode: opts.printJob ? "queue" : "preset",
+    platform: env?.platform ?? process.platform }));
   const dir = jobDir(opts, opts.shot, opts.source);
   const jobFile = path.join(dir, "render.job.json"), resultFile = path.join(dir, "render.result.json");
   const moveRef = { id: move.name, sha256: library.contentHash(move) };
@@ -417,7 +460,7 @@ function cmdRender(opts, env) {
   if (opts.printJob) {
     const statusJob = path.join(dir, "status.job.json"), statusResult = path.join(dir, "status.result.json");
     writeJob(statusJob, { ...job, render: { ...render, settings: { ...settings, mode: "status" } } }, statusResult);
-    const p = printed(tool, { jobFile, resultFile, uproject: opts.uproject });
+    const p = printed(tool, { jobFile, resultFile, target, asked: opts.binding !== undefined });
     const poll = mcpCall({ script: SCRIPTS.unreal, job: statusJob, result: statusResult });
     emit({ ...p.doc, status: poll }, opts.json, [p.text, "that call starts the render in the script's own queue and returns at once; the person's render queue is not touched",
       `to see whether it has finished, call the same tool with args_json: ${poll.args_json}`, "  (its result says rendering: true or false)",

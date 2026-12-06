@@ -1,15 +1,13 @@
 # Choosing a move
 
-A camera move is a claim about where the viewer should look. Chosen because it looks expensive, it pulls attention to the camera and away from the beat. So start from what the beat has to do for the viewer, and only then pick a recipe.
-
-`P` below is the route's `P`. The catalog owns each recipe's facts, so they are not repeated here:
+Start from what the beat has to do for the viewer, and only then pick a recipe. `P`, `D` and `R` below are the route's. The catalog owns each recipe's facts:
 
 ```
-P camera list
-P camera show <id>
+P camera list --data "D" --root "R"
+P camera show <id> --data "D" --root "R"
 ```
 
-`show` prints a recipe's parameters with their ranges, what it expresses, what it pairs with, and its misuse. Read all three sentences before a recipe goes into `shots.json`: the misuse is usually the mistake about to be made.
+`show` prints a recipe's parameters with their ranges, what it expresses, what it pairs with, and its misuse. Read the misuse before a recipe goes into `shots.json`: it is usually the mistake about to be made. Without `--data` and `--root` both show the shipped catalog alone, never a learned recipe or a pin.
 
 ## Start from the job
 
@@ -25,9 +23,11 @@ Name the beat's job, then look among the recipes beside it.
 | **release**, or end | `pull-out`, `crane-up`, `lock-off` | distance and stillness let the viewer step back |
 | **unsettle** | `roll`, `dolly-zoom`, `crash-zoom`, `handheld`, `orbit` | each breaks something the viewer trusts: the horizon, perspective, the tripod |
 
-A beat with no job in this table usually wants `lock-off`. Stillness is a choice, not a missing move: a composed frame that holds lets the subject do the acting, and makes the next move mean something. When every shot moves, no move can say "this one matters".
+A beat with no job in this table usually wants `lock-off`: a composed frame that holds lets the subject do the acting. When every shot moves, no move can say "this one matters".
 
 When two recipes fit, take the plainer one. Then pass the shot's own numbers (`--params distance=0.4`): a default is a typical value, and this subject is not typical.
+
+`pan`, `tilt`, `whip-pan` and `reveal-tilt` turn away from the subject on purpose. Every other recipe holds it in frame at its defaults, and `camera resolve` prints a note when your parameters lose it.
 
 ## Easing: how a move starts and lands
 
@@ -45,11 +45,11 @@ A recipe's layers name an easing from the catalog's `easings`. To change one, co
 | `whip` | nearly all the travel in the middle: the shape of a whip-pan |
 | `hold` | no motion until the next key: a step |
 
-Match the easing to the cut. A move that eases to rest and is cut away from at once reads as hesitation: hold the landing for a beat, or cut while it still moves.
+A move that eases to rest and is cut away from at once reads as hesitation: hold the landing for a beat, or cut while it still moves.
 
 ## Layers
 
-`handheld` and `settle` are layers: they add onto a base move and are not shots of their own. Handheld adds seeded shake, so one seed gives the same shake in both tools. Settle runs the last segment past its mark and eases back. `camera resolve` has no flag that lays one recipe onto another, so add the layer to the `layers` of a recipe of your own, as `camera-format.md` beside this file describes, then save and pin it. One settled arrival gives a film weight; a settle on every move makes it rubbery.
+`handheld` (seeded shake) and `settle` (the last segment runs past its mark and eases back) add onto a base move and are not shots of their own. `camera resolve` has no flag that lays one recipe onto another, so add the layer to the `layers` of a recipe of your own, as `camera-format.md` beside this file describes, then save and pin it.
 
 ## Misuse that holds for every move
 

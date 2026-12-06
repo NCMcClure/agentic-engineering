@@ -1,6 +1,6 @@
 # Framing a shot
 
-A render is the costly way to learn that a head is cut off. Each rule below has its reason, and a way to check it from numbers before any frame exists. `P` below is the route's `P`.
+A render is the costly way to learn that a head is cut off, so each rule below is checked from numbers before any frame exists. `P` below is the route's `P`.
 
 ## The check
 
@@ -9,6 +9,8 @@ P camera sample <move.json> --subject <x,y,z> --t 0 --t <end>
 ```
 
 Each row says where that point lands, `(u, v)` from the top-left corner with `(0.5, 0.5)` the centre, how far away it is, and whether it is in frame, beside every channel and the `hfov`. Sample more than one point: the eyes, the top of the head, the thing looked at. The frame's width at the subject is `2 x depth x tan(hfov / 2)`, so a subject's share of the frame is its own width over that. Check the first and last instants of every move, since both must be compositions.
+
+`--subject` is a fixed point, so a subject that walks, as in `follow` and `lead`, cannot be checked this way. `camera resolve` checks those recipes along the walk, and prints a note when the subject leaves the frame.
 
 ## Size: how much the shot carries
 
@@ -26,7 +28,7 @@ Go closer as a beat matters more, and no closer than it deserves: a close shot s
 
 ## Angle
 
-`eye` is neutral and is the default. `low` gives the subject weight, `high` takes it away, and `overhead` turns a scene into a diagram. `dutch` tips the horizon and says something is off, so it needs a reason in the beat. `over-shoulder` and `pov` place the viewer with one person. An angle is a statement about power or allegiance, so do not change it by accident between two shots of one subject.
+`eye` is neutral and the default. `low` gives the subject weight, `high` takes it away, `overhead` turns a scene into a diagram, and `dutch` needs a reason in the beat. `over-shoulder` and `pov` place the viewer with one person. Do not change the angle by accident between two shots of one subject.
 
 ## Lens and compression
 
@@ -48,7 +50,7 @@ Hold each of these through the move, not only at its start. A push-in that keeps
 
 ## Screen direction and the line
 
-Two subjects that face each other make a line between them. Keep the camera on one side of it across cuts, and the one on the left stays on the left. Cross it, and they appear to swap or to face the same way. The same holds for travel: a subject moving left to right in one shot keeps that direction in the next. To cross on purpose, show the crossing inside a moving shot, or cut to a neutral shot on the line first.
+Two subjects that face each other make a line between them. Keep the camera on one side of it across cuts, and likewise keep a subject's direction of travel from shot to shot. To cross on purpose, show the crossing inside a moving shot, or cut to a neutral shot on the line first.
 
 ## Cutting between two shots of one subject
 

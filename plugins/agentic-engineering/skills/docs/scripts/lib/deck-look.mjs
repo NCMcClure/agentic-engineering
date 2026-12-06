@@ -7,6 +7,12 @@
 // (custom property declarations, following var() to another one); when the
 // repo is not pinned, or the token is not found or is not a colour, the role
 // takes the kit's default and a note says so. A file has no tokens of its own.
+// A dark deck takes a token's dark declaration (one inside a rule or a media
+// query that says dark) when the token files have one, and a light deck
+// never does.
+//
+// `shape` is the web deck's alone: a .pptx has square corners, and a note
+// says so when the look asks for others.
 //
 // Fonts are named as the deck asks: the first family in a stack that is not
 // a generic keyword. LibreOffice substitutes a font it lacks, so its render
@@ -25,6 +31,10 @@ export const KIT_COLOURS = Object.freeze({
 export const KIT_FONTS = Object.freeze({ display: "Arial", body: "Arial", mono: "Courier New" });
 export const COLOUR_ROLES = Object.freeze(Object.keys(KIT_COLOURS.light));
 export const FONT_ROLES = Object.freeze(Object.keys(KIT_FONTS));
+/** How a title slide may be set. Left out or not one of these, it is the first: the kit's stylesheet centres a title slide. */
+export const TITLE_SLIDES = Object.freeze(["center", "left", "band"]);
+/** What marks a rule or a media query as the dark theme's: [data-theme="dark"], .dark, (prefers-color-scheme: dark). */
+const DARK = /dark/i;
 /** Families a stack may end with that name no font a file can carry. */
 const GENERIC = new Set(["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded", "math", "emoji", "fangsong", "-apple-system", "blinkmacsystemfont", "inherit", "initial"]);
 const NAMED = Object.freeze({ white: "FFFFFF", black: "000000", transparent: null });
@@ -57,18 +67,46 @@ export function familyOf(value) {
 }
 
 /**
- * Every custom property declared in the token files, first declaration
- * winning: { "--name": "raw value" }. Comments are dropped first.
- * @param {Record<string, string>} files repo path to text
+ * A candidate look over a deck's own: its keys win, and its roles join the
+ * deck's roles. The same merge the studio's deck page makes (app/src/deck.tsx),
+ * so a look dresses both targets alike. Neither argument is changed.
  */
-export function tokensIn(files) {
-  const out = {};
+export function mergeLook(base, over) {
+  const b = isObject(base) ? base : {};
+  if (!isObject(over)) return b;
+  return { ...b, ...over, roles: { ...(isObject(b.roles) ? b.roles : {}), ...(isObject(over.roles) ? over.roles : {}) } };
+}
+
+/**
+ * Every custom property declared in the token files, first declaration
+ * winning: { "--name": "raw value" }. Comments are dropped first. A
+ * declaration inside a rule or a media query that says dark is the dark
+ * theme's: left out unless `dark`, and then it wins over the plain one.
+ * @param {Record<string, string>} files repo path to text
+ * @param {{ dark?: boolean }} [options]
+ */
+export function tokensIn(files, { dark = false } = {}) {
+  const plain = {}, darker = {};
   for (const text of Object.values(isObject(files) ? files : {})) {
     if (typeof text !== "string") continue;
-    const plain = text.replace(/\/\*[\s\S]*?\*\//g, "");
-    for (const m of plain.matchAll(/(--[A-Za-z0-9_-]+)\s*:\s*([^;}]+)/g)) if (!Object.hasOwn(out, m[1])) out[m[1]] = m[2].trim();
+    const css = text.replace(/\/\*[\s\S]*?\*\//g, "");
+    // Walk the braces, keeping what opened each: a declaration is dark when anything around it says so.
+    const open = [];
+    let from = 0;
+    const declare = (piece) => {
+      const m = /^\s*(--[A-Za-z0-9_-]+)\s*:\s*([\s\S]+?)\s*$/.exec(piece);
+      if (!m) return;
+      const into = open.some((prelude) => DARK.test(prelude)) ? darker : plain;
+      if (!Object.hasOwn(into, m[1])) into[m[1]] = m[2];
+    };
+    for (let i = 0; i < css.length; i++) {
+      const ch = css[i];
+      if (ch === "{") { open.push(css.slice(from, i)); from = i + 1; }
+      else if (ch === ";" || ch === "}") { declare(css.slice(from, i)); if (ch === "}") open.pop(); from = i + 1; }
+    }
+    declare(css.slice(from));
   }
-  return out;
+  return dark ? { ...plain, ...darker } : plain;
 }
 
 /** A token's value with var() followed to another token, at most a few steps; null when it ends nowhere. */
@@ -93,13 +131,13 @@ export function resolveLook(look, { pin = null, pinProblem = null, tokenFiles = 
   const roles = isObject(l.roles) ? l.roles : {};
   const dark = l.dark === true;
   const defaults = KIT_COLOURS[dark ? "dark" : "light"];
-  const tokens = isObject(pin) ? tokensIn(tokenFiles) : {};
+  const tokens = isObject(pin) ? tokensIn(tokenFiles, { dark }) : {};
   const notes = [];
   if (pinProblem) notes.push(`the design pin could not be read (${pinProblem}): token roles take the kit's defaults`);
 
   /** A role's raw value: the literal, or the token's value, or null with a note saying why. */
   const raw = (role) => {
-    const value = roles[role];
+    const value = Object.hasOwn(roles, role) ? roles[role] : undefined;
     if (value === undefined) return null;
     if (isObject(value)) {
       const name = value.token;
@@ -125,13 +163,14 @@ export function resolveLook(look, { pin = null, pinProblem = null, tokenFiles = 
     if (value !== null && family === null) notes.push(`look.roles.${role} is ${JSON.stringify(value)}, which names no font a file can carry: ${KIT_FONTS[role]} is used`);
     fonts[role] = family ?? KIT_FONTS[role];
   }
+  if (typeof l.shape === "string" && l.shape !== "square") notes.push(`look.shape is ${JSON.stringify(l.shape)}: corners are drawn by the web deck only, and a .pptx has square ones`);
   const named = [...new Set(Object.values(fonts))];
   notes.push(`fonts named in the file: ${named.join(", ")}. LibreOffice substitutes a font it lacks, so its render can overstate or understate overflow; the person's PowerPoint draws with what their machine has`);
   return {
     colours, fonts,
     scale: typeof l.scale === "number" && Number.isFinite(l.scale) && l.scale > 0 ? l.scale : 1,
     shape: typeof l.shape === "string" ? l.shape : "soft",
-    titleSlide: typeof l.titleSlide === "string" ? l.titleSlide : "left",
+    titleSlide: TITLE_SLIDES.includes(l.titleSlide) ? l.titleSlide : TITLE_SLIDES[0],
     dark, notes,
   };
 }

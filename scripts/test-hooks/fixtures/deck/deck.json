@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "plan": "q3-pricing",
+  "medium": "deck",
+  "name": "q3-pricing",
+  "path": "light",
+  "status": "designed",
+  "targets": ["pptx"],
+  "delivery": "live",
+  "aspect": "16:9",
+  "minutes": 5,
+  "slides": [
+    { "id": "title", "beats": [], "frame": "title", "title": "Pricing moves to usage this quarter", "treatment": "title", "tier": "standard", "seconds": 20,
+      "notes": { "seen": "The title and a line under it", "said": "Thanks for coming. This takes five minutes." },
+      "blocks": [{ "kind": "text", "text": "A short pre-read for the board" }] },
+    { "id": "why", "beats": ["why"], "title": "Three reasons the change holds up", "treatment": "points", "tier": "standard", "seconds": 60,
+      "notes": { "seen": "Three short points", "said": "Costs follow usage, small teams pay less, and churn fell." },
+      "blocks": [{ "kind": "points", "items": ["Costs follow usage", "Small teams pay less", "Churn fell in the pilot & stayed down"] }] },
+    { "id": "tiers", "beats": ["tiers"], "title": "The new tiers cost less for most teams", "treatment": "table", "tier": "standard", "seconds": 60,
+      "notes": { "seen": "Two rows of prices", "said": "Read the table from the top." },
+      "blocks": [{ "kind": "table", "columns": ["Tier", "Price"], "rows": [["Starter", 0], ["Team", 12]], "claim": "prices" }] },
+    { "id": "growth", "beats": ["growth"], "title": "Orders grew while refunds stayed flat", "treatment": "close", "tier": "standard", "seconds": 60,
+      "notes": { "seen": "Two bars a quarter", "said": "Orders doubled. Refunds did not move <much>." },
+      "blocks": [{ "kind": "chart", "type": "bar", "categories": ["Q1", "Q2"], "series": [{ "name": "Orders", "values": [1, 2] }, { "name": "Refunds", "values": [0, 1] }], "unit": "k", "claim": "orders" }] }
+  ]
+}

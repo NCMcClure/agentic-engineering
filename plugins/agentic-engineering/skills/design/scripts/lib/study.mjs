@@ -6,7 +6,8 @@
 //
 // The method, in order: cuts (a spike in the 4 x 4 luma signature distance
 // against its local median, confirmed by what is left after motion
-// compensation); per frame pair a four-parameter similarity about the frame
+// compensation and by a change in the picture's structure, so a ramp in
+// brightness alone is no cut); per frame pair a four-parameter similarity about the frame
 // centre fitted to the flow from a least-median start by reweighted least squares, so a moving subject
 // becomes an outlier; parallax from the residual on a 3 x 3 grid; the rates
 // integrated to pan, tilt, roll and log-zoom curves; one cubic bezier per
@@ -41,6 +42,10 @@ export const STUDY = Object.freeze({
   nominalFocal: 35, // mm on the default sensor: the lens a recipe carries when no field of view was given
   assumedFps: 24,
 });
+
+/** The standing limit of the motion fit, said in every measured result: it cannot tell a frame-filling subject from the camera. */
+export const DOMINANT_SUBJECT = "whether the camera or the subject moved, when the subject fills most of the frame: the largest region that moves as one is taken as the background, "
+  + "so a subject that large reads as camera motion. Check the sheet's arrows against the clip before using the recipe";
 
 const R2D = 180 / Math.PI;
 const round = (v, n = 5) => (v === null || v === undefined || !Number.isFinite(v) ? null : Number(v.toFixed(n)));
@@ -658,6 +663,7 @@ export function studySegment(pairs, times, { width, height, hfov = null, subject
   if (whipped) says(`the extent of the fastest stretch: ${counts.fast} of ${counts.count} frame pairs moved at or past what the flow can follow${counts.untracked ? `, ${counts.untracked} of them lost and filled in from the pairs beside them` : ""}, so every extent here is an underestimate (lower --every, or study a slower take)`);
   if (counts.measured < counts.count) says(`${counts.count - counts.measured} of ${counts.count} frame pairs: too little texture to follow, so their motion is filled in from their neighbours`);
   if (!shaking && recovered.shake.nyquist < 6) says(`shake faster than ${recovered.shake.nyquist} Hz: the frames analysed are too far apart to show it (lower --every)`);
+  says(DOMINANT_SUBJECT);
   says(hfov ? "focal length in millimetres: the recipe's is the given field of view on a 36 mm sensor, not the reference lens" : "focal length and field of view: the picture's motion does not carry them");
   says("absolute distance to anything in the scene, and speed in metres a second: a picture's motion carries no scale");
   says("composition: where the subject sits and why is observed by a person or an agent looking at the contact sheet, never measured here");
@@ -714,7 +720,8 @@ export function memorySource(frames, { width, height, fps = null }) {
  * The cuts of a clip. `source` is { width, height, fps, frames(opts) }, where frames({ first, last, every, at })
  * is an async iterator of { index, luma } at width x height. One pass over every frame gathers the signature
  * distances; each candidate is then confirmed on its own pair of frames: a cut is kept when neither the fitted
- * motion nor any whole-picture shift explains the new frame. Returns { indices (every frame's
+ * motion nor any whole-picture shift explains the new frame, and the picture's structure changed with it (a
+ * change of brightness alone, an exposure ramp or a lift on a still shot, is no cut). Returns { indices (every frame's
  * number, in order), cuts, fast, shots, rhythm }. A cut is { frame (the first frame of the new shot), t, kind:
  * "hard" | "soft", distance, match, confirmed }, a soft one with `from` and `to`, the frames the change runs
  * between. `shots` are the stretches between cuts as { n, first, last, frames, seconds }.
@@ -738,10 +745,19 @@ export async function findCuts(source, opts = {}) {
   for (const k of cand.hard) { need.add(indices[k]); need.add(indices[k + 1]); }
   const mids = cand.soft.map(([j0, j1]) => (j0 + j1) >> 1);
   for (const j of mids) { need.add(indices[j]); need.add(indices[j + 1]); }
+  // the frame before and the frame after each soft change: what its structure is compared across
+  for (const [j0, j1] of cand.soft) { need.add(indices[j0 - 1]); need.add(indices[j1 + 1]); }
   const held = new Map();
   if (need.size) for await (const f of source.frames({ at: [...need].sort((p, q) => p - q) })) held.set(f.index, f.luma);
   const t = (pos) => (fps ? round(pos / fps, 4) : null);
   const cuts = [];
+  // Whether two frames are one picture at another brightness: their correlation, which ignores gain and lift, is
+  // high as they stand, after the fitted motion, or after the best whole-picture shift. Null when either frame is
+  // flat (a fade's black end), where there is no structure to compare and the change stands as a cut.
+  const sameStructure = (a, b, p) => {
+    const as = [matchAfter(a, b, w, h, null, o).match, p?.match ?? null, coarseShift(a, b, w, h).match].filter((m) => m !== null && m !== undefined);
+    return as.length ? Math.max(...as) >= o.cutMatch : null;
+  };
   for (const k of cand.hard) {
     const p = analysePair(held.get(indices[k]), held.get(indices[k + 1]), w, h, o);
     // a pair with nothing to follow is judged on the signature alone: two flat cards cut too
@@ -751,11 +767,16 @@ export async function findCuts(source, opts = {}) {
       cand.fast.push([k, k]);
       confirmed = null;
     }
+    // the residual alone is not enough: a step in exposure leaves the flow nothing to hold, and the same picture
+    if (confirmed === "motion" && matchAfter(held.get(indices[k]), held.get(indices[k + 1]), w, h, null, o).match >= o.cutMatch) confirmed = null;
     if (confirmed) cuts.push({ frame: indices[k + 1], position: k + 1, t: t(k + 1), kind: "hard", distance: round(d[k]), match: round(p.match, 3), confirmed });
   }
   cand.soft.forEach(([j0, j1], n) => {
     const p = analysePair(held.get(indices[mids[n]]), held.get(indices[mids[n] + 1]), w, h, o);
     if (p.gain !== null && p.gain >= o.softGain) return; // motion explains the change: a slow move, not a dissolve
+    // a dissolve ends on another picture; a ramp in brightness ends on the same one, and is no cut
+    const before = held.get(indices[j0 - 1]), after = held.get(indices[j1 + 1]);
+    if (before && after && sameStructure(before, after, analysePair(before, after, w, h, o)) === true) return;
     const at = (j0 + j1 + 1) >> 1;
     cuts.push({ frame: indices[at], position: at, t: t(at), kind: "soft", from: indices[j0 - 1], to: indices[j1 + 1], fromPosition: j0 - 1, toPosition: j1 + 1,
       distance: round(mean(d.slice(j0 - 1, j1 + 1))), match: round(p.match, 3), confirmed: "motion" });

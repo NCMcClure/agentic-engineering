@@ -12,18 +12,21 @@ import { PtError, parseArgs } from "../lib/args.mjs";
 import { layout } from "../lib/config.mjs";
 import { ASPECTS } from "../lib/deck.mjs";
 import { dataHome } from "../lib/home.mjs";
-import { capture, ensureServer } from "../lib/studio.mjs";
-import { deckAt, ensureScratch, loadDeck, readPin } from "./deck.mjs";
+import { capture, ensureServer, installState } from "../lib/studio.mjs";
+import { deckAt, ensureScratch, loadDeck, lookName, readLook, readPin, scratchOf, variantFlags, variantOf } from "./deck.mjs";
 import { requireStudio } from "./studio.mjs";
 
-/** The folders of a deck's scratch, by target: the studio's photographs, and the .pptx's rendered pages. */
+/** The folder of a deck's scratch each target's pictures are in (scratchOf adds the variant): the studio's photographs, and the .pptx's rendered pages. */
 export const TARGET_DIRS = Object.freeze({ web: "web", pptx: "render" });
+/** A slide's picture, or one of its reveal steps: what a run owns in its folder, and so what a full run may delete. */
+const SLIDE_PICTURE = /^\d+(?:-\d+)?\.png$/;
+/** What the camera says when its wait for a page ran out. */
+const WAIT_RAN_OUT = /timeout|timed out/i;
 /** Slides on one contact sheet, and its columns, unless asked otherwise. */
 export const SHEET_PER = 12;
 export const SHEET_COLS = 4;
 /** The hosts a deck mounted in a person's own app may be photographed on. */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
-const LOOK_NAME = /^[a-z0-9][a-z0-9-]*$/i;
 /** The measured findings that fail a shot, and how a line names each. */
 const FINDINGS = Object.freeze({ outside: "past the stage's edge", clipped: "clipped", overlaps: "overlapping regions", small: "text under the size floor" });
 
@@ -34,12 +37,18 @@ measures it as it is taken: text past the stage's edge, clipped text,
 overlapping regions, text under the size floor. Writes, in the deck's scratch
 folder:
 
-  web/NN.png    one per slide, numbered in slide order (with --steps, also
-                web/NN-K.png for each reveal step K before the last)
-  shots.json    which slide each file is, at which step, theme, look and titles
-  checks.json   what was measured on each, and anything the page complained of
+  web/NN.png        one per slide, numbered in slide order (with --steps, also
+                    web/NN-K.png for each reveal step K before the last)
+  shots.json        which slide each file is, at which step, theme, look and titles
+  checks.web.json   what was measured on each, and anything the page complained of
 
-Re-shooting some slides merges into both files.
+With --look <id> the folder is web.<id>/ and the files shots.<id>.json and
+checks.web.<id>.json; with --no-titles, web.no-titles/ and its two files; with
+both, web.<id>.no-titles/. So no run replaces another's pictures.
+
+A run with no --slide replaces its whole set: both files start empty, and a
+picture in the folder that this run did not take is deleted. With --slide it
+merges into what is there.
 
   --slide       a slide by id or number from 1; give it again for more
   --steps       every reveal step, not only the slide fully built
@@ -47,16 +56,25 @@ Re-shooting some slides merges into both files.
   --look        draw with the candidate look looks/<id>.json merged over the deck's
   --no-titles   leave every slide's title off, for a reader who must not be told
   --url         photograph the deck mounted in your own app instead of the studio's
-                (a local host only: localhost, 127.0.0.1 or [::1])
+                (a local host only: localhost, 127.0.0.1 or [::1]). The first
+                slide is taken alone first, and the run stops there when no
+                deck answers. --look and --no-titles are the studio page's: a
+                mounted page has to read look and titles=0 itself, so
+                shots.json records them as asked, not as applied.
 
 Exit codes: 0 every slide taken and nothing found, 1 a slide failed to draw,
 the page logged an error, or a measured finding, 2 usage or environment.`;
 
-const SHEET_HELP = `usage: node pt.mjs deck sheet <name> [--target web|pptx] [--per 12] [--cols 4] [--repo <dir>] [--json]
+const SHEET_HELP = `usage: node pt.mjs deck sheet <name> [--target web|pptx] [--look <id>] [--no-titles] [--per 12] [--cols 4] [--repo <dir>] [--json]
 
 Lays a target's per-slide pictures out on contact sheets, numbered as the
 slides are: web from web/ (deck shots), pptx from render/ (deck render).
 Writes sheets/<target>/contact-N.png in the deck's scratch folder. No browser.
+
+  --look        the pictures of a candidate look: web.<id>/ or render.<id>/,
+                laid out to sheets/<target>.<id>/
+  --no-titles   the titles-off pictures: web.no-titles/ or render.no-titles/,
+                laid out to sheets/<target>.no-titles/
 
 Exit codes: 0 written, 2 usage, no pictures, or the sheet could not be made.`;
 
@@ -102,7 +120,7 @@ function deckShape(at, deck) {
   if (!deck || typeof deck !== "object" || !Array.isArray(deck.slides) || !deck.slides.length) throw new PtError(`${rel} has no slides to photograph: run deck check ${at.name}`, 1);
   const ids = deck.slides.map((s) => s?.id);
   if (ids.some((id) => typeof id !== "string" || !id) || new Set(ids).size !== ids.length) throw new PtError(`${rel} has a slide with no id, or two with one: run deck check ${at.name}`, 1);
-  const [width, height] = ASPECTS[deck.aspect] ?? ASPECTS["16:9"];
+  const [width, height] = ASPECTS[Object.hasOwn(ASPECTS, String(deck.aspect)) ? deck.aspect : "16:9"];
   return { slides: deck.slides, width, height };
 }
 
@@ -143,10 +161,22 @@ export function pinNotes(repo) {
   return notes;
 }
 
+/**
+ * The studio a deck is photographed in, or the refusal a deck command gives:
+ * it says how to see what the install downloads before anyone says yes to it.
+ */
+function deckStudio(home, pluginRoot) {
+  const state = installState(home, pluginRoot);
+  const how = "run `pt setup` to see what it downloads, then `pt setup --yes` only on the person's yes";
+  if (state.app !== "ready") throw new PtError(`the studio is ${state.app === "stale" ? "out of date (the plugin was updated)" : "not installed"}: ${how}`);
+  if (state.browser !== "ready") throw new PtError(`the browser slides are photographed with is not installed: ${how}`);
+  return requireStudio(home, pluginRoot, { browser: true });
+}
+
 /** The studio, the camera and the server for one job, from ctx or the real ones. */
 function camera(ctx) {
   const home = dataHome(ctx.env);
-  const studio = requireStudio(home, ctx.pluginRoot, { browser: true });
+  const studio = deckStudio(home, ctx.pluginRoot);
   return {
     studio,
     async take(at, shots, { remote = false } = {}) {
@@ -172,18 +202,17 @@ export async function shots(argv, ctx) {
   const { slides, width, height } = deckShape(at, deck);
   const remote = opts.url ? localUrl(opts.url) : null;
   const indexes = wanted.length ? [...new Set(wanted.map((t) => slideIndex(slides, t)))].sort((a, b) => a - b) : slides.map((_, i) => i);
-  if (opts.look !== undefined) {
-    if (!LOOK_NAME.test(opts.look)) throw new PtError(`--look '${opts.look}' is not a look's name: the stem of a file in the deck's looks/ folder`);
-    const lookFile = path.join(at.scratch, "looks", `${opts.look}.json`);
-    if (!fs.existsSync(lookFile)) throw new PtError(`no look '${opts.look}': ${posix(path.relative(at.repo, lookFile))} is not there`);
-    if (readJson(lookFile, null) === null) throw new PtError(`${posix(path.relative(at.repo, lookFile))} is not JSON`, 1);
-  }
+  if (opts.look !== undefined) readLook(at, opts.look);
   const cam = camera(ctx);
-  const scratch = ensureScratch(at);
-  const web = path.join(scratch, TARGET_DIRS.web);
+  ensureScratch(at);
+  const titles = !opts.noTitles, look = opts.look ?? null;
+  const variant = variantOf({ look, titles });
+  const where = scratchOf(at, variant);
+  const folder = path.basename(where.web);
   const theme = opts.dark ? "dark" : deck.look?.dark ? "dark" : "light";
-  const titles = !opts.noTitles;
   const notes = remote ? [] : pinNotes(at.repo);
+  // The studio's page applies a look and takes titles off. A mounted page is the person's: nothing here can see whether it did.
+  if (remote && (look || !titles)) notes.push(`--look and --no-titles are honoured by the studio's page: the page at ${remote.href} has to read look and titles=0 from its query itself, so shots.json records them as asked, and a blind read of slides that still show their titles is not blind`);
 
   // One shot per slide, fully built; with --steps one per step as well, the last being the slide fully built.
   const planned = [];
@@ -194,7 +223,7 @@ export async function shots(argv, ctx) {
       const full = step === null || step === last;
       const file = full ? `${pad(index + 1)}.png` : `${pad(index + 1)}-${step}.png`;
       const q = new URLSearchParams({ ...(remote ? {} : { name }), view: "still", slide: slide.id, ...(step === null ? {} : { step: String(step) }), theme });
-      if (opts.look) q.set("look", opts.look);
+      if (look) q.set("look", look);
       if (!titles) q.set("titles", "0");
       let url = `/deck?${q}`;
       if (remote) {
@@ -203,14 +232,29 @@ export async function shots(argv, ctx) {
         url = u.href;
       }
       planned.push({
-        entry: { n: index + 1, slide: slide.id, file: `${TARGET_DIRS.web}/${file}`, step: step ?? last, theme, titles, look: opts.look ?? null, ...(remote ? { url: remote.href } : {}) },
-        shot: { url, selector: "[data-pt-deck-stage]", out: path.join(web, file), colorScheme: theme, viewport: { width, height }, measure: true },
+        entry: { n: index + 1, slide: slide.id, file: `${folder}/${file}`, step: step ?? last, theme, ...(remote ? { url: remote.href, asked: { look, titles } } : { titles, look }) },
+        shot: { url, selector: "[data-pt-deck-stage]", out: path.join(where.web, file), colorScheme: theme, viewport: { width, height }, measure: true },
       });
     }
   }
 
-  const result = await cam.take(at, planned.map((p) => p.shot), { remote: Boolean(remote) });
-  if (cameraFailed(result)) throw new PtError(NO_CAMERA);
+  const asked = planned.map((p) => p.shot);
+  let result;
+  if (remote && asked.length > 1) {
+    // A page with no deck on it never says it is ready, and the camera waits a minute and a half for each slide. So the first slide is asked alone.
+    const first = await cam.take(at, asked.slice(0, 1), { remote: true });
+    if (cameraFailed(first)) throw new PtError(NO_CAMERA);
+    const tried = first.shots.find((s) => s.out === asked[0].out);
+    if (tried && !tried.ok && (tried.errors ?? []).some((e) => WAIT_RAN_OUT.test(e))) throw noDeckThere(remote, asked.length - 1);
+    const rest = await cam.take(at, asked.slice(1), { remote: true });
+    if (cameraFailed(rest)) throw new PtError(NO_CAMERA);
+    result = { status: first.status || rest.status, shots: [...first.shots, ...rest.shots] };
+  } else {
+    result = await cam.take(at, asked, { remote: Boolean(remote) });
+    if (cameraFailed(result)) throw new PtError(NO_CAMERA);
+    const only = result.shots.find((s) => s.out === asked[0].out);
+    if (remote && only && !only.ok && (only.errors ?? []).some((e) => WAIT_RAN_OUT.test(e))) throw noDeckThere(remote, 0);
+  }
   const taken = (shot) => result.shots.find((s) => s.out === shot.out) ?? { ok: false, errors: ["the camera never got to it"], console: [] };
 
   const checked = [], lines = [];
@@ -235,23 +279,37 @@ export async function shots(argv, ctx) {
     if (ok) lines.push(`wrote ${posix(path.relative(at.repo, shot.out))}`);
   }
 
-  // Re-shooting some slides keeps what the rest of the files said.
+  // A run of every slide is the whole set: both files start empty, and a slide picture in the folder
+  // that this run did not take is a slide the deck no longer has. A run of some slides merges.
+  const whole = wanted.length === 0;
   const byFile = (list) => new Map((Array.isArray(list) ? list : []).filter((e) => e && typeof e.file === "string").map((e) => [e.file, e]));
   const order = (a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0);
-  const shotsFile = path.join(scratch, "shots.json"), checksFile = path.join(scratch, "checks.json");
-  const manifest = byFile(readJson(shotsFile, {})?.shots);
-  for (const { entry, shot } of planned) if (taken(shot).ok) manifest.set(entry.file, entry);
-  else manifest.delete(entry.file);
-  writeJson(shotsFile, { deck: name, aspect: deck.aspect ?? "16:9", width, height, scale: 2, notes, shots: [...manifest.values()].sort(order) });
-  const checks = byFile(readJson(checksFile, {})?.slides);
+  const manifest = whole ? new Map() : byFile(readJson(where.shots, {})?.shots);
+  for (const { entry, shot } of planned) {
+    if (taken(shot).ok) { manifest.set(entry.file, entry); continue; }
+    manifest.delete(entry.file);
+    // A slide that failed to draw has no picture: the one from before would pass as this run's.
+    fs.rmSync(shot.out, { force: true });
+  }
+  if (whole && fs.existsSync(where.web)) {
+    const mine = new Set(planned.map((p) => path.basename(p.shot.out)));
+    for (const f of fs.readdirSync(where.web)) if (SLIDE_PICTURE.test(f) && !mine.has(f)) fs.rmSync(path.join(where.web, f), { force: true });
+  }
+  writeJson(where.shots, { deck: name, aspect: deck.aspect ?? "16:9", width, height, scale: 2, notes, shots: [...manifest.values()].sort(order) });
+  const checks = whole ? new Map() : byFile(readJson(where.checksWeb, {})?.slides);
   for (const c of checked) checks.set(c.file, c);
-  writeJson(checksFile, { deck: name, slides: [...checks.values()].sort(order) });
+  writeJson(where.checksWeb, { target: "web", deck: name, slides: [...checks.values()].sort(order) });
 
   const ok = checked.every((c) => c.ok);
-  const said = [...notes.map((n) => `note: ${n}`), ...lines, ok ? `${checked.length} shot${checked.length === 1 ? "" : "s"} of ${name}, nothing measured out of place. This measures fit, not whether a slide reads well.` : `${checked.filter((c) => !c.ok).length} of ${checked.length} shots of ${name} need a look: checks.json has each`];
-  if (opts.json) ctx.out(JSON.stringify({ ok, deck: name, theme, titles, look: opts.look ?? null, shots: checked, notes, manifest: shotsFile, checks: checksFile }, null, 2) + "\n");
+  const said = [...notes.map((n) => `note: ${n}`), ...lines, ok ? `${checked.length} shot${checked.length === 1 ? "" : "s"} of ${name}, nothing measured out of place. This measures fit, not whether a slide reads well.` : `${checked.filter((c) => !c.ok).length} of ${checked.length} shots of ${name} need a look: ${path.basename(where.checksWeb)} has each`];
+  if (opts.json) ctx.out(JSON.stringify({ ok, deck: name, theme, ...(remote ? { asked: { look, titles } } : { titles, look }), shots: checked, notes, manifest: where.shots, checks: where.checksWeb }, null, 2) + "\n");
   else ctx.out(said.join("\n") + "\n");
   return ok ? 0 : 1;
+}
+
+/** The refusal when nothing at --url ever said it was ready: one message, after one slide's wait. */
+function noDeckThere(remote, untried) {
+  return new PtError(`--url ${remote.href}: no deck said it was ready there before the wait ran out, so nothing was photographed. Is the app running, and does that page draw the deck (the kit's Deck sets data-pt-deck-ready)?${untried ? ` The other ${untried} slide${untried === 1 ? " was" : "s were"} not tried.` : ""}`, 1);
 }
 
 /** Run a Node script, its output kept: resolves to { status, stdout, stderr }. */
@@ -275,7 +333,7 @@ export function slidePictures(dir, target) {
 
 /** pt deck sheet <name> */
 export async function sheet(argv, ctx) {
-  const opts = parseArgs(argv, { target: "string", per: "int", cols: "int", repo: "string" });
+  const opts = parseArgs(argv, { target: "string", look: "string", "no-titles": "bool", per: "int", cols: "int", repo: "string" });
   if (opts.help) { ctx.out(SHEET_HELP + "\n"); return 0; }
   const [name, ...extra] = opts._;
   if (!name || extra.length) throw new PtError(SHEET_HELP);
@@ -284,11 +342,14 @@ export async function sheet(argv, ctx) {
   const per = opts.per ?? SHEET_PER, cols = opts.cols ?? SHEET_COLS;
   if (per < 1 || cols < 1) throw new PtError("--per and --cols want 1 or more");
   const at = deckAt(name, { repo: opts.repo, cwd: ctx.cwd });
-  const from = path.join(at.scratch, TARGET_DIRS[target]);
+  const which = { look: opts.look ?? null, titles: !opts.noTitles };
+  if (which.look !== null) lookName(which.look);
+  const where = scratchOf(at, variantOf(which));
+  const from = target === "web" ? where.web : where.render;
   const pictures = slidePictures(from, target);
-  if (!pictures.length) throw new PtError(`no slide pictures in ${posix(path.relative(at.repo, from))}: ${target === "web" ? `run deck shots ${name}` : `run deck render ${name}`} first`);
+  if (!pictures.length) throw new PtError(`no slide pictures in ${posix(path.relative(at.repo, from))}: run deck ${target === "web" ? "shots" : "render"} ${name}${variantFlags(which)} first`);
 
-  const outDir = path.join(at.scratch, "sheets", target);
+  const outDir = where.sheets(target);
   fs.mkdirSync(outDir, { recursive: true });
   // A shorter deck leaves no page of the longer one behind.
   for (const f of fs.readdirSync(outDir)) if (/^contact-\d+\.png$/.test(f)) fs.rmSync(path.join(outDir, f), { force: true });
@@ -301,7 +362,7 @@ export async function sheet(argv, ctx) {
     if (status !== 0) throw new PtError(`the contact sheet could not be made (pl.mjs sheet contact exited ${status})${stderr ? `: ${String(stderr).trim().split("\n")[0]}` : ""}`);
     written.push(out);
   }
-  if (opts.json) ctx.out(JSON.stringify({ ok: true, deck: name, target, slides: pictures.length, sheets: written }, null, 2) + "\n");
+  if (opts.json) ctx.out(JSON.stringify({ ok: true, deck: name, target, look: which.look, titles: which.titles, from, slides: pictures.length, sheets: written }, null, 2) + "\n");
   else ctx.out(written.map((f) => `wrote ${posix(path.relative(at.repo, f))}`).join("\n") + `\n${pictures.length} slides on ${written.length} sheet${written.length === 1 ? "" : "s"}, ${per} to a page\n`);
   return 0;
 }

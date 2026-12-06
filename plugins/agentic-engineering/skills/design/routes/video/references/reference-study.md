@@ -1,6 +1,6 @@
 # The reference study
 
-A study turns a clip you admire into a camera move you can reuse: it measures what the camera did, fits eased curves, and writes a recipe in the neutral format. It also says what it could not recover, because a recipe that hides a guess moves a shot for a reason nobody can find later. `W` below is `../..` from the directory this file is in: the area's own directory. `P` is `node "W/scripts/pl.mjs"`.
+A study turns a clip you admire into a camera move you can reuse: it measures what the camera did, fits eased curves, and writes a recipe in the neutral format. It also says what it could not recover, because a recipe that hides a guess moves a shot for a reason nobody can find later. `P`, `D` and `R` below are the route's.
 
 ## Run it on one shot at a time
 
@@ -17,13 +17,10 @@ P study "<clip>" --segment 2 --hfov 40 --subject-distance 3 --name slow-push
 
 It writes `study.json`, a sheet `study.png`, and `segments/<n>.recipe.json` under `runs/study/<clip>/` in the state folder. Exit 0 is done, 1 means no shot gave a recipe, 2 is usage or environment.
 
-## The method, in plain words
+`P study --help` says how it measures. Two things about the method decide what to trust:
 
-1. **Cuts.** The brightness of a 4 by 4 grid jumps at a cut. A jump is kept only when no camera motion explains the new frame, so a whip is not a cut. A dissolve or fade is a soft cut, and its blended frames belong to neither shot.
-2. **Motion.** Per pair of frames, the shift, turn and growth of the picture that most of the frame agrees on. Whatever moves its own way is weighted out, so a walking subject does not drag the camera with it.
-3. **Parallax.** What is left over, on a 3 by 3 grid. A part of the frame that keeps moving at its own multiple of the camera's motion is at another depth.
-4. **Curves.** The rates add up to pan, tilt, roll and zoom over time. Each gets one cubic bezier, split into at most four pieces when one misses by more than 4 percent, and named when a catalog easing fits as well.
-5. **Kind.** Lock-off, pan, tilt, roll, zoom, push or pull, truck or pedestal, handheld, whip, or several at once.
+- **The largest region that moves as one is taken as the background**, so a subject that fills most of the frame reads as camera motion. A small subject moving its own way is weighted out. Every result says this in its `cannot` list: check the sheet's arrows against the clip.
+- **A cut needs a change in the picture's structure**, not only in its brightness, so an exposure ramp or a lift on a still shot is no cut. A strong brightness change can still colour the motion reading by a fraction of a degree.
 
 ## What it recovers, and what it cannot
 
@@ -52,8 +49,9 @@ Then open `study.png`: arrows show the fitted motion, and each curve is drawn me
 
 ## Keep it
 
-`P camera save <recipe file>` puts a learned recipe in your personal library, `learned` block and all. `P camera pin <id>` copies it into the repo, so a shot resolves from the pinned copy and no later study can move it. Rewrite `expresses`, `pairs` and `misuse` before saving: the study fills them with "not judged", because it measures motion and cannot know what a move is for.
+```bash
+P camera save "<recipe file>" --data "D"
+P camera pin <id> --root "R" --data "D"
+```
 
-## A shooting style
-
-A style groups learned recipes from one source with its composition habits: where the subject sits, headroom, how a move starts and lands. The study does not produce habits. A person or an agent looks at the contact sheets and writes them down, each recorded as `observed`, never `measured`, so nobody later mistakes a way of seeing for a number.
+`save` puts a learned recipe in your personal library, `learned` block and all (`--as <id>` renames it, `--replace` overwrites one already there). `pin` copies it into the repo, so a shot resolves from the pinned copy and no later study can move it. Rewrite `expresses`, `pairs` and `misuse` before saving: the study fills them with "not judged", because it measures motion and cannot know what a move is for. A style's composition habits come from looking at contact sheets, and are recorded as `observed`, never `measured`.

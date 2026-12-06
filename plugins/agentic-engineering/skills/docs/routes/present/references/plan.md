@@ -1,14 +1,10 @@
 # deck.json
 
-A deck that lives only in its slides cannot be checked against what it was
-meant to say. So the deck is a file first: `.agents/narrative/<name>/deck.json`,
-beside the `plan.json` it cites. Every slide names the beats it serves, and a
-checker reads both files and says which beats no slide serves and which slides
-serve nothing. `P` below is the route's command, and `<name>` the plan's
+The deck is a file first, `.agents/narrative/<name>/deck.json` beside the
+`plan.json` it cites, so a checker can say which beats no slide serves and
+which slides serve nothing. Its shape is closed: a key the checker does not
+know is an error. `P` below is the route's command, and `<name>` the plan's
 folder.
-
-The shape is closed: a key the checker does not know is an error, so a typo
-never passes as a field.
 
 ## A worked example
 
@@ -24,7 +20,7 @@ seals.
   "scale": "light",
   "structure": "answer-first",
   "status": "accepted",
-  "seal": "2026-12-05:8b1d96ebc90b",
+  "seal": "2026-12-05:fb5b3ad23870",
   "contract": {
     "audience": "The mobile team at Thursday's demo, who all felt the slow launch and have not seen the trace",
     "change": "They stop treating launch time as a device problem and agree to keep the lazy-loading rule",
@@ -94,7 +90,7 @@ Its deck, which passes `P deck check cold-start` at both stages:
       "blocks": [{ "kind": "number", "value": 2.3, "unit": "seconds", "label": "of 4.1, spent loading three modules", "claim": "launch-trace" }]
     },
     {
-      "id": "close", "beats": ["keep-the-rule"], "title": "Keep the rule: off the first screen, load on first use",
+      "id": "keep-the-rule", "beats": ["keep-the-rule"], "title": "Keep the rule: off the first screen, load on first use",
       "treatment": "close", "tier": "standard", "seconds": 50,
       "notes": {
         "seen": "The rule as one sentence, and nothing else.",
@@ -106,10 +102,10 @@ Its deck, which passes `P deck check cold-start` at both stages:
 }
 ```
 
-`P deck new` wrote six slides for this plan: a title, one per beat, and a
-close that cites the last beat. A light deck holds five, so the last beat's
-stub was folded into the close. Expect to merge and split stubs: they are a
-start, never the outline.
+`P deck new cold-start --light` wrote these five slides as stubs: a title and
+one per beat, the last beat's as the close, so a plan of four beats is a light
+deck of five slides with nothing to fold. Expect to merge and split stubs all
+the same: they are a start, never the outline.
 
 ## The deck's fields
 
@@ -135,17 +131,19 @@ start, never the outline.
 | `id` | kebab-case, at most 32, unique, stable across edits |
 | `beats` | the beat ids it serves. Empty only with `frame` |
 | `frame` | `title` or `section`, on a slide of that treatment and no other: the two slides that may serve no beat |
-| `title` | the slide's point as a sentence: at least 4 words on a content slide, at most 90 characters, never a bare label, never used twice |
+| `title` | the slide's point as a sentence: at least 4 words on a content slide (8 characters in a script written without spaces), at most 90 characters, never a bare label, never used twice (case and spacing aside) |
 | `treatment` | `title`, `section`, `statement`, `number`, `points`, `steps`, `compare`, `table`, `chart`, `figure`, `clip`, `quote`, `code`, `close` |
 | `tier` | `standard`, `enhanced`, `showcase` (three at most) |
-| `seconds` | how long it is up. Required unless `appendix` |
+| `seconds` | how long it is up. Required unless `appendix`, and above 0 on a live deck |
 | `cuttable`, `appendix` | true or false: may be skipped when time runs short; sits after the close, outside the clock |
 | `notes` | `seen` (required on a content slide) and `said` (required on a live content slide by the final stage) |
-| `blocks`, `claims`, `steps` | read at the final stage only |
+| `blocks`, `claims`, `steps` | read at the final stage only. `steps` is a whole number |
 | `state` | `planned`, `drafted`, `rendered`, `accepted` |
 
 The first slide is a `title`. The last before the appendix is a `close`, and
-it cites a beat: a deck ends on its ask or its point, not on a sign-off.
+it cites a beat: a deck ends on its ask or its point, not on a sign-off. A
+`section` slide is a divider and carries no blocks: with blocks it is held to
+the content rules, and a note says so.
 
 ## Blocks
 
@@ -167,9 +165,12 @@ bespoke slide to read.
 | `clip` | `src`, `poster` | `seconds` |
 
 A `number`, `table`, `chart` or `quote` states a fact, so it names a claim of
-the plan (its own `claim`, or the slide's `claims`). A media path is written
-from the repo's root and the file is in the repo: a URL or an absolute path
-fails, because the deck would break on another machine.
+the plan (its own `claim`, or the slide's `claims`). A chart holds no value
+below 0: neither target draws under the axis. Code is not counted as words,
+so a `code` block past 12 lines is a note. A media path is written from the
+repo's root and the file is in the repo: a URL or an absolute path fails,
+because the deck would break on another machine. A web deck's media sits in
+`<figures>/decks/<name>/media/`, the one folder the studio serves it from.
 
 ## What check prints
 
@@ -189,17 +190,17 @@ strength.
 - Coverage: `beat-unserved`, `slide-idle`, `beat-unknown`, `beat-retired`, `omit-bad`, `frame`
 - Titles: `title-words`, `title-length`, `title-label`, `title-twice`
 - Order and caps: `first-title`, `last-close`, `close-beat`, `showcase-cap`, `light-over`
-- The clock: `minutes-missing`, `time-over`
+- The clock: `minutes-missing`, `time-over`, `seconds-zero`
 - Words on a slide: `words-points`, `words-point`, `words-total`, `said-missing`
 - Claims: `claim-missing`, `claim-unknown`
-- Media and the look: `media-outside`, `media-missing`, `look-colour`
+- Charts, media and the look: `chart-negative`, `media-outside`, `media-missing`, `look-colour`
 
 **Notes**
 
 - The plan: `plan-not-accepted`, `beat-proposed`, `plan-limit`
 - Drift since the deck was bound: `bound-changed`, `bound-gone`, `bound-new`, `unbound`
-- Judgment calls: `tier-mix`, `beats-many`, `treatment-fit`, `said-long`, `lead-missing`
-- Sources and the pin: `claim-needs-source`, `pin-unread`
+- Judgment calls: `tier-mix`, `beats-many`, `treatment-fit`, `said-long`, `lead-missing`, `section-blocks`, `code-long`
+- Sources, media and the pin: `claim-needs-source`, `media-unserved`, `pin-unread`
 
 A drift note means a beat changed under the slides: read those slides against
 the beat again, and only then run `P deck check <name> --rebind`. Rebinding

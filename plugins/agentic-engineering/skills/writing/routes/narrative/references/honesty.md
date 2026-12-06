@@ -54,7 +54,6 @@ write it, and note the choice in the report.
 
 ## A pass is not a verdict
 
-`Narrative plan shape check passed.` means the plan has the right shape and
-its seals hold. It says nothing about whether the claims are true, the
-structure is fair, or the reader will be persuaded. Never report a pass as
-any of those.
+A pass says the plan's shape and seals hold and, for `cover`, that every
+beat is served or left out with a reason; never report it as the claims being
+true, the structure fair, or the reader persuaded.

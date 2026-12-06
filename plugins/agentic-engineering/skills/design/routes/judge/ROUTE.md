@@ -40,14 +40,14 @@ You know what you meant, so you will see it. Before you report a look change as 
    P blind --id <shot> --before <file> --after <file> [--reference <file>] --json
    ```
 
-2. Dispatch the `agentic-engineering:vision-critic` agent with only the picture paths it printed, the success file's observables phrased as questions ("is the lamp lit?"), the box to attend to, and the plugin root. Nothing about what you changed or expect, and never the key.
+2. Dispatch the `agentic-engineering:vision-critic` agent with only the picture paths it printed, the success file's observables phrased as questions ("is the lamp lit?"), the box to attend to, and `W`, the design area's directory, which it crops with. Nothing about what you changed or expect, and never the key.
 3. Translate A and B back once it has answered (`aIs` in what blind printed, or `P blind reveal <id>`). Where it disagrees with you, look again; where it finds a defect you missed, that is the point of the step.
 
 For a batch of finished shots, and only when the person asked for multi-agent work, run the workflow: a critic per comparison, then a skeptic per finding. It refuses pictures whose names say which state they are, and it keeps the key in the script:
 
 ```
 Workflow({ scriptPath: "W/routes/judge/workflows/critique.js",
-  args: { pluginRoot: "<absolute path of the plugin>",
+  args: { pluginRoot: "W",
           items: [{ id: "<shot>", images: { A: "<path>", B: "<path>", R: "<path>" }, aIs: "<from blind>",
                     observables: ["<question>"], box: "x0,y0,x1,y1" }] } })
 ```

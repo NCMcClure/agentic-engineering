@@ -121,7 +121,8 @@ export function DeckPage({ figures }: { figures: Entry[] }) {
   }, [served]);
 
   const plan = useMemo(() => (served?.deck ? planFor(served.deck, served.look, titles) : null), [served, titles]);
-  const resolve = useMemo(() => (figureName: string) => (loaded?.figures[figureName] as ComponentType<Record<string, unknown>> | undefined) ?? figureNamed(figures, figureName), [loaded, figures]);
+  // An own key only: "constructor" and "toString" are names every object answers to, and neither is a figure of the deck's.
+  const resolve = useMemo(() => (figureName: string) => (loaded && Object.hasOwn(loaded.figures, figureName) ? (loaded.figures[figureName] as ComponentType<Record<string, unknown>>) : null) ?? figureNamed(figures, figureName), [loaded, figures]);
   const asset = useMemo(() => (src: string) => (/^(https?:|data:|blob:)/.test(src) ? src : `/api/deck-media?name=${encodeURIComponent(name)}&src=${encodeURIComponent(src)}`), [name]);
 
   if (failed) return <pre className="studio-error" data-pt-error={name}>{failed}</pre>;

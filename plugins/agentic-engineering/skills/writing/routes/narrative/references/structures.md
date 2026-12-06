@@ -16,9 +16,11 @@ from real options, not from habit.
 2. **Rank what is left.** Order the survivors by how well each serves the
    contract's `change` for this `audience` in this `context`. Say which you
    would pick and why, in one sentence.
-3. **Write two or three storylines** from the top of the ranking that differ
+3. **Write one to three storylines** from the top of the ranking that differ
    on a real variable (below), and offer them with your pick. If only one
-   structure survives, the storylines differ on something else.
+   structure survives, the storylines differ on something else. If only one
+   storyline is real, offer it alone and say so: a second written to fill the
+   list is the first offered twice.
 
 | Structure | Functions | Reach for it when |
 |---|---|---|
@@ -27,10 +29,6 @@ from real options, not from habit.
 | `explainer` | `hook`, `misconception`, `build`, `aha`, `apply`, `recap` | the reader has to understand something before they can use it |
 | `two-throughline` | `setup`, `explore`, `reveal`, `proof`, `status-quo`, `provocation`, `new-model`, `agency` | a talk or long piece changes both what the reader knows and how they see themselves |
 | `four-throughline` | `signpost` | fiction that argues a point through its characters |
-
-The structure's rules about order and count are warnings while the plan is a
-draft and errors once it is accepted, so `accept plan` is refused until they
-hold.
 
 ## answer-first
 
@@ -123,22 +121,15 @@ Usual length: eight to fourteen.
 ## four-throughline
 
 Fiction that argues a point: four points of view on one problem, each told
-through four signposts. Every beat has the function `signpost`, a
-`throughline` (`overall`, `main`, `influence`, `relationship`) and a
-`signpost` from 1 to 4. A full plan gives every throughline all four
-signposts; a light one gives each at least one beat, and `main` its 1 and 4.
-The `storyform` needs `throughlines` (all four, each with `id`, `summary`,
-optional `who`), `resolve`, `outcome` and `judgment`, and takes `driver` and
-`limit`. It does not fit non-fiction, or fiction that is a mood or a slice
-of life rather than an argument. `fiction.md` beside this file has the four
-points of view in plain words and `scenes.json`. Usual length: sixteen to
-twenty-four full, five or six light.
+through four signposts. It does not fit non-fiction, or fiction that is a
+mood or a slice of life rather than an argument. `fiction.md` beside this
+file has the throughlines, the `storyform` and `scenes.json`. Usual length:
+sixteen to twenty-four full, five or six light.
 
 ## What storylines differ on
 
-Two storylines that differ only in wording are one storyline offered twice,
-and asking the person to pick between them asks for taste with nothing to
-weigh. Make them differ on one of these, and say which in `differs`:
+Make storylines differ on one of these, and say which in `differs`. Tone,
+phrasing and length are not on the list: they belong to `telling`.
 
 - **The structure.** Answer-first against contrast is the commonest real fork.
 - **What leads.** The number, the story of one user, the risk, the ask.
@@ -148,19 +139,12 @@ weigh. Make them differ on one of these, and say which in `differs`:
   for this audience.
 - **Where the ask sits.** First, last, or after the risk.
 
-Tone, phrasing and length are not storyline variables. They belong to
-`telling` and to the area's voice rules.
-
 ## Terms
 
 | Term | Common misreading | Intended meaning |
 |---|---|---|
 | `beat` | a paragraph, slide or scene | one thing the piece establishes; a unit of any medium cites one or more |
-| `summary` against `telling` | two drafts of the same text | `summary` is what the beat establishes and is sealed; `telling` is how it is put across and stays free |
 | `answer` | a reply to a question in the text | the one recommendation or finding an answer-first piece opens on |
 | `context` | the background section | the least history this reader needs to accept the answer |
 | `what-is` | a gloomy opener | the present stated plainly and grounded in a claim |
 | `aha` | a surprise twist | the moment the built picture replaces the misconception |
-| `contract` | a legal agreement | who the piece is for, what it says, and what should change, agreed with the person |
-| `accepted` | finished, or good | the person said yes and `accept` sealed it; a change sends it back to proposed |
-| `pass` | the piece works | the file's shape, seals and coverage hold, and nothing more |

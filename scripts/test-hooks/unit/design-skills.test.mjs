@@ -5,12 +5,15 @@
 // the data directory the area names, and send no one to a command that the
 // script does not have. The video route drives pl.mjs camera, cut and study,
 // and is held to the commands those have, its seven references, and its
-// three stops.
+// three stops; every camera and cut command the route and its references
+// write out is run as written, in a repo made here.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { area, routeBasics } from "./area-routes.mjs";
+import { PL, runNode, tempDir, write } from "./design-fixtures.mjs";
+import { accept, skeleton } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
 
 const AREA = area("design");
 const SYSTEM = ["adopt", "check", "system"];
@@ -99,6 +102,80 @@ test("design routes: every pl.mjs command the video route names is one the CLI h
   assert.match(VIDEO.text, /PL_RUN="verify: \.\.\."` or `PL_RUN="full: \.\.\."/);
 });
 
+/** A repo a film could be made in: an accepted light plan, a shot list and a cut beside it, a perceptual config, a move and a recipe to save. */
+function filmRepo() {
+  const root = tempDir("pl-video-doc-");
+  fs.mkdirSync(path.join(root, ".git"));
+  const plan = skeleton({ light: true });
+  Object.assign(plan, { name: "demo", title: "Demo clip", beats: plan.beats.slice(0, 1) });
+  Object.assign(plan.contract, { audience: "People new to the tool", change: "They try it once", message: "The tool saves an hour a day.", context: "watched" });
+  plan.beats[0].summary = "The tool saves an hour a day.";
+  const dir = path.join(root, ".agents", "narrative", "demo");
+  write(dir, "plan.json", JSON.stringify(accept(plan, ["contract", "plan"], { on: "2026-12-01" }).plan));
+  write(dir, "shots.json", JSON.stringify({ schema: 1, plan: "demo", film: "demo", status: "draft", format: { fps: [24, 1], size: [320, 180], target: 4 },
+    shots: [{ id: "s010", beats: [plan.beats[0].id], says: "A hand turns the dial", size: "close", angle: "high", subject: "dial", duration: 4, source: { type: "blender" }, state: "draft" }] }));
+  write(dir, "cut.json", JSON.stringify({ schema: 1, plan: "demo", shots: "shots.json", film: "demo", status: "draft", format: { fps: [24, 1], size: [320, 180], audioRate: 48000 },
+    clips: [{ id: "c1", shot: "s010", beats: [plan.beats[0].id], in: 0, out: 4 }], titles: [], audio: [], sync: [], keep: [] }));
+  write(root, ".agents/perceptual/config.json", "{}");
+  const catalog = JSON.parse(fs.readFileSync(path.join(AREA.dir, "assets", "camera", "catalog.json"), "utf8"));
+  write(root, "my-push.recipe.json", JSON.stringify({ ...catalog.recipes.find((r) => r.id === "push-in"), id: "my-push", title: "My push" }));
+  return { root, cut: path.join(dir, "cut.json"), recipe: path.join(root, "my-push.recipe.json"), move: path.join(root, "move.json") };
+}
+
+/** A documented command line as the words a shell would hand over, its placeholders filled for the repo made above. */
+function filled(line, repo, data) {
+  const fill = [
+    [/<recipe id>(?:\.\.\.)?|<id>/g, "push-in"], [/<k>=<v>/g, "distance=1"], [/<x,y,z>/g, "0,0,1.5"], [/"?<recipe file>"?/g, `"${repo.recipe}"`], [/<move\.json>|\bmove\.json\b/g, `"${repo.move}"`],
+    [/<tool>/g, "blender"], [/<its target flags>/g, "--blend shots.blend"], [/<film>__<shot id>/g, "film__s010"], [/<a>/g, "a"], [/<end>/g, "4"],
+    [/"\.agents\/narrative\/<name>\/cut\.json"|<cut\.json>/g, `"${repo.cut}"`], [/"D"/g, `"${data}"`], [/"R"/g, `"${repo.root}"`],
+  ];
+  let text = line;
+  for (const [rx, value] of fill) text = text.replace(rx, value);
+  assert.doesNotMatch(text, /<[^>]*>/, `a placeholder this test cannot fill, in: ${line}`);
+  return [...text.matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
+}
+
+test("design routes: every camera and cut command the video route and its references write out runs as written", () => {
+  const docs = [["ROUTE.md", VIDEO.text], ...VIDEO_REFS.map((file) => [`references/${file}`, fs.readFileSync(path.join(VIDEO.dir, "references", file), "utf8")])];
+  const commands = [];
+  for (const [name, text] of docs) {
+    // a line of a fenced block is a command to copy; so is a code span that gives a command its arguments
+    for (const [, block] of text.matchAll(/^```[a-z]*\n([\s\S]*?)^```$/gm)) for (const line of block.split("\n")) if (/^P (?:camera|cut) /.test(line)) commands.push([name, line.trim()]);
+    for (const [, span] of text.replace(/^```[\s\S]*?^```$/gm, "").matchAll(/`(P (?:camera|cut) [a-z]+ [^`]+)`/g)) if (!/\.\.\.|\||FILE\b/.test(span)) commands.push([name, span]);
+  }
+  const named = (sub) => commands.filter(([, line]) => line.startsWith(`P ${sub} `)).length;
+  assert.ok(commands.length >= 18, `${commands.length} commands were found`);
+  for (const sub of ["camera list", "camera show", "camera pin", "camera save", "camera resolve", "camera sample", "camera apply", "camera render", "cut check", "cut assemble", "cut handoff", "cut sheet"]) assert.ok(named(sub) >= 1, `no ${sub} command is written out`);
+  // the flags the review found missing: without them list and show see no learned recipe or pin, and save and pin exit 2
+  for (const [name, line] of commands) {
+    if (/^P camera (?:list|show)\b/.test(line)) assert.match(line, /--data "D".*--root "R"|--root "R".*--data "D"/, `${name}: ${line}`);
+    if (/^P camera save\b/.test(line)) assert.match(line, /--data "D"/, `${name}: ${line}`);
+    if (/^P camera pin\b/.test(line)) assert.match(line, /--root "R" --data "D"/, `${name}: ${line}`);
+    if (/^P camera resolve\b/.test(line)) assert.match(line, /--root "R".*--out /, `${name}: ${line}`);
+    if (/^P camera (?:apply|render)\b/.test(line)) assert.match(line, /--tool /, `${name}: ${line}`);
+    if (/^P camera render\b/.test(line)) assert.match(line, /--shot .*--quality /, `${name}: ${line}`);
+    if (/^P cut handoff\b/.test(line)) assert.match(line, /--for resolve/, `${name}: ${line}`);
+  }
+  // then each is run for real. No Blender is here by design, so an apply or a render stops at the missing tool,
+  // which is after every flag was read; nothing else may exit 2.
+  const repo = filmRepo();
+  const env = { PL_DIR: "", PL_SHOTS_DIR: "", PL_BLENDER: path.join(repo.root, "no-blender"), PL_UNREAL: path.join(repo.root, "no-unreal") };
+  const ran = (line, data) => runNode(PL, filled(line, repo, data).slice(1), { cwd: repo.root, env });
+  const setUp = tempDir("pl-video-data-");
+  assert.equal(ran('P camera pin push-in --root "R" --data "D"', setUp).status, 0);
+  assert.equal(ran('P camera resolve push-in --root "R" --out <move.json>', setUp).status, 0);
+  for (const [name, line] of commands) {
+    const r = ran(line, tempDir("pl-video-data-")); // a library of its own, so a second save is not refused as a duplicate
+    const toolMissing = r.status === 2 && /no file is there|ffmpeg was not found/.test(r.stderr);
+    const needsTool = /^P camera (?:apply|render) |^P cut (?:assemble|sheet) /.test(line);
+    assert.ok(r.status === 0 || r.status === 1 || (needsTool && toolMissing) || (/^P cut sheet/.test(line) && /no assembled film/.test(r.stderr)),
+      `${name}: \`${line}\` exits ${r.status}: ${r.stderr.trim().split("\n")[0]}`);
+  }
+  // and the two forms the review found do fail, so this test would have caught them
+  assert.equal(ran("P camera save <recipe file>", setUp).status, 2);
+  assert.equal(ran("P camera pin <id>", setUp).status, 2);
+});
+
 test("design routes: every file in the video route's references is on its map and exists, and it names no other", () => {
   assert.deepEqual(VIDEO_REFS, ["camera-catalog.md", "camera-format.md", "composition.md", "cut-and-assembly.md", "dcc-blender.md", "dcc-unreal.md", "reference-study.md"]);
   for (const m of VIDEO.text.matchAll(/references\/([a-z-]+\.md)/g)) assert.ok(VIDEO_REFS.includes(m[1]) || fs.existsSync(path.join(AREA.dir, "references", m[1])), `references/${m[1]}`);
@@ -136,9 +213,16 @@ test("design routes: video hands on to routes that exist, names the blind critic
     assert.ok(fs.existsSync(path.join(AREA.dir, "..", area, "routes", route, "ROUTE.md")), `${area}/routes/${route}/ROUTE.md`);
   }
   assert.match(VIDEO.text, /Dispatch `agentic-engineering:vision-critic` with only the sheets/);
-  assert.match(VIDEO.text, /`W` as the plugin root it crops with/);
+  assert.match(VIDEO.text, /`W` as the design area's directory it crops with/);
   assert.ok(fs.existsSync(path.join(AREA.dir, "scripts", "pl.mjs")), "which is where the critic's one command is");
-  assert.match(fs.readFileSync(path.join(AREA.dir, "..", "..", "agents", "vision-critic.md"), "utf8"), /the folder that holds `scripts\/pl\.mjs`/);
+  // the critic is handed the design area's directory under that name, by this route, by judge, and by judge's workflow
+  const critic = fs.readFileSync(path.join(AREA.dir, "..", "..", "agents", "vision-critic.md"), "utf8");
+  assert.match(critic, /The design area's directory, for the one command you may run: the folder that holds `scripts\/pl\.mjs`\./);
+  assert.match(critic, /node "<the design area's directory>\/scripts\/pl\.mjs" sheet triptych/);
+  const judge = AREA.route("judge").text, workflow = fs.readFileSync(path.join(AREA.dir, "routes", "judge", "workflows", "critique.js"), "utf8");
+  assert.match(judge, /and `W`, the design area's directory, which it crops with/);
+  assert.match(judge, /args: \{ pluginRoot: "W",/);
+  for (const [name, text] of [["vision-critic.md", critic], ["judge", judge], ["critique.js", workflow], ["video", VIDEO.text]]) assert.doesNotMatch(text, /plugin root|skills\/design\/scripts/, `${name} names no plugin root`);
   assert.doesNotMatch(VIDEO.text, /\.py\b|uv run/);
   assert.match(VIDEO.text, /samuelgursky\/davinci-resolve-mcp/);
 });

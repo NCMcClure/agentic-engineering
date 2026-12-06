@@ -10,7 +10,7 @@ import path from "node:path";
 import { test } from "node:test";
 import {
   COMMANDS, CONTEXTS, KINDS, LIMITS, NEEDS_SOURCE, PASS_COVERAGE, PASS_SHAPE, SCALES, STATES, STATUSES, STRUCTURES,
-  accept, checkPlan, cleanProse, coverage, covers, main, planStates, proseUnits, readPlan, sealOf, skeleton, unitsOf,
+  accept, checkPlan, cleanProse, coverage, covers, main, markerProblems, planStates, proseUnits, readPlan, sealOf, skeleton, unitsOf,
 } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
 import { REPO, runNode, tempDir, write } from "./helpers.mjs";
 
@@ -19,6 +19,10 @@ const ON = "2026-01-15";
 const SEAL = /^\d{4}-\d{2}-\d{2}:[0-9a-f]{12}$/;
 // What no line this checker prints may say: it checks shape, and never calls a story good.
 const FORBIDDEN = new RegExp(["valid", "story works", "complete"].join("|"), "i");
+/** What check says of an accepted record that no longer matches its seal: the person first, then the two ways back. */
+const changed = (label, back = "proposed", on = ON) => `${label} changed since accepted on ${on}: show the person the change; after their yes run accept on it again, or set it back to ${back}`;
+const SENTENCES = "is more than one sentence: if it is one, rephrase it so that no full stop is followed by a capital letter (a title such as Dr. reads as an ending)";
+const PICK = "no storyline is picked: a full plan is accepted on one picked storyline, so write one to three and run accept storyline:<id> after the person's pick";
 
 /** A full answer-first plan, drafted and not yet accepted, with nothing to find in it. */
 const valid = () => ({
@@ -39,6 +43,9 @@ const valid = () => ({
     limits: { words: 900, pages: 2 },
     state: "proposed",
   },
+  storylines: [
+    { id: "price-first", structure: "answer-first", premise: "Open on the new price and its date, then the two reasons it holds, the risk, and the decision.", spine: ["Raise the team tier to 24 dollars a seat", "A seat costs more to support than it brings in", "The teams that stay are on shared billing", "Approve it on Thursday"], differs: "The price leads, and the reasons follow as support.", state: "picked" },
+  ],
   beats: [
     { id: "the-answer", function: "answer", summary: "Raise the team tier to 24 dollars a seat this quarter.", telling: "Open on the number and the date, with no wind-up.", state: "proposed" },
     { id: "support-cost", function: "support", summary: "Supporting a team seat costs more than the seat brings in.", telling: "One line of arithmetic, then the yearly total.", claims: ["cost-per-seat"], state: "proposed" },
@@ -95,7 +102,14 @@ function sealAll(plan) {
 const accepted = (plan = valid()) => accept(plan, ["contract", "plan"], { on: ON }).plan;
 
 /** A structure's own plan: the filled skeleton, which meets that structure's rules. */
-const of = (structure, options = {}) => fill(skeleton({ structure, ...options }), "worked-example");
+const of = (structure, options = {}) => picked(fill(skeleton({ structure, ...options }), "worked-example"));
+/** A full plan made from a structure's skeleton, given the one picked storyline a full plan is accepted on. */
+function picked(plan) {
+  if (plan.scale === "full" && plan.structure && !plan.storylines) {
+    plan.storylines = [{ id: "the-one", structure: plan.structure, premise: "The piece, told the one way it can be.", spine: ["It opens", "It turns", "It closes"], differs: "The only storyline this piece supports.", state: "picked" }];
+  }
+  return plan;
+}
 /** One edit to a plan, checked as a draft and again once everything is sealed. */
 function rule(make, edit) {
   const draft = make(); edit(draft);
@@ -145,7 +159,7 @@ test("STRUCTURES names each structure's functions, and each throughline's signpo
 test("LIMITS holds the numbers the format states", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(LIMITS.beats)), { light: [1, 6], full: [3, 32] });
   assert.deepEqual([LIMITS.name, LIMITS.title, LIMITS.id, LIMITS.contract, LIMITS.message, LIMITS.summary, LIMITS.telling, LIMITS.claim], [40, 80, 32, 240, 160, 140, 400, 240]);
-  assert.deepEqual([[...LIMITS.storylines], LIMITS.premise, [...LIMITS.spine], LIMITS.spineLine, LIMITS.differs], [[2, 3], 300, [3, 9], 140, 160]);
+  assert.deepEqual([[...LIMITS.storylines], LIMITS.premise, [...LIMITS.spine], LIMITS.spineLine, LIMITS.differs], [[1, 3], 300, [3, 9], 140, 160]);
 });
 
 // ---- shape -------------------------------------------------------------
@@ -153,7 +167,7 @@ test("LIMITS holds the numbers the format states", () => {
 test("the full plan passes with no error, no warning and no note", () => {
   const result = checkPlan(valid());
   assert.deepEqual([result.errors, result.warnings, result.notes], [[], [], []]);
-  assert.deepEqual(result.counts, { beats: 6, accepted: 0, proposed: 6, claims: 3, needsSource: 0, storylines: 0, retired: 0 });
+  assert.deepEqual(result.counts, { beats: 6, accepted: 0, proposed: 6, claims: 3, needsSource: 0, storylines: 1, retired: 0 });
 });
 
 test("a filled skeleton passes, light and full, in every structure", () => {
@@ -232,10 +246,22 @@ test("a title, a kind, a scale and a status are held to their lists and lengths"
 });
 
 test("the message is one sentence of at most 160 characters", () => {
-  has(broken((p) => { p.contract.message = "Raise the price. It pays for support."; }).errors, /^contract\.message is more than one sentence$/);
+  has(broken((p) => { p.contract.message = "Raise the price. It pays for support."; }).errors, new RegExp(`^contract\\.message ${SENTENCES.replace(/[.()]/g, "\\$&")}$`));
   has(broken((p) => { p.contract.message = "m".repeat(161); }).errors, /^contract\.message is 161 characters, over 160$/);
   clean(broken((p) => { p.contract.message = "m".repeat(160); }), "160 fits");
   has(broken((p) => { delete p.contract.message; }).errors, /^contract\.message is missing/);
+});
+
+test("one sentence is judged by a full stop before a capital, so an abbreviation inside a sentence passes", () => {
+  for (const one of ["We ship v2 on Dec. 15 so plan for it.", "Hosted costs $1,400 vs. $500 for ours.", "Staging freezes at 12 p.m. Friday, e.g. for the upgrade.", "Ship it (see sec. 4) by noon.", "Is it ready?"]) {
+    clean(broken((p) => { p.contract.message = one; }), one);
+    clean(broken((p) => { p.beats[0].summary = one; }), one);
+  }
+  for (const two of ["Raise the price. It pays for support.", "Is it ready? Ship it.", 'She said "no." Then she left.', "It froze. (Nobody merged.)", "\u00c9lan ships today. \u00c9t\u00e9 follows."]) {
+    has(broken((p) => { p.contract.message = two; }).errors, /^contract\.message is more than one sentence/);
+  }
+  // Where the rule still trips on one sentence, the message says how to get past it.
+  assert.deepEqual(broken((p) => { p.contract.message = "Ask Dr. Shah before the review."; }).errors, [`contract.message ${SENTENCES}`]);
 });
 
 test("a contract field is at most 240 characters, and context is one of four", () => {
@@ -279,7 +305,7 @@ test("a beat's function comes from its plan's structure, not another's", () => {
 
 test("a summary is one sentence of at most 140 characters, and a telling at most 400", () => {
   has(broken((p) => { p.beats[0].summary = "s".repeat(141); }).errors, /^beat 'the-answer': summary is 141 characters, over 140$/);
-  has(broken((p) => { p.beats[0].summary = "Raise the price. Do it now."; }).errors, /^beat 'the-answer': summary is more than one sentence$/);
+  has(broken((p) => { p.beats[0].summary = "Raise the price. Do it now."; }).errors, new RegExp(`^beat 'the-answer': summary ${SENTENCES.replace(/[.()]/g, "\\$&")}$`));
   has(broken((p) => { p.beats[0].summary = " "; }).errors, /^beat 'the-answer': summary is missing$/);
   has(broken((p) => { p.beats[0].telling = "t".repeat(401); }).errors, /^beat 'the-answer': telling is 401 characters, over 400$/);
   clean(broken((p) => { delete p.beats[0].telling; }), "a draft may leave a telling out");
@@ -345,10 +371,12 @@ test("a beat's share of the runtime is above 0 and at most 1", () => {
   for (const share of [0.05, 0.5, 1]) clean(broken((p) => { p.beats[0].share = share; }), `share ${share}`);
 });
 
-test("storylines are two or three, each its own, and a candidate plan is one with none picked", () => {
+test("storylines are one to three, each its own, and a candidate plan is one with none picked", () => {
   const offered = () => fill(skeleton());
   const edit = (change) => { const plan = offered(); change(plan); return checkPlan(plan); };
-  has(edit((p) => { p.storylines.pop(); }).errors, /^1 storyline: offer 2 or 3$/);
+  clean(edit((p) => { p.storylines.pop(); }), "one real storyline may be offered alone");
+  has(edit((p) => { p.storylines = []; }).errors, /^0 storylines: offer 1 to 3$/);
+  has(edit((p) => { p.storylines.push({ ...p.storylines[0], id: "c", differs: "Third." }, { ...p.storylines[0], id: "d", differs: "Fourth." }); }).errors, /^4 storylines: offer 1 to 3$/);
   has(edit((p) => { p.storylines[1].differs = p.storylines[0].differs; }).errors, /^storyline 'b': differs says what storyline 'a' says: each differs in its own way$/);
   has(edit((p) => { p.storylines[0].spine.pop(); }).errors, /^storyline 'a': spine has 2 lines, and takes 3 to 9$/);
   has(edit((p) => { p.storylines[0].spine[1] = "s".repeat(141); }).errors, /^storyline 'a': spine line 2 is 141 characters, over 140$/);
@@ -482,9 +510,9 @@ test("accepted with no seal fails: the record was marked by hand", () => {
 });
 
 test("an accepted beat whose summary changed fails, and one whose telling changed passes", () => {
-  const changed = accepted();
-  changed.beats[1].summary = "Supporting a team seat costs twice what the seat brings in.";
-  assert.deepEqual(checkPlan(changed).errors, [`beat 'support-cost' changed since accepted on ${ON}: set it back to proposed, or run accept again after a yes`]);
+  const edited = accepted();
+  edited.beats[1].summary = "Supporting a team seat costs twice what the seat brings in.";
+  assert.deepEqual(checkPlan(edited).errors, [changed("beat 'support-cost'")]);
   const retold = accepted();
   retold.beats[1].telling = "Lead with the yearly total this time.";
   clean(checkPlan(retold), "telling is expression");
@@ -502,14 +530,14 @@ test("every other contract field is structure: changing one breaks the contract'
   for (const edit of [(c) => { c.audience = "The board."; }, (c) => { c.message = "Raise the price now."; }, (c) => { c.context = "heard"; }, (c) => { c.limits.words = 600; }, (c) => { delete c.afterlife; c.afterlife = "Kept in the wiki."; }]) {
     const plan = accepted();
     edit(plan.contract);
-    assert.deepEqual(checkPlan(plan).errors, [`the contract changed since accepted on ${ON}: set it back to proposed, or run accept again after a yes`]);
+    assert.deepEqual(checkPlan(plan).errors, [changed("the contract")]);
   }
 });
 
 test("a changed claim text breaks the seal of the beat that cites it, and of no other", () => {
   const plan = accepted();
   plan.claims[1].text = "The 2025 increase lost five percent of team accounts.";
-  assert.deepEqual(checkPlan(plan).errors, [`beat 'last-increase' changed since accepted on ${ON}: set it back to proposed, or run accept again after a yes`]);
+  assert.deepEqual(checkPlan(plan).errors, [changed("beat 'last-increase'")]);
 });
 
 test("an accepted beat needs an accepted contract", () => {
@@ -539,10 +567,10 @@ test("an accepted full plan says how every beat is told", () => {
 test("reordering beats breaks the plan's seal and no beat's", () => {
   const plan = accepted();
   [plan.beats[1], plan.beats[3]] = [plan.beats[3], plan.beats[1]];
-  assert.deepEqual(checkPlan(plan).errors, [`the plan changed since accepted on ${ON}: set it back to draft, or run accept again after a yes`]);
+  assert.deepEqual(checkPlan(plan).errors, [changed("the plan", "draft")]);
   const cut = accepted();
   cut.retired.push("an-old-beat");
-  assert.deepEqual(checkPlan(cut).errors, [`the plan changed since accepted on ${ON}: set it back to draft, or run accept again after a yes`]);
+  assert.deepEqual(checkPlan(cut).errors, [changed("the plan", "draft")]);
 });
 
 test("a record set back to proposed with its old seal still on it is a warning, not an error", () => {
@@ -566,14 +594,14 @@ test("accept contract, then plan, seals everything, and the plan is ready", () =
   for (const beat of plan.beats) assert.equal(beat.seal, `${ON}:${sealOf("beat", beat, plan)}`);
   clean(checkPlan(plan), "what accept leaves passes the check");
   assert.deepEqual(done, [`contract accepted, seal ${plan.contract.seal}`, `plan accepted with 6 beats, seal ${plan.seal}`]);
-  assert.deepEqual(planStates(plan), { status: "accepted", contract: "accepted", beats: { accepted: plan.beats.map((b) => b.id), proposed: [] }, storyline: null, ready: true, blockers: [] });
+  assert.deepEqual(planStates(plan), { status: "accepted", contract: "accepted", beats: { accepted: plan.beats.map((b) => b.id), proposed: [] }, storyline: "price-first", ready: true, blockers: [] });
 });
 
 test("planStates on a draft says what stands between it and ready", () => {
   assert.deepEqual(planStates(valid()), {
     status: "draft", contract: "proposed",
     beats: { accepted: [], proposed: ["the-answer", "support-cost", "last-increase", "who-stays", "the-risk", "the-ask"] },
-    storyline: null, ready: false,
+    storyline: "price-first", ready: false,
     blockers: ["the plan is draft, not accepted", "the contract is proposed", "6 beats proposed: the-answer, support-cost, last-increase, who-stays, the-risk, the-ask"],
   });
   const off = valid(); off.schema = 2;
@@ -604,14 +632,86 @@ test("accept plan is refused while the check has errors, and a refusal accepts n
   assert.deepEqual(accept(valid(), ["contract", "plan"], { on: ON, dir: path.join("plans", "other") }).refused, ["plan not accepted: name 'pricing-memo' is not its folder's, 'other'"]);
 });
 
-test("only accept plan runs the check: a contract or a beat is sealed as it stands, and the plan waits for the fix", () => {
-  const plan = valid(); plan.contract.audience = "";
+test("accept contract is refused while the check has an error in the contract, naming each, and writes nothing", () => {
+  const plan = valid(); plan.contract.audience = ""; plan.contract.context = "email";
   const first = accept(plan, ["contract", "beats"], { on: ON });
-  assert.deepEqual([first.refused, first.plan.contract.state, first.plan.beats.every((b) => b.state === "accepted")], [[], "accepted", true]);
-  assert.deepEqual(accept(first.plan, ["plan"], { on: ON }).refused, ["plan not accepted: contract.audience is missing"]);
-  first.plan.contract.audience = "The leadership team.";
-  assert.deepEqual(accept(first.plan, ["plan"], { on: ON }).refused, [`plan not accepted: the contract changed since accepted on ${ON}: set it back to proposed, or run accept again after a yes`]);
-  assert.deepEqual(accept(first.plan, ["contract", "plan"], { on: ON }).refused, [], "the fixed contract is accepted again, then the plan");
+  assert.deepEqual(first.refused, [
+    "contract not accepted: contract.audience is missing", 'contract not accepted: contract.context "email" is not one of read-alone, presented-live, watched, heard',
+    "beats not accepted: the contract is still proposed, and an accepted beat needs an accepted contract",
+  ]);
+  assert.deepEqual([first.done, first.plan], [[], plan], "nothing is sealed: the beats listed after it are not accepted either");
+  for (const options of [{}, { light: true }, { structure: "contrast" }]) {
+    const raw = accept(skeleton(options), ["contract"], { on: ON });
+    assert.ok(raw.refused.length >= 3 && raw.refused.every((line) => line.startsWith("contract not accepted: contract.")), `an empty contract is not sealed (${JSON.stringify(options)}): ${raw.refused.join("; ")}`);
+    assert.equal(raw.plan.contract.state, "proposed");
+  }
+  // An error elsewhere in the plan is not the contract's: the contract stop comes before the beats are written.
+  const early = valid(); early.beats[0].summary = ""; early.schema = 2;
+  assert.deepEqual(accept(early, ["contract"], { on: ON }).refused, []);
+  assert.deepEqual(checkPlan(plan).contract, ["contract.audience is missing", 'contract.context "email" is not one of read-alone, presented-live, watched, heard'], "checkPlan says which of its errors are the contract's");
+  assert.deepEqual(checkPlan(valid()).contract, []);
+});
+
+test("a changed contract is accepted again by name, and that breaks the plan's seal until the plan is accepted again", () => {
+  const plan = accepted();
+  plan.contract.audience = "The board, who meet once a quarter.";
+  assert.deepEqual(checkPlan(plan).errors, [changed("the contract")]);
+  assert.deepEqual(accept(plan, ["plan"], { on: "2026-02-01" }).refused, [`plan not accepted: ${changed("the contract")}`], "the plan target does not seal a changed contract");
+  const again = accept(plan, ["contract"], { on: "2026-02-01" });
+  assert.deepEqual(again.refused, []);
+  assert.deepEqual(again.done, [`contract accepted again: changed since ${ON}, seal ${again.plan.contract.seal}`]);
+  assert.ok(again.plan.contract.seal.startsWith("2026-02-01:"));
+  assert.deepEqual(checkPlan(again.plan).errors, [changed("the plan", "draft")], "the plan was accepted under the contract as it was");
+  const whole = accept(again.plan, ["plan"], { on: "2026-02-02" });
+  assert.deepEqual(whole.done, [`plan accepted again: changed since ${ON}, with 6 beats, seal ${whole.plan.seal}`]);
+  clean(checkPlan(whole.plan), "contract, then plan, each after a yes");
+  assert.deepEqual(accept(plan, ["contract", "plan"], { on: "2026-02-01" }).refused, [], "or both in one call");
+});
+
+test("the plan's seal covers the picked storyline: swapping or deleting the pick breaks it", () => {
+  const two = () => {
+    const plan = valid();
+    plan.storylines.push({ ...plan.storylines[0], id: "risk-first", differs: "The risk leads, and the price follows it.", state: "dropped" });
+    return accepted(plan);
+  };
+  clean(checkPlan(two()), "one picked, one dropped");
+  const swapped = two();
+  swapped.storylines[0].state = "dropped"; swapped.storylines[1].state = "picked";
+  assert.deepEqual(checkPlan(swapped).errors, [changed("the plan", "draft")]);
+  const reworded = two();
+  reworded.storylines[1].premise = "Open on what a rival could do, then the price.";
+  clean(checkPlan(reworded), "a storyline's own words are not under the seal: the pick is");
+  const gone = two();
+  delete gone.storylines;
+  assert.deepEqual(checkPlan(gone).errors, [PICK, changed("the plan", "draft")]);
+  const again = accept(swapped, ["plan"], { on: "2026-02-01" });
+  assert.deepEqual(again.done, [`plan accepted again: changed since ${ON}, with 6 beats, seal ${again.plan.seal}`]);
+  assert.notEqual(sealOf("plan", two()), sealOf("plan", swapped));
+});
+
+test("a full plan is not accepted without one picked storyline, and a light plan needs none", () => {
+  const bare = valid(); delete bare.storylines;
+  clean(checkPlan(bare), "a draft may still be waiting for its storyline");
+  assert.deepEqual(accept(bare, ["contract", "plan"], { on: ON }).refused, [`plan not accepted: ${PICK}`]);
+  assert.deepEqual(planStates(bare).blockers.at(-1), "no storyline is picked");
+  const drafted = fill(skeleton({ structure: "explainer" }));
+  assert.equal(drafted.storylines, undefined, "skeleton --structure prints a draft that still needs its storyline");
+  assert.deepEqual(accept(drafted, ["contract", "plan"], { on: ON }).refused, [`plan not accepted: ${PICK}`]);
+  has(checkPlan(sealAll(fill(skeleton({ structure: "explainer" })))).errors, /^no storyline is picked: a full plan is accepted on one picked storyline/);
+  const unpicked = valid(); unpicked.storylines[0].state = "proposed";
+  assert.deepEqual(accept(unpicked, ["contract", "plan"], { on: ON }).refused, ["plan not accepted: no storyline is picked: the status is candidate until one is"]);
+  const one = accept(unpicked, ["storyline:price-first", "contract", "plan"], { on: ON });
+  assert.deepEqual([one.refused, one.plan.status, planStates(one.plan).storyline], [[], "accepted", "price-first"], "a single real storyline, picked by the person, is enough");
+  assert.deepEqual(accept(light(), ["contract", "plan"], { on: ON }).refused, [], "the light path has no storyline stop");
+});
+
+test("accept says when it seals again a record that changed since its seal", () => {
+  const plan = accepted();
+  plan.beats[1].summary = "Supporting a team seat costs twice what the seat brings in.";
+  const again = accept(plan, ["beat:support-cost"], { on: "2026-02-01" });
+  assert.deepEqual(again.done, [`beat 'support-cost' accepted again: changed since ${ON}, seal ${again.plan.beats[1].seal}`]);
+  const first = accept(valid(), ["contract", "beat:the-answer"], { on: ON });
+  assert.ok(first.done.every((line) => !line.includes("again")), "a first acceptance is not a second");
 });
 
 test("accept refuses a beat under a proposed contract, an id the plan does not have, and a word that is no target", () => {
@@ -627,11 +727,11 @@ test("accept refuses a beat under a proposed contract, an id the plan does not h
 });
 
 test("accept beat:<id> seals one beat again after a change, and beats accepts every proposed one", () => {
-  const changed = accepted();
-  changed.beats[1].summary = "Supporting a team seat costs twice what the seat brings in.";
-  const again = accept(changed, ["beat:support-cost"], { on: "2026-02-01" });
+  const edited = accepted();
+  edited.beats[1].summary = "Supporting a team seat costs twice what the seat brings in.";
+  const again = accept(edited, ["beat:support-cost"], { on: "2026-02-01" });
   assert.deepEqual(again.refused, []);
-  assert.equal(again.plan.beats[1].seal, `2026-02-01:${sealOf("beat", changed.beats[1], changed)}`);
+  assert.equal(again.plan.beats[1].seal, `2026-02-01:${sealOf("beat", edited.beats[1], edited)}`);
   clean(checkPlan(again.plan), "sealed again");
 
   const some = accept(valid(), ["contract", "beats"], { on: ON });
@@ -655,12 +755,13 @@ test("accept storyline:<id> picks it, drops the others, and sets the structure",
 
 test("accept keeps keys it does not know how to seal, and a second run changes nothing", () => {
   const plan = valid();
-  plan.contract.reviewer = "sam";
   plan.beats[0].slide = 4;
   plan.note = "kept";
   const first = accept(plan, ["contract", "beats"], { on: ON });
   assert.deepEqual(first.refused, []);
-  assert.deepEqual([first.plan.contract.reviewer, first.plan.beats[0].slide, first.plan.note], ["sam", 4, "kept"]);
+  assert.deepEqual([first.plan.beats[0].slide, first.plan.note], [4, "kept"]);
+  plan.contract.reviewer = "sam";
+  has(accept(plan, ["contract"], { on: ON }).refused, /^contract not accepted: unknown key 'reviewer' in the contract/);
   assert.deepEqual(Object.keys(first.plan.beats[0]), ["id", "function", "summary", "telling", "state", "seal", "slide"], "the seal lands beside the state");
 
   const whole = accepted();
@@ -673,7 +774,7 @@ test("ids are never reused: a cut beat's id moves to retired, and the plan is ac
   const plan = accepted();
   const [cut] = plan.beats.splice(4, 1);
   plan.retired.push(cut.id);
-  assert.deepEqual(checkPlan(plan).errors, [`the plan changed since accepted on ${ON}: set it back to draft, or run accept again after a yes`]);
+  assert.deepEqual(checkPlan(plan).errors, [changed("the plan", "draft")]);
   const again = accept(plan, ["plan"], { on: "2026-02-01" });
   assert.deepEqual(again.refused, []);
   assert.ok(again.plan.seal.startsWith("2026-02-01:"));
@@ -845,6 +946,47 @@ test("skim keeps the headings and each paragraph's first sentence", () => {
   ].join("\n\n").replace(/\n\n$/, "\n"));
 });
 
+test("skim keeps a list item's marker with its first sentence, and does not stop at an abbreviation", () => {
+  const skim = (...lines) => cleanProse(lines.join("\n"), { skim: true });
+  assert.equal(skim("1. Merge your branch first. Then wait.", "2) Tag it. Then tell the channel.", "- [ ] Check staging. Twice."), "1. Merge your branch first.\n\n2) Tag it.\n\n- [ ] Check staging.\n");
+  assert.equal(skim("Staging freezes at 12 p.m. Friday, e.g. for the upgrade. Merge before then."), "Staging freezes at 12 p.m. Friday, e.g. for the upgrade.\n");
+  assert.equal(skim("We ship v2 on Dec. 15 so plan for it. Tell your team."), "We ship v2 on Dec. 15 so plan for it.\n");
+  assert.equal(skim("3. Costs $1,400 vs. $500 for ours."), "3. Costs $1,400 vs. $500 for ours.\n");
+  assert.equal(skim('He said "wait." Then it shipped.'), 'He said "wait."\n');
+  assert.equal(skim("No full stop here"), "No full stop here\n");
+});
+
+test("a fence closes only on a fence at least as long as the one that opened it", () => {
+  const nested = ["<!-- beat: the-answer -->", "An example follows.", "````md", "```", "<!-- beat: in-a-nested-fence -->", "```", "````", "After the example.", ""].join("\n");
+  assert.deepEqual(proseUnits(nested).map((u) => [u.beats, u.words]), [[["the-answer"], 9]], "the marker inside the four-backtick fence is the example's own");
+  assert.match(cleanProse(nested), /<!-- beat: in-a-nested-fence -->/);
+  const longer = ["<!-- beat: the-answer -->", "```", "<!-- beat: inside -->", "`````", "<!-- beat: the-ask -->", "Approve it."].join("\n");
+  assert.deepEqual(proseUnits(longer).map((u) => u.beats), [["the-answer"], ["the-ask"]], "a longer fence closes a shorter one");
+  const tildes = ["<!-- beat: the-answer -->", "~~~", "```", "<!-- beat: inside -->", "~~~", "<!-- beat: the-ask -->", "Approve it."].join("\n");
+  assert.deepEqual(proseUnits(tildes).map((u) => u.beats), [["the-answer"], ["the-ask"]], "and only its own character closes it");
+});
+
+test("a comment that tries to be a marker and is not one is reported by line, and never left in the clean copy", () => {
+  const draft = ["# Pricing", "", "<!-- beat: the-answer -->", "Raise it.", "", "<!-- Beat: support-cost -->", "A seat costs more than it brings in.", "", "<!-- frame: sign-off --> thanks", "Thanks for reading.", "", "<!-- a note about the next beat -->", "```", "<!-- Beat: in-a-fence -->", "```", ""].join("\n");
+  assert.deepEqual(markerProblems(draft), [{ line: 6, text: "<!-- Beat: support-cost -->" }, { line: 9, text: "<!-- frame: sign-off --> thanks" }]);
+  assert.deepEqual(markerProblems(DRAFT), []);
+  const cleaned = cleanProse(draft);
+  assert.doesNotMatch(cleaned, /Beat: support-cost|frame: sign-off/, "no marker, well formed or not, reaches a reader");
+  assert.match(cleaned, /<!-- a note about the next beat -->[\s\S]*<!-- Beat: in-a-fence -->/, "any other comment, and a fence, are the draft's own");
+  assert.doesNotMatch(cleanProse(draft, { skim: true }), /Beat:|frame:/);
+  assert.deepEqual(proseUnits(draft).map((u) => [u.id, u.beats, u.words]), [["L3", ["the-answer"], 21]], "a malformed marker starts no unit and is not counted as text");
+});
+
+test("cover fails a malformed marker with its line number", (t) => {
+  const { dir } = planted(t);
+  const draft = write(dir, "draft.md", ["<!-- beat: the-answer, support-cost, last-increase, who-stays, the-risk -->", "Raise it.", "", "<!-- Beat: the-ask -->", "Approve it on Thursday.", ""].join("\n"));
+  const r = cli("cover", dir, draft);
+  assert.deepEqual([r.status, r.lines.filter((l) => l.startsWith("error:"))], [1, [
+    "error: line 4 looks like a beat marker and is not one: write <!-- beat: id --> or <!-- frame: word -->, in lowercase and alone on its line",
+    "error: beat 'the-ask' is served by no section: start one with <!-- beat: the-ask -->",
+  ]]);
+});
+
 // ---- the command line ------------------------------------------------------
 
 /** A plan in a folder of its own name, as a repo holds one. */
@@ -992,8 +1134,14 @@ test("cover warns when the units run past the contract's time, and --cited-only 
   const animatic = write(dir, "shots.json", JSON.stringify(shots));
   assert.equal(cli("cover", dir, animatic).status, 1);
   const some = cli("cover", dir, animatic, "--cited-only");
-  assert.deepEqual([some.status, some.lines.at(-1)], [0, PASS_COVERAGE]);
-  has(some.lines, /^note: 5 beats not served yet: support-cost, last-increase, who-stays, the-risk, the-ask$/);
+  assert.deepEqual([some.status, some.lines.at(-1)], [0, PASS_SHAPE], "a part is not coverage: the run ends on the shape sentence");
+  has(some.lines, /^note: 5 beats not served yet, so this run does not say coverage: support-cost, last-increase, who-stays, the-risk, the-ask$/);
+  assert.equal(JSON.parse(cli("cover", dir, animatic, "--cited-only", "--json").stdout).pass, PASS_SHAPE);
+  assert.equal(cli("cover", dir, long, "--cited-only").lines.at(-1), PASS_COVERAGE, "with every beat served, --cited-only still ends on the coverage sentence");
+  shots.omits = plan.beats.slice(1).map((b) => ({ beat: b.id, why: "Not in the animatic." }));
+  write(dir, "shots.json", JSON.stringify(shots));
+  assert.equal(cli("cover", dir, animatic, "--cited-only").lines.at(-1), PASS_COVERAGE, "left out with a reason counts");
+  delete shots.omits;
   shots.shots[0].beats.push("made-up");
   write(dir, "shots.json", JSON.stringify(shots));
   assert.equal(cli("cover", dir, animatic, "--cited-only").status, 1);
@@ -1030,6 +1178,12 @@ test("accept writes the seals in place, leaves no temp file, and the result pars
   assert.ok(raw.endsWith("}\n") && raw.includes('\n  "schema": 1'), "two-space JSON with a final newline, as it was");
   assert.deepEqual(plan, accepted());
   assert.deepEqual(r.stdout.split("\n").filter(Boolean), [`contract accepted, seal ${plan.contract.seal}`, `plan accepted with 6 beats, seal ${plan.seal}`, `${file}: written`]);
+  const bad = planted(t, skeleton({ light: true }));
+  const before = fs.readFileSync(bad.file, "utf8");
+  const refusedRun = cli("accept", bad.file, "contract");
+  assert.equal(refusedRun.status, 1, "an empty contract is not sealed");
+  has(refusedRun.lines, /^error: contract not accepted: contract\.audience is missing$/);
+  assert.equal(fs.readFileSync(bad.file, "utf8"), before, "and nothing is written");
   assert.equal(cli("check", dir, "--ready").stdout, `${PASS_SHAPE}\n`);
 
   const again = cli("accept", dir, "contract", "plan");

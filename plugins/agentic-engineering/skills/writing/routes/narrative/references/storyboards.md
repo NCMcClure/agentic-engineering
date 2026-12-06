@@ -25,7 +25,6 @@ The fields that are the board's own:
 - `says`: what is spoken or narrated over it.
 - `reads`: the words shown on screen. Keep them few; a viewer cannot read and
   listen at once.
-- `tier`: optional, `standard`, `enhanced` or `showcase` (below).
 
 A film about bread, from a light explainer plan:
 
@@ -36,9 +35,9 @@ A film about bread, from a light explainer plan:
   "frames": [
     { "id": "f1", "beats": ["flat-loaf"], "sees": "Two loaves side by side, one tall, one flat.", "says": "Same recipe. Same oven.", "seconds": 3 },
     { "id": "f2", "beats": ["air-myth"], "sees": "Hands kneading hard, flour flying.", "says": "Kneading does not put the air in.", "seconds": 4 },
-    { "id": "f3", "beats": ["yeast-breathes"], "sees": "A cut-away bubble swelling as yeast cells feed.", "says": "Yeast eats sugar and breathes out gas.", "reads": "sugar in, gas out", "seconds": 7, "tier": "enhanced" },
+    { "id": "f3", "beats": ["yeast-breathes"], "sees": "A cut-away bubble swelling as yeast cells feed.", "says": "Yeast eats sugar and breathes out gas.", "reads": "sugar in, gas out", "seconds": 7 },
     { "id": "f4", "beats": ["yeast-breathes"], "sees": "Gluten strands stretching round the bubble like a balloon.", "says": "Gluten stretches round every breath.", "seconds": 5 },
-    { "id": "f5", "beats": ["trapped-breath"], "sees": "The flat loaf's dough rising in a warm spot, held still at its peak.", "says": "The rise is trapped breath.", "seconds": 7, "tier": "showcase" },
+    { "id": "f5", "beats": ["trapped-breath"], "sees": "The flat loaf's dough rising in a warm spot, held still at its peak.", "says": "The rise is trapped breath.", "seconds": 7 },
     { "id": "f6", "frame": "end-card", "reads": "Keep it warm. Let it stretch.", "seconds": 3 }
   ]
 }
@@ -67,33 +66,9 @@ clips in `cut.json`. From then on the medium's file wins and the board is
 history: never edit both, because two files that disagree leave nobody sure
 which is the piece. A change to what a frame is for goes back to the plan.
 
-## What carries each function
-
-Pick a treatment from what the beat does, not from what looks good. These are
-starting points, not rules.
-
-| Functions | Usually carried by |
-|---|---|
-| `answer`, `aha`, `reveal`, `new-model` | the turn: one statement or image given the most room, held still long enough to land |
-| `evidence`, `proof`, `what-is` | a number large on screen, a chart, or the real thing shown; its source in `reads` |
-| `build`, `explore`, `support` | the mechanism: a figure, or a shot of the thing working, one step per frame |
-| `hook`, `setup`, `status-quo`, `context` | a picture the audience already knows, so they place themselves at once |
-| `misconception`, `provocation`, `risk` | the old belief or the cost shown failing, not described |
-| `what-could-be`, `reward` | the picture from `what-is` again, changed, so the difference is the point |
-| `apply`, `agency` | the audience's own case: their screen, their data, their hands |
-| `call`, `ask` | one line, the same in `says` and `reads`, held long enough to read twice |
-| `recap` | the earlier pictures again, quickly, in their order |
-
-A board for fiction follows its scenes instead; `fiction.md` has them.
-
-## Effort tiers
-
-Spend effort where the argument turns. Make most frames `standard`, built
-from parts that exist. Make a few `enhanced`, where a mechanism needs drawing
-or a move needs timing. Allow at most three
-`showcase` frames, and give them to the turn and to the primary evidence,
-since those are the moments a viewer remembers and repeats. A board with
-showcase everywhere has none.
+Which treatment carries which function, and which frames earn the most
+effort, are in the outline reference of `/agentic-engineering:docs present`,
+not here. A board for fiction follows its scenes; `fiction.md` has them.
 
 ## Runtime shares
 

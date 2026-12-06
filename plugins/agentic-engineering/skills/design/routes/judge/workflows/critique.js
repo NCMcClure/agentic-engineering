@@ -1,7 +1,7 @@
 export const meta = {
   name: 'perceptual-critique',
   description: 'Blind critique of finished look changes: one vision critic per comparison, then a skeptic per finding, returning the findings that survived',
-  whenToUse: "judge step 3, for a batch of finished shots, when the person asked for multi-agent work. Args: {pluginRoot, items: [<what pl.mjs blind --json printed for one comparison: {id, images: {A, B, R?}, aIs}> plus {observables: [string], box?: 'x0,y0,x1,y1'}]}. Pictures must be the neutral copies blind made. Returns per item the observables, the findings not refuted (each verified true or false), the differences nobody could rank, and the counts.",
+  whenToUse: "judge step 3, for a batch of finished shots, when the person asked for multi-agent work. Args: {pluginRoot (the design area's directory, which holds scripts/pl.mjs), items: [<what pl.mjs blind --json printed for one comparison: {id, images: {A, B, R?}, aIs}> plus {observables: [string], box?: 'x0,y0,x1,y1'}]}. Pictures must be the neutral copies blind made. Returns per item the observables, the findings not refuted (each verified true or false), the differences nobody could rank, and the counts.",
   phases: [
     { title: 'Critique', detail: 'one blind vision critic per comparison: observables, defects, differences' },
     { title: 'Refute', detail: 'a skeptic per finding tries to show it is not in the picture' },
@@ -26,7 +26,7 @@ if (!A || !Array.isArray(A.items) || !A.items.length) {
   throw new Error('args must be {pluginRoot, items: [{id, images: {A, B, R?}, aIs: "before"|"after", observables: [string], box?}]}; each item is what pl.mjs blind --json printed')
 }
 const ROOT = String(A.pluginRoot || '').replace(/[\\/]+$/, '')
-if (!ROOT) throw new Error('args.pluginRoot is required: the absolute path of the perceptual-loop plugin, for the critic\'s crops')
+if (!ROOT) throw new Error('args.pluginRoot is required: the absolute path of the design area\'s directory (the folder that holds scripts/pl.mjs), for the critic\'s crops')
 
 const usable = i => i && i.id && i.images && i.images.A && i.images.B && (i.aIs === 'before' || i.aIs === 'after')
 const ITEMS = A.items.filter(usable)
@@ -70,7 +70,7 @@ const CRITIC_SCHEMA = {
 const REFUTE_SCHEMA = { type: 'object', required: ['refuted', 'why'], properties: { refuted: { type: 'boolean' }, why: { type: 'string' } } }
 
 const pathsLine = item => `A: ${item.images.A}\nB: ${item.images.B}${item.images.R ? `\nR (a reference, not assumed to be right): ${item.images.R}` : ''}`
-const cropLine = `The plugin root, for a crop, is ${ROOT}.`
+const cropLine = `The design area's directory, for a crop, is ${ROOT}.`
 
 const criticPrompt = item => [
   'Judge these pictures.',

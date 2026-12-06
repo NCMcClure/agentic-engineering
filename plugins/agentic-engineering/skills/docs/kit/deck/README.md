@@ -90,15 +90,18 @@ before scaling; still and print draw it at scale 1, so a screenshot of
 
 The root sets `data-pt-deck-ready` only after the arrival is complete, the
 fonts are ready (`document.fonts.ready`), every image in the deck element has
-decoded, and every nested figure stage has set its own `data-pt-ready` (with
-any 3D layer painted). In present and presenter, a figure that is playing
+decoded, every `figure` block's wrapper (`data-pt-figure`) holds its stage,
+and every nested figure stage has set its own `data-pt-ready` (with any 3D
+layer painted). The wrapper is drawn at once and the stage when the figure's
+module has loaded, so a deck never says ready over a figure that is not there
+yet. In present and presenter, a figure that is playing
 live does not hold ready back. The attribute is removed whenever what is
 shown changes, and set again when that is painted. Its value is the key
 `<slide>:<step>:<view>`: the slide's id, its step, and the view, with `*` for
 both slide and step when print or notes draws the whole deck. An image that
 fails to decode, a figure the deck cannot find, a slide the query names that
-does not exist, and a treatment or block kind with no renderer each draw an
-element with `data-pt-error`.
+does not exist, a treatment or block kind with no renderer, and a chart with
+a value below 0 each draw an element with `data-pt-error`.
 
 `window.__ptDeck` is set while a deck is mounted:
 
@@ -133,9 +136,9 @@ nested figure measures itself.
 
 ## Steps and arrival
 
-A slide's `steps` is a count, or a list with one entry per step; a slide with
-a `figure` block that has `beats` and no `steps` has one step per beat after
-the first. A list reveals one item per step, the second side of a comparison
+A slide's `steps` is a whole number, the reveals it has after it arrives
+(`pt deck check` takes nothing else); a slide with a `figure` block that has
+`beats` and no `steps` has one step per beat after the first. A list reveals one item per step, the second side of a comparison
 arrives on step 1, and a figure with `beats` holds the beat of the step.
 `<Step at={n}>` in a bespoke slide is shown from step `n` on and holds its
 place before then, so nothing moves when it arrives.

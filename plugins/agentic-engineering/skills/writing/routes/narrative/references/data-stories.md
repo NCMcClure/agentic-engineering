@@ -32,8 +32,8 @@ A chart or section title says what to conclude ("Churn halved after the
 onboarding change"), not what is plotted ("Churn by month"). Write each beat's
 `summary` that way and it doubles as the title. Give each chart one accent
 color, on the finding, and grey for the rest: a second accent is a second
-claim the beat has not made. Cole Nussbaumer Knaflic's decluttering method
-and Anthropic's data-visualization guidance both teach this.
+claim the beat has not made. Cole Nussbaumer Knaflic's storytelling-with-data
+method teaches this: start in grey, and spend color only on the point.
 
 ## Never smooth the data into an arc
 
@@ -55,8 +55,8 @@ without them gets discounted.
 Each number is one `claims[]` entry, its `source` a `path:line` in the query
 output or dataset, or a URL. Every beat that uses the number cites that id,
 so a number appears in the piece only by way of its claim. Anthropic's
-investment-banking deck check treats a figure that differs between a chart and the text as a
-blocking error, and the same rule applies here: 41.8% in the chart and 42%
+investment-banking deck check flags a figure that differs from one slide to
+the next as a critical finding, and the same rule applies here: 41.8% in the chart and 42%
 in the summary are two numbers unless the claim states the rounding.
 
 ## Checks

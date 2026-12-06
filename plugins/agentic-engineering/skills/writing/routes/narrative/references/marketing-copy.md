@@ -47,8 +47,8 @@ Ask three questions of every line:
 3. Could a competitor print the same sentence?
 
 Failing the first means abstract, the second puffery, the third category
-filler: rewrite or cut. Most first headlines fail the third. The test comes
-from Corey Haines' copywriting method.
+filler: rewrite or cut. Most first headlines fail the third. The test is
+Harry Dry's, from his three rules for copy.
 
 ## Decline what cannot be supported
 

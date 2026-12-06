@@ -191,6 +191,48 @@ test("a dissolve is a soft cut with the frames it runs between, and the blended 
   assert.deepEqual(r.segments.map((s) => s.frames), [[0, 9], [16, 25]]);
 });
 
+test("a brightness ramp on a still shot is no cut: the picture's structure never changed, only how bright it is", async () => {
+  const base = synthClip({ frames: 30, seed: 4 });
+  const lit = (gain, lift) => (f, i) => ({ index: i, luma: f.luma.map((v) => Math.min(1, Math.round(255 * (v * gain(i) + lift(i))) / 255)) });
+  const ramp = (i) => Math.min(1, Math.max(0, (i - 8) / 10)); // frames 8 to 18
+  // an exposure ramp (the whole picture scaled), a lift (the whole picture offset), and a one-frame exposure step
+  for (const [what, frames] of [
+    ["an exposure ramp", base.frames.map(lit((i) => 1 + 0.6 * ramp(i), () => 0))],
+    ["a lift", base.frames.map(lit(() => 0.7, (i) => 0.25 * ramp(i)))],
+    ["a dimming ramp", base.frames.map(lit((i) => 1 - 0.5 * ramp(i), () => 0))],
+    ["an exposure step", base.frames.map(lit((i) => (i < 15 ? 0.7 : 1.1), () => 0))],
+  ]) {
+    const r = await studyClip(memorySource(frames, base), { every: 1, name: "ramp" });
+    assert.deepEqual(r.cuts, [], `${what} was read as a cut: ${JSON.stringify(r.cuts)}`);
+    assert.equal(r.segments.length, 1, `${what}: one shot`);
+    // the cut is what this pins. The motion fit assumes constant brightness, so a strong change can still colour it
+    // (the dimming ramp reads as a third of a degree of roll); nothing here may read as travel or a zoom
+    const seen = r.segments[0].recovered;
+    assert.deepEqual([seen.pan.moved, seen.tilt.moved, seen.zoom.moved], [false, false, false], `${what}: the camera did not travel or zoom`);
+    if (what === "an exposure ramp" || what === "a lift") assert.equal(r.segments[0].kind, "lock-off", what);
+  }
+  // a fade to black still ends the shot: at black there is no structure left to compare
+  const other = synthClip({ frames: 10, seed: 50, lo: 60, hi: 250 });
+  const faded = [...base.frames.slice(0, 10), ...Array.from({ length: 6 }, (_, k) => ({ luma: base.frames[9].luma.map((v) => Math.round(255 * v * (1 - (k + 1) / 6)) / 255) })), ...other.frames].map((f, i) => ({ index: i, luma: f.luma }));
+  const fade = await studyClip(memorySource(faded, base), { every: 1, name: "fade" });
+  assert.ok(fade.cuts.length >= 1, "a fade out to black, then another shot, is a cut");
+});
+
+test("a subject that fills most of the frame reads as camera motion, and every result says that it would", async () => {
+  // a textured card over 80 % of the frame slides right across a still background: the camera never moved
+  const { seg } = await studied("big-subject", { frames: 20, patch: { size: [150, 100], start: [0, 10], velocity: [1.2, 0] } });
+  assert.notEqual(seg.kind, "lock-off", "the card's own slide is taken for the camera's: the limit this test pins");
+  assert.ok(seg.recovered.pan.moved && seg.recovered.pan.frameWidths < 0, `read as a pan to the left: ${seg.recovered.pan.frameWidths} frame-widths`);
+  const STANDING = /^whether the camera or the subject moved, when the subject fills most of the frame: the largest region that moves as one is taken as the background, so a subject that large reads as camera motion/;
+  assert.ok(seg.cannot.some((c) => STANDING.test(c)), seg.cannot.join("\n"));
+  assert.ok(seg.recipe.learned.cannot.some((c) => STANDING.test(c)), "and the recipe carries it");
+  // standing: a clip with nothing of the kind in it says it too
+  for (const key of ["lock-off", "pan-ease-in-out"]) {
+    const other = (await studied(key, key === "lock-off" ? {} : { pan: 0.4, ease: "ease-in-out" })).seg;
+    assert.equal(other.cannot.filter((c) => STANDING.test(c)).length, 1, key);
+  }
+});
+
 test("a whip is not a cut: the frame that jumped is found a long way along, and the extent is flagged as an underestimate", async () => {
   const clip = synthClip({ frames: 20, pan: 0.9, ease: "whip" });
   const jump = coarseShift(clip.frames[9].luma, clip.frames[10].luma, W, H);

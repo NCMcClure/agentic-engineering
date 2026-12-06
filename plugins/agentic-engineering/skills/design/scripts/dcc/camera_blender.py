@@ -13,8 +13,13 @@ line, CAMERA_RESULT and the result as JSON, and writes the same JSON to the
 result file. The result file is the truth: no file means the run failed.
 
 Written for the slotted actions of Blender 5.0 and later (an action holds
-slots, one layer, one keyframe strip, and a channel bag per slot). Measured on
-Blender 5.2.2 LTS.
+slots, one layer, one keyframe strip, and a channel bag per slot). The calls
+this script makes were measured on Blender 5.2.2 LTS, one by one, by a probe;
+this script itself has not yet run in Blender, so its first apply is a test.
+
+Apply writes into the person's own file and saves it. Without `replace` in the
+job's target it refuses a camera that already has animation or a parent, and a
+scene whose frame rate or range it would change, and saves nothing.
 """
 import json
 import math
@@ -67,6 +72,34 @@ def _scene(name, created):
     return scene
 
 
+def _keyed(block):
+    """Whether a data-block already plays an action."""
+    return block is not None and block.animation_data is not None and block.animation_data.action is not None
+
+
+def _refusals(target, native, names):
+    """What this apply would take over in a file that already holds it, each one sentence. Nothing is changed here."""
+    found = []
+    scene = bpy.data.scenes.get(target["scene"])
+    if scene is not None:
+        start, end = int(native["frameStart"]), int(native["frameEnd"])
+        r = scene.render
+        if r.fps != native["fps"] or abs(r.fps_base - native["fpsBase"]) > 1e-6:
+            found.append("the scene %s runs at %s fps (base %s) and the move is at %s (base %s)" % (target["scene"], r.fps, r.fps_base, native["fps"], native["fpsBase"]))
+        if scene.frame_start != start or scene.frame_end != end:
+            found.append("the scene %s plays frames %d to %d and the move needs %d to %d" % (target["scene"], scene.frame_start, scene.frame_end, start, end))
+    cam = bpy.data.objects.get(names["camera"])
+    if cam is not None and cam.type == 'CAMERA':
+        if _keyed(cam) or _keyed(cam.data):
+            found.append("the camera %s already has animation, which would be cleared" % names["camera"])
+        if cam.parent is not None:
+            found.append("the camera %s is parented to %s, which would be undone" % (names["camera"], cam.parent.name))
+    aim = bpy.data.objects.get(names["aim"])
+    if aim is not None and aim.type == 'EMPTY' and _keyed(aim) and not (cam is not None and cam.parent is aim):
+        found.append("the empty %s already has animation, which would be cleared" % names["aim"])
+    return found
+
+
 def _object(scene, name, kind, data, created):
     """The object of this name, made when it is not there. One of another kind is never taken over."""
     ob = bpy.data.objects.get(name)
@@ -96,6 +129,12 @@ def _apply(job, result):
     target, native = job["target"], job["native"]
     names = _names(target)
     created = result["created"]
+    # A file the person made is not taken over on the quiet: an apply that would clear a camera's animation or
+    # its parent, or change a scene's rate or range, stops here unless the job says replace. Nothing was changed.
+    refused = [] if target.get("replace") else _refusals(target, native, names)
+    if refused:
+        raise RuntimeError("%s. Nothing was changed. Pass --replace to take them over (a camera an earlier apply keyed counts too), or give --scene and --camera names of their own"
+                           % "; ".join(refused))
     scene = _scene(target["scene"], created)
     r = scene.render
     r.fps = native["fps"]
@@ -106,6 +145,9 @@ def _apply(job, result):
     cd = cam_existing.data if cam_existing is not None and cam_existing.type == 'CAMERA' else bpy.data.cameras.new(names["data"])
     cam = _object(scene, names["camera"], 'CAMERA', cd, created)
     cd = cam.data
+    was = scene.camera
+    if was is not None and was is not cam:
+        result["warnings"].append("the scene's active camera was %s and is now %s" % (was.name, cam.name))
     scene.camera = cam
     cd.type, cd.lens_unit = 'PERSP', 'MILLIMETERS'
     cd.sensor_fit = 'HORIZONTAL'
@@ -303,7 +345,7 @@ def run(args):
         if version < OLDEST:
             raise RuntimeError("Blender %s is too old: this script needs the slotted actions of 5.0 and later" % bpy.app.version_string)
         if version != MEASURED:
-            result["warnings"].append("this is Blender %s; the script was measured on %s, so check the read-back and the first render" % (bpy.app.version_string, MEASURED_ON))
+            result["warnings"].append("this is Blender %s; the calls this script makes were measured on %s, so check the read-back and the first render" % (bpy.app.version_string, MEASURED_ON))
         for w in (job.get("native") or {}).get("warnings", []):
             result["warnings"].append(w)
         if "apply" in job["action"]:

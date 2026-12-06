@@ -229,7 +229,18 @@ export function timeline(cut) {
   return { clips, total: Number(end.toFixed(6)), joins };
 }
 
-/** When a title is on screen, in film seconds: [from, to]. */
+/**
+ * The two frames a cut sheet shows either side of a join, by frame number in the film: the last frame before the
+ * join begins to show and the first after it has gone. A fade dips through black over its duration, half in each
+ * clip, so its frames are taken outside both halves: the frame at the join itself is the black middle.
+ */
+export function joinTiles(join, fps) {
+  const frame = (t) => Math.round(t * fps);
+  if (join.type === "fade") return { before: frame(join.at - join.duration / 2) - 1, after: frame(join.at + join.duration / 2) };
+  return { before: frame(join.at) - 1, after: frame(join.at + join.duration) };
+}
+
+/** When a title is on screen, in film seconds: [from, to), the end not included. */
 export function titleSpan(title, line) {
   const clip = title.clip ? line.clips.find((c) => c.id === title.clip) : null;
   const from = (clip ? clip.start : 0) + title.at;
@@ -241,10 +252,12 @@ export function titleSpan(title, line) {
 /**
  * Check a shots file and a cut against their plan.
  * @param {{ plan: object, shots: object, cut?: object | null, resolved?: object, partial?: boolean, allowOutside?: boolean }} input
- *   `resolved` is what the command found on disk: { clips: { [id]: { kind, file, duration, outside, audio } },
- *   titles: { [id]: { file, exists, outside } }, audio: { [id]: { file, exists, outside } } }. A clip's `kind`
- *   is video, frames, still, card (a stand-in for a missing render, animatic only) or missing; `duration` is the
- *   source's length in seconds, or null when a still or not known.
+ *   `resolved` is what the command found on disk: { clips: { [id]: { kind, file, duration, outside, audio, rate,
+ *   ownSound } }, titles: { [id]: { file, image, exists, outside } }, audio: { [id]: { file, exists, outside } } }.
+ *   A clip's `kind` is video, frames, still, card (a stand-in for a missing render, animatic only) or missing;
+ *   `duration` is the source's length in seconds, or null when a still or not known; `rate` is the rate a frames
+ *   folder was rendered at ("24/1"); `ownSound` says a supplied video carries a sound stream. A title's `image`
+ *   is its own picture, `file` the one laid over (the drawn title in an animatic).
  * @returns {{ ok: boolean, clean: boolean, errors: object[], warnings: object[], kept: object[], notes: string[], timeline: object | null, coverage: object }}
  *   `ok`: nothing stops assembly. `clean`: ok, and every warning is kept.
  */
@@ -295,6 +308,12 @@ export function checkEdit({ plan, shots, cut = null, resolved = {}, partial = fa
     for (const id of both.unserved) add("shot-unused", id, `shot '${id}' is in no clip (drop it in shots.json, or cut it in)`);
 
     if (!shapeBroken) {
+      // frames are numbered at the rate they were rendered at, which is the shots file's: a cut at another rate converts them
+      const made = shots?.format?.fps, plays = cut.format.fps;
+      if (isRate(made) && rateOf(made) !== rateOf(plays)) {
+        const say = (fps) => `${Number(rateOf(fps).toFixed(3))} fps`;
+        notes.push(`[rate-converted] the cut plays at ${say(plays)} and shots.json says its shots were made at ${say(made)}: frames are read at ${say(made)} and converted, so a clip keeps its length and frames are repeated or dropped. Render at the cut's rate, or set the cut's to the shots', to play every frame once.`);
+      }
       line = timeline(cut);
       checkClips(cut, line, resolved, { add, notes, allowOutside });
       checkRules(cut, shots, plan, line, resolved, { add });
@@ -324,6 +343,11 @@ function checkClips(cut, line, resolved, { add, notes, allowOutside }) {
     if (r?.kind === "missing") add("input-missing", row.id, `clip '${row.id}': no render of shot '${row.shot}' is on disk${r?.looked ? ` (looked for ${r.looked})` : ""}`);
     else if (r?.kind === "card") notes.push(`clip '${row.id}': no render of shot '${row.shot}' yet, stood in by a card with its id and what it shows`);
     if (r?.outside && !allowOutside) add("outside-repo", row.id, `clip '${row.id}': the supplied file ${r.file} is outside the repository (--allow-outside lets it in)`);
+    if (r?.ownSound) {
+      const wav = `${String(r.file).split(/[\\/]/).at(-1).replace(/\.[^.]+$/, "")}.wav`;
+      notes.push(`[supplied-sound] clip '${row.id}': the supplied file ${r.file} carries sound, and a clip plays only its picture, so that sound is not in the film. `
+        + `To use it, write it out as a WAV (ffmpeg -i ${r.file} -vn ${wav}) and add that file to cut.json's audio as a track whose \`at\` is ${secs(row.start)} and whose \`in\` is ${secs(row.in)} and \`out\` ${secs(row.out)}.`);
+    }
     if (r && isNumber(r.duration) && row.out > r.duration + 0.5 / fps) {
       add("clip-out-of-range", row.id, `clip '${row.id}': out ${secs(row.out)} s runs past the end of its source (${secs(r.duration)} s)`);
     }
@@ -335,7 +359,7 @@ function checkClips(cut, line, resolved, { add, notes, allowOutside }) {
   for (const title of list(cut.titles)) {
     const r = resolved.titles?.[title.id];
     if (title.image && r && !r.exists) add("input-missing", title.id, `title '${title.id}': its image ${title.image} is not on disk`);
-    if (title.image && r?.outside && !allowOutside) add("outside-repo", title.id, `title '${title.id}': its image ${r.file} is outside the repository`);
+    if (title.image && r?.outside && !allowOutside) add("outside-repo", title.id, `title '${title.id}': its image ${r.image ?? title.image} is outside the repository (--allow-outside lets it in)`);
   }
   for (const track of list(cut.audio)) {
     const r = resolved.audio?.[track.id];
@@ -473,7 +497,7 @@ const Y_OF = { top: "main_h*0.08", middle: "(main_h-overlay_h)/2", bottom: "main
 /**
  * The one ffmpeg argument list that assembles a cut, and its filter graph, without running anything.
  * `resolved` is as checkEdit takes it, with each clip's `file` (a card and a still are pictures held for the
- * clip's length; frames is a folder of %06d.png starting at `start`); `titles[id].file` is the picture to lay
+ * clip's length; frames is a folder of %06d.png starting at `start`, read at its own `rate`); `titles[id].file` is the picture to lay
  * over (the drawn title, or the title's own image); `mute` lists audio roles left out.
  * @returns {{ args: string[], graph: string, inputs: { file: string, role: string, id: string }[], line: object }}
  */
@@ -490,7 +514,8 @@ export function buildAssembly(cut, resolved, { out, quality = "animatic", codec 
     const r = resolved.clips[row.id];
     let at;
     if (r.kind === "still" || r.kind === "card") at = input(["-loop", "1", "-framerate", F, "-t", secs(row.out)], r.file, "clip", row.id);
-    else if (r.kind === "frames") at = input(["-framerate", F, "-start_number", String(r.start ?? 0)], r.pattern ?? r.file, "clip", row.id);
+    // frames play at the rate they were rendered at; the fps filter below then brings them to the cut's
+    else if (r.kind === "frames") at = input(["-framerate", r.rate ?? F, "-start_number", String(r.start ?? 0)], r.pattern ?? r.file, "clip", row.id);
     else at = input([], r.file, "clip", row.id);
     const chain = [`trim=start=${secs(row.in)}:end=${secs(row.out)}`, "setpts=PTS-STARTPTS", `fps=${F}`,
       `scale=${W}:${H}:force_original_aspect_ratio=decrease`, `pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black`, "setsar=1", `format=${enc.pix}`];
@@ -519,11 +544,11 @@ export function buildAssembly(cut, resolved, { out, quality = "animatic", codec 
     made = offset + runs[r].length;
   }
 
-  // titles: a picture laid over between two times; no drawtext, so no font file is needed
+  // titles: a picture laid over from its start up to, and not on, its end (between() would hold it one frame longer); no drawtext, so no font file is needed
   list(cut.titles).forEach((title, k) => {
     const [from, to] = titleSpan(title, line);
     const at = input(["-loop", "1", "-framerate", F, "-t", T], resolved.titles[title.id].file, "title", title.id);
-    graph.push(`[${label}][${at}:v]overlay=x=(main_w-overlay_w)/2:y=${Y_OF[title.place ?? "middle"]}:enable='between(t,${secs(from)},${secs(to)})'[t${k}]`);
+    graph.push(`[${label}][${at}:v]overlay=x=(main_w-overlay_w)/2:y=${Y_OF[title.place ?? "middle"]}:enable='gte(t,${secs(from)})*lt(t,${secs(to)})'[t${k}]`);
     label = `t${k}`;
   });
   graph.push(`[${label}]format=${enc.pix}[vout]`);

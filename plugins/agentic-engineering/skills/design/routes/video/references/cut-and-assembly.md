@@ -1,6 +1,6 @@
 # Cut and assembly
 
-A film's edit is two files beside its plan in `.agents/narrative/<name>/`: `shots.json` (what each shot shows, which beats it serves) and `cut.json` (what plays when). `W` below is `../..` from the directory this file is in: the area's own directory. The command is `node "W/scripts/pl.mjs" cut check|assemble|sheet|handoff <cut.json>`; the rules are `W/scripts/lib/cut.mjs`.
+A film's edit is two files beside its plan in `.agents/narrative/<name>/`: `shots.json` (what each shot shows, which beats it serves) and `cut.json` (what plays when). `P` below is the route's `P`. The command is `P cut check|assemble|sheet|handoff <cut.json>`.
 
 ## shots.json
 
@@ -36,13 +36,13 @@ Write every shot in words before anything renders, so the cut can be checked, an
 
 - `source` picks the render (`preview`, `final`, or a source id); `in` and `out` are seconds in it.
 - A `transition` belongs to the clip it leads into. A dissolve overlaps two clips by its duration; a fade dips through black, half out and half in, and on the first clip fades in.
-- A title's `at` counts from its clip's start, else the film's. An audio track's `at` is film seconds; `in` and `out` trim the file.
+- A title's `at` counts from its clip's start, else the film's, and it is on screen for exactly its `for`. An audio track's `at` is film seconds; `in` and `out` trim the file.
+- A clip plays only its picture. A supplied video's own sound is not used: the check notes it (`[supplied-sound]`) and says how to add it as an audio track.
+- Frames are read at the shots file's rate. When the cut's rate differs, the check notes it (`[rate-converted]`): a clip keeps its length, and frames are repeated or dropped.
 
 ## What the check says
 
-`cut check` asks the shared plan checker about beats both ways, then applies the local rules; it exits 1 while anything is open.
-
-Errors stop assembly and cannot be kept, since a film built over them is wrong rather than questionable: `shape`, `plan`, `beat-unknown` (a citation of a beat the plan lacks or retired), `beat-uncovered` (leave a beat out on purpose with `omits`, or pass `--partial` while the cut is half made), `unit-idle`, `shot-unknown`, `input-missing`, `outside-repo`, and `clip-out-of-range` (a trim past its source, or dissolves that overlap inside one clip).
+`cut check` asks the shared plan checker about beats both ways, then applies the local rules; it exits 1 while anything is open. An error stops assembly and cannot be kept; each names itself and its fix. For `beat-uncovered`, leave a beat out on purpose with `omits`, or pass `--partial` while the cut is half made, never for the last check before a yes.
 
 Warnings are questions for the person:
 
@@ -63,15 +63,14 @@ Keep one on purpose with a `keep` entry, `{ "warning": "runtime-off-target", "id
 
 ## Assembly
 
-`cut assemble` checks first and writes nothing while an error stands. It runs one ffmpeg argument list from the repository's root, never through a shell, so a file name cannot become a command.
+`cut assemble` checks first and writes nothing while an error stands. It runs one ffmpeg argument list from the repository's root, never through a shell.
 
-- Each clip is trimmed and brought to the cut's rate, size and pixels; cuts and fades join through `concat`, dissolves through chained `xfade`. Titles are pictures laid over with `overlay` (the bitmap font for an animatic, the title's `image` for a final), so no font file is needed. Sound is placed and mixed over a silent bed.
-- `--quality animatic` holds a still and stands a missing render in with a card showing the shot id and its `says`, so an animatic can be cut before anything renders. `final` needs every render.
+- `--quality animatic` draws titles in the bitmap font (a final uses a title's own `image`), holds a still and stands a missing render in with a card showing the shot id and its `says`, so an animatic can be cut before anything renders. `final` needs every render.
 - `--dry-run` prints the argument list and graph and writes nothing. A supplied file outside the repository is refused without `--allow-outside`.
 
-Output goes to `.agents/perceptual/runs/video/<film>/`, with `cut.plan.json` beside it: the argument list, the ffmpeg version, and hashes of every input and the output. Metadata, bit-exact flags and one thread make a rerun on the same ffmpeg build give the same bytes. Promise no more: another build may encode differently.
+Output goes to `.agents/perceptual/runs/video/<film>/`, with `cut.plan.json` beside it: the argument list, the ffmpeg version, and hashes of every input and the output. A rerun on the same ffmpeg build gives the same bytes. Promise no more: another build may encode differently.
 
-After writing, it measures the film for the three measured warnings and reads each voiceover against the film's sound with the audio lag measure. A loud bed weakens that reading; when the correlation is low, assemble a voiceover-only stem with `--mute music --mute effects` and read the lag there. Then run `cut sheet` (a tile per clip, the frames either side of every cut) and look.
+After writing, it measures the film for the three measured warnings and reads each voiceover's lag against the film's sound. When that correlation is low, assemble a voiceover-only stem with `--mute music --mute effects` and read it there. Then run `cut sheet` (a tile per clip, and the frames either side of every cut, taken outside a fade) and look.
 
 ## Resolve
 

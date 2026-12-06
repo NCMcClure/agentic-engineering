@@ -18,20 +18,29 @@
 //             accept command writes `accepted`, and it stamps a seal,
 //             `YYYY-MM-DD:<12 hex>`: the date and a hash of the record's
 //             structure fields. An accepted record with no seal was marked by
-//             hand; one whose hash no longer matches changed since. A seal
-//             shows a change, it does not prove anyone said yes.
+//             hand; one whose hash no longer matches changed since, and
+//             nothing sets it back: the person is shown the change, and after
+//             their yes accept seals it again. A seal shows a change, it does
+//             not prove anyone said yes.
 //   coverage  Both ways: a beat no unit cites, a unit that cites no beat and
 //             carries no `frame`, a citation of an id the plan never had, and
 //             one of an id it retired.
 //
 // It never judges whether the story is good. A pass is one of two fixed
 // sentences, PASS_SHAPE or PASS_COVERAGE, and they say shape and coverage.
+// The coverage one is said only when every beat is served, or left out with a
+// reason.
 //
 // What a seal covers. Contract: every key but `state`, `seal` and `setting`.
 // Beat: `id`, `function`, `throughline`, `signpost`, `summary`, `claims`, and
 // the text of each claim it cites. Plan: `scale`, `structure`, `storyform`,
-// the order of the beat ids, and `retired`. So `telling`, `setting`, a claim's
-// `source` and a beat's `share` change freely under a seal.
+// the order of the beat ids, `retired`, the id of the picked storyline, and
+// the hash in the contract's own seal (so a contract accepted again leaves the
+// plan to be accepted again). So `telling`, `setting`, a claim's `source`, a
+// beat's `share` and a storyline's own words change freely under a seal.
+//
+// A full plan is accepted on one picked storyline, of one to three offered; a
+// light plan needs none.
 //
 // What a medium file owes: `"schema": 1`, `"plan": "<the plan's name>"`, and
 // one top-level list of units, each with an `id` and `beats` (a unit that
@@ -39,7 +48,9 @@
 // `seconds` on a unit is summed against the contract's limit; `omits`, a list
 // of { beat, why }, leaves a beat out on purpose. A prose draft cites beats
 // with one comment line per section, `<!-- beat: a, b -->` or
-// `<!-- frame: sign-off -->`; frontmatter and the H1 need none.
+// `<!-- frame: sign-off -->`; frontmatter and the H1 need none. A comment line
+// that opens on beat or frame and is not that form is a malformed marker:
+// cover fails it by line, and clean takes it out with the rest.
 //
 // CLI:
 //   node narrative-plan.mjs skeleton [--light] [--structure <id>]
@@ -53,7 +64,8 @@
 //   line of a pass is the fixed sentence, and of a failure `<file>: N error(s)`.
 //   With --json it is one object: { ok, pass, errors, warnings, notes, states }.
 //   Exit 0 passed or done; 1 a check found something, a file is not JSON, or
-//   an accept was refused; 2 usage, or a path that cannot be read.
+//   an accept was refused; 2 usage, or a path that cannot be read. A cover
+//   run with --cited-only that leaves beats unserved ends on the shape sentence.
 //
 // As a module: the functions below take parsed values and return findings.
 // Only readPlan and main read files, checkPlan only when given a repo, and
@@ -107,7 +119,7 @@ export const STRUCTURES = deepFreeze({
 export const LIMITS = deepFreeze({
   name: 40, title: 80, id: 32,
   contract: 240, message: 160, setting: 240, note: 240,
-  storylines: [2, 3], premise: 300, spine: [3, 9], spineLine: 140, differs: 160,
+  storylines: [1, 3], premise: 300, spine: [3, 9], spineLine: 140, differs: 160,
   beats: { light: [1, 6], full: [3, 32] }, summary: 140, telling: 400,
   claim: 240, storyform: 240, who: 80,
   // answer-first: the support beats a plan needs; two-throughline: beats in a row on one throughline before a warning.
@@ -120,7 +132,7 @@ export const COMMANDS = deepFreeze({
     usage: "skeleton [--light] [--structure <id>]",
     what: "print an empty plan to fill in",
     flags: { light: "bool", structure: "string" },
-    help: "Prints a plan with every field there and empty. A full plan with no --structure\nstarts as a candidate: two storylines to write, and no beats until one is picked.\n--light, with no --structure, is answer-first.",
+    help: "Prints a plan with every field there and empty. A full plan with no --structure\nstarts as a candidate: two storylines to write, and no beats until one is picked.\nWith --structure it is a draft that still needs its storyline: a full plan is\naccepted on one picked. --light, with no --structure, is answer-first and needs none.",
   },
   check: {
     usage: "check <plan> [--ready] [--require-sources] [--repo <dir>]",
@@ -132,13 +144,13 @@ export const COMMANDS = deepFreeze({
     usage: "cover <plan> <medium.json | draft.md> [--key <list>] [--cited-only]",
     what: "check the plan, then that a medium file or a draft serves its beats, both ways",
     flags: { key: "string", "cited-only": "bool" },
-    help: "  --key <list>    the top-level list that holds the units, when more than one could\n  --cited-only    a beat nothing serves yet is a note; a citation of no beat still fails",
+    help: "  --key <list>    the top-level list that holds the units, when more than one could\n  --cited-only    a beat nothing serves yet is a note, and the run then ends on the shape\n                  sentence, not the coverage one; a citation of no beat still fails",
   },
   accept: {
     usage: "accept <plan> <contract | storyline:<id> | beat:<id> | beats | plan>... [--on <YYYY-MM-DD>]",
     what: "mark records accepted and seal them, after the person's yes",
     flags: { on: "string" },
-    help: "Targets are taken in order. plan accepts every proposed beat and seals the plan; it\nis refused while the check has errors or the contract is proposed, so the light path\nis: accept <plan> contract plan. A refusal writes nothing.\n\n  --on <YYYY-MM-DD>   the date to stamp, today when left out",
+    help: "Targets are taken in order. contract is refused while the check has an error in the\ncontract. plan accepts every proposed beat and seals the plan; it is refused while\nthe check has errors, the contract is proposed, or a full plan has no picked\nstoryline, so the light path is: accept <plan> contract plan. A record that changed\nsince its seal is sealed again, and the line says so: run it only after the person\nhas seen the change and said yes. A refusal writes nothing.\n\n  --on <YYYY-MM-DD>   the date to stamp, today when left out",
   },
   clean: {
     usage: "clean <draft.md> [--skim] [--out <file>]",
@@ -174,7 +186,15 @@ const TARGET = /^(?:contract|beats|plan|storyline:.+|beat:.+)$/;
 const ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const SEAL = /^(\d{4}-\d{2}-\d{2}):([0-9a-f]{12})$/;
 const MARKER = /^\s*<!--\s*(beats?|frame)\s*:\s*(.*?)\s*-->\s*$/;
+// A comment line that opens on beat or frame in any case: a marker, or an attempt at one.
+const MARKER_LIKE = /^\s*<!--\s*(?:beats?|frame)\b/i;
 const FENCE = /^\s*(`{3,}|~{3,})/;
+// Where a sentence ends: its punctuation, any closing quote or bracket, then (looked for,
+// not taken) whitespace, any opening quote or bracket, and an uppercase letter.
+const SENTENCE_END = /[.!?]["'\u201d\u2019)\]]*(?=\s+["'\u201c\u2018(\[]*\p{Lu})/gu;
+// Text that ends inside a dotted abbreviation (p.m, e.g, U.S): the full stop after it ends no sentence.
+const DOTTED = /(?:^|[^\p{L}\p{N}.])(?:\p{L}\.)+\p{L}$/u;
+const LIST_ITEM = /^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/;
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isNumber = (v) => typeof v === "number" && Number.isFinite(v);
@@ -183,7 +203,19 @@ const list = (v) => (Array.isArray(v) ? v : []);
 const show = (v) => (v === undefined ? "undefined" : JSON.stringify(v));
 const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const quoted = (records) => records.map((r) => `'${r.id}'`).join(", ");
-const oneSentence = (s) => !/[.!?]\s+\S/.test(s.trim());
+/**
+ * Where the first sentence of `s` ends, as an index just past it, or -1 when no
+ * other sentence follows. "Dec. 15", "vs. $500" and "12 p.m. Friday" end none;
+ * a title before a name ("Dr. Shah") still reads as an ending.
+ */
+function sentenceEnd(s) {
+  for (const m of s.matchAll(SENTENCE_END)) {
+    if (m[0][0] === "." && DOTTED.test(s.slice(0, m.index))) continue;
+    return m.index + m[0].length;
+  }
+  return -1;
+}
+const oneSentence = (s) => sentenceEnd(s.trim()) === -1;
 const cites = (beat) => list(beat.claims).length > 0;
 const structureOf = (plan) => (typeof plan?.structure === "string" && Object.hasOwn(STRUCTURES, plan.structure) ? plan.structure : null);
 
@@ -225,6 +257,9 @@ export function sealOf(kind, record, plan = record) {
     body = {
       scale: record?.scale, structure: record?.structure, storyform: record?.storyform,
       beats: list(record?.beats).map((beat) => beat?.id ?? null), retired: [...list(record?.retired)].sort(),
+      // The pick the person made, and the contract as they last accepted it (the hash its seal carries).
+      storyline: list(record?.storylines).find((line) => line?.state === "picked")?.id ?? null,
+      contract: SEAL.exec(typeof record?.contract?.seal === "string" ? record.contract.seal : "")?.[2] ?? null,
     };
   } else throw new TypeError(`sealOf: kind ${show(kind)} is not contract, beat, or plan`);
   return crypto.createHash("sha256").update(`narrative-plan/1/${kind}\n${canonical(body)}`).digest("hex").slice(0, 12);
@@ -232,6 +267,11 @@ export function sealOf(kind, record, plan = record) {
 
 /** Does this record carry a seal that still matches it? */
 const sealHolds = (kind, record, plan) => SEAL.exec(typeof record.seal === "string" ? record.seal : "")?.[2] === sealOf(kind, record, plan);
+/** The date on an accepted record's seal when the record changed since, or null. */
+function changedSince(kind, record, plan) {
+  const m = SEAL.exec(typeof record.seal === "string" ? record.seal : "");
+  return m && (kind === "plan" ? record.status : record.state) === "accepted" && m[2] !== sealOf(kind, record, plan) ? m[1] : null;
+}
 
 // ---- shape -----------------------------------------------------------------
 
@@ -323,12 +363,13 @@ const RULES = {
  *   `dir` is the plan's folder, whose name the plan's has to be; `repo` resolves
  *   each path:line source against a checkout; `requireSources` makes a claim
  *   marked needs-source an error.
- * @returns {{ errors: string[], warnings: string[], notes: string[], counts: object }} Each a list of sentences.
+ * @returns {{ errors: string[], warnings: string[], notes: string[], counts: object, contract: string[] }} Each a list of
+ *   sentences; `contract` is the errors that are the contract's own (its seal aside), which accept holds the contract to.
  */
 export function checkPlan(plan, { dir = null, repo = null, requireSources = false } = {}) {
   const errors = [], warnings = [], notes = [];
   const counts = { beats: 0, accepted: 0, proposed: 0, claims: 0, needsSource: 0, storylines: 0, retired: 0 };
-  const out = { errors, warnings, notes, counts };
+  const out = { errors, warnings, notes, counts, contract: [] };
   const bad = (message) => { errors.push(message); };
   if (!isObject(plan)) { bad("the plan is not a JSON object"); return out; }
 
@@ -341,7 +382,7 @@ export function checkPlan(plan, { dir = null, repo = null, requireSources = fals
     if (value !== undefined && typeof value !== "string") { bad(`${label} is ${show(value)}, not text`); return false; }
     if (!text(value)) { bad(optional ? `${label} is empty: say it, or leave the key out` : `${label} is missing${hint}`); return false; }
     if (value.length > max) bad(`${label} is ${value.length} characters, over ${max}`);
-    if (sentence && !oneSentence(value)) bad(`${label} is more than one sentence`);
+    if (sentence && !oneSentence(value)) bad(`${label} is more than one sentence: if it is one, rephrase it so that no full stop is followed by a capital letter (a title such as Dr. reads as an ending)`);
     return true;
   };
   const oneOf = (value, label, options) => { if (!options.includes(value)) bad(`${label} ${show(value)} is not one of ${options.join(", ")}`); };
@@ -370,7 +411,7 @@ export function checkPlan(plan, { dir = null, repo = null, requireSources = fals
     const m = SEAL.exec(typeof record.seal === "string" ? record.seal : "");
     if (record.seal === undefined) bad(`${label} is accepted with no seal (marked by hand): only the accept command writes accepted`);
     else if (!m) bad(`${sealLabel} ${show(record.seal)} is not YYYY-MM-DD:<12 hex>`);
-    else if (m[2] !== sealOf(kind, record, plan)) bad(`${label} changed since accepted on ${m[1]}: set it back to ${back}, or run accept again after a yes`);
+    else if (m[2] !== sealOf(kind, record, plan)) bad(`${label} changed since accepted on ${m[1]}: show the person the change; after their yes run accept on it again, or set it back to ${back}`);
   };
 
   closed(plan, KEYS.plan, "the plan");
@@ -391,7 +432,7 @@ export function checkPlan(plan, { dir = null, repo = null, requireSources = fals
   else if (!structure) bad(`structure ${show(plan.structure)} is not one of ${NAMES.join(", ")}`);
 
   // The contract: who it is for, what it says, what should change.
-  const contract = plan.contract;
+  const contract = plan.contract, beforeContract = errors.length;
   if (!isObject(contract)) bad("contract is missing: who the piece is for, what it says, and what should change");
   else {
     closed(contract, KEYS.contract, "the contract");
@@ -409,8 +450,9 @@ export function checkPlan(plan, { dir = null, repo = null, requireSources = fals
       if (!light && !NUMERIC_LIMITS.some((key) => limits[key] !== undefined)) bad(`contract.limits sets no number: a full plan sets at least one of ${NUMERIC_LIMITS.join(", ")}`);
     }
     oneOf(contract.state, "contract.state", STATES);
-    sealed("contract", contract, "the contract", "the contract's seal", contract.state === "accepted", "proposed");
   }
+  out.contract.push(...errors.slice(beforeContract));
+  if (isObject(contract)) sealed("contract", contract, "the contract", "the contract's seal", contract.state === "accepted", "proposed");
 
   // Claims: every fact the piece asserts, and where it comes from.
   const claims = records(plan.claims, "claim");
@@ -434,14 +476,15 @@ export function checkPlan(plan, { dir = null, repo = null, requireSources = fals
   }
   counts.retired = retired.size;
 
-  // Storylines: the two or three ways the piece could go, until one is picked.
+  // Storylines: the one to three ways the piece could go, until one is picked. A full plan is accepted on the pick.
   const storylines = records(plan.storylines, "storyline");
   counts.storylines = storylines.length;
   if (plan.storylines === undefined) {
-    if (candidate) bad("status is candidate and no storylines are offered: write two or three, or set a structure and the status to draft");
+    if (candidate) bad("status is candidate and no storylines are offered: write one to three, or set a structure and the status to draft");
+    else if (accepted && !light) bad("no storyline is picked: a full plan is accepted on one picked storyline, so write one to three and run accept storyline:<id> after the person's pick");
   } else {
-    const [two, three] = LIMITS.storylines, [few, many] = LIMITS.spine;
-    if (storylines.length < two || storylines.length > three) bad(`${count(storylines.length, "storyline")}: offer ${two} or ${three}`);
+    const [least, most] = LIMITS.storylines, [few, many] = LIMITS.spine;
+    if (storylines.length < least || storylines.length > most) bad(`${count(storylines.length, "storyline")}: offer ${least} to ${most}`);
     idsOf(storylines, "storyline");
     const said = new Map();
     for (const line of storylines) {
@@ -564,6 +607,7 @@ function stateBlockers(plan) {
   if (p.status !== "accepted") out.push(`the plan is ${text(p.status) ? p.status : "without a status"}, not accepted`);
   if (p.contract?.state !== "accepted") out.push("the contract is proposed");
   if (proposed.length) out.push(`${count(proposed.length, "beat")} proposed: ${proposed.join(", ")}`);
+  if (p.scale !== "light" && !list(p.storylines).some((line) => line?.state === "picked")) out.push("no storyline is picked");
   return out;
 }
 
@@ -615,11 +659,14 @@ function put(record, key, value, after) {
  *
  * Targets, in order: `contract`; `storyline:<id>` (picked, the others dropped,
  * the plan's structure set); `beat:<id>`; `beats` (every proposed one); `plan`
- * (every proposed beat, then the plan). A beat needs an accepted contract.
+ * (every proposed beat, then the plan). `contract` is refused while checkPlan
+ * finds an error in the contract, each named. A beat needs an accepted contract.
  * `plan` is refused while the contract is proposed or the plan, as it would be
- * once accepted, fails checkPlan; `contract` listed before it in the same call
- * is accepted first. A record already accepted, whose seal still holds, keeps
- * the seal and the date it has. No key is dropped, known or not.
+ * once accepted, fails checkPlan (a full plan with no picked storyline does);
+ * `contract` listed before it in the same call is accepted first. A record
+ * already accepted, whose seal still holds, keeps the seal and the date it has;
+ * one that changed since its seal is sealed again, and its line says "accepted
+ * again: changed since <date>". No key is dropped, known or not.
  *
  * @param {object} plan
  * @param {string[]} targets
@@ -638,13 +685,20 @@ export function accept(plan, targets, { on = today(), dir = null } = {}) {
     return record.seal;
   };
   const under = "the contract is still proposed, and an accepted beat needs an accepted contract";
+  /** Seal a record and say so: "accepted", or "accepted again" when it changed since the seal it had. */
+  const seal = (kind, record, name, more = "") => {
+    const since = changedSince(kind, record, work);
+    if (kind === "plan") { work.status = "accepted"; put(work, "seal", `${on}:${sealOf("plan", work)}`, "status"); } else stamp(kind, record);
+    return since ? `${name} accepted again: changed since ${since},${more ? `${more},` : ""} seal ${record.seal}` : `${name} accepted${more}, seal ${record.seal}`;
+  };
 
   for (const target of list(targets)) {
     if (target === "contract") {
       const contract = work.contract;
       if (!isObject(contract)) refused.push("contract not accepted: the plan has no contract");
+      else if (checkPlan(work).contract.length) refused.push(...checkPlan(work).contract.map((error) => `contract not accepted: ${error}`));
       else if (contract.state === "accepted" && sealHolds("contract", contract, work)) done.push(`contract already accepted, seal ${contract.seal}`);
-      else done.push(`contract accepted, seal ${stamp("contract", contract)}`);
+      else done.push(seal("contract", contract, "contract"));
     } else if (typeof target === "string" && target.startsWith("storyline:")) {
       const id = target.slice("storyline:".length), offered = list(work.storylines).filter(isObject);
       const pick = offered.find((line) => line.id === id);
@@ -662,7 +716,7 @@ export function accept(plan, targets, { on = today(), dir = null } = {}) {
       if (!beat) refused.push(`beat '${id}' not accepted: the plan has no such beat`);
       else if (work.contract?.state !== "accepted") refused.push(`beat '${id}' not accepted: ${under}`);
       else if (beat.state === "accepted" && sealHolds("beat", beat, work)) done.push(`beat '${id}' already accepted, seal ${beat.seal}`);
-      else done.push(`beat '${id}' accepted, seal ${stamp("beat", beat)}`);
+      else done.push(seal("beat", beat, `beat '${id}'`));
     } else if (target === "beats") {
       const open = beats().filter((beat) => beat.state !== "accepted");
       if (!open.length) done.push("no beat is proposed");
@@ -673,10 +727,10 @@ export function accept(plan, targets, { on = today(), dir = null } = {}) {
       const open = beats().filter((beat) => beat.state !== "accepted");
       const already = work.status === "accepted" && !open.length && sealHolds("plan", work, work);
       for (const beat of open) stamp("beat", beat);
-      if (!already) { work.status = "accepted"; put(work, "seal", `${on}:${sealOf("plan", work)}`, "status"); }
+      const said = already ? `plan already accepted, seal ${work.seal}` : seal("plan", work, "plan", ` with ${count(beats().length, "beat")}`);
       const { errors } = checkPlan(work, { dir });
       if (errors.length) refused.push(...errors.map((error) => `plan not accepted: ${error}`));
-      else done.push(already ? `plan already accepted, seal ${work.seal}` : `plan accepted with ${count(beats().length, "beat")}, seal ${work.seal}`);
+      else done.push(said);
     } else refused.push(`${typeof target === "string" ? `'${target}'` : show(target)} is not a target: ${TARGETS}`);
   }
   return refused.length ? { plan, done: [], refused } : { plan: work, done, refused };
@@ -807,9 +861,11 @@ function scan(draft) {
     const row = { line, text: bare[i], kind: "text", fenced: false, beats: [], frame: null };
     const opens = FENCE.exec(bare[i]), marker = MARKER.exec(bare[i]);
     if (i <= closes) row.kind = "front";
-    else if (fence) { row.fenced = true; if (opens && opens[1][0] === fence && bare[i].trim() === opens[1]) fence = null; }
-    else if (opens) { row.fenced = true; fence = opens[1][0]; }
+    // A fence closes on a line of its own character alone, at least as long as the one that opened it.
+    else if (fence) { row.fenced = true; if (opens && opens[1][0] === fence[0] && opens[1].length >= fence.length && bare[i].trim() === opens[1]) fence = null; }
+    else if (opens) { row.fenced = true; fence = opens[1]; }
     else if (!bare[i].trim()) row.kind = "blank";
+    else if (!marker && MARKER_LIKE.test(bare[i])) row.kind = "malformed";
     else if (marker) {
       row.kind = "marker";
       marked = true;
@@ -825,6 +881,7 @@ function scan(draft) {
  * `<!-- frame: sign-off -->`, running to the next marker. Frontmatter and the
  * H1 need no marker, and a comment inside a code fence is not one. Other text
  * before the first marker is a unit that cites nothing, so coverage calls it idle.
+ * A malformed marker (markerProblems) starts no unit and is not counted as text.
  * @returns {{ id: string, beats: string[], frame: string | null, line: number, endLine: number, words: number }[]}
  *   `id` is `L<line>`, the line the unit starts on; lines count from 1.
  */
@@ -843,17 +900,33 @@ export function proseUnits(draft) {
 }
 
 /**
- * A draft without its marker lines, every other line as it was. With `skim`,
- * only what a reader in a hurry takes in: each heading, and the first sentence
- * of each paragraph and list item.
+ * The comment lines of a draft that try to be a marker and are not one: a line
+ * that opens `<!--` on beat or frame, in any case, and is not exactly
+ * `<!-- beat: a, b -->` or `<!-- frame: word -->` alone on its line. Left as
+ * text, such a line would serve no beat and still reach the reader.
+ * @returns {{ line: number, text: string }[]} Lines count from 1.
+ */
+export function markerProblems(draft) {
+  return scan(draft).flatMap((row, i) => (row.kind === "malformed" ? [{ line: i + 1, text: row.text.trim() }] : []));
+}
+
+/**
+ * A draft without its marker lines, malformed ones included, every other line
+ * as it was. With `skim`, only what a reader in a hurry takes in: each
+ * heading, and the first sentence of each paragraph and list item (the item's
+ * marker kept, the sentence found as sentenceEnd finds it).
  */
 export function cleanProse(draft, { skim = false } = {}) {
-  const rows = scan(draft).filter((row) => row.kind !== "marker");
+  const rows = scan(draft).filter((row) => row.kind !== "marker" && row.kind !== "malformed");
   if (!skim) return rows.map((row) => row.line).join("\n");
   const out = [];
   let para = [];
   const flush = () => {
-    if (para.length) out.push(/^.*?[.!?]["')\]]*(?=\s|$)/.exec(para.join(" "))?.[0] ?? para.join(" "));
+    if (para.length) {
+      const whole = para.join(" "), bullet = LIST_ITEM.exec(whole)?.[0] ?? "";
+      const body = whole.slice(bullet.length), end = sentenceEnd(body);
+      out.push(bullet + (end === -1 ? body : body.slice(0, end)));
+    }
     para = [];
   };
   for (const row of rows) {
@@ -1027,13 +1100,13 @@ const RUN = {
     if (prose && opts.key !== undefined) throw usage("cover", "--key names a list in a JSON medium file, and a draft has none");
     const shape = checkPlan(plan, { dir });
     const errors = shape.errors.map((error) => `${file}: ${error}`), warnings = [...shape.warnings], notes = [...shape.notes];
-    const read = prose ? { key: "sections", units: proseUnits(raw), omits: [], problems: [] } : unitsOf(parseJson(raw, mediumFile), { key: opts.key ?? null, plan: isObject(plan) ? plan : null });
+    const read = prose ? { key: "sections", units: proseUnits(raw), omits: [], problems: markerProblems(raw).map((m) => `line ${m.line} looks like a beat marker and is not one: write <!-- beat: id --> or <!-- frame: word -->, in lowercase and alone on its line`) } : unitsOf(parseJson(raw, mediumFile), { key: opts.key ?? null, plan: isObject(plan) ? plan : null });
     errors.push(...read.problems);
     const result = read.key === null ? null : coverage(plan, read.units, { omits: read.omits, citedOnly: opts["cited-only"] === true });
     if (result) {
       const byId = new Map(read.units.map((unit) => [unit.id, unit]));
       const who = (id) => (prose ? `the marker at line ${byId.get(id)?.line}` : `unit '${id}'`);
-      if (opts["cited-only"] && result.unserved.length) notes.push(`${count(result.unserved.length, "beat")} not served yet: ${result.unserved.join(", ")}`);
+      if (opts["cited-only"] && result.unserved.length) notes.push(`${count(result.unserved.length, "beat")} not served yet, so this run does not say coverage: ${result.unserved.join(", ")}`);
       else for (const id of result.unserved) errors.push(prose ? `beat '${id}' is served by no section: start one with <!-- beat: ${id} -->` : `beat '${id}' is served by no unit: cite it, or list it under omits with a why`);
       for (const id of result.idle) {
         const unit = byId.get(id), one = unit?.line === unit?.endLine;
@@ -1054,7 +1127,9 @@ const RUN = {
       if (result.proposed.length) notes.push(`${count(result.proposed.length, "cited beat")} ${result.proposed.length === 1 ? "is" : "are"} still proposed: ${result.proposed.join(", ")}`);
       for (const omit of result.omitted) notes.push(`left out with a reason: ${omit.beat} (${omit.why})`);
     }
-    return report(io, opts.json, { file: mediumFile, errors, warnings, notes, pass: PASS_COVERAGE, states: planStates(plan), more: { coverage: result } });
+    // Only a run with every beat served, or left out with a reason, says coverage: a part says shape.
+    const pass = result && !result.unserved.length ? PASS_COVERAGE : PASS_SHAPE;
+    return report(io, opts.json, { file: mediumFile, errors, warnings, notes, pass, states: planStates(plan), more: { coverage: result } });
   },
 
   accept(opts, io) {

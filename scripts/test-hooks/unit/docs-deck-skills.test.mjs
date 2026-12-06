@@ -11,7 +11,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { parseFrontmatter } from "../../lib.mjs";
 import { STRUCTURES, checkPlan, planStates } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
-import { ERRORS, NOTES, SUGGESTED, TREATMENTS, checkDeck, passSentence } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
+import { ERRORS, LIMITS, NOTES, SUGGESTED, TREATMENTS, checkDeck, newDeck, passSentence } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
 import { FINDINGS } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck-pptx.mjs";
 import { SUBCOMMANDS } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/deck.mjs";
 import { COMMANDS } from "../../../plugins/agentic-engineering/skills/docs/scripts/pt.mjs";
@@ -60,8 +60,11 @@ test("docs present route: P is the CLI, R the design area's, and every command a
   const all = documents.map(([, text]) => text).join("\n");
   for (const sub of Object.keys(SUBCOMMANDS)) assert.match(all, new RegExp(`P deck\\s+${sub}\\b`), `deck ${sub} is named`);
   for (const m of route.text.matchAll(/(?:^|[`\s])R ([a-z]+) ([a-z]+)\b/gm)) assert.deepEqual([m[1], ["add", "build", "apply"].includes(m[2])], ["review", true], `R ${m[1]} ${m[2]}`);
-  assert.match(route.text, /^R review add /m);
+  // The page is built from the route; the long line that queues a question is review.md's, which the route points at.
   assert.match(route.text, /^R review build$/m);
+  assert.doesNotMatch(route.text, /^R review add /m);
+  assert.match(route.text, /the command is in `references\/review\.md`/);
+  assert.match(ref("review.md"), /^R review add --id \S+ --title /m);
 });
 
 test("docs present route: every reference is on the route's map and exists, and no document points at one that does not", () => {
@@ -98,7 +101,9 @@ test("docs present route: the light path writes a light plan and accepts it only
   assert.match(light, /node "L\/narrative-plan\.mjs" skeleton --light/);
   assert.match(light, /in the turn after that yes/);
   assert.match(light, /node "L\/narrative-plan\.mjs" accept "[^"]+" contract plan/);
-  assert.match(light, /P deck new <name> --light/);
+  assert.match(light, /^P deck new <name> --light --targets \S+ --delivery (?:live|pre-read) --minutes \d+$/m, "the light path's command carries the slot, the delivery and the targets, so it does not stop to ask for them");
+  assert.match(light, /Four beats make five slides, the light cap/);
+  assert.equal(LIMITS.light, 5);
   assert.match(light, /No candidate looks/);
   assert.match(route.text, /node "L\/narrative-plan\.mjs" check "[^"]+" --ready/);
   assert.match(route.text, /P deck check <name> --rebind/);
@@ -117,6 +122,11 @@ test("docs present route: the three readers are agents the plugin ships, each ha
   assert.match(route.text, /say the read was not independent and show the person the sheet/);
   assert.match(route.text, /--no-titles/);
   assert.match(route.text, /titles\.txt/);
+  // The cold reader gets the titles-off sheet; the critic, asked whether a slide shows what its title says, gets the titled pictures.
+  const step6 = route.text.slice(route.text.indexOf("## 6. "), route.text.indexOf("## 7. "));
+  assert.match(step6, /\*\*Evidence\*\*, with the titles off: `P deck shots <name> --no-titles`, `P deck sheet <name> --no-titles`, then `agentic-engineering:cold-reader`/);
+  assert.match(step6, /\*\*Defects\*\*, on the titled pictures \(`web\/NN\.png`, `render\/NN\.png`\): `agentic-engineering:vision-critic`/);
+  assert.match(ref("review.md"), /the titled slides at full\s+size \(`web\/NN\.png`, or `render\/NN\.png`\), never the titles-off ones/);
 
   const cold = parseFrontmatter(fs.readFileSync(agentFile("cold-reader"), "utf8"));
   assert.equal(cold.name, "cold-reader");
@@ -205,4 +215,43 @@ test("docs present route: no em-dash and no emoji in the route, its references, 
     assert.doesNotMatch(text, /\$\{CLAUDE_PLUGIN_(ROOT|DATA)\}/, `${name}: read by path, so no variable is filled in`);
     assert.doesNotMatch(text, /\/Users\/|\/home\/|[A-Z]:\\\\/, `${name}: a machine path`);
   }
+});
+
+test("docs present route: every variant has names of its own, so no document says to copy a picture aside or names a checks file two commands write", () => {
+  for (const [name, text] of documents) {
+    assert.doesNotMatch(text, /copy (?:each|its|the two|them)[^.\n]* aside|before the next run|Copy\s+its sheet aside/i, `${name}: nothing is copied aside`);
+    assert.doesNotMatch(text, /(?<![.\w])checks\.json/, `${name}: the checks are checks.web.json and checks.pptx.json`);
+    assert.doesNotMatch(text, /writes the same `web\/NN\.png`/, name);
+  }
+  assert.match(route.text, /`web\/` and `checks\.web\.json` for the deck as it is, `web\.<look>\/` and `web\.no-titles\/` beside them, `render` and `checks\.pptx` likewise/);
+  assert.match(ref("review.md"), /`checks\.web\.json` and `checks\.pptx\.json` in the deck's scratch folder/);
+  assert.match(ref("review.md"), /`sheets\/web\.no-titles\/`/);
+  assert.match(ref("pptx.md"), /`checks\.pptx\.json`/);
+  assert.match(ref("pptx.md"), /`visualCheck`: `images`, `pdf-only`,\s+`not run` or `failed`/);
+  assert.match(ref("look.md"), /`web\.<id>\/`/);
+});
+
+test("docs present route: LibreOffice missing is found at step 3, and a .pptx alone still has a way through the look stop", () => {
+  const step3 = route.text.slice(route.text.indexOf("## 3. "), route.text.indexOf("## 4. "));
+  assert.match(step3, /The second also says whether LibreOffice \(`soffice`\) and `pdftoppm` were found/);
+  assert.match(step3, /If LibreOffice is missing, tell the person now, and that the visual check will be reported as not run/);
+  const step4 = route.text.slice(route.text.indexOf("## 4. "), route.text.indexOf("## 5. "));
+  assert.match(step4, /With no picture to show \(a \.pptx alone, and no LibreOffice\), say that nobody has seen a look, describe each in words, and ask for the pick on that/);
+  const look = ref("look.md");
+  assert.match(look, /^P deck pptx <name> --look \S+$/m);
+  assert.match(look, /^P deck render <name> --look \S+$/m);
+  assert.match(look, /`looks\/<id>\.pptx`, never the deliverable/);
+  assert.match(look, /With LibreOffice missing no picture can be made\. Then say so in those\s+words, describe each look by its roles/);
+  assert.match(look, /stating that nobody has seen either one/);
+  assert.match(look, /`shape` is not one of them when a \.pptx is a target/);
+});
+
+test("docs present route: the example deck in plan.md is the stubs deck new writes for its plan, filled in", () => {
+  const [plan, deck] = jsonBlocks(ref("plan.md"));
+  const stubs = newDeck(plan, { name: deck.name, light: true, minutes: deck.minutes });
+  assert.deepEqual(deck.slides.map((s) => [s.id, s.treatment, s.beats]), stubs.slides.map((s) => [s.id, s.treatment, s.beats]), "a title and one slide per beat, the last beat's as the close");
+  assert.deepEqual(deck.bound, stubs.bound);
+  assert.equal(deck.slides.length, plan.beats.length + 1);
+  assert.equal(deck.slides.filter((s) => s.treatment === "close").length, 1);
+  assert.match(ref("plan.md"), /wrote these five slides as stubs: a title and\s+one per beat, the last beat's as the close/);
 });

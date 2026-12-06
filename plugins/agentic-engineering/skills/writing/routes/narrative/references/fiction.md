@@ -24,7 +24,9 @@ not be the one who drives the plot.
 
 The idea of these four points of view comes from Dramatica, the theory of
 story by Melanie Anne Phillips and Chris Huntley; this route borrows the idea
-and keeps its own format.
+and keeps its own format. For a fable or a very short piece, where no second
+character presses the first and the reader is the one who changes,
+`structures.md` has the lighter `two-throughline` structure.
 
 ## The choices in `storyform`
 
@@ -41,14 +43,9 @@ in this story.
 | `driver` | optional: do the big turns start with a deed or a choice? | `action` or `decision` |
 | `limit` | optional: does the story end because time runs out, or because the options do? | `time` or `options` |
 
-Outcome and judgment are separate on purpose, and together they give four
-endings:
-
-- Reached and at peace: the win the reader hoped for.
-- Missed and not at peace: a loss on both counts.
-- Reached and not at peace: the goal won, at a price the main character pays.
-- Missed and at peace: the goal lost, and the main character settled anyway.
-  It does not call the loss good; it says the person came through it.
+Outcome and judgment are separate on purpose, so a story can reach its goal
+at a price the main character pays, or miss it and leave them settled anyway:
+that ending does not call the loss good, it says the person came through it.
 
 ## Sixteen signposts
 
@@ -130,13 +127,3 @@ author's.
 | signpost | any plot point | one of the four stages a throughline passes through, in the author's order |
 | scene | a chapter | one unit of action with a point of view, a goal and a turn |
 | storyform | a summary of the story | the plan's record of its four throughlines and the choices above |
-
-## When two throughlines serve better
-
-The lighter `two-throughline` structure runs a topic line (`setup`,
-`explore`, `reveal`, `proof`) against an audience line (`status-quo`,
-`provocation`, `new-model`, `agency`). Prefer it for a fable, a parable, or a
-very short piece whose job is to bring the reader round to one idea, where
-there is no second character pressing the first and the reader is the one who
-changes. Use the four throughlines when two people's ways of seeing collide
-and the story is about which one holds.

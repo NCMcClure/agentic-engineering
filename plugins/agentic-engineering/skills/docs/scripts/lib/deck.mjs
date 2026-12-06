@@ -17,6 +17,10 @@
 // The only reads outside the values given are through the `exists` function
 // the caller passes (does a media file exist in the repo), and the design
 // pin's colour check, which is itself pure.
+//
+// A name read from the deck (a treatment, a block kind, a role, a beat's
+// function) indexes a table only through Object.hasOwn: "toString" and
+// "constructor" are names every object answers to, and none is a treatment.
 import { checkPlan, coverage, planStates, sealOf, unitsOf, NEEDS_SOURCE } from "../../../../lib/narrative-plan.mjs";
 import { check as designCheck } from "../../../../lib/design-check.mjs";
 
@@ -106,6 +110,10 @@ export const LIMITS = freeze({
   name: 40, id: 32,
   /** A content slide's title: at least this many words, at most this many characters. */
   titleWords: 4, titleChars: 90,
+  /** A title in a script written without spaces (Chinese, Japanese, Thai) has no words to count: at least this many of its characters. */
+  titleUnspaced: 8,
+  /** A note: more lines than this in one code block. Code is not counted as words, so this is what holds it. */
+  codeLines: 12,
   /** At most this many showcase slides in a deck. */
   showcase: 3,
   /** A live deck's slides sum to at most this share of the slot. */
@@ -141,6 +149,7 @@ export const ERRORS = freeze({
   SHOWCASE: "showcase-cap",         // more than LIMITS.showcase showcase slides
   MINUTES: "minutes-missing",       // a live deck with no slot
   TIME: "time-over",                // a live deck's slides past LIMITS.slot of the slot
+  SECONDS: "seconds-zero",          // a slide of a live deck, before the appendix, with no time on the clock
   LIGHT: "light-over",              // a light deck past LIMITS.light slides
   POINTS: "words-points",           // more points in one list than the delivery takes
   POINT: "words-point",             // one point longer than the delivery takes
@@ -150,6 +159,7 @@ export const ERRORS = freeze({
   CLAIM_UNKNOWN: "claim-unknown",   // a claim id the plan does not have
   MEDIA_OUTSIDE: "media-outside",   // a media path that is a URL, absolute, or leaves the repo
   MEDIA_MISSING: "media-missing",   // a media file that is not in the repo
+  CHART_NEGATIVE: "chart-negative", // a chart value below 0, which neither target draws
   COLOUR: "look-colour",            // a raw colour in look, in a repo pinned to a design system
 });
 
@@ -169,6 +179,9 @@ export const NOTES = freeze({
   LEAD: "lead-missing",             // a slide without the block its treatment leads with
   PLAN_LIMIT: "plan-limit",         // the slides' seconds or count past the plan's contract
   PIN: "pin-unread",                // the design pin could not be read, so the colour rule did not run
+  SECTION_BLOCKS: "section-blocks", // a section slide that carries blocks, so it is held to the content rules
+  CODE_LONG: "code-long",           // a code block of more than LIMITS.codeLines lines
+  MEDIA_UNSERVED: "media-unserved", // a web deck's media outside the folder the studio serves it from
 });
 
 const KEYS = freeze({
@@ -191,8 +204,14 @@ const show = (v) => (v === undefined ? "undefined" : JSON.stringify(v));
 const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** Words in a string: runs of non-space holding a letter or a digit. */
 export const wordsIn = (s) => (typeof s === "string" ? s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length : 0);
-const labelOf = (s) => s.trim().toLowerCase().replace(/[.!?:;,]+$/, "").trim();
-const isContent = (slide) => !FRAMES.includes(slide.treatment);
+/** A title as it is compared: lowercased, runs of space as one, end punctuation off. */
+const labelOf = (s) => s.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!?:;,]+$/, "").trim();
+/** Characters of the scripts that are written without spaces between words. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/gu;
+const unspacedIn = (s) => (typeof s === "string" ? (s.match(UNSPACED) ?? []).length : 0);
+const own = (table, key) => (typeof key === "string" && Object.hasOwn(table, key) ? table[key] : undefined);
+/** A repo-relative path with its "." and ".." parts worked out. */
+const tidy = (posix) => posix.split("/").reduce((parts, p) => { if (p === "..") parts.pop(); else if (p !== "." && p !== "") parts.push(p); return parts; }, []).join("/");
 
 /** Every beat's seal as the deck's `bound` stores it: { beatId: 12 hex }. */
 export function boundOf(plan) {
@@ -215,14 +234,16 @@ function visible(block) {
  * Check a parsed deck against its parsed plan.
  * @param {unknown} deck
  * @param {unknown} plan
- * @param {{ stage?: "plan" | "final", dir?: string | null, pin?: object | null, pinProblem?: string | null, exists?: ((rel: string) => boolean) | null }} [options]
+ * @param {{ stage?: "plan" | "final", dir?: string | null, pin?: object | null, pinProblem?: string | null, exists?: ((rel: string) => boolean) | null, mediaDir?: string | null }} [options]
  *   `dir` is the deck's folder name, which `name` has to be; `pin` the repo's
  *   parsed .agents/design.json, or null when the repo is not pinned;
  *   `pinProblem` why a pin that is there could not be read; `exists` says
- *   whether a repo-relative media path is a file (left out, existence is not checked).
+ *   whether a repo-relative media path is a file (left out, existence is not checked);
+ *   `mediaDir` is the folder the studio serves this deck's media from, from the
+ *   repo's root (left out, where a web deck's media sits is not read).
  * @returns {{ ok: boolean, stage: string, errors: object[], notes: object[], slides: number, pass: string | null }}
  */
-export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null, pinProblem = null, exists = null } = {}) {
+export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null, pinProblem = null, exists = null, mediaDir = null } = {}) {
   const errors = [], notes = [];
   const bad = (code, message, slide) => errors.push(slide ? { code, message: `slide '${slide}': ${message}`, slide } : { code, message });
   const note = (code, message, slide) => notes.push(slide ? { code, message: `slide '${slide}': ${message}`, slide } : { code, message });
@@ -233,6 +254,9 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
   if (!STAGES.includes(stage)) throw new TypeError(`checkDeck: stage ${show(stage)} is not one of ${STAGES.join(", ")}`);
   if (!isObject(deck)) { bad(ERRORS.SHAPE, "the deck is not a JSON object"); return done(); }
   const final = stage === "final";
+  /** A section slide is a divider. One that carries blocks is a content slide under another name, and is held to the content rules where blocks are read. */
+  const loaded = (slide) => final && slide.treatment === "section" && list(slide.blocks).length > 0;
+  const isContent = (slide) => !FRAMES.includes(slide.treatment) || loaded(slide);
   const shape = (message, slide) => bad(ERRORS.SHAPE, message, slide);
   const closed = (record, keys, where, slide) => {
     for (const key of Object.keys(record)) if (!keys.includes(key)) shape(`unknown key '${key}' in ${where}: it holds ${keys.join(", ")}`, slide);
@@ -291,7 +315,12 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
     if (slide.state !== undefined) oneOf(slide.state, "state", SLIDE_STATES, id);
     bool(slide.cuttable, "cuttable", id);
     bool(slide.appendix, "appendix", id);
-    if (!slide.appendix && !isNumber(slide.seconds)) shape(`seconds is ${show(slide.seconds)}: how long the slide is up, a number`, id);
+    if (!slide.appendix) {
+      if (!isNumber(slide.seconds)) shape(`seconds is ${show(slide.seconds)}: how long the slide is up, a number`, id);
+      else if (live && slide.seconds <= 0) bad(ERRORS.SECONDS, `seconds is ${slide.seconds}: a live slide is on screen for some time, so its seconds are above 0 (a slide nobody presents goes to the appendix)`, id);
+      else if (slide.seconds < 0) shape(`seconds is ${slide.seconds}: a number from 0`, id);
+    }
+    if (loaded(slide)) note(NOTES.SECTION_BLOCKS, "a section slide carries blocks: a section is a divider, so with blocks it is held to the content rules (a title that states its point, seen, said, the word limits)", id);
     if (slide.frame !== undefined) {
       if (!FRAMES.includes(slide.treatment)) bad(ERRORS.FRAME, `frame ${show(slide.frame)} on a ${slide.treatment} slide: only ${FRAMES.join(" and ")} slides carry a frame`, id);
       else if (slide.frame !== slide.treatment) bad(ERRORS.FRAME, `frame ${show(slide.frame)} is not its treatment, '${slide.treatment}'`, id);
@@ -301,7 +330,10 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
       if (slide.title.length > LIMITS.titleChars) bad(ERRORS.TITLE_LENGTH, `title is ${slide.title.length} characters, over ${LIMITS.titleChars}`, id);
       if (isContent(slide)) {
         if (BARE_LABELS.includes(labelOf(slide.title))) bad(ERRORS.TITLE_LABEL, `title "${slide.title}" is a label: state the slide's point as a sentence`, id);
-        else if (wordsIn(slide.title) < LIMITS.titleWords) bad(ERRORS.TITLE_WORDS, `title "${slide.title}" has ${count(wordsIn(slide.title), "word")}: a content title states its point in at least ${LIMITS.titleWords}`, id);
+        else if (unspacedIn(slide.title)) {
+          // No spaces to count words by: the title's own characters, against a threshold of their own.
+          if (wordsIn(slide.title) < LIMITS.titleWords && unspacedIn(slide.title) < LIMITS.titleUnspaced) bad(ERRORS.TITLE_WORDS, `title "${slide.title}" has ${count(unspacedIn(slide.title), "character")} in a script written without spaces: a content title states its point in at least ${LIMITS.titleUnspaced}`, id);
+        } else if (wordsIn(slide.title) < LIMITS.titleWords) bad(ERRORS.TITLE_WORDS, `title "${slide.title}" has ${count(wordsIn(slide.title), "word")}: a content title states its point in at least ${LIMITS.titleWords}`, id);
       }
     }
     // Notes: what is seen is planned with the words; what is said by the final stage on a live deck.
@@ -321,8 +353,8 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
     const cited = list(slide.beats).filter((b) => typeof b === "string");
     if (cited.length > LIMITS.beatsPerSlide) note(NOTES.BEATS, `serves ${count(cited.length, "beat")}: more than ${LIMITS.beatsPerSlide} on one slide is usually two slides`, id);
     const fns = cited.map((b) => beatsById.get(b)?.function).filter((fn) => typeof fn === "string");
-    if (fns.length && TREATMENTS.includes(slide.treatment) && isContent(slide) && slide.treatment !== "close" && !fns.some((fn) => list(SUGGESTED[fn]).includes(slide.treatment))) {
-      note(NOTES.FIT, `a ${slide.treatment} slide for ${[...new Set(fns)].join(", ")} beats: suggested ${[...new Set(fns.flatMap((fn) => list(SUGGESTED[fn])))].join(", ")}`, id);
+    if (fns.length && TREATMENTS.includes(slide.treatment) && !FRAMES.includes(slide.treatment) && slide.treatment !== "close" && !fns.some((fn) => list(own(SUGGESTED, fn)).includes(slide.treatment))) {
+      note(NOTES.FIT, `a ${slide.treatment} slide for ${[...new Set(fns)].join(", ")} beats: suggested ${[...new Set(fns.flatMap((fn) => list(own(SUGGESTED, fn))))].join(", ")}`, id);
     }
     if (final) checkFinal(slide, id);
   }
@@ -330,12 +362,12 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
   /** What only the final stage reads on one slide: claims, steps, blocks, words, media. */
   function checkFinal(slide, id) {
     if (slide.claims !== undefined && (!Array.isArray(slide.claims) || slide.claims.some((c) => typeof c !== "string"))) shape("claims is not a list of claim ids", id);
-    const own = list(slide.claims).filter((c) => typeof c === "string");
+    const cited = list(slide.claims).filter((c) => typeof c === "string");
     const named = (claim) => {
       if (!claimIds.has(claim)) { bad(ERRORS.CLAIM_UNKNOWN, `claim '${claim}' is not a claim of the plan`, id); return; }
       if (claimIds.get(claim).source === NEEDS_SOURCE) note(NOTES.NEEDS_SOURCE, `claim '${claim}' is marked ${NEEDS_SOURCE}: the slide shows a fact nobody has sourced`, id);
     };
-    own.forEach(named);
+    cited.forEach(named);
     if (slide.steps !== undefined && !(Number.isInteger(slide.steps) && slide.steps >= 0)) shape(`steps is ${show(slide.steps)}: a whole number of reveal steps`, id);
     const steps = Number.isInteger(slide.steps) ? slide.steps : 0;
     if (slide.blocks !== undefined && !Array.isArray(slide.blocks)) { shape("blocks is not a list", id); return; }
@@ -350,7 +382,7 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
       for (const key of needs) if (block[key] === undefined) shape(`${label}: ${key} is missing`, id);
       if (block.step !== undefined && !(Number.isInteger(block.step) && block.step >= 0 && block.step <= steps)) shape(`${label}: step ${show(block.step)} is not a whole number from 0 to the slide's ${steps} steps`, id);
       if (block.claim !== undefined) { if (typeof block.claim === "string") named(block.claim); else shape(`${label}: claim ${show(block.claim)} is not a claim id`, id); }
-      if (CLAIMED.includes(block.kind) && block.claim === undefined && !own.length) bad(ERRORS.CLAIM, `${label} states a fact and names no claim: give it a claim, or the slide its claims`, id);
+      if (CLAIMED.includes(block.kind) && block.claim === undefined && !cited.length) bad(ERRORS.CLAIM, `${label} states a fact and names no claim: give it a claim, or the slide its claims`, id);
       blockShape(block, label, id);
       const pointLists = block.kind === "points" ? [block.items] : block.kind === "compare" ? [block.left?.items, block.right?.items] : [];
       for (const items of pointLists.map(list)) {
@@ -358,10 +390,14 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
         for (const item of items) if (wordsIn(item) > limits.point) bad(ERRORS.POINT, `${label}: a point of ${wordsIn(item)} words, over ${limits.point}: "${String(item).slice(0, 60)}"`, id);
       }
       total += visible(block).reduce((sum, line) => sum + wordsIn(line), 0);
+      if (block.kind === "code" && text(block.text)) {
+        const lines = block.text.replace(/\s+$/, "").split("\n").length;
+        if (lines > LIMITS.codeLines) note(NOTES.CODE_LONG, `${label} has ${lines} lines: more than ${LIMITS.codeLines} does not fit a slide at the code size, and code is not counted as words, so prose does not belong in one`, id);
+      }
       for (const key of block.kind === "image" ? ["src"] : block.kind === "clip" ? ["src", "poster"] : []) media(block[key], `${label}: ${key}`, id);
     }
     if (total > limits.total) bad(ERRORS.WORDS, `${total} words on the slide: a ${deck.delivery} slide takes ${limits.total}`, id);
-    const lead = LEADS[slide.treatment];
+    const lead = own(LEADS, slide.treatment);
     if (lead && !blocks.some((block) => isObject(block) && lead.includes(block.kind))) note(NOTES.LEAD, `a ${slide.treatment} slide with no ${lead.join(" or ")} block: its layout leads with one`, id);
   }
 
@@ -397,6 +433,7 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
         if (!text(s.name)) shape(`${label}: series ${n + 1} has no name`, id);
         if (!Array.isArray(s.values) || s.values.some((v) => !isNumber(v))) shape(`${label}: series ${n + 1} values is not a list of numbers`, id);
         else if (Array.isArray(block.categories) && s.values.length !== block.categories.length) shape(`${label}: series ${n + 1} has ${s.values.length} values and the chart ${block.categories.length} categories`, id);
+        if (Array.isArray(s.values) && s.values.some((v) => isNumber(v) && v < 0)) bad(ERRORS.CHART_NEGATIVE, `${label}: series ${n + 1} holds ${s.values.find((v) => isNumber(v) && v < 0)}: a value below 0 is drawn by neither target, so show a fall as two bars (before and after) or as a table`, id);
       });
     }
     if (block.kind === "figure") {
@@ -416,6 +453,9 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
     if (/^[a-z][a-z0-9+.-]*:/i.test(posix) || posix.startsWith("/") || parts.reduce((depth, p) => (depth < 0 ? depth : p === ".." ? depth - 1 : p === "." || p === "" ? depth : depth + 1), 0) < 0) {
       bad(ERRORS.MEDIA_OUTSIDE, `${label} '${value}' is not a path inside the repo: copy the file in and name it from the repo root`, id);
     } else if (typeof exists === "function" && !exists(posix)) bad(ERRORS.MEDIA_MISSING, `${label} '${value}' is not in the repo`, id);
+    else if (text(mediaDir) && list(deck.targets).includes("web") && !tidy(posix).startsWith(`${tidy(mediaDir)}/`)) {
+      note(NOTES.MEDIA_UNSERVED, `${label} '${value}' is not under ${tidy(mediaDir)}/: the studio serves a deck's media from there only, so the web deck will not show it. Copy the file in and name it from the repo's root`, id);
+    }
   }
 
   // ---- the look: shape, and no raw colour in a pinned repo ----
@@ -456,7 +496,7 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
     for (const { unit, beat } of cover.unknown) bad(ERRORS.UNKNOWN, `cites '${beat}', which is not a beat of the plan`, unit);
     for (const { unit, beat } of cover.retired) bad(ERRORS.RETIRED, `cites '${beat}', a beat the plan retired`, unit);
     const why = { "no-reason": "says no why", served: "is served by a slide", unknown: "is not a beat of the plan", retired: "is a retired beat", twice: "is left out twice" };
-    for (const omit of cover.badOmits) bad(ERRORS.OMIT, `omits '${omit.beat}', which ${why[omit.problem] ?? omit.problem}`);
+    for (const omit of cover.badOmits) bad(ERRORS.OMIT, `omits '${omit.beat}', which ${own(why, omit.problem) ?? omit.problem}`);
     if (cover.proposed.length) note(NOTES.PROPOSED, `${count(cover.proposed.length, "served beat")} still proposed: ${cover.proposed.join(", ")}`);
     const timed = slides.filter((s) => !s.appendix && isNumber(s.seconds)).reduce((sum, s) => sum + s.seconds, 0);
     const cap = isObject(plan.contract?.limits) ? plan.contract.limits : {};
@@ -516,9 +556,10 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
 export const findingLine = (kind, f) => `${kind}: ${f.code}: ${f.message}`;
 
 /**
- * A new deck over a plan: a title slide, one stub slide per beat, and a close
- * that cites the last beat. Titles start as the beat's summary; the rest is
- * left for the words-only stop.
+ * A new deck over a plan: a title slide and one stub slide per beat, the last
+ * beat's being the close (a deck ends on its ask or its point, so no beat is
+ * cited by two stubs). That is beats + 1 slides. Titles start as the beat's
+ * summary; the rest is left for the words-only stop.
  * @param {object} plan The parsed plan.
  * @param {{ name: string, light?: boolean, targets?: string[], delivery?: string, minutes?: number | null, aspect?: string }} options
  */
@@ -529,8 +570,10 @@ export function newDeck(plan, { name, light = false, targets = ["web"], delivery
   const slide = (fields) => ({ ...fields, tier: "standard", seconds: 0, notes: { seen: "", said: "" }, state: "planned" });
   const slides = [
     slide({ id: free("title"), beats: [], frame: "title", title: text(plan.title) ? plan.title : name, treatment: "title" }),
-    ...beats.map((b) => slide({ id: b.id, beats: [b.id], title: typeof b.summary === "string" ? b.summary.replace(/\.$/, "") : "", treatment: list(SUGGESTED[b.function])[0] ?? "statement" })),
-    slide({ id: free("close"), beats: beats.length ? [beats.at(-1).id] : [], title: "", treatment: "close" }),
+    ...beats.map((b, i) => slide({
+      id: b.id, beats: [b.id], title: typeof b.summary === "string" ? b.summary.replace(/\.$/, "") : "",
+      treatment: i === beats.length - 1 ? "close" : list(own(SUGGESTED, b.function))[0] ?? "statement",
+    })),
   ];
   // An even share of the room the clock leaves, in whole seconds; a minute a slide when there is no clock.
   const each = isNumber(minutes) && minutes > 0 ? Math.max(1, Math.floor((minutes * 60 * (LIMITS.slot - 0.05)) / slides.length)) : 60;

@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { accept, sealOf, STRUCTURES } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
-import { ERRORS, LIMITS, NOTES, SUGGESTED, boundOf, checkDeck, passSentence } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
+import { accept, sealOf, skeleton, STRUCTURES } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
+import { ERRORS, LIMITS, NOTES, SUGGESTED, boundOf, checkDeck, ghostTitles, newDeck, passSentence, planRows } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
 import { SUBCOMMANDS, run } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/deck.mjs";
 import { COMMANDS } from "../../../plugins/agentic-engineering/skills/docs/scripts/pt.mjs";
 import { REPO, runNode, tempDir, write } from "./helpers.mjs";
@@ -22,7 +22,7 @@ const FORBIDDEN = /\bvalid\b|\bcomplete\b|deck is good|looks good|ready to prese
 
 /** A drafted answer-first plan for a live talk, with nothing to find in it. `edit` runs before anything is sealed. */
 function draftPlan(edit = () => {}) {
-  const plan = {
+  const raw = {
     schema: 1, name: NAME, title: "Why the team tier needs a new price", kind: "talk", scale: "full", structure: "answer-first", status: "draft",
     contract: {
       audience: "The leadership team, who set prices once a quarter.",
@@ -34,6 +34,11 @@ function draftPlan(edit = () => {}) {
       limits: { minutes: 15 },
       state: "proposed",
     },
+    storylines: [{
+      id: "raise-it", structure: "answer-first", premise: "Say the new price first, then what it pays for and who stays.",
+      spine: ["The price goes to 24 dollars a seat.", "A seat costs more to support than it brings in.", "The teams that matter stay."],
+      differs: "It opens on the number, not on the cost.", state: "proposed",
+    }],
     beats: [
       { id: "the-answer", function: "answer", summary: "Raise the team tier to 24 dollars a seat this quarter.", telling: "Open on the number.", state: "proposed" },
       { id: "support-cost", function: "support", summary: "Supporting a team seat costs more than the seat brings in.", telling: "One line of arithmetic.", claims: ["cost-per-seat"], state: "proposed" },
@@ -49,7 +54,10 @@ function draftPlan(edit = () => {}) {
     ],
     retired: [],
   };
-  edit(plan);
+  edit(raw);
+  // A full plan is accepted on one picked storyline: the module's own accept makes the pick, as the person's would.
+  const { plan, refused } = accept(raw, ["storyline:raise-it"], { on: ON });
+  assert.deepEqual(refused, [], "the factory's storyline is picked");
   return plan;
 }
 /** The same plan as accept leaves it, after the person's yes. */
@@ -138,6 +146,8 @@ const CASES = {
   [ERRORS.MEDIA_OUTSIDE]: (d) => { slide(d, "the-answer").blocks.push({ kind: "image", src: "https://example.com/a.png" }); },
   [ERRORS.MEDIA_MISSING]: (d) => { slide(d, "the-answer").blocks.push({ kind: "image", src: "media/price.png", alt: "The new price" }); },
   [ERRORS.COLOUR]: () => null, // needs a pin: its own test below
+  [ERRORS.SECONDS]: (d) => { slide(d, "the-risk").seconds = 0; },
+  [ERRORS.CHART_NEGATIVE]: (d) => { slide(d, "last-increase").blocks.push({ kind: "chart", categories: ["Small", "Large"], series: [{ name: "Change", values: [2, -1] }], claim: "churn-2025" }); },
 };
 
 test("every hard finding has a minimal failing case, named for its rule", () => {
@@ -399,27 +409,30 @@ test("--rebind rewrites bound from the plan as it is; a beat changed since shows
   assert.deepEqual(Object.keys(written).slice(-2), ["bound", "slides"], "bound keeps its place");
 });
 
-test("new writes a title, a stub per beat and a close; refuses a deck that is there and a plan not accepted", async (t) => {
+test("new writes a title and a stub per beat, the last beat's as the close; refuses a deck that is there and a plan not accepted", async (t) => {
   const plan = acceptedPlan();
   const dir = repoWith(t, { plan, deck: null });
   const made = await deck(dir, ["new", NAME, "--targets", "web,pptx", "--minutes", "20"]);
   assert.equal(made.code, 0, made.err);
+  assert.match(made.out, /7 slides \(a title and one per beat, the last beat's as the close\)/);
   const written = JSON.parse(fs.readFileSync(deckFile(dir), "utf8"));
-  assert.equal(written.slides.length, plan.beats.length + 2);
+  assert.equal(written.slides.length, plan.beats.length + 1);
   assert.equal(written.slides[0].treatment, "title");
   assert.equal(written.slides[0].frame, "title");
   assert.equal(written.slides.at(-1).treatment, "close");
   assert.deepEqual(written.slides.at(-1).beats, ["the-ask"]);
-  assert.deepEqual(written.slides.slice(1, -1).map((s) => s.beats[0]), plan.beats.map((b) => b.id));
+  assert.equal(written.slides.filter((s) => s.treatment === "close").length, 1, "one close");
+  assert.deepEqual(written.slides.slice(1).map((s) => s.beats), plan.beats.map((b) => [b.id]), "no beat is cited by two stubs");
   assert.deepEqual(written.bound, boundOf(plan));
   assert.deepEqual([written.medium, written.plan, written.name, written.path, written.delivery, written.aspect, written.minutes], ["deck", NAME, NAME, "full", "live", "16:9", 20]);
   assert.deepEqual(written.targets, ["web", "pptx"]);
   const sum = written.slides.reduce((s, x) => s + x.seconds, 0);
   assert.ok(sum <= 20 * 60 * LIMITS.slot, `the stubs fit the slot: ${sum}`);
-  // The close has no title yet, so the words-only check says what to write.
+  assert.ok(written.slides.every((s) => s.seconds > 0), "no stub starts at zero seconds");
+  // Nothing says what is seen yet, so the words-only check says what to write.
   const words = await deck(dir, ["check", NAME, "--stage", "plan"]);
   assert.equal(words.code, 1);
-  assert.match(words.out, /slide 'close': title is ""/);
+  assert.match(words.out, /slide 'the-ask': notes\.seen is ""/);
 
   const again = await deck(dir, ["new", NAME]);
   assert.equal(again.code, 1);
@@ -439,6 +452,66 @@ test("new writes a title, a stub per beat and a close; refuses a deck that is th
   const shape = await deck(broke, ["new", NAME, "--light"]);
   assert.equal(shape.code, 1);
   assert.match(shape.err, /error: plan-shape: the plan: title is missing/);
+});
+
+/** A light plan of `n` beats, written from the shared module's own skeleton and accepted by its own accept. */
+function lightPlan(n = 4) {
+  const plan = skeleton({ light: true });
+  Object.assign(plan, { name: NAME, title: "Cold start, from 4.1 seconds to 1.6" });
+  Object.assign(plan.contract, {
+    audience: "The mobile team at Thursday's demo, who all felt the slow launch.",
+    change: "They agree to keep the lazy-loading rule.",
+    message: "Loading three modules on first use cut cold start from 4.1 seconds to 1.6.",
+    context: "presented-live",
+  });
+  const beat = (id, fn, summary) => ({ id, function: fn, summary, state: "proposed" });
+  plan.beats = [
+    beat("faster", "answer", "Cold start fell from 4.1 seconds to 1.6 once three modules loaded on first use."),
+    ...Array.from({ length: n - 2 }, (_, i) => beat(`reason-${i + 1}`, "support", `Module ${i + 1} of the ones loaded at launch is needed by few sessions.`)),
+    beat("keep-the-rule", "ask", "Keep the rule: a module that is not on the first screen loads on first use."),
+  ];
+  const done = accept(plan, ["contract", "plan"], { on: ON });
+  assert.deepEqual(done.refused, [], "the light plan accepts");
+  return done.plan;
+}
+
+test("new --light on a 4-beat plan writes 5 slides that pass the words-only check once the titles and what is seen are filled", async (t) => {
+  const plan = lightPlan(4);
+  const dir = repoWith(t, { plan, deck: null });
+  const made = await deck(dir, ["new", NAME, "--light", "--targets", "web", "--delivery", "live", "--minutes", "5"]);
+  assert.equal(made.code, 0, made.err);
+  assert.doesNotMatch(made.out, /light cap|at most 5/);
+  const written = JSON.parse(fs.readFileSync(deckFile(dir), "utf8"));
+  assert.equal(written.slides.length, 5);
+  assert.equal(written.path, "light");
+  for (const s of written.slides.slice(1)) { s.title = `${s.title.split(" ").slice(0, 8).join(" ")}`; s.notes.seen = "One line, large."; }
+  fs.writeFileSync(deckFile(dir), JSON.stringify(written, null, 2) + "\n");
+  const words = await deck(dir, ["check", NAME, "--stage", "plan"]);
+  assert.equal(words.code, 0, words.out);
+  assert.equal(words.out.trim().split("\n").at(-1), passSentence(5));
+});
+
+test("new --light says when the plan's beats take a light deck past its five slides", async (t) => {
+  for (const n of [5, 6]) {
+    const dir = repoWith(t, { plan: lightPlan(n), deck: null });
+    const made = await deck(dir, ["new", NAME, "--light", "--minutes", "5"]);
+    assert.equal(made.code, 0, made.err);
+    assert.match(made.out, new RegExp(`^note: a light deck holds at most 5 slides and this one starts with ${n + 1}`, "m"));
+    assert.match(made.out, /put two beats on one slide, leave a beat out in omits with a why, or take the full path/);
+    const asJson = repoWith(t, { plan: lightPlan(n), deck: null });
+    assert.equal(JSON.parse((await deck(asJson, ["new", NAME, "--light", "--minutes", "5", "--json"])).out).notes.length, 1);
+  }
+});
+
+test("new on a live deck with no slot anywhere asks for the minutes, writes nothing, and is not a usage error", async (t) => {
+  const dir = repoWith(t, { plan: lightPlan(4), deck: null });
+  const asked = await deck(dir, ["new", NAME, "--light"]);
+  assert.equal(asked.code, 1);
+  assert.match(asked.err, /^nothing written: a live deck is planned against its slot/);
+  assert.match(asked.err, /Ask the person how many minutes they have, then add --minutes <N>/);
+  assert.match(asked.err, /--delivery pre-read/);
+  assert.equal(fs.existsSync(deckFile(dir)), false);
+  assert.equal((await deck(dir, ["new", NAME, "--light", "--delivery", "pre-read"])).code, 0, "a pre-read has no slot to ask for");
 });
 
 test("show prints the words-only table; show --titles writes numbered titles and nothing else", async (t) => {
@@ -492,4 +565,142 @@ test("the deck's source never calls process.exit", () => {
   for (const rel of ["scripts/lib/deck.mjs", "scripts/commands/deck.mjs", "scripts/pt.mjs"]) {
     assert.doesNotMatch(fs.readFileSync(path.join(DOCS, rel), "utf8"), /process\.exit\s*\(/, rel);
   }
+});
+
+// ---- two ways past the check, and what a title, a code block and a chart are held to ----
+
+test("zero seconds on the clock: a live slide is up for some time, a pre-read may hold zeros, and the appendix is off the clock", () => {
+  const zeroed = broken((d) => { for (const s of d.slides) s.seconds = 0; });
+  has(zeroed, ERRORS.SECONDS);
+  assert.equal(zeroed.errors.filter((f) => f.code === ERRORS.SECONDS).length, 7, "every slide of a live deck");
+  assert.equal(zeroed.pass, null, "'budgets kept' is not said of a deck with no time on it");
+  assert.match(zeroed.errors.find((f) => f.code === ERRORS.SECONDS).message, /slide 'title': seconds is 0: a live slide is on screen for some time/);
+  assert.equal(broken((d) => { d.delivery = "pre-read"; for (const s of d.slides) s.seconds = 0; }).ok, true);
+  assert.equal(broken((d) => { d.slides.push({ ...slide(d, "the-risk"), id: "backup", title: "The numbers behind the risk, in full", appendix: true, seconds: 0 }); }).ok, true);
+  has(broken((d) => { slide(d, "the-risk").seconds = -30; }), ERRORS.SECONDS);
+  has(broken((d) => { d.delivery = "pre-read"; slide(d, "the-risk").seconds = -30; }), ERRORS.SHAPE);
+  has(broken(CASES[ERRORS.SECONDS], { stage: "plan" }), ERRORS.SECONDS);
+});
+
+test("a section slide carries no blocks: with blocks it is held to the content rules", () => {
+  const section = { id: "evidence", beats: [], frame: "section", title: "Results", treatment: "section", tier: "standard", seconds: 5 };
+  assert.deepEqual(broken((d) => { d.slides.splice(2, 0, { ...section }); }).errors, [], "a bare divider may be a label");
+  const loaded = broken((d) => { d.slides.splice(2, 0, { ...section, blocks: [{ kind: "points", items: ["Churn fell", "Revenue rose"] }] }); });
+  notes(loaded, NOTES.SECTION_BLOCKS);
+  has(loaded, ERRORS.TITLE_LABEL);
+  has(loaded, ERRORS.SAID);
+  assert.ok(loaded.errors.some((f) => f.code === ERRORS.SHAPE && /slide 'evidence': notes\.seen is missing/.test(f.message)));
+  const crowded = broken((d) => { d.slides.splice(2, 0, { ...section, title: "What the last increase showed us all", notes: { seen: "A wall of words", said }, blocks: [{ kind: "text", text: "word ".repeat(40) }] }); });
+  has(crowded, ERRORS.WORDS);
+  assert.equal(broken((d) => { d.slides.splice(2, 0, { ...section, title: "What the last increase showed us all", notes: { seen: "Two points", said }, blocks: [{ kind: "points", items: ["Churn fell"] }] }); }).ok, true, "a section that meets the content rules passes, with the note");
+  assert.deepEqual(broken((d) => { d.slides.splice(2, 0, { ...section, blocks: [{ kind: "points", items: ["Churn fell"] }] }); }, { stage: "plan" }).errors, [], "the words-only stop does not read blocks");
+});
+
+test("code is not counted as words, and a code block past its line cap is a note", () => {
+  assert.equal(LIMITS.codeLines, 12);
+  const code = (lines) => (d) => { slide(d, "the-answer").blocks = [{ kind: "code", text: Array.from({ length: lines }, (_, i) => `this line ${i} is prose hiding in a code block`).join("\n") }]; };
+  const short = broken(code(12));
+  assert.deepEqual([short.errors, short.notes.filter((f) => f.code === NOTES.CODE_LONG)], [[], []]);
+  const long = broken(code(13));
+  assert.deepEqual(long.errors, [], "code is left out of the word count");
+  assert.match(long.notes.find((f) => f.code === NOTES.CODE_LONG).message, /slide 'the-answer': block 1 \(code\) has 13 lines: more than 12/);
+});
+
+test("titles that differ only by case or inner whitespace are the same title", () => {
+  const twice = broken((d) => { slide(d, "the-risk").title = "The  teams that STAY are the ones on shared   billing."; });
+  has(twice, ERRORS.TITLE_TWICE);
+  assert.equal(broken((d) => { slide(d, "the-risk").title = "The teams that stay are the ones on card billing"; }).ok, true);
+});
+
+test("a title in a script written without spaces is counted in characters, against a named threshold", () => {
+  assert.equal(LIMITS.titleUnspaced, 8);
+  assert.equal(broken((d) => { slide(d, "the-answer").title = "\u7f13\u5b58\u628a\u52a0\u8f7d\u65f6\u95f4\u51cf\u534a\u4e86"; }).ok, true, "ten Han characters state a point");
+  assert.equal(broken((d) => { slide(d, "the-answer").title = "\u30ad\u30e3\u30c3\u30b7\u30e5\u3067\u8aad\u307f\u8fbc\u307f\u304c\u534a\u5206\u306b\u306a\u3063\u305f"; }).ok, true, "and Japanese");
+  const short = broken((d) => { slide(d, "the-answer").title = "\u7ed3\u679c\u5f88\u597d"; });
+  has(short, ERRORS.TITLE_WORDS);
+  assert.match(short.errors.find((f) => f.code === ERRORS.TITLE_WORDS).message, /has 4 characters in a script written without spaces: a content title states its point in at least 8/);
+  has(broken((d) => { slide(d, "the-answer").title = "Prices go up"; }), ERRORS.TITLE_WORDS);
+});
+
+test("a name that is a property every object inherits is a finding, never a crash", () => {
+  for (const word of ["toString", "constructor", "__proto__", "hasOwnProperty", "valueOf"]) {
+    for (const edit of [
+      (d) => { slide(d, "the-answer").treatment = word; },
+      (d) => { slide(d, "the-answer").blocks = [{ kind: word }]; },
+      (d) => { d.aspect = word; },
+      (d) => { d.delivery = word; },
+      (d) => { slide(d, "the-answer").tier = word; },
+      // Defined, not assigned: assigning to __proto__ sets no key of the object's own.
+      (d) => { Object.defineProperty(d.look.roles, word, { value: "#111111", enumerable: true }); },
+      (d, p) => { p.beats[0].function = word; },
+    ]) {
+      const result = broken(edit, { exists: () => true });
+      assert.equal(result.ok, false, word);
+      assert.ok(result.errors.every((f) => typeof f.message === "string"), word);
+    }
+  }
+});
+
+test("a negative chart value is refused: neither target draws below the axis", () => {
+  const result = broken(CASES[ERRORS.CHART_NEGATIVE]);
+  assert.match(result.errors.find((f) => f.code === ERRORS.CHART_NEGATIVE).message, /slide 'last-increase': block 2 \(chart\): series 1 holds -1: a value below 0 is drawn by neither target/);
+});
+
+test("media the studio will not serve is a note on a web deck, and only there", () => {
+  const mediaDir = `.agents/picture-this/figures/decks/${NAME}/media`;
+  const image = (src) => (d) => { slide(d, "the-answer").blocks.push({ kind: "image", src, alt: "The new price" }); };
+  const elsewhere = broken(image("docs/img/price.png"), { exists: () => true, mediaDir });
+  assert.equal(elsewhere.ok, true, "a note, never a failure");
+  assert.match(elsewhere.notes.find((f) => f.code === NOTES.MEDIA_UNSERVED).message, /slide 'the-answer': block 2 \(image\): src 'docs\/img\/price\.png' is not under \.agents\/picture-this\/figures\/decks\/q3-pricing\/media\/: the studio serves a deck's media from there only/);
+  assert.deepEqual(broken(image(`${mediaDir}/price.png`), { exists: () => true, mediaDir }).notes, []);
+  assert.deepEqual(broken(image(`./${mediaDir}/sub/../price.png`), { exists: () => true, mediaDir }).notes, []);
+  assert.deepEqual(broken((d) => { image("docs/img/price.png")(d); d.targets = ["pptx"]; }, { exists: () => true, mediaDir }).notes, [], "a .pptx reads the file from the repo");
+  assert.deepEqual(broken(image("docs/img/price.png"), { exists: () => true }).notes, [], "not asked without the folder");
+  const clip = broken((d) => { slide(d, "the-answer").blocks.push({ kind: "clip", src: `${mediaDir}/a.mp4`, poster: "posters/a.png" }); }, { exists: () => true, mediaDir });
+  assert.equal(clip.notes.filter((f) => f.code === NOTES.MEDIA_UNSERVED).length, 1, "a clip's poster too");
+});
+
+test("check hands the checker the deck's media folder, so the note is printed by the command", async (t) => {
+  const plan = acceptedPlan();
+  const d = goodDeck(plan);
+  slide(d, "the-answer").blocks.push({ kind: "image", src: "docs/price.png", alt: "The new price" });
+  const dir = repoWith(t, { plan, deck: d });
+  write(dir, "docs/price.png", "png");
+  const out = await deck(dir, ["check", NAME]);
+  assert.equal(out.code, 0, out.out);
+  assert.match(out.out, /^note: media-unserved: slide 'the-answer': block 2 \(image\): src 'docs\/price\.png' is not under \.agents\/picture-this\/figures\/decks\/q3-pricing\/media\//m);
+});
+
+// ---- the plan-shaping helpers, run -------------------------------------------
+
+test("newDeck: a title and one stub per beat, the last the close, ids kept apart from a beat named title", () => {
+  const plan = acceptedPlan();
+  const made = newDeck(plan, { name: NAME, minutes: 20 });
+  assert.deepEqual(made.slides.map((s) => s.id), ["title", ...plan.beats.map((b) => b.id)]);
+  assert.deepEqual(made.slides.map((s) => s.treatment), ["title", "statement", "points", "number", "points", "points", "close"]);
+  assert.deepEqual(made.slides.map((s) => s.title), [plan.title, ...plan.beats.map((b) => b.summary.replace(/\.$/, ""))]);
+  assert.equal(new Set(made.slides.map((s) => s.seconds)).size, 1, "an even share");
+  assert.equal(made.slides[0].seconds, Math.floor((20 * 60 * 0.85) / 7));
+  assert.equal(newDeck(plan, { name: NAME, delivery: "pre-read" }).slides[0].seconds, 60, "a minute a slide with no clock");
+  assert.equal(Object.hasOwn(newDeck(plan, { name: NAME, delivery: "pre-read" }), "minutes"), false);
+  const clash = newDeck({ ...plan, beats: [{ ...plan.beats[0], id: "title" }, plan.beats[1]] }, { name: NAME, minutes: 5 });
+  assert.deepEqual(clash.slides.map((s) => s.id), ["title-2", "title", "support-cost"]);
+  assert.deepEqual(clash.slides.map((s) => s.treatment), ["title", "statement", "close"]);
+  const odd = newDeck({ ...plan, beats: [{ ...plan.beats[0], function: "constructor" }, plan.beats[1]] }, { name: NAME, minutes: 5 });
+  assert.equal(odd.slides[1].treatment, "statement", "a function the table does not know gets a statement, not a crash");
+  assert.deepEqual(newDeck({ ...plan, beats: [] }, { name: NAME, minutes: 5 }).slides.map((s) => s.treatment), ["title"]);
+});
+
+test("planRows and ghostTitles: the words-only rows, and the numbered titles before the appendix", () => {
+  const d = goodDeck();
+  d.slides.push({ ...slide(d, "the-risk"), id: "backup", title: "The numbers behind the risk, in full", appendix: true });
+  const rows = planRows(d);
+  assert.deepEqual(rows[2], { n: 3, id: "support-cost", title: "A team seat costs more to support than it brings in", treatment: "number", tier: "enhanced", seconds: 90, seen: "31 dollars against 18", said, appendix: false });
+  assert.equal(rows.at(-1).appendix, true);
+  assert.deepEqual(planRows(null), []);
+  const ghost = ghostTitles(d).split("\n");
+  assert.equal(ghost.length, 8, "seven titles and the last line's end");
+  assert.equal(ghost[0], "1. Why the team tier needs a new price");
+  assert.equal(ghost[6], "7. Approve the new price at Thursday's review");
+  assert.doesNotMatch(ghostTitles(d), /in full/);
 });

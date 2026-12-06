@@ -60,7 +60,7 @@ export type SlidePlan = {
   appendix?: boolean;
   notes?: { seen?: string; said?: string };
   blocks?: Block[];
-  /** How many reveal steps the slide has: a count, or a list with one entry per step. */
+  /** How many reveal steps the slide has: a whole number, which is all `pt deck check` takes. */
   steps?: number | unknown[];
   [key: string]: unknown;
 };

@@ -9,14 +9,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import zlib from "node:zlib";
+import { spawnSync } from "node:child_process";
 import { REPO, tempDir, tempRepo } from "./helpers.mjs";
 
 const DOCS = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
 const lib = (f) => path.join(DOCS, "scripts", "lib", f);
-const { planPptx, dumpPptx, dumpMarkdown, checkDump, pptxPass, estimateLines, containIn, FINDINGS, MASTERS, PLACEHOLDER } = await import(lib("deck-pptx.mjs"));
-const { resolveLook, hexOf, familyOf, KIT_COLOURS, KIT_FONTS } = await import(lib("deck-look.mjs"));
+const { planPptx, dumpPptx, dumpMarkdown, checkDump, pptxPass, estimateLines, containIn, BLOCKING, FINDINGS, MASTERS, PLACEHOLDER } = await import(lib("deck-pptx.mjs"));
+const { resolveLook, mergeLook, tokensIn, hexOf, familyOf, KIT_COLOURS, KIT_FONTS } = await import(lib("deck-look.mjs"));
 const { readZip, ZipError } = await import(lib("zip.mjs"));
-const { findSoffice, sofficeArgs, pdfPages, pathUrl } = await import(lib("office.mjs"));
+const { findSoffice, sofficeArgs, pdfPages, runTool } = await import(lib("office.mjs"));
 const { lockHash } = await import(lib("studio.mjs"));
 const { pptxLayout, pptxDownload } = await import(lib("pptx-home.mjs"));
 const { applySpec, main: writeMain } = await import(path.join(DOCS, "pptx", "write.mjs"));
@@ -233,6 +234,136 @@ test("the look: a token role resolves from the pin, and falls back to the kit wi
   assert.equal(familyOf("system-ui, sans-serif"), null);
 });
 
+test("the look merge: a candidate's keys win and its roles join the deck's, with nothing shared and nothing inherited", () => {
+  const base = { roles: { accent: "#111111", ink: "#222222" }, scale: 1, titleSlide: "left" };
+  const over = { roles: { accent: "#cc6600", display: "Georgia, serif" }, titleSlide: "band" };
+  const merged = mergeLook(base, over);
+  assert.deepEqual(merged, { roles: { accent: "#cc6600", ink: "#222222", display: "Georgia, serif" }, scale: 1, titleSlide: "band" });
+  assert.deepEqual(base.roles, { accent: "#111111", ink: "#222222" }, "the deck's own look is not changed");
+  assert.notEqual(merged.roles, base.roles);
+  assert.deepEqual(mergeLook(base, null), base);
+  assert.deepEqual(mergeLook(undefined, over), over);
+  assert.deepEqual(mergeLook("nope", { dark: true }), { dark: true, roles: {} });
+  assert.deepEqual(mergeLook({ roles: "nope" }, { roles: null }), { roles: {} });
+});
+
+test("the title slide is set the same in both targets when the look says nothing: centred, as the kit's stylesheet has it", () => {
+  assert.equal(resolveLook({}).titleSlide, "center");
+  const css = fs.readFileSync(path.join(DOCS, "kit", "deck", "deck.css"), "utf8");
+  assert.match(css, /\.pt-deck \.pt-deck-layout-title \{[^}]*align-items: center; text-align: center;/, "the kit's default, which the .pptx is held to");
+  const title = (look) => planPptx({ aspect: "16:9", slides: [{ id: "t", treatment: "title", title: "Pricing moves to usage this quarter" }] }, null, resolveLook(look)).masters[0].objects.find((o) => o.placeholder).placeholder.options;
+  assert.deepEqual([title({}).align, title({}).valign], ["center", "middle"]);
+  assert.deepEqual([title({ titleSlide: "left" }).align, title({ titleSlide: "left" }).valign], ["left", "bottom"]);
+  assert.equal(title({ titleSlide: "band" }).align, "left");
+});
+
+test("look.shape is the web deck's: a .pptx build says so, and says nothing of the default", () => {
+  assert.ok(resolveLook({ shape: "round" }).notes.some((n) => /look\.shape is "round": corners are drawn by the web deck only, and a \.pptx has square ones/.test(n)));
+  for (const look of [{}, { shape: "square" }]) assert.ok(!resolveLook(look).notes.some((n) => /look\.shape/.test(n)));
+});
+
+test("a dark deck takes a token's dark declaration when the token file has one, and a light deck never does", () => {
+  const pin = { schema: 1, system: "acme", tokens: ["src/tokens.css"] };
+  const css = [
+    "@media (prefers-color-scheme: dark) { :root { --bg: #101010; --edge: #333333; } }",
+    ":root { --bg: #ffffff; --ink: #111111; --brand: #0055ff; }",
+    "[data-theme=\"dark\"] { --ink: #eeeeee; }",
+    ".dark .card { --card: #202020; }",
+  ].join("\n");
+  const roles = { bg: { token: "--bg" }, ink: { token: "--ink" }, accent: { token: "--brand" }, rule: { token: "--edge" } };
+  const light = resolveLook({ roles }, { pin, tokenFiles: { "src/tokens.css": css } });
+  assert.deepEqual([light.colours.bg, light.colours.ink, light.colours.accent], ["FFFFFF", "111111", "0055FF"], "the dark block coming first in the file does not make it the light value");
+  assert.equal(light.colours.rule, KIT_COLOURS.light.rule, "a token declared only for dark is not a light deck's");
+  assert.ok(light.notes.some((n) => /look\.roles\.rule: the token --edge is not in the pin's token files/.test(n)));
+  const dark = resolveLook({ roles, dark: true }, { pin, tokenFiles: { "src/tokens.css": css } });
+  assert.deepEqual([dark.colours.bg, dark.colours.ink, dark.colours.rule], ["101010", "EEEEEE", "333333"]);
+  assert.equal(dark.colours.accent, "0055FF", "a token with no dark declaration keeps its one value");
+  assert.deepEqual(tokensIn({ a: css }), { "--bg": "#ffffff", "--ink": "#111111", "--brand": "#0055ff" });
+  assert.deepEqual(tokensIn({ a: css }, { dark: true }), { "--bg": "#101010", "--edge": "#333333", "--ink": "#eeeeee", "--brand": "#0055ff", "--card": "#202020" });
+});
+
+test("a figure held at a beat takes that beat's still when there is one, and the hero with a note when there is not", () => {
+  const deck = (block) => ({ aspect: "16:9", slides: [{ id: "flow", treatment: "figure", title: "Each order flows through the queue once", blocks: [{ kind: "figure", name: "job-queue", ...block }] }] });
+  const hero = ASSETS.figures["job-queue"], wait = { path: "/repo/docs/figures/job-queue.wait.light.png", width: 1600, height: 900 };
+  const image = (spec) => spec.slides[0].ops.find((o) => o.op === "image");
+  const held = planPptx(deck({ beat: "wait" }), null, LOOK, { figures: ASSETS.figures, figureBeats: { "job-queue.wait": wait } });
+  assert.equal(image(held).path, wait.path);
+  assert.deepEqual(held.problems, []);
+  const stepped = planPptx(deck({ beats: ["arrive", "wait"] }), null, LOOK, { figures: ASSETS.figures, figureBeats: { "job-queue.wait": wait } });
+  assert.equal(image(stepped).path, wait.path, "a slide written fully built shows the last beat it steps to");
+  const fallback = planPptx(deck({ beat: "drain", at: 0.5 }), null, LOOK, { figures: ASSETS.figures, figureBeats: { "job-queue.wait": wait } });
+  assert.equal(image(fallback).path, hero.path);
+  assert.deepEqual(fallback.problems.map((p) => [p.code, p.message]), [[FINDINGS.FIGURE_BEAT, "slide 'flow': figure 'job-queue' is held at the beat 'drain' on the web and no still of that beat was found (job-queue.drain.light.png in the stills folder): the .pptx shows the figure's hero still"]]);
+  assert.ok(!BLOCKING.includes(FINDINGS.FIGURE_BEAT), "a note: the file is still written");
+  const moment = planPptx(deck({ at: 0.5 }), null, LOOK, { figures: ASSETS.figures });
+  assert.match(moment.problems[0].message, /is held at a point of its own on the web \(at 0\.5\), and a still is named by its beat: the \.pptx shows the figure's hero still/);
+  assert.deepEqual(planPptx(deck({}), null, LOOK, { figures: ASSETS.figures }).problems, [], "a figure that plays its loop is its hero still, and nothing needs saying");
+});
+
+test("a chart value below 0 stops the build, and an image whose size cannot be read is placed in its cell with a note", () => {
+  const spec = planPptx({ aspect: "16:9", slides: [
+    { id: "fall", treatment: "chart", title: "Churn fell after the price change", blocks: [{ kind: "chart", categories: ["Q1", "Q2"], series: [{ name: "Change", values: [2, -1] }] }] },
+    { id: "shot", treatment: "figure", title: "The dashboard shows the new tiers plainly", blocks: [{ kind: "image", src: "media/dash.webp" }] },
+  ] }, null, LOOK, { images: { "media/dash.webp": { path: "/repo/media/dash.webp" } } });
+  const negative = spec.problems.find((p) => p.code === FINDINGS.CHART_NEGATIVE);
+  assert.match(negative.message, /slide 'fall': series 'Change' holds -1: a value below 0 is drawn by neither target/);
+  assert.ok(BLOCKING.includes(FINDINGS.CHART_NEGATIVE));
+  assert.equal(spec.slides[0].ops.some((o) => o.op === "chart"), false);
+  const unsized = spec.problems.find((p) => p.code === FINDINGS.IMAGE_SIZE);
+  assert.match(unsized.message, /slide 'shot': the size of 'media\/dash\.webp' could not be read \(PNG, JPEG and GIF are\): it fills its cell and may be stretched/);
+  assert.ok(!BLOCKING.includes(FINDINGS.IMAGE_SIZE));
+  const placed = spec.slides[1].ops.find((o) => o.op === "image").options;
+  assert.ok(placed.w > 0 && placed.h > 0);
+});
+
+test("a figure or an image named like a property every object has is missing, not found on the prototype", () => {
+  const spec = planPptx({ aspect: "toString", slides: [
+    { id: "a", treatment: "constructor", title: "A slide whose treatment is no treatment", blocks: [{ kind: "figure", name: "constructor" }, { kind: "image", src: "toString" }, { kind: "valueOf" }] },
+  ] }, null, LOOK, {});
+  assert.deepEqual(spec.problems.map((p) => p.code).sort(), [FINDINGS.FIGURE_STILL, FINDINGS.IMAGE].sort());
+  assert.equal(spec.layout.name, "PT_16x9");
+  assert.equal(resolveLook({ titleSlide: "constructor", roles: { constructor: "#111111" } }).colours.bg, KIT_COLOURS.light.bg);
+});
+
+// ---- the read-back, against a file the pinned library really wrote ----
+const REAL = path.join(REPO, "scripts", "test-hooks", "fixtures", "deck", "pptxgenjs-4.0.1.pptx");
+/** The deck the fixture was written from, by pptx/write.mjs and pptxgenjs 4.0.1 (the README beside it has the command). */
+const realDeck = () => JSON.parse(fs.readFileSync(path.join(path.dirname(REAL), "deck.json"), "utf8"));
+
+test("the read-back finds a real file's slides, text, native table and chart, and notes", () => {
+  const size = fs.statSync(REAL).size;
+  assert.ok(size > 10000 && size < 256 * 1024, `a small real file: ${size} bytes`);
+  const archive = readZip(fs.readFileSync(REAL));
+  assert.ok(archive.has("ppt/presentation.xml") && archive.has("[Content_Types].xml"));
+  const pinned = JSON.parse(fs.readFileSync(path.join(DOCS, "pptx", "package.json"), "utf8")).dependencies.pptxgenjs;
+  assert.equal(path.basename(REAL), `pptxgenjs-${pinned}.pptx`, "the fixture is of the version the plugin pins: write it again when the pin moves");
+  const deck = realDeck();
+  const dump = dumpPptx(archive);
+  assert.deepEqual(dump.slides.map((s) => s.title), deck.slides.map((s) => s.title), "every slide, in the deck's order, by its title placeholder");
+  const [title, points, table, chart] = dump.slides;
+  assert.deepEqual(title.texts.map((p) => p.text), ["A short pre-read for the board"]);
+  assert.deepEqual(points.texts, [{ bullet: true, text: "Costs follow usage" }, { bullet: true, text: "Small teams pay less" }, { bullet: true, text: "Churn fell in the pilot & stayed down" }], "bullets are bullet paragraphs, and an ampersand comes back as one");
+  assert.deepEqual(table.tables, [[["Tier", "Price"], ["Starter", "0"], ["Team", "12"]]]);
+  assert.equal(chart.charts.length, 1);
+  assert.deepEqual([chart.charts[0].type, chart.charts[0].series], ["bar", ["Orders", "Refunds"]]);
+  assert.ok(archive.has(chart.charts[0].part), "the chart's own part is in the file");
+  assert.deepEqual(dump.slides.map((s) => s.notes), deck.slides.map((s) => s.notes.said), "each slide's notes are what is said with it, and nothing else");
+  assert.deepEqual([dump.tableParts, dump.chartParts], [1, 1]);
+  assert.ok(dump.slides.every((s) => !s.texts.some((p) => /^\d+$/.test(p.text))), "the slide number is not the slide's text");
+  const result = checkDump(deck, dump);
+  assert.deepEqual(result.findings, []);
+  assert.equal(result.pass, pptxPass(4, 1, 1));
+  assert.match(dumpMarkdown(dump), /## Slide 3: The new tiers cost less for most teams\n\n\nTable 1:\n\n\| Tier \| Price \|/);
+});
+
+test("the read-back of a real file notices what is not there: a table block the file holds no table for", () => {
+  const deck = realDeck();
+  deck.slides[1].blocks.push({ kind: "table", columns: ["A"], rows: [["1"]] });
+  deck.slides[3].notes.said = "Something nobody wrote into the file.";
+  const result = checkDump(deck, dumpPptx(readZip(fs.readFileSync(REAL))));
+  assert.deepEqual(result.findings.map((f) => f.code).sort(), [FINDINGS.NOTES, FINDINGS.TABLE].sort());
+});
+
 test("deck pptx without the builder installed exits 2 with the setup hint", async (t) => {
   const { dir } = tempRepo(t, "pptx-repo-");
   const home = tempDir(t, "pptx-home-");
@@ -240,7 +371,7 @@ test("deck pptx without the builder installed exits 2 with the setup hint", asyn
   let err = "";
   const ctx = makeContext({ cwd: dir, env: { PT_HOME: home, PATH: "" }, out: () => {}, err: (s) => { err += s; } });
   assert.equal(await pptx([NAME, "--repo", dir], ctx), 2);
-  assert.equal(err, "the .pptx builder is not installed: run `pt setup --pptx` to see what it downloads, then `pt setup --pptx --yes` on the person's yes\n");
+  assert.equal(err, "the .pptx builder is not installed: run `pt setup --pptx` to see what it downloads, then `pt setup --pptx --yes` only on the person's yes\n");
   fs.mkdirSync(pptxLayout(home).dir, { recursive: true });
   fs.writeFileSync(pptxLayout(home).stamp, "an-older-lockfile\n");
   err = "";
@@ -397,7 +528,7 @@ const fakeBuilder = (calls, edit = (s) => s) => async (args, options) => {
   return { status: 0, stdout: JSON.stringify({ ok: true, file: outFile }) + "\n", stderr: "" };
 };
 
-test("deck pptx writes the file, text.md and checks.json, and prints the pass sentence", async (t) => {
+test("deck pptx writes the file, text.md and checks.pptx.json, and prints the pass sentence", async (t) => {
   const { dir } = tempRepo(t, "pptx-repo-");
   const repo = fs.realpathSync(dir);
   const home = installedHome(t);
@@ -421,11 +552,15 @@ test("deck pptx writes the file, text.md and checks.json, and prints the pass se
   assert.ok(lines.some((l) => /^note: look: fonts named in the file: Arial, Courier New\. LibreOffice substitutes/.test(l)));
   const scratch = path.join(repo, ".agents", "picture-this", "drafts", "decks", NAME);
   assert.match(fs.readFileSync(path.join(scratch, "text.md"), "utf8"), /## Slide 8: The new tiers cost less for most teams/);
-  const checks = JSON.parse(fs.readFileSync(path.join(scratch, "checks.json"), "utf8"));
+  const readChecks = (file = "checks.pptx.json") => JSON.parse(fs.readFileSync(path.join(scratch, file), "utf8"));
+  const checks = readChecks();
   assert.equal(checks.ok, true);
-  assert.equal(checks.visualCheck, "not run", "checks.json never says a slide was looked at");
+  assert.equal(checks.visualCheck, "not run", "the checks never say a slide was looked at");
   assert.equal(checks.tables, 1);
   assert.equal(checks.charts, 3);
+  assert.equal(fs.existsSync(path.join(scratch, "checks.json")), false, "deck shots and deck pptx each write checks of their own name");
+  assert.match(out, /text\.md and checks\.pptx\.json are in \.agents\/picture-this\/drafts\/decks\/q3-pricing\//);
+  const deliverableText = fs.readFileSync(path.join(scratch, "text.md"), "utf8");
 
   // A check that finds something: the file is still written, and the message says so.
   out = "";
@@ -434,6 +569,29 @@ test("deck pptx writes the file, text.md and checks.json, and prints the pass se
   assert.ok(fs.existsSync(path.join(scratch, `${NAME}.no-titles.pptx`)), "--no-titles goes to the scratch folder, not over the deliverable");
   assert.match(out, /error: placeholder-text: slide 'claim': placeholder text "TBD" in "TBD"/);
   assert.match(out, /1 finding: the file was written all the same; fix the deck and build again\./);
+  // The titles-off build has a text dump and checks of its own: the deliverable's still say what they said.
+  assert.equal(readChecks("checks.pptx.no-titles.json").ok, false);
+  assert.equal(readChecks("checks.pptx.no-titles.json").titles, false);
+  assert.doesNotMatch(fs.readFileSync(path.join(scratch, "text.no-titles.md"), "utf8"), /## Slide 8: The new tiers/);
+  assert.deepEqual(readChecks(), checks, "the deliverable's checks were not replaced");
+  assert.equal(fs.readFileSync(path.join(scratch, "text.md"), "utf8"), deliverableText);
+
+  // A candidate look is built to scratch, never over the deliverable.
+  fs.mkdirSync(path.join(scratch, "looks"), { recursive: true });
+  fs.writeFileSync(path.join(scratch, "looks", "warm.json"), JSON.stringify({ roles: { accent: "#cc6600" }, titleSlide: "band" }));
+  const before = fs.readFileSync(file);
+  out = "";
+  const lookCalls = [];
+  assert.equal(await pptx([NAME, "--repo", repo, "--look", "warm"], { ...ctx, node: fakeBuilder(lookCalls) }), 0, out);
+  assert.equal(lookCalls[0].args[2], path.join(scratch, "looks", "warm.pptx"));
+  assert.match(out, /^wrote \.agents\/picture-this\/drafts\/decks\/q3-pricing\/looks\/warm\.pptx$/m);
+  assert.ok(fs.readFileSync(file).equals(before), "the deliverable is as it was");
+  assert.equal(readChecks("checks.pptx.warm.json").look, "warm");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(scratch, "pptx-spec.warm.json"), "utf8")).masters[0].objects[0].rect.fill.color, "CC6600", "the look's accent, on the band its title slide asks for");
+  assert.deepEqual(readChecks(), checks);
+  assert.equal(await pptx([NAME, "--repo", repo, "--look", "warm", "--no-titles"], { ...ctx, node: fakeBuilder(lookCalls) }), 0);
+  assert.equal(lookCalls[1].args[2], path.join(scratch, "looks", "warm.no-titles.pptx"));
+  await assert.rejects(pptx([NAME, "--repo", repo, "--look", "cold"], ctx), (e) => e.code === 2 && /no look 'cold'/.test(e.message));
 
   // A still the deck needs and nobody took: nothing is written.
   fs.rmSync(path.join(repo, "docs/figures/job-queue.light.png"));
@@ -463,6 +621,59 @@ test("findSoffice looks in PT_SOFFICE, PATH, the macOS bundle, then the Windows 
   assert.equal(pdfPages(Buffer.from("<< /Type /Pages /Count 2 >> << /Type /Page >> << /Type /Page>>")), 2);
 });
 
+/** A whole PDF file of `n` empty pages: a header, a catalog, a page tree, the pages, a cross-reference table and a trailer. */
+function pdfFile(n, { tight = false, nested = false } = {}) {
+  const t = tight ? "/Type/" : "/Type /";
+  const objects = [`<< ${t}Catalog /Pages 2 0 R >>`];
+  if (nested) {
+    // A page tree two deep: the root counts every page, each branch its own.
+    const half = Math.ceil(n / 2), kids = (from, to) => Array.from({ length: to - from }, (_, i) => `${5 + from + i} 0 R`).join(" ");
+    objects.push(`<< ${t}Pages /Kids [3 0 R 4 0 R] /Count ${n} >>`, `<< ${t}Pages /Parent 2 0 R /Kids [${kids(0, half)}] /Count ${half} >>`, `<< ${t}Pages /Parent 2 0 R /Kids [${kids(half, n)}] /Count ${n - half} >>`);
+    for (let i = 0; i < n; i++) objects.push(`<< ${t}Page /Parent ${i < half ? 3 : 4} 0 R /MediaBox [0 0 960 540] >>`);
+  } else {
+    objects.push(`<< ${t}Pages /Kids [${Array.from({ length: n }, (_, i) => `${3 + i} 0 R`).join(" ")}] /Count ${n} >>`);
+    for (let i = 0; i < n; i++) objects.push(`<< ${t}Page /Parent 2 0 R /MediaBox [0 0 960 540] >>`);
+  }
+  let body = "%PDF-1.6\n%\u00e2\u00e3\u00cf\u00d3\n";
+  const offsets = [];
+  objects.forEach((o, i) => { offsets.push(Buffer.byteLength(body, "latin1")); body += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = Buffer.byteLength(body, "latin1");
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, "latin1");
+}
+
+test("the page count of a whole PDF file: spaced or tight names, a flat or a nested page tree, and pages held in a stream", () => {
+  for (const n of [1, 3, 17]) {
+    assert.equal(pdfPages(pdfFile(n)), n, `${n} pages`);
+    assert.equal(pdfPages(pdfFile(n, { tight: true })), n, `${n} pages, /Type/Page written tight as LibreOffice writes it`);
+  }
+  assert.equal(pdfPages(pdfFile(6, { nested: true })), 6, "a branch of the page tree is not a page, and its count is not the deck's");
+  // A file whose page objects sit in a compressed object stream shows none of them: the root's count is what is left to read.
+  const packed = Buffer.from("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\nendobj\n5 0 obj\n<< /Type /ObjStm /N 2 >>\nstream\n....\nendstream\nendobj\n%%EOF\n", "latin1");
+  assert.equal(pdfPages(packed), 2);
+  assert.equal(pdfPages(Buffer.from("not a pdf")), 0);
+});
+
+test("a tool that runs past its time is stopped with every process it started", { skip: process.platform === "win32" ? "process groups are POSIX; Windows takes the taskkill path, which needs a Windows machine to run" : false }, async (t) => {
+  const dir = tempDir(t, "run-tool-");
+  const pidFile = path.join(dir, "child.pid");
+  // A parent that starts a child of its own and then waits: soffice starts soffice.bin the same way.
+  const script = `const { spawn } = require("node:child_process"); const c = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" }); require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(c.pid)); setInterval(() => {}, 1000);`;
+  const ran = await runTool(process.execPath, ["-e", script], { cwd: dir, timeoutMs: 1500 });
+  assert.equal(ran.timedOut, true);
+  const pid = Number(fs.readFileSync(pidFile, "utf8"));
+  assert.ok(pid > 0);
+  // Give the signal a moment to land, then ask whether the grandchild is still there.
+  let alive = true;
+  for (let i = 0; i < 40 && alive; i++) {
+    try { process.kill(pid, 0); spawnSync(process.execPath, ["-e", "setTimeout(() => {}, 50)"]); } catch { alive = false; }
+  }
+  if (alive) { try { process.kill(pid, "SIGKILL"); } catch { /* gone */ } }
+  assert.equal(alive, false, "the process the tool started is not left running");
+  const quick = await runTool(process.execPath, ["-e", "process.stdout.write('done')"], { cwd: dir, timeoutMs: 20000 });
+  assert.deepEqual([quick.status, quick.stdout, quick.timedOut], [0, "done", false]);
+});
+
 // ---- render, with soffice and pdftoppm stood in for ----
 function renderWorld(t, slides = 3) {
   const { dir } = tempRepo(t, "render-repo-");
@@ -485,7 +696,8 @@ function renderWorld(t, slides = 3) {
       return { status: command === soffice ? officeStatus : 0, stdout: "", stderr: officeStatus ? "soffice: cannot open" : "", timedOut: false };
     },
   });
-  return { repo, file, calls, ctx, said: () => { const s = out; out = ""; return s; }, render: path.join(repo, ".agents", "picture-this", "drafts", "decks", NAME, "render") };
+  const scratch = path.join(repo, ".agents", "picture-this", "drafts", "decks", NAME);
+  return { repo, file, calls, ctx, scratch, said: () => { const s = out; out = ""; return s; }, render: path.join(scratch, "render"), checks: (name = "checks.pptx.json") => JSON.parse(fs.readFileSync(path.join(scratch, name), "utf8")) };
 }
 
 test("render, outcome 1: page images, numbered as the slides are", async (t) => {
@@ -503,6 +715,57 @@ test("render, outcome 1: page images, numbered as the slides are", async (t) => 
   const doc = JSON.parse(w.said());
   assert.equal(doc.visualCheck, VISUAL.IMAGES);
   assert.deepEqual(doc.images, [1, 2, 3].map((n) => `.agents/picture-this/drafts/decks/${NAME}/render/0${n}.png`));
+  // The outcome is written down where the build's checks are, so the report can repeat it.
+  assert.deepEqual(w.checks().render, { file: `.agents/narrative/${NAME}/out/${NAME}.pptx`, visualCheck: "images", pages: 3, slides: 3, missing: [] });
+  assert.equal(w.checks().visualCheck, "images");
+});
+
+test("render writes its outcome into the build's own checks, and leaves another file's checks saying what they said", async (t) => {
+  const w = renderWorld(t);
+  const built = { target: "pptx", file: `.agents/narrative/${NAME}/out/${NAME}.pptx`, titles: true, ok: true, slides: 3, findings: [], visualCheck: "not run" };
+  fs.mkdirSync(w.scratch, { recursive: true });
+  fs.writeFileSync(path.join(w.scratch, "checks.pptx.json"), JSON.stringify(built));
+  assert.equal(await render([NAME, "--repo", w.repo], w.ctx(3)), 0);
+  assert.deepEqual(w.checks(), { ...built, visualCheck: "images", render: { file: built.file, visualCheck: "images", pages: 3, slides: 3, missing: [] } }, "the build's fields are kept, and the render's joined to them");
+  w.said();
+  // Another file than the one the checks are of: its render is recorded as its own, and the build's visual check is not claimed.
+  const other = path.join(w.repo, "other.pptx");
+  fs.writeFileSync(other, "pptx");
+  fs.writeFileSync(path.join(w.scratch, "checks.pptx.json"), JSON.stringify(built));
+  assert.equal(await render([NAME, "--repo", w.repo, "--file", other], w.ctx(3)), 0);
+  assert.equal(w.checks().visualCheck, "not run", "the deliverable was not rendered, so its check is not said to have run");
+  assert.equal(w.checks().render.file, "other.pptx");
+  assert.equal(w.checks().render.visualCheck, "images");
+  // A failed render is written down too.
+  w.said();
+  assert.equal(await render([NAME, "--repo", w.repo], w.ctx(2)), 1);
+  assert.deepEqual([w.checks().visualCheck, w.checks().render.pages, w.checks().render.slides], ["failed", 2, 3]);
+});
+
+test("render takes --look and --no-titles: it reads that variant's file and writes that variant's folder and checks", async (t) => {
+  const w = renderWorld(t);
+  await assert.rejects(() => render([NAME, "--repo", w.repo, "--no-titles"], w.ctx(3)), (e) => e.code === 2 && /no \.pptx at .*q3-pricing\.no-titles\.pptx: build it with deck pptx q3-pricing --no-titles/.test(e.message));
+  fs.mkdirSync(path.join(w.scratch, "looks"), { recursive: true });
+  fs.writeFileSync(path.join(w.scratch, `${NAME}.no-titles.pptx`), "pptx");
+  fs.writeFileSync(path.join(w.scratch, "looks", "warm.pptx"), "pptx");
+  assert.equal(await render([NAME, "--repo", w.repo, "--no-titles"], w.ctx(3)), 0);
+  assert.deepEqual(fs.readdirSync(path.join(w.scratch, "render.no-titles")).sort(), ["01.png", "02.png", "03.png", `${NAME}.pdf`]);
+  assert.match(w.said(), /lay them out with deck sheet --target pptx --no-titles\./);
+  assert.equal(w.checks("checks.pptx.no-titles.json").visualCheck, "images");
+  assert.equal(await render([NAME, "--repo", w.repo, "--look", "warm"], w.ctx(3)), 0);
+  assert.ok(fs.existsSync(path.join(w.scratch, "render.warm", "01.png")));
+  assert.equal(w.checks("checks.pptx.warm.json").render.file, `.agents/picture-this/drafts/decks/${NAME}/looks/warm.pptx`);
+  assert.equal(fs.existsSync(w.render), false, "neither wrote where the deck's own render goes");
+  assert.equal(fs.existsSync(path.join(w.scratch, "checks.pptx.json")), false);
+});
+
+test("a private profile folder that cannot be removed does not mask what the render found", async (t) => {
+  const w = renderWorld(t);
+  const busy = () => { throw Object.assign(new Error("EBUSY: resource busy or locked, rmdir"), { code: "EBUSY" }); };
+  assert.equal(await render([NAME, "--repo", w.repo], { ...w.ctx(3), removeProfile: busy }), 0);
+  assert.match(w.said(), /^rendered 3 pages to /);
+  assert.equal(await render([NAME, "--repo", w.repo], { ...w.ctx(3, { officeStatus: 1 }), removeProfile: busy }), 1);
+  assert.match(w.said(), /^LibreOffice ran and wrote no PDF/);
 });
 
 test("render, outcome 2: the PDF alone, without pdftoppm, and it says what was not made", async (t) => {
@@ -511,7 +774,8 @@ test("render, outcome 2: the PDF alone, without pdftoppm, and it says what was n
   const pdf = `.agents/picture-this/drafts/decks/${NAME}/render/${NAME}.pdf`;
   assert.equal(w.said(), `rendered ${pdf} (3 pages). Page images were not made because \`pdftoppm\` is not on PATH: read the PDF page by page. Contact sheets were not made.\n${RENDER_SAYS.fonts}\n`);
   assert.equal(await render([NAME, "--repo", w.repo, "--json"], w.ctx(3, { pdftoppm: null })), 0);
-  assert.deepEqual(JSON.parse(w.said()), { ok: true, visualCheck: "pdf only", missing: ["pdftoppm"], file: `.agents/narrative/${NAME}/out/${NAME}.pptx`, pdf, pages: 3, slides: 3 });
+  assert.deepEqual(JSON.parse(w.said()), { ok: true, visualCheck: "pdf-only", missing: ["pdftoppm"], file: `.agents/narrative/${NAME}/out/${NAME}.pptx`, pdf, pages: 3, slides: 3 });
+  assert.deepEqual(w.checks().render, { file: `.agents/narrative/${NAME}/out/${NAME}.pptx`, visualCheck: "pdf-only", pages: 3, slides: 3, missing: ["pdftoppm"] });
 });
 
 test("render, outcome 3: no LibreOffice, and the visual check is reported not run", async (t) => {
@@ -524,6 +788,15 @@ test("render, outcome 3: no LibreOffice, and the visual check is reported not ru
   assert.deepEqual(doc.missing, ["soffice"]);
   assert.equal(w.calls.length, 0, "nothing was run");
   assert.equal(fs.existsSync(w.render), false);
+  assert.deepEqual(w.checks().render, { file: `.agents/narrative/${NAME}/out/${NAME}.pptx`, visualCheck: "not run", pages: null, slides: 3, missing: ["soffice"] });
+  assert.equal(w.checks().visualCheck, "not run");
+  // A file named with --file is one nothing here built or checked: the message does not say it was.
+  const other = path.join(w.repo, "someone-elses.pptx");
+  fs.writeFileSync(other, "pptx");
+  assert.equal(await render([NAME, "--repo", w.repo, "--file", other], w.ctx(3, { soffice: null })), 2);
+  const said = w.said();
+  assert.doesNotMatch(said, /was built|text checks ran/);
+  assert.equal(said, "the visual check was not run: LibreOffice (`soffice`) was not found on PATH or in its usual place. Install it or set PT_SOFFICE. Nobody has looked at a slide of someone-elses.pptx.\n");
 });
 
 test("render exits 1 when LibreOffice gives nothing, or a page count that is not the deck's", async (t) => {

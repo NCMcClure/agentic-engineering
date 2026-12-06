@@ -15,7 +15,7 @@ import { PLUGIN, runNode, squareFrame, tempDir, write } from "./design-fixtures.
 
 import { accept, checkPlan, skeleton } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
 import {
-  buildAssembly, checkEdit, drawCard, drawTitle, FINDINGS, HANDOFF_HEADING, handoff, measureFindings, MEASURED, timeline,
+  buildAssembly, checkEdit, drawCard, drawTitle, FINDINGS, HANDOFF_HEADING, handoff, joinTiles, measureFindings, MEASURED, timeline,
 } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/cut.mjs";
 import { encodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
 import { probe } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/ffmpeg.mjs";
@@ -250,7 +250,7 @@ const SNAPSHOT_GRAPH = [
   "[2:v]trim=start=0:end=1.5,setpts=PTS-STARTPTS,fps=24/1,scale=320:180:force_original_aspect_ratio=decrease,pad=320:180:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,format=yuv420p,fade=t=in:st=0:d=0.25,settb=AVTB[v2];",
   "[v1][v2]concat=n=2:v=1:a=0[r1];",
   "[v0][r1]xfade=transition=fade:duration=0.5:offset=1.5[x1];",
-  "[x1][3:v]overlay=x=(main_w-overlay_w)/2:y=main_h*0.7:enable='between(t,0.25,1.75)'[t0];",
+  "[x1][3:v]overlay=x=(main_w-overlay_w)/2:y=main_h*0.7:enable='gte(t,0.25)*lt(t,1.75)'[t0];",
   "[t0]format=yuv420p[vout];",
   "anullsrc=r=48000:cl=stereo,atrim=end=6,aformat=sample_fmts=fltp:channel_layouts=stereo[abed];",
   "[4:a]atrim=start=0,asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,adelay=delays=0S:all=1,volume=-6dB[a0];",
@@ -336,6 +336,69 @@ test("the argument list and filter graph for three clips, one dissolve, one titl
   const built = buildAssembly(cut, makeResolved(), { out: "runs/video/launch-film/launch-film.animatic.mp4", quality: "animatic", codec: "h264" });
   assert.deepEqual(built.args, SNAPSHOT_ARGS);
   assert.equal(built.graph, SNAPSHOT_GRAPH);
+});
+
+test("a title is on for its `for` and not a frame longer: its last instant is exclusive", () => {
+  const { graph } = buildAssembly(makeCut(), makeResolved(), { out: "f.mp4" });
+  assert.match(graph, /enable='gte\(t,0\.25\)\*lt\(t,1\.75\)'/);
+  assert.doesNotMatch(graph, /between\(/, "between() holds both ends, which shows the title on the frame at its end too");
+  // at 24 fps a title from 0.25 s for 1.5 s is frames 6 to 41: 36 frames, where both ends held would be 37
+  const on = Array.from({ length: 138 }, (_, n) => n / 24).filter((time) => time >= 0.25 && time < 1.75).length;
+  assert.equal(on, 36);
+});
+
+test("frames are read at the rate they were rendered at, and a cut at another rate says they are converted", () => {
+  const cut = makeCut((c) => { c.format.fps = [30, 1]; });
+  const resolved = makeResolved();
+  // 96 frames rendered at the shots file's 24 fps are 4 s of footage, whatever rate the cut plays at
+  resolved.clips.c1 = { kind: "frames", file: "shots/launch-film__s010/frames/preview", pattern: "shots/launch-film__s010/frames/preview/%06d.png", start: 0, rate: "24/1", duration: 4, audio: null };
+  const { args, graph } = buildAssembly(cut, resolved, { out: "f.mp4" });
+  const at = args.indexOf("shots/launch-film__s010/frames/preview/%06d.png");
+  assert.deepEqual(args.slice(at - 5, at), ["-framerate", "24/1", "-start_number", "0", "-i"], "read at 24, so 96 frames last 4 s and not 3.2");
+  assert.match(graph.split("\n")[0], /^\[0:v\]trim=start=1:end=3,setpts=PTS-STARTPTS,fps=30\/1,/, "and the fps filter brings them to the cut's rate");
+  const before = (file) => args.slice(args.indexOf(file) - 7, args.indexOf(file));
+  assert.deepEqual(before("shots/launch-film__s020/preview.png").slice(2, 4), ["-framerate", "30/1"], "a held still has no rate of its own");
+  const checked = checkEdit({ plan: makePlan(), shots: makeShots(), cut, resolved });
+  assert.ok(checked.notes.some((n) => /^\[rate-converted\] the cut plays at 30 fps and shots\.json says its shots were made at 24 fps: frames are read at 24 fps and converted, so a clip keeps its length and frames are repeated or dropped/.test(n)), checked.notes.join("\n"));
+  assert.equal(checked.ok, true, "a note, not a finding");
+  assert.equal(run().notes.some((n) => n.startsWith("[rate-converted]")), false, "the same rate needs no note");
+  // a frames clip with no rate of its own (an older caller) is read at the cut's
+  delete resolved.clips.c1.rate;
+  const plain = buildAssembly(cut, resolved, { out: "f.mp4" }).args;
+  assert.equal(plain[plain.indexOf("shots/launch-film__s010/frames/preview/%06d.png") - 4], "30/1");
+});
+
+test("a title's image outside the repository is named in the error, not the picture drawn in its place", () => {
+  const cut = makeCut((c) => { c.titles[0].image = "../brand/title.png"; });
+  const resolved = makeResolved();
+  resolved.titles.t1 = { file: "runs/video/launch-film/titles/t1.png", image: "/elsewhere/brand/title.png", drawn: true, exists: true, outside: true };
+  const found = checkEdit({ plan: makePlan(), shots: makeShots(), cut, resolved }).errors.find((f) => f.name === "outside-repo");
+  assert.equal(found.id, "t1");
+  assert.match(found.message, /title 't1': its image \/elsewhere\/brand\/title\.png is outside the repository/);
+  assert.doesNotMatch(found.message, /titles\/t1\.png/);
+});
+
+test("a supplied video's own sound is not used, and the check says so and how to add it", () => {
+  const shots = makeShots((s) => { s.shots[0].source = { type: "supplied", file: "media/interview.mp4" }; });
+  const resolved = makeResolved();
+  resolved.clips.c1 = { kind: "video", file: "media/interview.mp4", duration: 10, audio: null, ownSound: true };
+  const checked = checkEdit({ plan: makePlan(), shots, cut: makeCut(), resolved });
+  const note = checked.notes.find((n) => n.startsWith("[supplied-sound]"));
+  assert.match(note, /^\[supplied-sound\] clip 'c1': the supplied file media\/interview\.mp4 carries sound, and a clip plays only its picture, so that sound is not in the film\. To use it, write it out as a WAV \(ffmpeg -i media\/interview\.mp4 -vn interview\.wav\) and add that file to cut\.json's audio as a track whose `at` is 0 and whose `in` is 1/);
+  assert.equal(run().notes.some((n) => n.startsWith("[supplied-sound]")), false);
+  // a silent film that carries the unused sound of a supplied clip is still silent
+  const long = makeCut((c) => { c.audio = []; c.clips[0].out = 9; c.clips[1].out = 9; });
+  has(checkEdit({ plan: makePlan(), shots, cut: long, resolved }).warnings, "silent-film", "film");
+});
+
+test("the cut sheet's tiles either side of a join: a fade is shown before it begins, not at its black middle", () => {
+  const fade = { type: "fade", duration: 1, at: 4 }; // the clip before fades out from 3.5 s to 4 s, the next fades in until 4.5 s
+  assert.deepEqual(joinTiles(fade, 24), { before: 83, after: 108 }, "the last frame before the fade-out starts, and the first after the fade-in ends");
+  assert.deepEqual(joinTiles({ type: "cut", duration: 0, at: 4 }, 24), { before: 95, after: 96 });
+  assert.deepEqual(joinTiles({ type: "dissolve", duration: 0.5, at: 1.5 }, 24), { before: 35, after: 48 }, "a dissolve starts at its join and ends its length later");
+  const line = timeline(makeCut((c) => { c.clips[2].transition = { type: "fade", duration: 0.5 }; }));
+  const j = line.joins[1];
+  assert.deepEqual([j.type, j.at, joinTiles(j, 24)], ["fade", 4.5, { before: 101, after: 114 }]);
 });
 
 test("no shell: the builder returns an array of words, the graph is one word, and the command never asks for a shell", () => {
@@ -511,6 +574,33 @@ test("a real encode of a cut then a dissolve, over a card, a title and a sound: 
   assert.ok(Math.abs(probe(doc.written).duration - 6.25) < 0.1, `${probe(doc.written).duration} s`); // 2 + 3 + 1.5 - 0.25
   const runDir = path.dirname(doc.written);
   assert.ok(fs.existsSync(path.join(runDir, "cards", "s030.png")) && fs.existsSync(path.join(runDir, "titles", "t1.png")));
+});
+
+test("a real encode at another rate than the shots were made at: each clip keeps its length, and the check names the conversion", { skip: !hasFfmpeg }, () => {
+  // 24 frames a shot, made at 12 fps: 2 s each. The cut plays at 24 fps.
+  const { shots, cut: cutDoc } = twoClips();
+  cutDoc.format.fps = [24, 1];
+  const { root, cutFile } = makeRepo({ shots, cut: cutDoc, frames: 24 });
+  const checked = cut(["check", cutFile], root);
+  assert.equal(checked.status, 0, checked.stdout + checked.stderr);
+  assert.match(checked.stdout, /note: \[rate-converted\] the cut plays at 24 fps and shots\.json says its shots were made at 12 fps/);
+  assert.doesNotMatch(checked.stdout, /clip-out-of-range/, "read at 12 fps, 24 frames are the 2 s the clip asks for");
+  const r = cut(["assemble", cutFile, "--json"], root);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const info = probe(JSON.parse(r.stdout).written);
+  assert.ok(Math.abs(info.duration - 3.5) < 0.1, `${info.duration} s`);
+  assert.equal(info.frames, 84, "3.5 s at the cut's 24 fps");
+});
+
+test("a supplied video with a sound stream: the check says its sound is not used", { skip: !hasFfmpeg }, () => {
+  const shots = makeShots((s) => { s.shots = s.shots.slice(0, 2); s.shots[0].source = { type: "supplied", file: "media/talk.mp4" }; s.format = { fps: [12, 1], size: [160, 120], target: 3.5 }; });
+  const { root, cutFile } = makeRepo({ shots, cut: twoClips().cut, frames: 24 });
+  const made = spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=160x120:rate=12:duration=2", "-f", "lavfi", "-i", "sine=frequency=440:duration=2", "-shortest", "-pix_fmt", "yuv420p", path.join(root, "media", "talk.mp4")], { encoding: "utf8" });
+  assert.equal(made.status, 0, made.stderr);
+  const checked = cut(["check", cutFile], root);
+  assert.equal(checked.status, 0, checked.stdout + checked.stderr);
+  assert.match(checked.stdout, /note: \[supplied-sound\] clip 'c1': the supplied file media\/talk\.mp4 carries sound, and a clip plays only its picture/);
+  assert.match(checked.stdout, /ffmpeg -i media\/talk\.mp4 -vn talk\.wav/);
 });
 
 test("the sources hold no process.exit", () => {

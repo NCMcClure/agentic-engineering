@@ -10,14 +10,14 @@ The plain-language versions are [Design](../../guide/quality/design.mdx) and [On
 
 ## What the design guard refuses
 
-The guard is inert until a project has `.agents/perceptual/config.json`, and silent where you turned the plugin off and the perceptual folder is not committed. It reads `budget.match` (the patterns of the commands that render) and `budget.free` (default 3) from that config:
+Until a project has `.agents/perceptual/config.json` the guard counts only camera renders, against the default budget of three, and is otherwise inert. It is silent where you turned the plugin off and the perceptual folder is not committed. It reads `budget.match` (the patterns of the commands that render) and `budget.free` (default 3) from that config:
 
 | Command | Refused when | What gets through |
 |---|---|---|
 | A command matching `budget.match` | It renders more than `budget.free` shots and states no reason | The same command with `PL_RUN="verify: <what already works, what this run checks>"`, or `PL_RUN="full: <what is finished>"` for the whole suite; a run of `budget.free` shots or fewer; one with `--dry-run` or `--list` |
 | `pl.mjs baseline update` | It has no `--source`, or no selection (shot names, `--shots`, `--group`, or `--all-shots-of-run`) | The same command with both, so an update never rewrites what it was not asked about |
 
-A `pl.mjs camera render` always counts as one shot, whatever `budget.match` says, and the calls on one command line are added up; one with `--print-job` or `--collect` renders nothing and is not counted. Assembling a cut (`pl.mjs cut`) or studying a clip (`pl.mjs study`) never counts. A render whose size the text does not say (a pattern with no shot names) goes through. The guard logs each large run it lets through, with its reason, as one line in `runs/budget.log` under the project's perceptual folder, where the owner can read it.
+A `pl.mjs camera render` always counts as one shot, whatever `budget.match` says, and the calls on one command line are added up; one with `--print-job`, or with `--collect` for an Unreal render started elsewhere, renders nothing and is not counted. A loop around a camera render is refused without `PL_RUN`, since its count cannot be read. Assembling a cut (`pl.mjs cut`) or studying a clip (`pl.mjs study`) never counts. A render whose size the text does not say (a pattern with no shot names) goes through. The guard logs each large run it lets through, with its reason, as one line in `runs/budget.log` under the project's perceptual folder, where the owner can read it.
 
 A refusal reaches the agent as the reason, and starts like this: "perceptual-loop budget: this command renders 12 shots (--group smoke); more than 3 needs its reason in the command." It goes on to list the smaller runs that would answer the question. The guard reads the command the way a shell does: a render inside `bash -c "..."` or `powershell -Command "..."` is seen, a commit message that quotes one is not, and a render behind `aw lock run <resource> ... -- <command>` or `aw lease ... -- <command>` is judged as the command it runs. The commands themselves are on [The pl command line](../command-lines/pl-command-line.mdx).
 

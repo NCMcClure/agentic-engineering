@@ -240,6 +240,42 @@ test("the catalog holds the 24 recipes, each sound, each resolving with its defa
   }
 });
 
+test("every catalog recipe keeps its default subject in frame for the whole move, or says that leaving it is the point", () => {
+  const leaving = [];
+  for (const r of catalog.recipes) {
+    const { move, subjectAt } = cam.resolveWithSubject(r, {}, { fps: [24, 1] });
+    const out = cam.subjectLeaves(move, subjectAt);
+    if (r.leavesSubject === true) {
+      leaving.push(r.id);
+      assert.ok(out.length > 0, `${r.id} is marked leavesSubject and its subject never leaves the frame at its defaults: drop the mark`);
+      assert.equal(cam.project(move, 0, subjectAt(0)).inFrame, true, `${r.id} starts on its subject`);
+    } else {
+      assert.deepEqual(out, [], `${r.id} loses its subject at its defaults (${out.map((s) => `${s.how} from ${s.from} to ${s.to} s`).join("; ")}): aim it, or mark the recipe leavesSubject`);
+    }
+  }
+  assert.deepEqual(leaving.sort(), ["pan", "reveal-tilt", "tilt", "whip-pan"], "the recipes that turn away from the subject on purpose");
+  // both cranes aim at the subject, so it holds the frame's centre all the way up and down
+  for (const id of ["crane-up", "crane-down"]) {
+    const { move, subjectAt } = cam.resolveWithSubject(byId(id), {}, {});
+    for (const t of [0, 1.5, 3, 4.5, 6]) { const p = cam.project(move, t, subjectAt(t)); close(p.u, 0.5, 1e-9, `${id} u at ${t}`); close(p.v, 0.5, 1e-9, `${id} v at ${t}`); }
+  }
+  // a walking subject is followed along its track, not checked against where it started
+  const { move, subjectAt } = cam.resolveWithSubject(byId("follow"), {}, {});
+  assert.notDeepEqual(subjectAt(0), subjectAt(6));
+  assert.equal(cam.project(move, 6, subjectAt(0)).inFrame && Math.abs(cam.project(move, 6, subjectAt(0)).u - 0.5) < 1e-6, false, "the fixed start point is not where the subject is at the end");
+  assert.deepEqual(cam.validateRecipe({ ...byId("pan"), leavesSubject: "yes" }).filter((p) => /leavesSubject/.test(p)).length, 1);
+});
+
+test("subjectLeaves names when a point is out of frame or behind the camera, as spans of seconds", () => {
+  const pan = cam.resolveRecipe(byId("pan"), { angle: 90, duration: 4 }, { fps: [24, 1] });
+  const [span, ...rest] = cam.subjectLeaves(pan, [0, 0, 1.5]);
+  assert.deepEqual([rest.length, span.how, span.to], [0, "out of frame", 4]);
+  assert.ok(span.from > 1 && span.from < 2.5, `the subject leaves part of the way through the turn, at ${span.from} s`);
+  assert.deepEqual(cam.subjectLeaves(still(), [0, 5, 0]), []);
+  assert.deepEqual(cam.subjectLeaves(still(), [0, -5, 0]), [{ from: 0, to: 4, how: "behind the camera" }]);
+  assert.deepEqual(cam.subjectLeaves(still(), () => [0, 5, 0]), [], "a subject may be a path, a function of time");
+});
+
 test("resolveRecipe gives exact beziers for keyed forms and refuses a parameter out of range", () => {
   const push = cam.resolveRecipe(byId("push-in"), { distance: 1, duration: 4 });
   assert.deepEqual(push.channels.y, { keys: [{ t: 0, v: -4, out: "ease-in-out" }, { t: 4, v: -3 }] });

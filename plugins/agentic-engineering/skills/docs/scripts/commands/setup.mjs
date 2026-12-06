@@ -3,6 +3,7 @@ import { PtError, emit, parseArgs } from "../lib/args.mjs";
 import { PLUGIN_ROOT, dataHome } from "../lib/home.mjs";
 import { homeLayout, install, installState, prerequisites } from "../lib/studio.mjs";
 import { installPptx, pptxDownload, pptxLayout, pptxState } from "../lib/pptx-home.mjs";
+import { findPdftoppm, findSoffice } from "../lib/office.mjs";
 
 const HELP = `usage: node pt.mjs setup [--yes] [--check] [--no-browser] [--pptx] [--json]
 
@@ -13,11 +14,14 @@ folder, never into your project, and are downloaded once.
   --check        say what is installed and change nothing
   --yes          download and install; without it, setup only says what it would do
   --no-browser   skip the browser: figures still preview, stills cannot be taken
-  --pptx         the .pptx builder instead (pt deck pptx): one npm library, pptxgenjs
+  --pptx         the .pptx builder instead (pt deck pptx): one npm library, pptxgenjs.
+                 With --check it also says whether LibreOffice and pdftoppm are
+                 there, which deck render looks at a .pptx with. setup installs
+                 neither, and neither changes the exit code.
 
 Exit codes: 0 installed, 1 not installed (or an install step failed), 2 usage or environment.`;
 
-/** `deps` stands in for the outside world in tests: env, pluginRoot, npm, node, log, warn. */
+/** `deps` stands in for the outside world in tests: env, pluginRoot, npm, node, log, warn, findSoffice, findPdftoppm. */
 export async function run(argv, deps = {}) {
   const { env = process.env, pluginRoot = PLUGIN_ROOT, log = console.log, warn = console.error } = deps;
   const opts = parseArgs(argv, { yes: "bool", check: "bool", "no-browser": "bool", pptx: "bool" });
@@ -71,8 +75,17 @@ async function pptxSetup(opts, home, deps) {
   const doc = { home, pptx: state, dir: at.dir, ready };
 
   if (opts.check || ready) {
-    emit(doc, opts.json, [
+    // What a render needs, said now: setup installs neither, so missing is told to the person before a deck is built on it.
+    const soffice = (deps.findSoffice ?? findSoffice)({ env });
+    const pdftoppm = (deps.findPdftoppm ?? findPdftoppm)({ env });
+    emit({ ...doc, soffice: soffice.path, pdftoppm: pdftoppm ?? null }, opts.json, [
       `pptx builder: ${state}${state === "stale" ? " (the plugin was updated: its packages changed)" : ""}`,
+      soffice.path
+        ? `libreoffice: found at ${soffice.path}`
+        : `libreoffice: not found (${soffice.looked.join(", ")}; PT_SOFFICE names another place). The .pptx will be built and its text checked, and nobody will have looked at a slide: deck render reports the visual check as not run`,
+      pdftoppm
+        ? `pdftoppm: found at ${pdftoppm}`
+        : "pdftoppm: not found on PATH. A render gives a PDF to read page by page, with no page pictures and no contact sheet",
       ready ? `ok: the .pptx builder is installed in ${at.dir}` : "not installed: run `setup --pptx --yes`",
     ].join("\n"));
     return ready ? 0 : 1;

@@ -367,7 +367,7 @@ export function validateMove(move) {
   return problems;
 }
 
-const RECIPE_FIELDS = ["schema", "kind", "id", "title", "expresses", "pairs", "misuse", "layer", "params", "start", "lens", "layers"];
+const RECIPE_FIELDS = ["schema", "kind", "id", "title", "expresses", "pairs", "misuse", "layer", "leavesSubject", "params", "start", "lens", "layers"];
 const AXES = ["forward", "right", "up", "world"];
 const COMMON = ["form", "when"];
 const LAYER_FIELDS = {
@@ -399,6 +399,7 @@ export function validateRecipe(recipe) {
     if (typeof recipe[f] !== "string" || recipe[f].trim() === "") problems.push(`${id}: '${f}' must be a sentence`);
   }
   if (Object.hasOwn(recipe, "layer") && typeof recipe.layer !== "boolean") problems.push(`${id}: 'layer' must be true or false`);
+  if (Object.hasOwn(recipe, "leavesSubject") && typeof recipe.leavesSubject !== "boolean") problems.push(`${id}: 'leavesSubject' must be true or false (true when turning away from the subject is the point of the move)`);
   const params = isObj(recipe.params) ? recipe.params : {};
   if (!isObj(recipe.params)) problems.push(`${id}: params must be an object of named parameters`);
   for (const [name, p] of Object.entries(params)) {
@@ -700,6 +701,34 @@ const sameOut = (a, b) => fmt(expandEasing(a)) === fmt(expandEasing(b));
  * Throws an Error listing the problems when the recipe or a parameter is unsound.
  */
 export function resolveRecipe(recipe, params = {}, ctx = {}) {
+  return resolveWithSubject(recipe, params, ctx).move;
+}
+
+/**
+ * Where a subject is out of the picture over a move, sampled once a frame: [{ from, to, how }] in seconds, `how`
+ * "behind the camera" when it was behind for the whole stretch, else "out of frame". `subject` is a point, or a function of time for one that moves. An
+ * empty list means it holds the frame from the first frame to the last.
+ */
+export function subjectLeaves(move, subject) {
+  const at = typeof subject === "function" ? subject : () => subject;
+  const frame = move.fps[1] / move.fps[0], n = sampleCount(move.duration, frame), spans = [];
+  const tidy = (t) => Number(t.toFixed(4));
+  for (let i = 0; i < n; i++) {
+    const t = Math.min(i * frame, move.duration), p = project(move, t, at(t));
+    if (p.inFrame) continue;
+    const last = spans.at(-1);
+    if (last && last.i === i - 1) { last.to = tidy(t); last.i = i; last.behind &&= !p.inFront; } else spans.push({ from: tidy(t), to: tidy(t), behind: !p.inFront, i });
+  }
+  // one stretch is one span: behind the camera only when it never came round in front
+  return spans.map(({ from, to, behind }) => ({ from, to, how: behind ? "behind the camera" : "out of frame" }));
+}
+
+/**
+ * resolveRecipe, with the subject the move was resolved against: { move, subjectAt }. `subjectAt(t)` is where the
+ * subject is at time t: the point given (or the default), or its place along its walk for a recipe that follows
+ * one. That is what a framing check needs, since a fixed point says nothing about a subject that moves.
+ */
+export function resolveWithSubject(recipe, params = {}, ctx = {}) {
   const problems = validateRecipe(recipe);
   if (problems.length) throw new Error(`recipe ${recipe?.id ?? "?"} is unsound: ${problems.join("; ")}`);
   const values = {};
@@ -885,7 +914,7 @@ export function resolveRecipe(recipe, params = {}, ctx = {}) {
   compiled.source = { recipe: recipe.id, params: values };
   const bad = validateMove(compiled);
   if (bad.length) throw new Error(`recipe ${recipe.id} resolved to an unsound move: ${bad.join("; ")}`);
-  return compiled;
+  return { move: compiled, subjectAt };
 }
 
 /**

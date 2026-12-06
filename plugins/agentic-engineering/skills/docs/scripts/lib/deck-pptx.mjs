@@ -9,7 +9,11 @@
 //
 // Tables and charts are always native ops, never pictures. A figure block is
 // the figure's still and a clip block its poster, both as images; bullets are
-// bullet runs, never a typed bullet character.
+// bullet runs, never a typed bullet character. A figure held at a beat takes
+// that beat's still when the caller found one, and the hero still with a note
+// when it did not. A chart value below 0 stops the build, as it fails the
+// deck's check: the web deck draws nothing under the axis, and the two
+// targets do not get to disagree.
 //
 // dumpPptx(zip) reads a written file back (zip.mjs) as text per slide, and
 // checkDump(deck, dump) holds that text to the deck: slide count and order,
@@ -33,6 +37,9 @@ const GLYPH = 0.52, LEADING = 1.2;
 
 export const FINDINGS = Object.freeze({
   FIGURE_STILL: "figure-still-missing",   // a figure block with no still to place
+  FIGURE_BEAT: "figure-beat-still",       // a figure held at a beat or a point, shown as its hero still (a note)
+  IMAGE_SIZE: "image-size-unknown",       // an image whose size could not be read, so it fills its cell (a note)
+  CHART_NEGATIVE: "chart-negative",       // a chart value below 0, which neither target draws
   IMAGE: "image-missing",                 // an image, or a clip's poster, that is not there
   CHART_TYPE: "chart-type",               // a chart type this builder does not write
   PIE_SERIES: "pie-series",               // a pie chart given more than one series: only the first is drawn
@@ -45,12 +52,14 @@ export const FINDINGS = Object.freeze({
   PLACEHOLDER: "placeholder-text",        // placeholder text in the file
 });
 /** Problems of the plan that stop the file being written: a slide would be missing what it shows. */
-export const BLOCKING = Object.freeze([FINDINGS.FIGURE_STILL, FINDINGS.IMAGE, FINDINGS.CHART_TYPE]);
+export const BLOCKING = Object.freeze([FINDINGS.FIGURE_STILL, FINDINGS.IMAGE, FINDINGS.CHART_TYPE, FINDINGS.CHART_NEGATIVE]);
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const list = (v) => (Array.isArray(v) ? v : []);
 const text = (v) => typeof v === "string" && v.trim() !== "";
 const r3 = (n) => Math.round(n * 1000) / 1000;
+/** A table's entry under a name read from the deck, its own keys only: "constructor" names no figure. */
+const pick = (table, key) => (typeof key === "string" && Object.hasOwn(table, key) ? table[key] : undefined);
 const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The pass sentence of the builder's own checks. */
@@ -87,8 +96,9 @@ export function containIn(box, width, height) {
  * @param {object} deck the parsed deck.json
  * @param {object | null} plan the parsed narrative plan (its title names the file)
  * @param {ReturnType<import("./deck-look.mjs").resolveLook>} look the resolved look
- * @param {{ figures?: Record<string, { path: string, width?: number, height?: number }>, images?: Record<string, { path: string, width?: number, height?: number }>, titles?: boolean }} [assets]
- *   `figures` by figure name: the still `pt still` wrote; `images` by the
+ * @param {{ figures?: Record<string, { path: string, width?: number, height?: number }>, figureBeats?: Record<string, { path: string, width?: number, height?: number }>, images?: Record<string, { path: string, width?: number, height?: number }>, titles?: boolean }} [assets]
+ *   `figures` by figure name: the still `pt still` wrote; `figureBeats` by
+ *   `<figure>.<beat>`: a still of one beat, where there is one; `images` by the
  *   repo-relative path a block names (an image's src, a clip's poster), with
  *   its absolute path and pixel size. `titles: false` leaves every title off.
  */
@@ -101,6 +111,7 @@ export function planPptx(deck, plan, look, assets = {}) {
   const c = look.colours, f = look.fonts;
   const titles = assets.titles !== false;
   const figures = isObject(assets.figures) ? assets.figures : {};
+  const figureBeats = isObject(assets.figureBeats) ? assets.figureBeats : {};
   const images = isObject(assets.images) ? assets.images : {};
   const problems = [], estimates = [];
   const problem = (code, message, slide) => problems.push({ code, message: `slide '${slide}': ${message}`, slide });
@@ -266,6 +277,8 @@ export function planPptx(deck, plan, look, assets = {}) {
         if (!CHART_TYPES.includes(type)) { problem(FINDINGS.CHART_TYPE, `chart type ${JSON.stringify(type)}: this builder writes ${CHART_TYPES.join(", ")}`, id); return []; }
         let series = list(block.series).filter(isObject);
         if (type === "pie" && series.length > 1) { problem(FINDINGS.PIE_SERIES, `a pie chart of ${series.length} series: only '${series[0].name}' is drawn; a bar chart shows them all`, id); series = series.slice(0, 1); }
+        const below = series.find((s) => list(s.values).some((v) => Number(v) < 0));
+        if (below) { problem(FINDINGS.CHART_NEGATIVE, `series '${below.name}' holds ${list(below.values).find((v) => Number(v) < 0)}: a value below 0 is drawn by neither target, so show a fall as two bars (before and after) or as a table`, id); return []; }
         const categories = list(block.categories).map(String);
         const palette = () => [c.accent, c["ink-2"], c["accent-ink"], c.line, c["ink-3"], c["accent-soft"]];
         const options = {
@@ -289,17 +302,26 @@ export function planPptx(deck, plan, look, assets = {}) {
       }
       case "image": case "figure": case "clip": {
         const seen = isObject(slide.notes) && text(slide.notes.seen) ? slide.notes.seen : "";
-        let asset, alt;
+        let asset, alt, named;
         if (block.kind === "figure") {
-          asset = figures[block.name];
+          // The slide is written fully built: a figure stepped through beats ends on its last one.
+          const beat = text(block.beat) ? block.beat : list(block.beats).filter(text).at(-1);
+          const held = beat ? pick(figureBeats, `${block.name}.${beat}`) : undefined;
+          asset = held ?? pick(figures, block.name);
           alt = seen || `the figure ${block.name}`;
+          named = `the still of '${block.name}'`;
           if (!asset) { problem(FINDINGS.FIGURE_STILL, `figure '${block.name}' has no still to place: take it with pt still ${block.name}, then build again`, id); return []; }
+          if (beat && !held) problem(FINDINGS.FIGURE_BEAT, `figure '${block.name}' is held at the beat '${beat}' on the web and no still of that beat was found (${block.name}.${beat}.${look.dark ? "dark" : "light"}.png in the stills folder): the .pptx shows the figure's hero still`, id);
+          else if (!beat && typeof block.at === "number") problem(FINDINGS.FIGURE_BEAT, `figure '${block.name}' is held at a point of its own on the web (at ${block.at}), and a still is named by its beat: the .pptx shows the figure's hero still`, id);
         } else {
           const src = block.kind === "clip" ? block.poster : block.src;
-          asset = images[src];
+          asset = pick(images, src);
           alt = block.kind === "clip" ? `poster frame of the clip ${block.src}${seen ? `: ${seen}` : ""}` : text(block.alt) ? block.alt : seen;
+          named = `'${src}'`;
           if (!asset) { problem(FINDINGS.IMAGE, `${block.kind === "clip" ? "the clip's poster" : "the image"} '${src}' is not there`, id); return []; }
         }
+        // With no size to fit it by, the picture takes its whole cell: said, since a cell is rarely the picture's shape.
+        if (!(asset.width > 0 && asset.height > 0)) problem(FINDINGS.IMAGE_SIZE, `the size of ${named} could not be read (PNG, JPEG and GIF are): it fills its cell and may be stretched, so look at it in the render, or save it as a PNG`, id);
         return [{ op: "image", path: asset.path, options: { ...containIn(at(), asset.width, asset.height), altText: alt } }];
       }
       default:
@@ -327,7 +349,7 @@ export function planPptx(deck, plan, look, assets = {}) {
 // ---- reading a written file back ----
 
 const ENTITY = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'" };
-const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENTITY[e] ?? m));
+const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : pick(ENTITY, e) ?? m));
 const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w:]+)="([^"]*)"/g)].map((m) => [m[1], decode(m[2])]));
 const runsOf = (xml) => decode([...xml.matchAll(/<a:t>([^<]*)<\/a:t>|<a:t\/>/g)].map((m) => m[1] ?? "").join(""));
 const resolveTarget = (from, target) => {

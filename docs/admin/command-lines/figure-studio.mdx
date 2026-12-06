@@ -66,7 +66,7 @@ Nothing in a GIF is recorded, so it comes out the same every time, on any machin
 | `pt still <figure> --beat <id> --at <0-100>` | Hold another beat, at a percentage through it, instead of the hero frame |
 | `pt sheet <figure>` | Lay the beats side by side as `sheet.png`, and `sheet.nocap.png` without captions, to look the figure over first |
 | `pt model check <path>/model.json` | Check a figure's model: ids, flows, beats, captions, sources |
-| `pt init`, `pt kit status`, `pt kit install` | Record the repo's folders; check or update the copied kit |
+| `pt init`, `pt kit status`, `pt kit install` | Record the repo's folders; check or update the copied kit. `pt kit install --deck` adds the deck tier, for a deck with slides of its own, and `--three` the 3D tier |
 
 `--width <px>` sets the figure's width, 520 to 1600: 880 for a still, 640 for each beat of a strip, and 720 for a GIF unless given. `--fps <n>` sets a GIF's frames a second, 5 to 30, and 15 by default. `--technical` uses the technical captions instead of the plain ones. Give `--strip` and `--gif` together for both.
 
@@ -89,27 +89,37 @@ Each folder must sit inside the repo; a path that leaves it is refused. Drafts a
 
 ## Decks
 
-`pt deck` builds and checks a presentation, the plain-language side of which is [Decks](../../guide/explain/decks.mdx). Each subcommand takes the name of a folder under `.agents/narrative/` that holds `plan.json`, and the deck is `deck.json` beside it. Scratch goes to `.agents/picture-this/drafts/decks/<name>/`, and deliverables to the plan folder's `out/`:
+`pt deck` builds and checks a presentation, the plain-language side of which is [Decks](../../guide/explain/decks.mdx). Each subcommand takes the name of a folder under `.agents/narrative/` that holds `plan.json`, and the deck is `deck.json` beside it. Deliverables go to the plan folder's `out/`, and scratch to `.agents/picture-this/drafts/decks/<name>/`:
 
 | Command | What it does | Where it writes |
 |---|---|---|
-| `pt deck new <name>` | A title slide, one stub slide per beat, and a close; never over a deck that is there | `deck.json` in the plan folder |
+| `pt deck new <name>` | A title slide and one stub slide per beat, the last beat's as the close; never over a deck that is there. A live deck with no `--minutes` and none in the plan exits 1 and says to ask for the slot | `deck.json` in the plan folder |
 | `pt deck check <name>` | Shape and beat coverage both ways; `--stage plan` checks only the words-only stop, `--rebind` first rebinds to the plan's beats | Nothing, or `bound` in `deck.json` with `--rebind` |
 | `pt deck show <name>` | The words-only plan as a table; `--titles` writes the numbered titles alone | `titles.txt` in scratch, with `--titles` |
-| `pt deck shots <name>` | Each slide photographed in the studio and measured; `--url` shoots a deck mounted in your own app, on a local host only | `web/NN.png`, `shots.json` and `checks.json` in scratch |
+| `pt deck shots <name>` | Each slide photographed in the studio and measured; `--url` shoots a deck mounted in your own app, on a local host only, and stops after the first slide when no deck answers | `web/NN.png`, `shots.json` and `checks.web.json` in scratch |
 | `pt deck sheet <name>` | Contact sheets, 12 to a page; `--target pptx` lays out the render instead of the shots | `sheets/<target>/contact-N.png` in scratch |
 | `pt deck pdf <name>` | One vector PDF, a page per slide; `--notes` sets each slide beside its notes | `out/<name>.pdf` or `out/<name>.notes.pdf` |
-| `pt deck pptx <name>` | A .pptx with native tables and charts, then its text read back and checked | `out/<name>.pptx`; `text.md` and `checks.json` in scratch |
-| `pt deck render <name>` | The .pptx through LibreOffice, then a picture a page through `pdftoppm` | `render/<name>.pdf` and `render/NN.png` in scratch |
+| `pt deck pptx <name>` | A .pptx with native tables and charts, then its text read back and checked | `out/<name>.pptx`; `text.md` and `checks.pptx.json` in scratch |
+| `pt deck render <name>` | The .pptx through LibreOffice, then a picture a page through `pdftoppm`; the outcome joins that build's checks | `render/<name>.pdf` and `render/NN.png` in scratch |
 
-The .pptx builder is its own install, apart from the studio. `pt setup --pptx --check` reports `ready`, `stale` or `missing`, and bare `pt setup --pptx` prints what it would fetch and exits 1: pptxgenjs and its dependencies, 19 packages and about 8 MB, from `registry.npmjs.org`. Only `pt setup --pptx --yes` installs them, with `npm ci --ignore-scripts`, into `pptx/` in the plugin's data folder. The agent runs it only on your yes.
+`shots`, `sheet`, `pptx` and `render` take `--look <id>` and `--no-titles`, and each variant has names of its own, so a candidate look or a titles-off run never replaces the deck's own pictures or checks:
 
-The plugin installs neither LibreOffice nor `pdftoppm`. `pt deck render` looks for `soffice` in `PT_SOFFICE` first, then on PATH as `soffice` or `libreoffice`, then in the macOS application bundle and the Windows program folders. It ends one of three ways:
+| Variant | Folders | Files |
+|---|---|---|
+| The deck as it is | `web/`, `render/`, `sheets/web/`, `sheets/pptx/` | `shots.json`, `checks.web.json`, `checks.pptx.json`, `text.md` |
+| `--look <id>` | `web.<id>/`, `render.<id>/`, `sheets/web.<id>/`, `sheets/pptx.<id>/` | `shots.<id>.json`, `checks.web.<id>.json`, `checks.pptx.<id>.json`, `text.<id>.md`, and the build, `looks/<id>.pptx` |
+| `--no-titles` | `web.no-titles/`, `render.no-titles/`, and their sheets | The same names with `.no-titles`, and the build, `<name>.no-titles.pptx` |
+
+A `shots` run with no `--slide` replaces its variant's whole set, deleting the picture of a slide the deck no longer has; with `--slide` it merges.
+
+The .pptx builder is its own install, apart from the studio. `pt setup --pptx --check` reports `ready`, `stale` or `missing`, and whether LibreOffice and `pdftoppm` were found, without either changing its exit code. Bare `pt setup --pptx` prints what it would fetch and exits 1: pptxgenjs and its dependencies, 19 packages and about 8 MB, from `registry.npmjs.org`. Only `pt setup --pptx --yes` installs them, with `npm ci --ignore-scripts`, into `pptx/` in the plugin's data folder. The agent runs it only on your yes.
+
+The plugin installs neither LibreOffice nor `pdftoppm`. `pt deck render` looks for `soffice` in `PT_SOFFICE` first, then on PATH as `soffice` or `libreoffice`, then in the macOS application bundle and the Windows program folders. It ends one of three ways, and writes which into `checks.pptx.json` as `visualCheck`:
 
 | Outcome | Exit | What you get |
 |---|---|---|
-| Page images | 0 | `render/NN.png` and the PDF they were made from |
-| PDF only | 0 | `render/<name>.pdf` alone, when `pdftoppm` is not on PATH: read it page by page; no contact sheet is made |
-| Not run | 2 | Nothing, when LibreOffice is not found; it says the visual check was not run, and `--json` gives `visualCheck: "not run"` |
+| Page images | 0 | `render/NN.png` and the PDF they were made from; `visualCheck` is `images` |
+| PDF only | 0 | `render/<name>.pdf` alone, when `pdftoppm` is not on PATH: read it page by page; no contact sheet is made; `pdf-only` |
+| Not run | 2 | Nothing, when LibreOffice is not found; it says the visual check was not run; `not run` |
 
-Exit 1 is a failed check, not a skipped one: LibreOffice ran and wrote no PDF, or the page count is not the deck's slide count.
+Exit 1 is a failed check, not a skipped one: LibreOffice ran and wrote no PDF, or the page count is not the deck's slide count. `visualCheck` is then `failed`.

@@ -5,7 +5,8 @@
 // Unreal's commandlet returned 1 on success in the probe, and Blender exits 0
 // when a script raises unless told otherwise. The Python each tool runs is
 // scripts/dcc/camera_blender.py and camera_unreal.py, run from the plugin by
-// path and never copied into a repository.
+// path and never copied into a repository. The calls those scripts make were
+// measured by two probes; the scripts themselves have not yet run in a tool.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +23,7 @@ const PROGRAM = { blender: "blender", unreal: "UnrealEditor-Cmd" };
 
 /** What each missing tool blocks, and what still works without it: the sentences `camera doctor` prints and a command exits 2 with. */
 export const MISSING = Object.freeze({
-  blender: "Blender was not found, so no Blender shot can be applied, checked or rendered. Install Blender 5.0 or later (5.2 LTS is the build this was measured on), "
+  blender: "Blender was not found, so no Blender shot can be applied, checked or rendered. Install Blender 5.0 or later (5.2 LTS is the build the calls were measured on), "
     + "or point PL_BLENDER at its executable. Resolving and sampling a move, and cutting footage that already exists, need no Blender.",
   unreal: "The Unreal command-line editor (UnrealEditor-Cmd) was not found, so no Unreal shot can be built or rendered with the editor closed. "
     + "Point PL_UNREAL at it: it sits in the engine's own folder under Engine/Binaries/<platform>/. With the editor open and a tool that runs an editor Python file, "
@@ -85,11 +86,11 @@ const numbers = (version) => (String(version ?? "").match(/\d+/g) ?? []).map(Num
 
 /** What to say about a build next to the measured one: null when it is the measured build, a refusal below Blender 5.0, else a caution. */
 export function versionNote(tool, version) {
-  if (!version) return { level: "note", text: `its version could not be read; the scripts were measured on ${MEASURED_ON[tool]}` };
+  if (!version) return { level: "note", text: `its version could not be read; the calls the script makes were measured on ${MEASURED_ON[tool]}` };
   const [a, b, c] = numbers(version), [ma, mb, mc] = numbers(MEASURED_ON[tool]);
   if (tool === "blender" && a < 5) return { level: "refuse", text: `Blender ${version} is too old: the script uses the slotted actions of 5.0 and later, and refuses anything earlier` };
   if (a === ma && b === mb && (c ?? mc) === mc) return null;
-  return { level: "note", text: `${version} is not the build the scripts were measured on (${MEASURED_ON[tool]}); read the result's warnings and check the first render by eye` };
+  return { level: "note", text: `${version} is not the build the calls the script makes were measured on (${MEASURED_ON[tool]}); read the result's warnings and check the first render by eye` };
 }
 
 /** Which tools are here: [{ id, found, path, version, env, note, sentence }]. `sentence` is set for a missing tool. */

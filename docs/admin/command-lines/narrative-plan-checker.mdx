@@ -15,6 +15,7 @@ One folder per piece, named for the plan, in the repo the piece belongs to. Each
 | `plan.json` | The contract, claims, storylines, beats, and seals | `narrative` |
 | `draft.md` | The prose draft, with one beat marker above each section | `narrative` |
 | `clean.md` | The draft without its markers, for the reader test | `narrative`, through `clean --out` |
+| `summaries.txt` | A talk's beat summaries alone, numbered, for its say-it-back check | `narrative` |
 | `storyboard.json` | Frames for a script or a board, until a deck or video takes it over | `narrative` |
 | `scenes.json` | Scenes for fiction | `narrative` |
 | `deck.json` | The slides, each citing its beats | `present` |
@@ -28,11 +29,11 @@ Each command is the first argument to the script:
 
 | Command | What it does | Exit code |
 |---|---|---|
-| `skeleton [--light] [--structure <id>]` | Prints an empty plan. A full one with no structure is a candidate with two storylines to write; `--light` alone is answer-first | 0 |
+| `skeleton [--light] [--structure <id>]` | Prints an empty plan. A full one with no structure is a candidate with two storylines to write; with `--structure` it is a draft that still needs its storyline; `--light` alone is answer-first | 0 |
 | `check <plan> [--ready] [--require-sources] [--repo <dir>]` | Checks shape, states, and seals. `--ready` also fails a plan not yet accepted and names what is proposed; `--require-sources` makes a `needs-source` claim an error, not a note; `--repo` resolves each `path:line` source | 0 passed, 1 found something |
-| `cover <plan> <medium.json or draft.md> [--key <list>] [--cited-only]` | Runs `check`, then coverage both ways. `--key` names the list of units when more than one could be it; `--cited-only` makes an unserved beat a note while a citation of no beat still fails | 0 passed, 1 found something |
-| `accept <plan> <target>... [--on <YYYY-MM-DD>]` | Marks records accepted and seals them, in order: `contract`, `storyline:<id>`, `beat:<id>`, `beats`, `plan`. `--on` sets the date stamped | 0 done, 1 refused |
-| `clean <draft.md> [--skim] [--out <file>]` | Prints the draft without its beat markers; `--skim` keeps only headings and each paragraph's first sentence; `--out` writes a file and never the draft itself | 0, or 2 when `--out` names the draft |
+| `cover <plan> <medium.json or draft.md> [--key <list>] [--cited-only]` | Runs `check`, then coverage both ways. `--key` names the list of units when more than one could be it; `--cited-only` makes an unserved beat a note and ends the run on the shape sentence, while a citation of no beat still fails | 0 passed, 1 found something |
+| `accept <plan> <target>... [--on <YYYY-MM-DD>]` | Marks records accepted and seals them, in order: `contract`, `storyline:<id>`, `beat:<id>`, `beats`, `plan`. It refuses `contract` while `check` has an error in the contract, and `plan` while it has any error. `--on` sets the date stamped | 0 done, 1 refused |
+| `clean <draft.md> [--skim] [--out <file>]` | Prints the draft without its beat markers, malformed ones included; `--skim` keeps only headings and the first sentence of each paragraph and list item; `--out` writes a file and never the draft itself | 0, or 2 when `--out` names the draft |
 
 `<plan>` is the plan's folder or its `plan.json`. The agent runs the checker by path during the routes, and the plugin ships no launcher for it, so to run it yourself, set the installed plugin's folder once per shell and work from the repo root. A run on a light plan:
 
@@ -48,13 +49,23 @@ node "$PLUGIN/lib/narrative-plan.mjs" clean .agents/narrative/staging-freeze/dra
 
 ## What a pass means
 
-A passing `check` ends on `Narrative plan shape check passed.` and a passing `cover` on `Narrative plan shape and beat coverage checks passed.` Nothing else. A pass says the file has the right shape, its seals hold, and every beat is served. It never says the story works, the claims are true, or a reader will follow: those are the person's call and the reader test's. Coverage fails a beat no unit cites, a unit that cites no beat and carries no `frame`, and a citation of an id the plan never had or retired; an `omits` entry leaves a beat out on purpose, and one with no `why` fails.
+A passing `check` ends on `Narrative plan shape check passed.` A `cover` ends on `Narrative plan shape and beat coverage checks passed.` only when every beat is served, or left out with a reason; a `--cited-only` run that leaves beats unserved ends on the shape sentence, with a note that counts them. A pass never says the story works, the claims are true, or a reader will follow: those are the person's call and the reader test's.
+
+Coverage fails a beat no unit cites, a unit that cites no beat and carries no `frame`, and a citation of an id the plan never had or retired. An `omits` entry leaves a beat out on purpose, and one with no `why` fails. In a draft, a comment that opens on beat or frame and is not a marker (`<!-- Beat: x -->`, or one with text after it) fails with its line number.
 
 ## States and seals
 
-A plan's `status` is `candidate`, `draft`, or `accepted`, and the contract and each beat are `proposed` or `accepted`. A model writes only the first ones. Only `accept` writes `accepted`, in the turn after the person's yes, and it stamps a seal: the date and a hash of the record's structure fields. `telling`, `setting`, a claim's `source`, and a beat's `share` sit outside the seal and change freely.
+A plan's `status` is `candidate`, `draft`, or `accepted`, and the contract and each beat are `proposed` or `accepted`. A model writes only the first ones. Only `accept` writes `accepted`, in the turn after the person's yes, and it stamps a seal: the date and a hash of what that yes covered. Each of the three stops seals its own part:
 
-`check` fails an accepted record with no seal, since it was marked by hand, and one whose hash no longer matches, with `changed since accepted on <date>`. Nothing sets it back for you: set it to `proposed` (and the plan to `draft`) so it returns through its stop, or run `accept` on it again after a fresh yes. `accept plan` is refused while the contract is proposed or the check finds an error, and a refusal writes nothing. A seal shows a change; it does not prove anyone said yes.
+| Stop | Target | What the seal covers |
+|---|---|---|
+| The contract | `contract` | Every contract key but `state`, `seal`, and `setting` |
+| The storyline pick | `storyline:<id>` | No seal of its own: the picked id goes into the plan's seal. A full plan is accepted on exactly one pick; a light plan needs none |
+| The beat plan | `plan` | Each beat's `id`, `function`, `throughline`, `signpost`, `summary`, `claims`, and the text of each claim it cites; and for the plan, `scale`, `structure`, `storyform`, the order of the beat ids, `retired`, the picked storyline's id, and the contract's seal |
+
+`telling`, `setting`, a claim's `source`, a beat's `share`, and a storyline's wording sit outside every seal and change freely.
+
+`check` fails an accepted record with no seal, since it was marked by hand, and one whose hash no longer matches, with `changed since accepted on <date>`. Nothing sets it back. Show the person the change, and after their yes run `accept` on that record again, which prints `accepted again: changed since <date>`; or set it to `proposed` (and the plan to `draft`) and go back through its stop. A contract accepted again, a different pick, or a pick removed breaks the plan's seal, so the plan is accepted again too. A refusal writes nothing. A seal shows a change; it does not prove anyone said yes.
 
 ## The fields
 
@@ -65,7 +76,7 @@ Schema 1 is closed, so an unknown key is an error that lists the keys it takes. 
 | `name`, `title` | kebab-case at most 40, the same as the folder; at most 80 |
 | `scale`, `structure` | `light` or `full`; `answer-first`, `contrast`, `explainer`, `two-throughline`, or `four-throughline` |
 | `contract` | `audience`, `intent`, `change`, `afterlife` at most 240 each (light needs `audience` and `change`); `message`, one sentence at most 160; `context`; `limits` |
-| `storylines` | Two or three, each with a `premise`, a `spine` of 3 to 9 lines, and a `differs` unlike the others' |
+| `storylines` | One to three, each with a `premise`, a `spine` of 3 to 9 lines, and a `differs` unlike the others'; a full plan is accepted with exactly one `picked` |
 | `beats` | Light 1 to 6, full 3 to 32; each an `id` never reused, a `function` from the structure, a `summary` at most 140, a `telling` at most 400 |
 | `claims` | `id`, `text` at most 240, and a `source`: `path:line`, an `https:` URL, `stated: <who>, <when>`, or `needs-source` |
 | `retired` | Ids of cut beats, so no later beat or medium file reuses them |

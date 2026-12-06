@@ -1,9 +1,8 @@
 # Checking a deck
 
-Whoever built a slide knows what it means, so they see the meaning whether
-or not the slide shows it. They also tend to see their own layout as fine.
-Looking harder does not fix either. What fixes them is measuring what can be
-measured, and handing the rest to readers who were told nothing. `P` and `R`
+Whoever built a slide sees its meaning whether or not the slide shows it,
+and looking harder does not fix that. What does is measuring what can be
+measured and handing the rest to readers who were told nothing. `P` and `R`
 below are the route's commands, `G` its design area directory, and `<name>`
 the deck.
 
@@ -19,13 +18,12 @@ clipped text is attention not spent on the argument.
 | `P deck pptx <name>` | the file read back: slide count and order, native tables and charts, notes, placeholder text, and an overflow estimate |
 | `P deck render <name>` | nothing by itself: it makes the pages a reader looks at |
 
-`checks.json` in the deck's scratch folder,
-`.agents/picture-this/drafts/decks/<name>/`, has each finding by slide and
-region. Fix every one first. A measured finding is a defect, never a
-question for the person.
-
-A contact sheet is the wrong place to look for these: at twelve slides a
-page, a clipped last line is two pixels.
+`checks.web.json` and `checks.pptx.json` in the deck's scratch folder,
+`.agents/picture-this/drafts/decks/<name>/`, have each finding by slide and
+region, and the second what the render did. Fix every one first: a measured
+finding is a defect, never a question for the person. A contact sheet is the
+wrong place to look for these: at twelve slides a page, a clipped last line
+is two pixels.
 
 ## The three reads
 
@@ -57,14 +55,20 @@ The titles come off, so only the evidence is left.
 
 ```
 P deck shots <name> --no-titles
-P deck sheet <name>
+P deck sheet <name> --no-titles
 ```
 
-Dispatch `agentic-engineering:cold-reader` with only the path of
-`sheets/web/contact-N.png`, one dispatch per sheet. It answers per slide
-with what the slide `says` and a `kind`: `claim`, `label`, `question` or
-`unclear`. It also gives the `argument` and the `ask` it took from the
-whole, and `gaps` and `repeats`.
+The titles-off pictures go to `web.no-titles/` and their sheets to
+`sheets/web.no-titles/`, so the titled pictures in `web/` stay as they are
+for the next read. For a .pptx alone: `P deck pptx <name> --no-titles`, then
+`P deck render <name> --no-titles`, then `P deck sheet <name> --target pptx
+--no-titles`, which lays out `sheets/pptx.no-titles/`.
+
+Dispatch `agentic-engineering:cold-reader` with only the path of that
+`contact-N.png`, one dispatch per sheet. It answers per slide with what the
+slide `says` and a `kind`: `claim`, `label`, `question` or `unclear`. It
+also gives the `argument` and the `ask` it took from the whole, and `gaps`
+and `repeats`.
 
 Score each slide against its own title:
 
@@ -76,18 +80,14 @@ Score each slide against its own title:
 | `unclear` | the slide cannot be read without its title | simplify it; a title should not be a caption that rescues the slide |
 | a gap or a repeat | a missing step, or two slides doing one job | add, merge, or reorder |
 
-The no-titles run writes the same `web/NN.png` files as the titled one. Copy
-its sheet aside, then shoot the titled slides again before the next read.
-
-For a .pptx alone: `P deck pptx <name> --no-titles`, then `P deck render
-<name> --file <the no-titles file>`, then `P deck sheet <name> --target pptx`.
-
 ### 3. Defects: is anything wrong on the slide?
 
-Dispatch `agentic-engineering:vision-critic` with titled slides at full
-size (`web/NN.png`, or `render/NN.png`), each as picture `A`, six to a call:
-more than six and the later slides get a glance. Give it `G` as the plugin
-root it crops with, and the same observables every time, as questions:
+Dispatch `agentic-engineering:vision-critic` with the titled slides at full
+size (`web/NN.png`, or `render/NN.png`), never the titles-off ones: a critic
+asked whether a slide shows what its title says has to see the title. Each
+goes as picture `A`, six to a call: more than six and the later slides get a
+glance. Give it `G` as the plugin root it crops with, and the same
+observables every time, as questions:
 
 - Is every word inside the slide?
 - Does any text overlap other text or a picture?
@@ -99,50 +99,21 @@ root it crops with, and the same observables every time, as questions:
 Keep the list fixed. A question written for one slide ("is the chart's
 legend better now?") tells the critic what you did and what you hope.
 
-## The bounded loop
+## The question page
 
-1. Fix what the measurements and the reads found.
-2. Re-render only the slides that changed: `P deck shots <name> --slide
-   <id>`, or the build and render again for a .pptx.
-3. Read again with new dispatches. A reader that saw round one remembers it.
-
-Two rounds, then stop and write down what is still open. A third round
-starts tuning the deck to one simulated reader's habits, and each fix by
-then is as likely to break a neighbour as to help.
-
-With no subagents available, do the reads yourself, say in the report that
-they were not independent, and show the person the contact sheet. Your own
-read of your own deck is the weakest evidence here, so do not present it as
-more.
-
-## What goes to the person
-
-A defect is yours to fix: clipped text, a wrong number, a slide that does
-not show what its title says. Taste is theirs: how dense, how bold, which of
-two honest versions of a slide. Do not settle taste by picking, and do not
-interrupt them once per question. Queue each one, with pictures, options
-written as actions, and the one you would choose:
+Fix defects yourself and read again with new dispatches, since a reader that
+saw round one remembers it; the route bounds the rounds. Taste is the
+person's: queue each question with its pictures, options written as actions,
+and the one you would choose.
 
 ```
 R review add --id trace-density --title "Slide 4" --question "One number, or the number with its chart?" --image "a=<path>" --image "b=<path>" --option "a=Keep the number alone" --option "b=Add the chart" --recommend a
-R review build
 ```
-
-`build` writes one page with every queued question. The design area's judge
-route has the rest: the page's export, and applying the rulings.
 
 ## What these reads cannot tell
 
-- **They are simulations.** A model reading titles is a stand-in for the
-  audience, and it is more patient and better read than most rooms. Report
-  what it took from the deck as what a simulated reader took.
-- **Nobody heard the talk.** `said` was counted against the clock and never
-  spoken. Whether the speaker can say it, and whether seen and said land
-  together, is found only by rehearsing aloud. Say so in the hand-over.
-- **Stills are not motion.** The reads see each slide fully built. A reveal
-  in steps, a figure's loop and a clip were not watched by any reader.
-- **A LibreOffice render is not PowerPoint.** It shows roughly what the file
-  holds, with its own fonts.
-- **A pass is not approval.** Every check here can pass on a deck that
-  bores its audience. The report says what was checked and what was not run,
-  and leaves whether the deck is good to the person.
+- **They are simulations:** report what a simulated reader took, as that.
+- **Nobody heard the talk:** `said` was counted against the clock, never spoken. Say so in the hand-over.
+- **Stills are not motion:** no reader watched a reveal, a figure's loop or a clip.
+- **A LibreOffice render is not PowerPoint:** roughly what the file holds, in its own fonts.
+- **A pass is not approval:** every check here can pass on a deck that bores its audience.

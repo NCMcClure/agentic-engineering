@@ -2,7 +2,8 @@
 // readers and quoted text, here-document bodies, a command inside `bash -c` or
 // `powershell -Command`, the agent-works lock wrapper, a targeted baseline
 // update, camera renders (one shot a call, counted in every project; a cut or a
-// study never), and the hook itself (inert with no config, silent on allow, silent
+// study never; a script path in a variable; a loop), and the hook itself (with no config
+// only camera renders are counted, silent on allow, silent
 // where the plugins are off, fail open).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -251,9 +252,15 @@ test("a camera render is seen through the lock wrapper and bash -c", () => {
 });
 
 test("a camera call that renders nothing passes, and so does every cut and study", () => {
-  for (const flag of [" --print-job", " --dry-run", " --collect", " --help"]) {
+  for (const flag of [" --print-job", " --dry-run", " --help"]) {
     allow(["s010", "s020", "s030", "s040"].map((s) => camera(s, flag)).join(" && "));
   }
+  // --collect only moves the files of an Unreal render started elsewhere; in Blender the flag does not stop a render, so it is counted
+  const unreal = (shot, extra = "") => `${CLI} camera render move.json --tool unreal --sequence /Game/Shots/S --map /Game/Maps/M --shot ${shot} --quality final${extra}`;
+  allow(["s010", "s020", "s030", "s040"].map((s) => unreal(s, " --collect")).join(" && "));
+  allow(["s010", "s020", "s030", "s040"].map((s) => unreal(s, " --collect").replace("--tool unreal", "--tool=unreal")).join(" && "));
+  deny(["s010", "s020", "s030", "s040"].map((s) => camera(s, " --collect")).join(" && "), "renders 4 shots");
+  deny(["s010", "s020", "s030", "s040"].map((s) => unreal(s)).join(" && "), "renders 4 shots");
   allow(`${CLI} camera resolve dolly-in --out move.json && ${CLI} camera sample move.json && ${CLI} camera apply move.json --tool blender --blend a.blend`);
   const assemble = `${CLI} cut assemble .agents/narrative/film/cut.json --quality final --codec prores`;
   allow(Array.from({ length: 8 }, () => assemble).join(" && "));
@@ -263,6 +270,44 @@ test("a camera call that renders nothing passes, and so does every cut and study
   const broad = project({ budget: { free: 3, match: [String.raw`pl\.mjs`] } });
   assert.equal(rules.decide(`${CLI} cut assemble cut.json sky_0 sky_1 sky_2 sky_3`, broad), null);
   assert.equal(rules.decide(`${CLI} study --shot sky_0 sky_1 sky_2 sky_3 sky_4`, broad), null);
+});
+
+test("a script path held in a variable on the same line is still a camera render", () => {
+  const viaVar = (n, lead = 'PL="/opt/plugins/agentic-engineering/skills/design/scripts/pl.mjs"; ', call = 'node "$PL"') =>
+    lead + Array.from({ length: n }, (_, i) => `${call} camera render move.json --tool blender --blend stage.blend --shot s0${i + 1}0 --quality preview`).join(" && ");
+  allow(viaVar(3));
+  deny(viaVar(4), "renders 4 shots (4 camera render calls, one shot each)");
+  deny(viaVar(4, "export PL=/opt/design/scripts/pl.mjs && ", "node ${PL}"), "renders 4 shots");
+  deny(viaVar(4, 'P="node /opt/design/scripts/pl.mjs"; ', "$P"), "renders 4 shots");
+  deny(viaVar(4, '$pl = "C:/plugins/design/scripts/pl.mjs"; ', "node $pl"), "renders 4 shots");
+  allow(viaVar(4).replace(/^/, 'PL_RUN="verify: the four takes of the opening shot" '));
+  // a variable nothing on the line sets is not guessed at
+  allow(Array.from({ length: 4 }, () => "node $ELSEWHERE camera render move.json --tool blender").join(" && "));
+});
+
+test("a loop around a camera render is more than one render with no count, refused without a reason like any large run", () => {
+  clearLog();
+  const body = `${CLI} camera render move.json --tool blender --blend stage.blend --quality preview`;
+  const loops = [
+    `for s in s010 s020 s030 s040 s050; do ${body} --shot film__$s; done`,
+    `while read s; do ${body} --shot "$s"; done < shots.txt`,
+    `ls moves/*.json | xargs -I{} ${CLI} camera render {} --tool blender --blend stage.blend --shot film__s010`,
+    `foreach ($s in 1..5) { ${body} --shot s$s }`,
+    `1..5 | ForEach-Object { ${body} --shot s$_ }`,
+    `aw lock run gpu --for "the film" -- bash -c 'for s in a b; do ${body} --shot $s; done'`,
+  ];
+  for (const loop of loops) {
+    const r = deny(loop, "a loop around camera render", "the count is not known", 'PL_RUN="verify:');
+    assert.match(r, /renders an unknown number of shots/, loop);
+  }
+  assert.deepEqual(log(), []);
+  allow(`PL_RUN="full: every shot is agreed, this renders the film" ${loops[0]}`);
+  assert.deepEqual(log()[0].split("\t").slice(1, 3), ["full", "?"], "an allowed loop is logged with its count unknown");
+  // a loop that renders nothing, and a loop over something else beside one render, are left alone
+  allow(`for s in a b c d e; do ${body} --shot $s --print-job; done`);
+  allow(`for f in *.json; do ${CLI} camera sample $f; done`);
+  allow(`for f in *.json; do ${CLI} camera sample $f; done; ${body} --shot film__s010`);
+  deny(`for f in a b; do echo $f; done; for s in a b c d; do ${body} --shot $s; done`, "a loop around camera render");
 });
 
 test("camera renders are counted on top of a project's own budget.match, never replaced by it", () => {
@@ -312,10 +357,31 @@ test("an allow is silent, and the project dir stands in when the payload has no 
   assert.deepEqual([worktree.status, worktree.stdout], [0, ""]);
 });
 
-test("with no config the hook does nothing", () => {
+test("with no config the hook counts camera renders against the default budget, and does nothing else", () => {
   const bare = tempDir("pl-bare-");
+  // a project's own render command and an untargeted baseline update mean nothing without a config
   const r = hook({ tool_name: "Bash", tool_input: { command: `${CLI} iterate --all; ${CLI} baseline update` }, cwd: bare });
   assert.deepEqual([r.status, r.stdout, r.stderr], [0, "", ""]);
+  const three = hook({ tool_name: "Bash", tool_input: { command: ["s010", "s020", "s030"].map((s) => camera(s)).join(" && ") }, cwd: bare });
+  assert.deepEqual([three.status, three.stdout, three.stderr], [0, "", ""], "the default free budget is 3");
+  const four = hook({ tool_name: "Bash", tool_input: { command: fourCameras }, cwd: bare });
+  assert.equal(four.status, 0);
+  assert.match(JSON.parse(four.stdout).hookSpecificOutput.permissionDecisionReason, /renders 4 shots \(4 camera render calls, one shot each\); more than 3/);
+  const loop = hook({ tool_name: "Bash", tool_input: { command: `for s in a b c d; do ${camera("$s")}; done` }, cwd: bare });
+  assert.match(loop.stdout, /unknown number of shots/);
+  const reasoned = hook({ tool_name: "Bash", tool_input: { command: `PL_RUN="verify: the opening shot's four takes" ${fourCameras}` }, cwd: bare });
+  assert.deepEqual([reasoned.status, reasoned.stdout], [0, ""]);
+  assert.deepEqual(fs.readdirSync(bare), [], "an allowed run writes no log where there is no state folder to hold it");
+  // the baseline rule and the cut stay out of it
+  const mixed = hook({ tool_name: "Bash", tool_input: { command: `${CLI} baseline update && ${camera("s010")} && ${CLI} cut assemble cut.json` }, cwd: bare });
+  assert.deepEqual([mixed.status, mixed.stdout], [0, ""]);
+  // a person who answered off is left alone here too
+  const off = tempDir("pl-bare-off-");
+  execFileSync("git", ["-C", off, "init", "-q", "-b", "main"], { stdio: "pipe" });
+  execFileSync("git", ["-C", off, "config", "--local", "agentic-engineering.plugins", "off test 2026-01-01T00:00Z"], { stdio: "pipe" });
+  assert.equal(hook({ tool_name: "Bash", tool_input: { command: fourCameras }, cwd: off }).stdout, "");
+  execFileSync("git", ["-C", off, "config", "--local", "agentic-engineering.plugins", "on test 2026-01-01T00:00Z"], { stdio: "pipe" });
+  assert.match(hook({ tool_name: "Bash", tool_input: { command: fourCameras }, cwd: off }).stdout, /renders 4 shots/);
 });
 
 test("where the person turned the plugins off and the state lives outside the repo, the guard is silent", () => {

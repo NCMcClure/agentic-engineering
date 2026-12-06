@@ -51,6 +51,7 @@ The video route drives a Blender camera from a Python script run in background m
 | The rotation form for roll with keyed curves | The aim-empty form matched the neutral rotation in seven static cases (matrix error 2.4e-7). The acceptance move has no roll, so the form was never keyed over time or rendered. |
 | Landing a camera in Unreal by FBX or USD | Each file was read back and re-imported in Blender only. Nothing was imported into Unreal, and the route does not need it. |
 | Blender 5.0 | Installed on the same machine, and not probed. |
+| Cycles on a GPU under macOS | The probe rendered with OptiX and CUDA. A macOS build has neither, so the script asks for Metal there, which nothing here has run. |
 | The live Blender MCP session | No Blender was running with the MCP server started, so its tools were not exercised. |
 | Determinism in a heavier scene, or on another GPU, driver, or build | The scratch scene had no volumes, reflections, or lights that need shadow jitter. |
 | macOS and Linux | Every measurement here is from Windows 11. |

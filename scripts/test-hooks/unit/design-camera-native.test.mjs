@@ -298,6 +298,54 @@ test("verify fails Blender's read-back when y is 1 mm off, takes a wrapped yaw f
   assert.match(native.verify(ACCEPTANCE, blenderResult([])).problems.join("\n"), /no read-back samples/);
 });
 
+test("a tolerance is the larger of its absolute value and a few steps of single precision at the channel's size", () => {
+  assert.equal(native.toleranceFor("x", 6), 1e-5, "at the acceptance move's size the absolute tolerance governs");
+  assert.equal(native.toleranceFor("focal", 50), 1e-3);
+  close(native.toleranceFor("x", 5000), 8 * 2 ** -23 * 5000, 1e-12, "at 5 km it is eight steps of a 32-bit float");
+  assert.ok(native.toleranceFor("focus", 2000) > 1e-3 && native.toleranceFor("focus", 2000) < 2.1e-3);
+  // a correct apply far from the origin: every value came back as the nearest 32-bit float, in each tool's own units
+  const far = withChannels({ y: { keys: [{ t: 0, v: 5000, out: { bezier: [0.42, 0, 0.58, 1] } }, { t: 4, v: 5003.5 }] }, x: -3200.123, focus: { keys: [{ t: 0, v: 2000, out: "ease-in-out" }, { t: 4, v: 1996.5 }] } });
+  const f = Math.fround;
+  const blender = [1, 25, 49, 73, 97].map((frame) => { const s = sample(far, (frame - 1) / 24);
+    return { frame, matrix: native.toBlenderMatrix(s).map((row) => row.map(f)), lens: f(s.focal), focus: f(s.focus), fstop: f(s.aperture) }; });
+  const vb = native.verify(far, blenderResult(blender));
+  assert.equal(vb.ok, true, vb.problems.join("\n"));
+  assert.ok(vb.worst.y.error > native.TOLERANCE.position, `the rounding alone (${vb.worst.y.error}) is past the absolute tolerance, so that tolerance would fail a correct apply`);
+  assert.ok(vb.worst.y.tolerance > vb.worst.y.error && vb.worst.y.tolerance < 5e-3);
+  const unreal = [0, 24, 48, 72, 96].map((frame) => { const s = sample(far, frame / 24);
+    return { frame, values: { "Location.X": 100 * s.y, "Location.Y": 100 * s.x, "Location.Z": 100 * s.z, "Rotation.X": -s.roll, "Rotation.Y": s.pitch, "Rotation.Z": -s.yaw,
+      CurrentFocalLength: f(s.focal), ManualFocusDistance: f(100 * s.focus), CurrentAperture: f(s.aperture) } }; });
+  const vu = native.verify(far, unrealResult(unreal));
+  assert.equal(vu.ok, true, vu.problems.join("\n"));
+  assert.ok(vu.worst.focus.error > native.TOLERANCE.focus, "a 32-bit focus distance of 2 km is past the absolute tolerance too");
+  // and a real error still fails: 2 cm at 5 km is four times the tolerance there
+  blender[2].matrix[1][3] += 0.02;
+  const wrong = native.verify(far, blenderResult(blender));
+  assert.equal(wrong.ok, false);
+  assert.match(wrong.problems.join("\n"), /^y is off by 2\.0\de-2 m at 2 s \(frame 49\).*the tolerance is 0\.0047\d* m/m);
+});
+
+test("a key that ends a bezier and starts a linear or held segment is warned about, and verify needs a sample inside both segments beside it", () => {
+  const mixed = withChannels({ focal: { keys: [{ t: 0, v: 35, out: { bezier: [0.42, 0, 0.58, 1] } }, { t: 2, v: 50, out: "linear" }, { t: 4, v: 35 }] } });
+  const u = native.toUnreal(mixed);
+  const key = u.floats[0].keys[1];
+  assert.deepEqual([key.interp, key.weightMode, key.arrive.weight > 0, key.leave.weight], ["linear", "arrive", true, 0], "the key keeps its arrive side and starts a linear segment");
+  assert.match(u.warnings.join("\n"), /CurrentFocalLength: the key at 2 s ends a bezier and starts a linear segment, which was not measured in Unreal/);
+  assert.deepEqual(native.toUnreal(ACCEPTANCE).warnings, [], "a linear segment before a bezier is the measured order and is not warned about");
+  assert.deepEqual(native.mixedKeys(mixed), [{ channel: "focal", t: 2, before: [0, 2], after: [2, 4], next: "linear" }]);
+  assert.deepEqual(native.mixedKeys(ACCEPTANCE), []);
+  const at = (frame, nudge = 0) => { const s = sample(mixed, frame / 24); return { frame, values: { "Location.X": 100 * s.y, "Location.Y": 100 * s.x, "Location.Z": 100 * s.z, "Rotation.X": -s.roll, "Rotation.Y": s.pitch, "Rotation.Z": -s.yaw,
+    CurrentFocalLength: s.focal + nudge, ManualFocusDistance: 100 * s.focus, CurrentAperture: s.aperture } }; };
+  assert.equal(native.verify(mixed, unrealResult([0, 24, 48, 72, 96].map((n) => at(n)))).ok, true);
+  const onKeysOnly = native.verify(mixed, unrealResult([0, 48, 96].map((n) => at(n))));
+  assert.equal(onKeysOnly.ok, false, "every sample sits on a key, where a wrong curve reads right");
+  assert.match(onKeysOnly.problems.join("\n"), /focal: the key at 2 s ends a bezier and starts a linear segment, and no read-back sample lies inside the segment from 0 to 2 s or the one from 2 to 4 s/);
+  assert.match(native.verify(mixed, unrealResult([0, 24, 48, 96].map((n) => at(n)))).problems.join("\n"), /no read-back sample lies inside the segment from 2 to 4 s/);
+  // a curve that came out linear where the bezier should be is caught by the sample inside it
+  const flat = [0, 12, 48, 72, 96].map((n) => at(n, n === 12 ? 38.75 - sample(mixed, 0.5).focal : 0));
+  assert.match(native.verify(mixed, unrealResult(flat)).problems.join("\n"), /^focal is off by/m);
+});
+
 // ---- jobs and argument lists -----------------------------------------------------------------
 
 const SPACED = { job: "/tmp/my project/runs/apply job.json", result: "/tmp/my project/runs/apply result.json" };
@@ -365,7 +413,10 @@ test("render settings are pinned per tool and quality, and say how closely two r
   assert.deepEqual([dof.engine, dof.samples, dof.video], ["BLENDER_EEVEE", 1, true], "Workbench draws no depth of field, so the preview moves to EEVEE at one sample");
   assert.deepEqual([native.renderSettings("blender", "preview", { motionBlur: true }).engine, native.renderSettings("blender", "final").video], ["BLENDER_EEVEE", false]);
   const gpu = native.renderSettings("blender", "final", { engine: "cycles", device: "gpu" });
-  assert.deepEqual([gpu.device, gpu.seed, gpu.animatedSeed, gpu.repeats], ["GPU", 0, false, "within 2 levels of 255"]);
+  assert.deepEqual([gpu.device, gpu.gpuType, gpu.seed, gpu.animatedSeed, gpu.repeats], ["GPU", "OPTIX", 0, false, "within 2 levels of 255"]);
+  // the GPU type is chosen by platform: OptiX where the probe measured it, Metal on macOS, whose build has no OptiX
+  assert.deepEqual(["win32", "linux", "darwin"].map((platform) => native.renderSettings("blender", "final", { engine: "cycles", device: "gpu", platform }).gpuType), ["OPTIX", "OPTIX", "METAL"]);
+  assert.equal("gpuType" in native.renderSettings("blender", "final", { engine: "cycles", platform: "darwin" }), false, "a CPU render names no GPU type");
   assert.deepEqual([native.renderSettings("blender", "final", { engine: "cycles", device: "gpu", deterministic: true }).device], ["CPU"], "--deterministic takes Cycles to the CPU");
   assert.deepEqual(native.renderSettings("unreal", "preview").consoleVariables, {});
   assert.deepEqual(native.renderSettings("unreal", "final", { deterministic: true }).consoleVariables, { "r.Lumen.DiffuseIndirect.Allow": 0, "r.Lumen.Reflections.Allow": 0 });
@@ -520,7 +571,7 @@ test("apply runs the tool, reads its result file, and verifies it: 0 when the re
   assert.match(good.out, /applied 'acceptance' in blender 5\.2\.2 LTS/);
   assert.match(good.out, /checked 97 frames against the move\n[\s\S]*verified: every channel is within tolerance on every frame/);
   const job = JSON.parse(read(path.join(dir, "jobs", "apply.job.json")));
-  assert.deepEqual([job.target, job.native.form, job.readback.frames.length], [{ scene: "S010", camera: "S010Cam", file: path.join(dir, "shots.blend") }, "A", 97]);
+  assert.deepEqual([job.target, job.native.form, job.readback.frames.length], [{ scene: "S010", camera: "S010Cam", file: path.join(dir, "shots.blend"), replace: false }, "A", 97]);
   const bad = await captured(() => camera.run(args, env((j) => perfect(j, 1e-3))));
   assert.equal(bad.code, 1);
   assert.match(bad.out, /problem: y is off by 1\.00e-3 m .*\(frame 30\)[\s\S]*not verified/);
@@ -558,6 +609,90 @@ test("apply --print-job writes the job for an open editor and prints the call th
   assert.equal(other.code, 1);
   assert.match(other.out, /made from another move \('elsewhere'\)/);
   assert.match((await captured(() => camera.run(["verify", path.join(dir, "ok.json")]))).error.message, /verify needs the move/);
+});
+
+test("with the editor open the default binding is the one measured there, and the printed job never offers the closed-editor line", async () => {
+  const dir = tempDir("cam-open-");
+  const file = moveFile(dir), jobs = path.join(dir, "jobs");
+  const open = await captured(() => camera.run(["apply", file, ...UNREAL_FLAGS, "--print-job", "--job-dir", jobs], NOTHING));
+  assert.equal(open.code, 0, open.error?.message);
+  assert.equal(JSON.parse(read(path.join(jobs, "apply.job.json"))).target.binding, "possessable");
+  assert.match(open.out, /binding: possessable, the default with the editor open: it is the binding the probes measured in an open editor/);
+  assert.doesNotMatch(open.out, /with the editor closed|-run=pythonscript/, "this job is built for the open editor and would misbehave in a commandlet");
+  assert.match(open.out, /creates assets in the person's open project.*ask them once before the first call/);
+  const doc = JSON.parse((await captured(() => camera.run(["apply", file, ...UNREAL_FLAGS, "--print-job", "--job-dir", jobs, "--json"], NOTHING))).out);
+  assert.deepEqual([doc.binding, "argv" in doc], ["possessable", false]);
+  const asked = await captured(() => camera.run(["apply", file, ...UNREAL_FLAGS, "--binding", "spawnable", "--print-job", "--job-dir", jobs], NOTHING));
+  assert.equal(JSON.parse(read(path.join(jobs, "apply.job.json"))).target.binding, "spawnable", "a binding asked for is the one used");
+  assert.match(asked.out, /binding: spawnable, as asked: the sequence player it is built through was measured only with the editor closed/);
+  // with the editor closed nothing changes: spawnable is the default
+  const closed = await captured(() => camera.run(["apply", file, ...UNREAL_FLAGS, "--uproject", path.join(dir, "F.uproject"), "--job-dir", jobs], NOTHING));
+  assert.equal(closed.error?.code, 2);
+  assert.equal(JSON.parse(read(path.join(jobs, "apply.job.json"))).target.binding, "spawnable");
+  // Blender's printed job still says how to run it by hand
+  assert.match((await captured(() => camera.run(["apply", file, "--tool", "blender", "--blend", path.join(dir, "a.blend"), "--print-job", "--job-dir", jobs], NOTHING))).out, /run it as \(one argument per line, after the Blender executable\)/);
+});
+
+test("a Blender job carries replace only when asked, and render --collect is refused for Blender with the sentence that says what collect is for", async () => {
+  const dir = tempDir("cam-replace-");
+  write(dir, ".agents/perceptual/config.json", "{}");
+  const file = moveFile(dir), jobs = path.join(dir, "jobs"), blend = path.join(dir, "a.blend");
+  const job = () => JSON.parse(read(path.join(jobs, "apply.job.json")));
+  await captured(() => camera.run(["apply", file, "--tool", "blender", "--blend", blend, "--print-job", "--job-dir", jobs], NOTHING));
+  assert.equal(job().target.replace, false);
+  await captured(() => camera.run(["apply", file, "--tool", "blender", "--blend", blend, "--replace", "--print-job", "--job-dir", jobs], NOTHING));
+  assert.equal(job().target.replace, true);
+  assert.match((await captured(() => camera.run(["--help"]))).out, /apply {4}MOVE\.json --tool blender --blend FILE [^\n]*\[--replace\]/);
+  let spawned = 0;
+  const env = { env: { PATH: "", PL_BLENDER: write(dir, "bin/blender", "") }, platform: "linux", spawn: () => { spawned++; return { status: 0, stdout: "", stderr: "" }; } };
+  const collect = await captured(() => camera.run(["render", file, "--tool", "blender", "--blend", write(dir, "a.blend", ""), "--shot", "film__s010", "--collect", "--root", dir], env));
+  assert.equal(collect.error?.code, 2);
+  assert.match(collect.error.message, /--collect is for an Unreal render started elsewhere/);
+  assert.equal(spawned, 0, "Blender was never started");
+  // the GPU type travels in the job, chosen for the platform the command runs on
+  const gpu = (platform) => camera.run(["render", file, "--tool", "blender", "--blend", blend, "--shot", "film__s010", "--quality", "final", "--engine", "cycles", "--device", "gpu", "--print-job", "--job-dir", jobs, "--root", dir], { ...NOTHING, platform });
+  await captured(() => gpu("darwin"));
+  assert.equal(JSON.parse(read(path.join(jobs, "render.job.json"))).render.settings.gpuType, "METAL");
+  await captured(() => gpu("win32"));
+  assert.equal(JSON.parse(read(path.join(jobs, "render.job.json"))).render.settings.gpuType, "OPTIX");
+});
+
+test("resolve says when the subject leaves the frame, stays quiet for a recipe that turns away on purpose, and notes a pin edited by hand", async () => {
+  const dir = tempDir("cam-note-");
+  await captured(() => camera.run(["pin", "push-in", "pan", "truck", "follow", "--root", dir]));
+  const out = path.join(dir, "m.json");
+  const resolve = (...args) => captured(() => camera.run(["resolve", ...args, "--root", dir, "--out", out]));
+  const quiet = await resolve("push-in");
+  assert.equal(quiet.code, 0, quiet.error?.message);
+  assert.doesNotMatch(quiet.out, /note:/);
+  // a truck far enough to slide the subject out of frame: one line, naming when
+  const truck = await resolve("truck", "--params", "distance=6");
+  assert.equal(truck.code, 0);
+  assert.match(truck.out, /\nnote: the subject at \(0, 0, 1\.5\) is out of frame from \d(\.\d+)? s to 4 s of this 4 s move: sample it \(camera sample\) and change the parameters, or the recipe/);
+  assert.equal(truck.out.split("\n").filter((l) => l.startsWith("note:")).length, 1);
+  const json = JSON.parse((await resolve("truck", "--params", "distance=6", "--json")).out);
+  assert.deepEqual([json.subject.leaves.length, json.subject.leaves[0].how, json.subject.onPurpose], [1, "out of frame", false]);
+  // a recipe places its camera round the subject it is given, so the note names that subject
+  assert.match((await resolve("truck", "--params", "distance=6", "--subject", "2,-2,1")).out, /note: the subject at \(2, -2, 1\) is out of frame from /);
+  // a pan turns away from its subject on purpose: said plainly, not as something to fix
+  const pan = await resolve("pan", "--params", "angle=90");
+  assert.match(pan.out, /\nthe subject leaves the frame at \d(\.\d+)? s, which is what 'pan' is for/);
+  assert.doesNotMatch(pan.out, /note:/);
+  // a walking subject is checked along its walk
+  assert.doesNotMatch((await resolve("follow")).out, /note:/);
+  // a move file has no subject unless one is given
+  assert.doesNotMatch((await captured(() => camera.run(["resolve", moveFile(dir), "--out", out]))).out, /subject/);
+  assert.match((await captured(() => camera.run(["resolve", moveFile(dir), "--subject", "0,-20,1.6", "--out", out]))).out, /note: the subject at \(0, -20, 1\.6\) is behind the camera from 0 s to 4 s/);
+
+  // a pin edited by hand is used, and said
+  const pinFile = path.join(dir, ".agents/camera/recipes/push-in.json");
+  const edited = JSON.parse(read(pinFile)); edited.params.distance.default = 2;
+  fs.writeFileSync(pinFile, JSON.stringify(edited, null, 2));
+  const local = await resolve("push-in");
+  assert.equal(local.code, 0);
+  assert.match(local.out, /note: the pin of 'push-in' was edited since it was pinned \(its hash is not the one pin\.json records\); it is used as it stands, since the repo's copy is the authority/);
+  assert.equal(JSON.parse(read(out)).source.params.distance, 2, "the edited pin is the one resolved");
+  assert.equal(JSON.parse((await resolve("push-in", "--json")).out).pin.local, true);
 });
 
 test("resolve turns a pinned recipe or a file into a move, sample reads it before any render, and the library commands answer", async () => {
@@ -684,7 +819,7 @@ test("the Unreal script, read as text: the measured calls, the camera it never r
   for (const call of ["from urllib.parse import unquote", "unreal.EditorLoadingAndSavingUtils.load_map(", "unreal.AssetToolsHelpers.get_asset_tools().create_asset(", "unreal.LevelSequenceFactoryNew()",
     "spawn_actor_from_class(unreal.CineCameraActor", "seq.add_possessable(cam)", "seq.add_possessable(comp)", "seq.add_spawnable_from_class(unreal.CineCameraActor)",
     'get_object_template().get_editor_property("camera_component")', "unreal.LevelSequencePlayer.create_level_sequence_player(", "comp_b.set_parent(cam_b)", "unreal.MovieScene3DTransformTrack",
-    'get_editor_property("channel_name")', "unreal.MovieSceneFloatTrack", "set_property_name_and_path(", "unreal.MovieSceneCameraCutTrack", "set_camera_binding_id(", "save_map(world, target[\"map\"])",
+    'get_editor_property("channel_name")', "unreal.MovieSceneFloatTrack", "set_property_name_and_path(", "unreal.MovieSceneCameraCutTrack", "set_camera_binding_id(", "save_map(_world(job), target[\"map\"])",
     "unreal.EditorAssetLibrary.save_loaded_asset(seq)", "evaluate_keys(seq.make_range(", "unreal.RichCurveTangentMode.RCTM_BREAK", "set_leave_tangent_weight(", "set_arrive_tangent_weight(",
     "set_tangent_weight_mode(", "get_all_level_actors()", '"MovieSceneSpawnTrack" not in kinds', "unreal.new_object(unreal.MoviePipelineQueue, unreal.get_transient_package())",
     "render_queue_instance_with_executor(queue, unreal.MoviePipelinePIEExecutor)", "unreal.MoviePipelinePrimaryConfig", "asset.copy_from(cfg)", "add_or_update_console_variable(", "def run(args):"]) {
@@ -693,6 +828,11 @@ test("the Unreal script, read as text: the measured calls, the camera it never r
   for (const banned of ["sys.exit", "SystemExit", "os._exit", "quit(", "delete_all_jobs", "get_queue()", "render_queue_with_executor(", "CameraRig_Rail", "CameraRig_Crane", "CameraShake", "bake_transform"]) {
     assert.equal(text.includes(banned), false, `the Unreal script must not hold ${banned}`);
   }
+  // the rename comes after every track and key, as the probe did it, and the world is asked for only where a step needs one
+  assert.ok(text.indexOf("cam_b.set_display_name(target[\"camera\"])") > text.indexOf("cut.set_camera_binding_id("), "the binding is named after it is keyed");
+  assert.equal(text.split("get_editor_world()").length - 1, 1, "one place asks for the editor world");
+  for (const named of ["SystemLibrary.get_engine_version", "get_playback_start, get_playback_end", "get_arrive_tangent_weight could not be read"]) assert.ok(text.includes(named), `a failed ${named} is reported by name`);
+  assert.equal(/except Exception:\s*\n\s*return "unknown"/.test(text), false, "no unmeasured read fails silently");
   const destroyed = text.match(/destroy_actor\([^)]*\)/g) ?? [];
   assert.ok(destroyed.length >= 2 && destroyed.every((d) => d === "destroy_actor(player_actor)"), "the only actor ever destroyed is a sequence player's own; a camera in the level is reused, never respawned");
 });
@@ -705,6 +845,9 @@ test("both scripts share one contract: the marker line, the two flags, the schem
     assert.match(text, new RegExp(`^MEASURED_ON = "${native.MEASURED_ON[tool].replaceAll(".", "\\.")}"$`, "m"), tool);
     assert.ok(text.includes('print(MARKER + " " + line)') && text.split("print(").length === 2, `${tool}: exactly one line is printed, the marker and the result`);
     assert.ok(text.includes("--job <job.json> --result <result.json>") && text.includes('args["job"]') && text.includes('args.get("result")'), `${tool}: --job and --result`);
+    assert.match(text, /The calls\s+this script makes were measured on (?:Blender|Unreal Engine) [\d.]+/, `${tool}: the calls were measured, one by one`);
+    assert.match(text, /this script itself has not yet run in (?:Blender|the editor), so its first apply is a test/, `${tool}: and the script has not run`);
+    assert.doesNotMatch(text, /the script was measured on|^Measured on|\. Measured on/m, `${tool}: nothing says the script itself was measured`);
     for (const field of ["schema", "ok", "tool", "version", "measuredOn", "created", "readback", "render", "warnings", "error"]) assert.ok(text.includes(`"${field}"`), `${tool}: the result has ${field}`);
     assert.equal(ABSOLUTE.test(text), false, `${tool}: no absolute path`);
     assert.equal(PROBE_NAMES.test(text), false, `${tool}: no name from the probes' machine`);
@@ -733,15 +876,61 @@ test("both scripts compile", { skip: noPython }, () => {
 });
 
 // Stand-ins for the two tools' Python modules: enough of each object model for a whole job to run through the
-// script, recording what it was told. They prove the scripts' own logic (no misspelt name, the right branch, the
-// job's numbers passed through untouched), not that Blender or Unreal accepts the calls: the probes are the
-// evidence for that.
+// script, recording what it was told. They are strict: every object holds only the attribute and call names the
+// probe reports show for it (each group in the harness says which part of which report), so a misspelt or invented
+// name raises, is recorded as a violation, and fails the test, whether or not the script caught the error. They
+// prove the scripts' own logic against the measured names (the right branch, the job's numbers passed through
+// untouched), not that Blender or Unreal accepts the calls: the probes are the evidence for that, and neither
+// script has yet run inside its tool.
 const HARNESS = String.raw`
 import importlib.util, json, os, sys, types
-from unittest.mock import MagicMock
 
 tool, script, job_file, result_file, extra = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], json.loads(sys.argv[5])
 seen = {}
+VIOLATIONS = []   # every name asked of a stand-in that no probe report shows, whether or not the script caught the error
+UNMEASURED = []   # the calls the script makes that no probe ran, each time it reaches for one that is not served
+SERVED = set(extra.get("served", []))
+
+
+class Strict:
+    """An object that holds only the names in ALLOWED, plus its class's own methods. Reading or setting any other
+    name is recorded and raises AttributeError, so a misspelt or invented attribute cannot pass for a real one."""
+    ALLOWED = frozenset()
+
+    def __init__(self, **values):
+        unknown = set(values) - set(type(self).ALLOWED)
+        assert not unknown, "%s is built with names outside its own set: %s" % (type(self).__name__, sorted(unknown))
+        object.__setattr__(self, "_values", dict(values))
+
+    def __getattr__(self, name):
+        values = object.__getattribute__(self, "_values")
+        if name in values:
+            return values[name]
+        if name.startswith("__"):
+            raise AttributeError(name)
+        if name in GATED.get(type(self).__name__, ()):
+            if name in SERVED:
+                return object.__getattribute__(self, "_um_" + name)
+            UNMEASURED.append(name)
+            raise AttributeError("%s.%s was not run by any probe" % (type(self).__name__, name))
+        if name not in type(self).ALLOWED:
+            VIOLATIONS.append("%s.%s" % (type(self).__name__, name))
+            raise AttributeError("%s has no '%s' in the probe reports" % (type(self).__name__, name))
+        raise AttributeError("%s.%s was never set" % (type(self).__name__, name))
+
+    def __setattr__(self, name, value):
+        if name not in type(self).ALLOWED:
+            VIOLATIONS.append("%s.%s =" % (type(self).__name__, name))
+            raise AttributeError("%s has no '%s' to set in the probe reports" % (type(self).__name__, name))
+        object.__getattribute__(self, "_values")[name] = value
+
+
+GATED = {}
+
+
+def strict(name, allowed, **methods):
+    return type(name, (Strict,), {"ALLOWED": frozenset(allowed.split()), **methods})
+
 
 def load():
     spec = importlib.util.spec_from_file_location("camera_script", script)
@@ -749,94 +938,336 @@ def load():
     spec.loader.exec_module(mod)
     return mod
 
+
+def touch(root, dotted):
+    """Walk a dotted path on a stand-in, for the test that a name outside the sets is refused."""
+    try:
+        for part in dotted.split("."):
+            root = getattr(root, part)
+    except AttributeError:
+        pass
+
+
 if tool == "blender":
-    bpy = MagicMock()
-    bpy.app.version = tuple(extra.get("version", [5, 2, 2]))
-    bpy.app.version_string = ".".join(str(v) for v in bpy.app.version)
-    bpy.data.filepath = extra.get("filepath", "shots.blend")
-    scene = MagicMock()
-    scene.frame_start, scene.frame_end = 1, 97
-    scene.render.fps, scene.render.fps_base, scene.render.engine = 24, 1.0, "BLENDER_WORKBENCH"
-    scene.render.resolution_x, scene.render.resolution_y = 640, 360
-    bpy.data.scenes.get.return_value = scene
-    objects = {}
+    # The names below are the ones the Blender probe report (camera-probe-blender.md, Blender 5.2.2 LTS) shows
+    # being read, set or called. Each group says where in the report its names come from.
+    #
+    # Part 1 and scripts/01_env.py: bpy.app.version, version_string; preferences.addons["cycles"].preferences
+    #   .compute_device_type, .get_devices(), .devices[].use/.type (also scripts/08_render.py)
+    # 2.1 Scene setup: scene.render.fps, fps_base, resolution_x, resolution_y, resolution_percentage;
+    #   scene.frame_start, frame_end, frame_set(f)
+    # 2.2 Camera object and data: bpy.data.cameras.new, bpy.data.objects.new, scene.collection.objects.link,
+    #   cd.type, lens_unit, lens, sensor_width, sensor_height, sensor_fit, dof.use_dof, dof.focus_distance,
+    #   dof.aperture_fstop
+    # 2.3 Keyframing: bpy.data.actions.new, act.slots.new(id_type=, name=), act.layers.new(name),
+    #   layer.strips.new(type=), strip.channelbag(slot, ensure=True), strip.channelbags, bag.slot.identifier,
+    #   bag.fcurves.new(path, index=, group_name=), fc.data_path, fc.array_index, fc.keyframe_points.add(n),
+    #   fc.update(), animation_data_create(), animation_data.action, animation_data.action_slot
+    # 2.4 Interpolation and handles: kp.co, interpolation, handle_left_type, handle_right_type, handle_left,
+    #   handle_right
+    # 2.5 and Part 3: rotation_mode, rotation_euler, location, delta_rotation_euler
+    # 2.6 Constraints and rigs: ob.parent, matrix_parent_inverse (and mathutils.Matrix.Identity), matrix_world
+    # 2.9 Camera switching: bpy.data.scenes.new, bpy.context.window.scene, scene.camera
+    # 2.10 Evaluating: bpy.context.evaluated_depsgraph_get(), ob.evaluated_get(dg), frame_set(f, subframe=)
+    # 2.12 Motion blur: scene.render.use_motion_blur, motion_blur_shutter, scene.eevee.motion_blur_steps
+    # 5.1 Cheapest preview: render.engine, image_settings.media_type, render.ffmpeg.format, codec,
+    #   constant_rate_factor, ffmpeg_preset, audio_codec, bpy.ops.render.render(animation=True)
+    # 5.2 to 5.4 and scripts/08_render.py: image_settings.file_format, color_mode, color_depth, compression,
+    #   use_file_extension, use_overwrite, use_placeholder, render.filepath, scene.cycles.samples,
+    #   use_adaptive_sampling, use_denoising, seed, use_animated_seed, device, scene.eevee.taa_render_samples,
+    #   bpy.ops.render.render(write_still=True)
+    # scripts/03 and 04: bpy.data.scenes.get, objects.get, actions.get, actions.remove, animation_data_clear(),
+    #   bpy.data.filepath, bpy.ops.wm.save_mainfile(), save_as_mainfile(filepath=), scene.objects.get
+    calls = {"save": 0, "save_as": 0, "frames": [], "cleared": [], "removed": []}
+    spec = extra.get("scene", {})
+
+    Dof = strict("CameraDOFSettings", "use_dof focus_distance aperture_fstop")
+    AnimData = strict("AnimData", "action action_slot")
+    Slot = strict("ActionSlot", "identifier")
+    Keyframe = strict("Keyframe", "co interpolation handle_left_type handle_right_type handle_left handle_right")
+
+    class KeyframePoints(list):
+        def add(self, n):
+            self.extend(Keyframe() for _ in range(n))
+
+    class FCurve(Strict):
+        ALLOWED = frozenset("data_path array_index keyframe_points".split())
+        def update(self):
+            updated.add(id(self))
+    updated, groups = set(), {}
+
+    class FCurves(list):
+        def new(self, data_path, index=0, group_name=None):
+            fc = FCurve(data_path=data_path, array_index=index, keyframe_points=KeyframePoints())
+            groups[id(fc)] = group_name
+            self.append(fc)
+            return fc
+
+    Channelbag = strict("ActionChannelbag", "slot fcurves")
+
+    class Strip(Strict):
+        ALLOWED = frozenset(["channelbags"])
+        def channelbag(self, slot, ensure=False):
+            for bag in self.channelbags:
+                if bag.slot is slot:
+                    return bag
+            if not ensure:
+                return None
+            bag = Channelbag(slot=slot, fcurves=FCurves())
+            self.channelbags.append(bag)
+            return bag
+
+    class Strips(list):
+        def new(self, type):
+            assert type == 'KEYFRAME', type
+            s = Strip(channelbags=[])
+            self.append(s)
+            return s
+
+    Layer = strict("ActionLayer", "strips")
+
+    class Layers(list):
+        def new(self, name):
+            layer = Layer(strips=Strips())
+            self.append(layer)
+            return layer
+
+    class Slots(list):
+        def new(self, id_type, name):
+            s = Slot(identifier={"OBJECT": "OB", "CAMERA": "CA"}[id_type] + name)
+            self.append((id_type, name, s))
+            return s
+
+    Action = strict("Action", "name slots layers")
+
+    class DataBlock(Strict):
+        def animation_data_clear(self):
+            calls["cleared"].append(self.name)
+            self.animation_data = None
+        def animation_data_create(self):
+            if self.animation_data is None:
+                self.animation_data = AnimData(action=None, action_slot=None)
+            return self.animation_data
+
+    class CameraData(DataBlock):
+        ALLOWED = frozenset("name type lens_unit lens sensor_fit sensor_width sensor_height dof animation_data".split())
+
+    EvalData = strict("EvaluatedCamera", "lens dof")
+    Evaluated = strict("EvaluatedObject", "matrix_world data")
+
+    class Object(DataBlock):
+        ALLOWED = frozenset("name type data parent matrix_parent_inverse rotation_mode location rotation_euler delta_rotation_euler animation_data".split())
+        def evaluated_get(self, depsgraph):
+            assert depsgraph == "depsgraph"
+            return Evaluated(matrix_world=[[1.0, 0.0, 0.0, 0.0], [0.0, 0.0, -1.0, -6.0], [0.0, 1.0, 0.0, 1.6], [0.0, 0.0, 0.0, 1.0]],
+                             data=EvalData(lens=35.0, dof=Dof(use_dof=True, focus_distance=6.0, aperture_fstop=2.8)))
+
+    objects, scene_objects, actions, action_records = {}, {}, {}, []
+
+    def new_camera_data(name):
+        return CameraData(name=name, type='PERSP', lens_unit='MILLIMETERS', lens=50.0, sensor_fit='AUTO', sensor_width=36.0, sensor_height=24.0,
+                          dof=Dof(use_dof=False, focus_distance=10.0, aperture_fstop=2.8), animation_data=None)
+
     def new_object(name, data):
-        ob = MagicMock()
-        ob.name, ob.type, ob.data = name, ("EMPTY" if data is None else "CAMERA"), data
-        ob.animation_data = None
-        def create():
-            ob.animation_data = MagicMock()
-        ob.animation_data_create.side_effect = create
-        ev = MagicMock()
-        ev.matrix_world = [[1.0, 0.0, 0.0, 0.0], [0.0, 0.0, -1.0, -6.0], [0.0, 1.0, 0.0, 1.6], [0.0, 0.0, 0.0, 1.0]]
-        ev.data.lens, ev.data.dof.focus_distance, ev.data.dof.aperture_fstop = 35.0, 6.0, 2.8
-        ob.evaluated_get.return_value = ev
-        ob.parent = None
+        ob = Object(name=name, type=('EMPTY' if data is None else 'CAMERA'), data=data, parent=None, matrix_parent_inverse=None, rotation_mode='XYZ',
+                    location=(0.0, 0.0, 0.0), rotation_euler=(0.0, 0.0, 0.0), delta_rotation_euler=(0.0, 0.0, 0.0), animation_data=None)
         objects[name] = ob
         return ob
-    for name, kind in extra.get("existing", {}).items():
-        new_object(name, None if kind == "EMPTY" else MagicMock()).type = kind
-    bpy.data.objects.get.side_effect = lambda name: objects.get(name)
-    bpy.data.objects.new.side_effect = new_object
-    cam_data = MagicMock()
-    cam_data.name, cam_data.sensor_width, cam_data.sensor_height, cam_data.sensor_fit = "ShotCamData", 36.0, 20.25, "HORIZONTAL"
-    cam_data.animation_data = None
-    def create_data():
-        cam_data.animation_data = MagicMock()
-    cam_data.animation_data_create.side_effect = create_data
-    bpy.data.cameras.new.return_value = cam_data
-    bpy.data.actions.get.return_value = None
-    actions = []
-    class Curve:
-        def __init__(self, path, index, group):
-            self.data_path, self.array_index, self.group, self.keyframe_points, self.updated = path, index, group, Points(), False
-        def update(self):
-            self.updated = True
-    class Points(list):
-        def add(self, n):
-            self.extend(types.SimpleNamespace() for _ in range(n))
+
     def new_action(name):
-        act = MagicMock()
-        act.name = name
-        record = {"name": name, "slots": [], "curves": []}
-        actions.append(record)
-        def new_slot(id_type, name):
-            record["slots"].append([id_type, name])
-            return MagicMock()
-        act.slots.new.side_effect = new_slot
-        def new_curve(path, index=0, group_name=None):
-            c = Curve(path, index, group_name)
-            record["curves"].append(c)
-            return c
-        act.layers.new.return_value.strips.new.return_value.channelbag.return_value.fcurves.new.side_effect = new_curve
+        act = Action(name=name, slots=Slots(), layers=Layers())
+        actions[name] = act
+        action_records.append(act)
         return act
-    bpy.data.actions.new.side_effect = new_action
-    def render(animation=False, write_still=False):
-        base = scene.render.filepath
-        open(base + ("0001-0097.mp4" if animation else ".png"), "w").close()
-    bpy.ops.render.render.side_effect = render
-    sys.modules["bpy"], sys.modules["mathutils"] = bpy, MagicMock()
+
+    class Objects(Strict):
+        def get(self, name):
+            return objects.get(name)
+        def new(self, name, data):
+            return new_object(name, data)
+
+    class Cameras(Strict):
+        def new(self, name):
+            return new_camera_data(name)
+
+    class Actions(Strict):
+        def get(self, name):
+            return actions.get(name)
+        def new(self, name):
+            return new_action(name)
+        def remove(self, action):
+            calls["removed"].append(action.name)
+            actions.pop(action.name, None)
+
+    class CollectionObjects(Strict):
+        def link(self, ob):
+            scene_objects[ob.name] = ob
+
+    class SceneObjects(Strict):
+        def get(self, name):
+            return scene_objects.get(name)
+
+    Collection = strict("Collection", "objects")
+    ImageSettings = strict("ImageFormatSettings", "media_type file_format color_mode color_depth compression")
+    Ffmpeg = strict("FFmpegSettings", "format codec constant_rate_factor ffmpeg_preset audio_codec")
+    Render = strict("RenderSettings", "fps fps_base engine use_motion_blur motion_blur_shutter resolution_x resolution_y resolution_percentage "
+                    "image_settings use_file_extension use_overwrite use_placeholder ffmpeg filepath")
+    Cycles = strict("CyclesRenderSettings", "samples use_adaptive_sampling use_denoising seed use_animated_seed device")
+    Eevee = strict("SceneEEVEE", "taa_render_samples motion_blur_steps")
+
+    class Scene(Strict):
+        ALLOWED = frozenset("name render frame_start frame_end camera collection objects cycles eevee".split())
+        def frame_set(self, frame, subframe=0.0):
+            calls["frames"].append(frame + subframe)
+
+    def new_scene(name, **over):
+        render = Render(fps=over.get("fps", 24), fps_base=over.get("fps_base", 1.0), engine="BLENDER_WORKBENCH", use_motion_blur=False, motion_blur_shutter=0.5,
+                        resolution_x=640, resolution_y=360, resolution_percentage=100, image_settings=ImageSettings(media_type='IMAGE', file_format='PNG', color_mode='RGB', color_depth='8', compression=15),
+                        use_file_extension=True, use_overwrite=True, use_placeholder=False, ffmpeg=Ffmpeg(format='MPEG4', codec='H264', constant_rate_factor='MEDIUM', ffmpeg_preset='GOOD', audio_codec='NONE'), filepath="")
+        return Scene(name=name, render=render, frame_start=over.get("frame_start", 1), frame_end=over.get("frame_end", 97), camera=None,
+                     collection=Collection(objects=CollectionObjects()), objects=SceneObjects(),
+                     cycles=Cycles(samples=4096, use_adaptive_sampling=True, use_denoising=True, seed=0, use_animated_seed=False, device='CPU'),
+                     eevee=Eevee(taa_render_samples=64, motion_blur_steps=1))
+
+    # a file that already holds the job's scene at the move's own rate and range, unless the test says otherwise
+    scenes = {} if spec.get("missing") else {"S010": new_scene("S010", **spec)}
+    made_scenes = []
+
+    class Scenes(Strict):
+        def get(self, name):
+            return scenes.get(name)
+        def new(self, name):
+            scenes[name] = new_scene(name, fps=24, fps_base=1.0, frame_start=1, frame_end=250)
+            made_scenes.append(name)
+            return scenes[name]
+
+    for name, kind in extra.get("existing", {}).items():
+        ob = new_object(name, None if kind == "EMPTY" else new_camera_data(name + "Data"))
+        ob.type = kind
+        if "S010" in scenes:
+            scene_objects[name] = ob
+    for name in extra.get("keyed", []):       # an object that already plays an action
+        objects[name].animation_data = AnimData(action=new_action(name + "Old"), action_slot=None)
+    for child, parent in extra.get("parents", {}).items():
+        objects[child].parent = objects[parent]
+    if spec.get("camera") and "S010" in scenes:
+        scenes["S010"].camera = objects[spec["camera"]]
+
+    Device = strict("CyclesDevice", "use type name")
+
+    class CyclesPreferences(Strict):
+        ALLOWED = frozenset("compute_device_type devices".split())
+        def get_devices(self):
+            pass
+    cycles_prefs = CyclesPreferences(compute_device_type='NONE', devices=[Device(use=False, type=t, name=t) for t in ("OPTIX", "CUDA", "METAL", "CPU")])
+    Addon = strict("Addon", "preferences")
+    Preferences = strict("Preferences", "addons")
+    Window = strict("Window", "scene")
+
+    class Context(Strict):
+        ALLOWED = frozenset("window preferences".split())
+        def evaluated_depsgraph_get(self):
+            return "depsgraph"
+
+    class WmOps(Strict):
+        def save_mainfile(self):
+            calls["save"] += 1
+        def save_as_mainfile(self, filepath):
+            calls["save_as"] += 1
+            bpy.data.filepath = filepath
+
+    class RenderOps(Strict):
+        def render(self, animation=False, write_still=False):
+            base = bpy.context.window.scene.render.filepath
+            open(base + ("0001-0097.mp4" if animation else ".png"), "w").close()
+
+    version = tuple(extra.get("version", [5, 2, 2]))
+    bpy = strict("bpy", "app data context ops")(
+        app=strict("App", "version version_string")(version=version, version_string=".".join(str(v) for v in version)),
+        data=strict("BlendData", "scenes objects cameras actions filepath")(scenes=Scenes(), objects=Objects(), cameras=Cameras(), actions=Actions(), filepath=extra.get("filepath", "shots.blend")),
+        context=Context(window=Window(scene=None), preferences=Preferences(addons={"cycles": Addon(preferences=cycles_prefs)})),
+        ops=strict("Ops", "wm render")(wm=WmOps(), render=RenderOps()))
+
+    class Matrix:
+        @staticmethod
+        def Identity(n):
+            return "identity%d" % n
+    mathutils = types.ModuleType("mathutils")
+    mathutils.Matrix = Matrix
+    sys.modules["bpy"], sys.modules["mathutils"] = bpy, mathutils
+    if extra.get("touch"):
+        touch(bpy, extra["touch"])
     result = load().run({"job": job_file, "result": result_file})
-    seen["actions"] = [{"name": a["name"], "slots": a["slots"], "curves": [[c.data_path, c.array_index, c.group, c.updated,
-        [[list(k.co), k.interpolation, k.handle_left_type, list(k.handle_left), list(k.handle_right)] for k in c.keyframe_points]] for c in a["curves"]]} for a in actions]
-    seen["objects"] = {n: {"type": o.type, "mode": o.rotation_mode if isinstance(o.rotation_mode, str) else None, "parent": o.parent.name if o.parent is not None else None,
-                           "rotation": list(o.rotation_euler) if isinstance(o.rotation_euler, list) else None} for n, o in objects.items()}
-    seen["saved"] = [bpy.ops.wm.save_mainfile.call_count, bpy.ops.wm.save_as_mainfile.call_count]
-    seen["fps"] = [scene.render.fps, scene.render.fps_base, scene.frame_start, scene.frame_end]
-    seen["engine"] = scene.render.engine
+    scene = scenes.get("S010")
+    seen["actions"] = [{"name": a.name, "slots": [[t, n] for t, n, _ in a.slots],
+                        "curves": [[c.data_path, c.array_index, groups[id(c)], id(c) in updated,
+                                    [[list(k.co), k.interpolation, k.handle_left_type, list(k.handle_left), list(k.handle_right)] for k in c.keyframe_points]]
+                                   for layer in a.layers for strip in layer.strips for bag in strip.channelbags for c in bag.fcurves]}
+                       for a in action_records if not a.name.endswith("Old")]
+    seen["objects"] = {n: {"type": o.type, "mode": o.rotation_mode, "parent": o.parent.name if o.parent is not None else None, "rotation": list(o.rotation_euler)} for n, o in objects.items()}
+    seen["saved"] = [calls["save"], calls["save_as"]]
+    seen["fps"] = [scene.render.fps, scene.render.fps_base, scene.frame_start, scene.frame_end] if scene else None
+    seen["engine"] = scene.render.engine if scene else None
+    seen["activeCamera"] = scene.camera.name if scene and scene.camera is not None else None
+    seen["cleared"], seen["removed"], seen["madeScenes"] = calls["cleared"], calls["removed"], made_scenes
+    seen["gpu"] = [cycles_prefs.compute_device_type, [d.type for d in cycles_prefs.devices if d.use], scene.cycles.device if scene else None]
 else:
+    # The names below are the ones the two Unreal probe reports (camera-probe-unreal.md and
+    # camera-probe-unreal-2.md, Unreal Engine 5.8.3) show being read, set or called.
+    #
+    # Report 1, 2.1: AssetToolsHelpers.get_asset_tools().create_asset, LevelSequence, LevelSequenceFactoryNew,
+    #   FrameRate, seq.set_display_rate, set_tick_resolution, set_playback_start, set_playback_end
+    # Report 1, 2.2: get_editor_subsystem, EditorActorSubsystem, spawn_actor_from_class, CineCameraActor, Vector,
+    #   Rotator, seq.add_possessable, add_spawnable_from_class, get_cine_camera_component
+    # Report 1, 2.3 and 2.4: binding.add_track, MovieScene3DTransformTrack, add_section, set_range,
+    #   get_all_channels, get_editor_property("channel_name"), add_key, FrameNumber, MovieSceneTimeUnit.DISPLAY_RATE,
+    #   MovieSceneKeyInterpolation, key.set/get_interpolation_mode, set/get_tangent_mode, set/get_tangent_weight_mode,
+    #   set/get_arrive_tangent, set/get_leave_tangent, set_arrive_tangent_weight, set_leave_tangent_weight,
+    #   RichCurveInterpMode, RichCurveTangentMode, RichCurveTangentWeightMode, get_keys, get_time().frame_number.value,
+    #   get_value, evaluate_keys(seq.make_range(frame, 1), rate)
+    # Report 1, 2.5: MovieSceneFloatTrack, set_property_name_and_path
+    # Report 1, 2.7: MovieSceneCameraCutTrack, seq.add_track, set_camera_binding_id, seq.get_binding_id
+    # Report 1, Part 4: comp.filmback (sensor_width, sensor_height), focus_settings (focus_method), lens_settings
+    #   (min/max_focal_length, min/max_f_stop), set_editor_property, CameraFocusMethod.MANUAL, set_actor_label,
+    #   get_actor_label, get_all_level_actors, destroy_actor, EditorAssetLibrary.does_asset_exist, delete_asset,
+    #   save_loaded_asset, LevelSequenceEditorBlueprintLibrary.close_level_sequence, set_display_name
+    # Report 1, Part 5: MoviePipelineQueueSubsystem, allocate_new_job, MoviePipelineExecutorJob, job_name, sequence,
+    #   map, SoftObjectPath, get_configuration, find_or_add_setting_by_class, MoviePipelineOutputSetting
+    #   (output_directory, output_resolution, file_name_format), DirectoryPath, IntPoint,
+    #   MoviePipelineDeferredPassBase, MoviePipelineMP4EncoderOutput, MoviePipelineImageSequenceOutput_PNG,
+    #   MoviePipelineAntiAliasingSetting (spatial_sample_count, temporal_sample_count),
+    #   MoviePipelineConsoleVariableSetting.add_or_update_console_variable, MoviePipelinePrimaryConfig, copy_from,
+    #   MoviePipelinePIEExecutor, is_rendering
+    # Report 2, 1: EditorLoadingAndSavingUtils.load_map, save_map, EditorLevelLibrary (get_editor_world,
+    #   spawn_actor_from_class, get_all_level_actors, destroy_actor), get_object_template().get_editor_property(
+    #   "camera_component"), LevelSequencePlayer.create_level_sequence_player, MovieSceneSequencePlaybackSettings,
+    #   MovieSceneSequencePlaybackParams (position_type, frame, update_method), MovieScenePositionType.FRAME,
+    #   FrameTime, UpdatePositionMethod.JUMP, set_playback_position, get_bound_objects, set_parent, stop,
+    #   binding.get_tracks, get_bindings, get_display_name, get_parent().is_valid(), load_asset, get_sections,
+    #   find_tracks_by_type, get_start_frame, get_end_frame, get_camera_binding_id().get_editor_property("guid"),
+    #   find_binding_by_id, get_actor_location, get_actor_rotation, current_focal_length, current_aperture,
+    #   focus_settings.manual_focus_distance, get_leave_tangent_weight
+    # Report 2, 7: new_object, MoviePipelineQueue, get_transient_package, render_queue_instance_with_executor,
+    #   override_existing_output, and a value kept on the unreal module between calls
+    #
+    # GATED: the four calls the script makes that no report ran. A stand-in refuses each unless the test serves
+    # it, and the script has to survive the refusal with a warning that names the call.
+    GATED.update({"SystemLibrary": ("get_engine_version",), "Sequence": ("get_playback_start", "get_playback_end"), "Key": ("get_arrive_tangent_weight",)})
+
     class Enum:
         def __init__(self, name):
             self.name = name
         def __str__(self):
             return "<%s: 0>" % self.name
+
     def enums(kind, names):
-        return types.SimpleNamespace(**{n: Enum(kind + "." + n) for n in names})
-    class Key:
-        def __init__(self, frame, value, sub, added_as):
-            self.frame, self.value, self.sub, self.added_as = frame, value, sub, added_as
-            self.interp, self.tangent_mode, self.weight_mode = Enum("RichCurveInterpMode.RCIM_" + added_as.name.split(".")[1]), Enum("RichCurveTangentMode.RCTM_AUTO"), Enum("RichCurveTangentWeightMode.RCTWM_WEIGHTED_NONE")
-            self.arrive = self.leave = self.arrive_w = self.leave_w = 0.0
+        return strict(kind, " ".join(names))(**{n: Enum(kind + "." + n) for n in names})
+
+    def marker(kind):
+        return type(kind, (), {"kind": kind})
+
+    class Key(Strict):
+        ALLOWED = frozenset("frame value sub added_as interp tangent_mode weight_mode arrive leave arrive_w leave_w".split())
         def set_interpolation_mode(self, v): self.interp = v
         def set_tangent_mode(self, v): self.tangent_mode = v
         def set_tangent_weight_mode(self, v): self.weight_mode = v
@@ -851,122 +1282,284 @@ else:
         def get_tangent_weight_mode(self): return self.weight_mode
         def get_arrive_tangent(self): return self.arrive
         def get_leave_tangent(self): return self.leave
-        def get_arrive_tangent_weight(self): return self.arrive_w
+        def _um_get_arrive_tangent_weight(self): return self.arrive_w
         def get_leave_tangent_weight(self): return self.leave_w
-    class Channel:
-        def __init__(self, name): self.name, self.keys = name, []
-        def get_editor_property(self, _): return self.name
+
+    class Channel(Strict):
+        ALLOWED = frozenset("name keys".split())
+        def get_editor_property(self, prop):
+            assert prop == "channel_name", prop
+            return self.name
         def add_key(self, frame, value, sub, unit, interp):
-            k = Key(frame, value, sub, interp); self.keys.append(k); return k
+            assert unit is unreal.MovieSceneTimeUnit.DISPLAY_RATE
+            k = Key(frame=frame, value=value, sub=sub, added_as=interp, interp=Enum("RichCurveInterpMode.RCIM_" + interp.name.split(".")[1]), tangent_mode=Enum("RichCurveTangentMode.RCTM_AUTO"),
+                    weight_mode=Enum("RichCurveTangentWeightMode.RCTWM_WEIGHTED_NONE"), arrive=0.0, leave=0.0, arrive_w=0.0, leave_w=0.0)
+            self.keys.append(k)
+            return k
         def get_keys(self): return self.keys
         def evaluate_keys(self, rng, rate): return [self.keys[0].value]
-    class Section:
-        def __init__(self, names): self.channels, self.range, self.binding = [Channel(n) for n in names], None, None
+
+    class Section(Strict):
+        ALLOWED = frozenset("channels range binding".split())
         def set_range(self, a, b): self.range = [a, b]
         def get_all_channels(self): return self.channels
         def set_camera_binding_id(self, b): self.binding = b
-        def get_camera_binding_id(self): return types.SimpleNamespace(get_editor_property=lambda _: self.binding)
+        def get_camera_binding_id(self):
+            binding = self.binding
+            class Id:
+                def get_editor_property(self, prop):
+                    assert prop == "guid", prop
+                    return binding
+            return Id()
         def get_start_frame(self): return self.range[0]
         def get_end_frame(self): return self.range[1]
-    class Track:
-        def __init__(self, kind): self.kind, self.sections, self.display = kind, [], "Transform"
+
+    class Track(Strict):
+        ALLOWED = frozenset("kind sections display path".split())
         def add_section(self):
             names = ["Location.X", "Location.Y", "Location.Z", "Rotation.X", "Rotation.Y", "Rotation.Z", "Scale.X", "Scale.Y", "Scale.Z"] if self.kind == "MovieScene3DTransformTrack" else ["None"]
-            s = Section(names); self.sections.append(s); return s
+            s = Section(channels=[Channel(name=n, keys=[]) for n in names], range=None, binding=None)
+            self.sections.append(s)
+            return s
         def set_property_name_and_path(self, name, path): self.display, self.path = name, path
         def get_display_name(self): return self.display
         def get_sections(self): return self.sections
+
     class MovieSceneSpawnTrack(Track):
         pass
-    class Binding:
-        def __init__(self, name, parent=None, spawn=False):
-            self.name, self.parent, self.tracks = name, parent, ([MovieSceneSpawnTrack("spawn")] if spawn else [])
-        def add_track(self, cls): t = Track(cls.kind); self.tracks.append(t); return t
+
+    def new_track(kind, cls=Track):
+        return cls(kind=kind, sections=[], display="Transform", path=None)
+
+    class Parent:
+        def __init__(self, parent): self.parent = parent
+        def is_valid(self): return self.parent is not None
+        def get_display_name(self): return self.parent.name
+
+    FilmBack = strict("CameraFilmbackSettings", "sensor_width sensor_height")
+    Focus = strict("CameraFocusSettings", "focus_method manual_focus_distance")
+    Lens = strict("CameraLensSettings", "min_focal_length max_focal_length min_f_stop max_f_stop")
+
+    class Component(Strict):
+        ALLOWED = frozenset("owner filmback focus_settings lens_settings current_focal_length current_aperture props".split())
+        def set_editor_property(self, name, value):
+            assert name in ("filmback", "focus_settings", "lens_settings"), name
+            self.props[name] = value
+
+    def new_component(owner):
+        return Component(owner=owner, filmback=FilmBack(sensor_width=24.89, sensor_height=18.67), focus_settings=Focus(focus_method=None, manual_focus_distance=600.0),
+                         lens_settings=Lens(min_focal_length=4.0, max_focal_length=1000.0, min_f_stop=1.2, max_f_stop=22.0), current_focal_length=35.0, current_aperture=2.8, props={})
+
+    class Template(Strict):
+        ALLOWED = frozenset(["comp"])
+        def get_editor_property(self, prop):
+            assert prop == "camera_component", prop
+            return self.comp
+
+    class Binding(Strict):
+        ALLOWED = frozenset("name parent tracks actor template".split())
+        def add_track(self, cls):
+            t = new_track(cls.kind)
+            self.tracks.append(t)
+            return t
         def get_tracks(self): return self.tracks
         def get_display_name(self): return self.name
-        def set_display_name(self, n): self.name = n
-        def get_parent(self): return types.SimpleNamespace(is_valid=lambda: self.parent is not None, get_display_name=lambda: self.parent.name)
+        def set_display_name(self, n):
+            renamed.append([n, sum(len(c.keys) for t in self.tracks for s in t.sections for c in s.channels)])
+            self.name = n
+        def get_parent(self): return Parent(self.parent)
         def set_parent(self, p): self.parent = p
-        def get_object_template(self): return MagicMock()
-    class Component:
-        def __init__(self, owner):
-            self.owner, self.filmback, self.focus_settings, self.lens_settings, self.props = owner, types.SimpleNamespace(sensor_width=24.89, sensor_height=18.67), types.SimpleNamespace(manual_focus_distance=600.0), types.SimpleNamespace(), {}
-            self.current_focal_length, self.current_aperture = 35.0, 2.8
-        def set_editor_property(self, k, v): self.props[k] = v
-    class CineCameraActor:
+        def get_object_template(self): return self.template
+    renamed = []
+
+    class CineCameraActor(Strict):
         kind = "CineCameraActor"
-        def __init__(self, label="CineCameraActor"): self.label, self.comp = label, Component(self)
+        ALLOWED = frozenset("label comp".split())
+        def __init__(self, label="CineCameraActor"):
+            Strict.__init__(self, label=label, comp=None)
+            self.comp = new_component(self)
         def get_actor_label(self): return self.label
         def set_actor_label(self, l): self.label = l
         def get_cine_camera_component(self): return self.comp
         def get_actor_location(self): return types.SimpleNamespace(x=-600.0, y=0.0, z=160.0)
         def get_actor_rotation(self): return types.SimpleNamespace(roll=0.0, pitch=-2.0, yaw=0.0)
-    class Sequence:
-        def __init__(self): self.bindings, self.tracks, self.rates, self.playback = [], [], {}, {}
+
+    class Sequence(Strict):
+        ALLOWED = frozenset("bindings tracks rates playback".split())
         def set_display_rate(self, r): self.rates["display"] = r
         def set_tick_resolution(self, r): self.rates["tick"] = r
         def set_playback_start(self, f): self.playback["start"] = f
         def set_playback_end(self, f): self.playback["end"] = f
-        def get_playback_start(self): return self.playback["start"]
-        def get_playback_end(self): return self.playback["end"]
+        def _um_get_playback_start(self): return self.playback["start"]
+        def _um_get_playback_end(self): return self.playback["end"]
         def add_possessable(self, obj):
             owner = obj if isinstance(obj, CineCameraActor) else None
-            parent = next((b for b in self.bindings if getattr(b, "actor", None) is getattr(obj, "owner", None)), None) if owner is None else None
-            b = Binding(obj.label if owner else "CameraComponent", parent)
-            b.actor = owner
-            self.bindings.append(b); return b
+            parent = next((b for b in self.bindings if b.actor is not None and b.actor is obj.owner), None) if owner is None else None
+            b = Binding(name=(obj.label if owner else "CameraComponent"), parent=parent, tracks=[], actor=owner, template=None)
+            self.bindings.append(b)
+            return b
         def add_spawnable_from_class(self, cls):
-            b = Binding("Cine Camera Actor", spawn=True); b.actor = None; self.bindings.append(b); return b
-        def add_track(self, cls): t = Track(cls.kind); self.tracks.append(t); return t
+            assert cls is CineCameraActor
+            b = Binding(name="Cine Camera Actor", parent=None, tracks=[new_track("spawn", MovieSceneSpawnTrack)], actor=None, template=Template(comp=new_component(None)))
+            self.bindings.append(b)
+            return b
+        def add_track(self, cls):
+            t = new_track(cls.kind)
+            self.tracks.append(t)
+            return t
         def find_tracks_by_type(self, cls): return [t for t in self.tracks if t.kind == cls.kind]
         def get_binding_id(self, b): return b
         def find_binding_by_id(self, b): return b
         def get_bindings(self): return self.bindings
         def make_range(self, a, n): return (a, n)
-    def marker(kind):
-        return type(kind, (), {"kind": kind})
-    seq = Sequence()
+
+    seq = Sequence(bindings=[], tracks=[], rates={}, playback={})
     level = [CineCameraActor(label) for label in extra.get("level", [])]
-    lib_calls = {"spawned": 0, "destroyed": []}
-    class Level:
-        @staticmethod
-        def get_all_level_actors(): return list(level)
-        @staticmethod
-        def spawn_actor_from_class(cls, loc, rot):
-            lib_calls["spawned"] += 1; a = CineCameraActor(); level.append(a); return a
-        @staticmethod
-        def destroy_actor(a): lib_calls["destroyed"].append(type(a).__name__)
-        @staticmethod
-        def get_editor_world(): return "world"
+    counts = {"spawned": 0, "destroyed": [], "loaded": [], "mapSaved": 0, "deleted": [], "worlds": 0, "players": 0, "queues": 0, "renders": 0, "closed": 0}
+
+    class LevelCalls(Strict):
+        def get_all_level_actors(self): return list(level)
+        def spawn_actor_from_class(self, cls, loc, rot):
+            counts["spawned"] += 1
+            a = CineCameraActor()
+            level.append(a)
+            return a
+        def destroy_actor(self, a): counts["destroyed"].append(type(a).__name__)
+
+    class EditorLevelLibrary(LevelCalls):
+        def get_editor_world(self):
+            counts["worlds"] += 1
+            return "world"
+
     class PlayerActor:
         pass
-    class Player:
-        def set_playback_position(self, p): pass
+
+    class Player(Strict):
+        def set_playback_position(self, p):
+            assert p.position_type is unreal.MovieScenePositionType.FRAME and p.update_method is unreal.UpdatePositionMethod.JUMP
         def stop(self): pass
         def get_bound_objects(self, binding):
-            if getattr(binding, "actor", None) is not None:
+            if binding.actor is not None:
                 return [binding.actor] if binding.actor in level else []
             return [CineCameraActor("spawned")]
-    unreal = MagicMock()
-    unreal.FrameNumber = lambda n: n
-    unreal.FrameTime = lambda f, s: (f, s)
-    unreal.FrameRate = lambda n, d: [n, d]
-    unreal.MovieSceneKeyInterpolation = enums("MovieSceneKeyInterpolation", ["LINEAR", "CONSTANT", "BREAK"])
-    unreal.RichCurveInterpMode = enums("RichCurveInterpMode", ["RCIM_LINEAR", "RCIM_CONSTANT", "RCIM_CUBIC"])
-    unreal.RichCurveTangentMode = enums("RichCurveTangentMode", ["RCTM_BREAK"])
-    unreal.RichCurveTangentWeightMode = enums("RichCurveTangentWeightMode", ["RCTWM_WEIGHTED_NONE", "RCTWM_WEIGHTED_LEAVE", "RCTWM_WEIGHTED_ARRIVE", "RCTWM_WEIGHTED_BOTH"])
-    unreal.CineCameraActor = CineCameraActor
-    for kind in ("MovieScene3DTransformTrack", "MovieSceneFloatTrack", "MovieSceneCameraCutTrack"):
-        setattr(unreal, kind, marker(kind))
-    unreal.EditorLevelLibrary = Level
-    subsystem = MagicMock()
-    unreal.get_editor_subsystem.side_effect = lambda cls: Level if cls is unreal.EditorActorSubsystem else subsystem
-    unreal.EditorAssetLibrary.does_asset_exist.side_effect = lambda p: p in extra.get("assets", [])
-    unreal.AssetToolsHelpers.get_asset_tools.return_value.create_asset.side_effect = lambda name, folder, cls, factory: seq if cls is unreal.LevelSequence else MagicMock()
-    unreal.load_asset.side_effect = lambda p: seq
-    unreal.LevelSequencePlayer.create_level_sequence_player.side_effect = lambda world, s, settings: (Player(), PlayerActor())
-    unreal.SystemLibrary.get_engine_version.return_value = extra.get("version", "5.8.3-58210709+++UE5+Release-5.8")
+
+    class LevelSequencePlayer(Strict):
+        def create_level_sequence_player(self, world, s, settings):
+            assert world == "world" and s is seq
+            counts["players"] += 1
+            return (Player(), PlayerActor())
+
+    class EditorLoadingAndSavingUtils(Strict):
+        def load_map(self, path):
+            counts["loaded"].append(path)
+            return "world"
+        def save_map(self, world, path):
+            assert world == "world"
+            counts["mapSaved"] += 1
+            return True
+
+    class EditorAssetLibrary(Strict):
+        def does_asset_exist(self, path): return path in extra.get("assets", [])
+        def delete_asset(self, path):
+            counts["deleted"].append(path)
+            return True
+        def save_loaded_asset(self, asset): return True
+
+    class LevelSequenceEditorBlueprintLibrary(Strict):
+        def close_level_sequence(self): counts["closed"] += 1
+
+    OutputSetting = strict("MoviePipelineOutputSetting", "output_directory output_resolution file_name_format override_existing_output")
+    AntiAliasing = strict("MoviePipelineAntiAliasingSetting", "spatial_sample_count temporal_sample_count")
+
+    class ConsoleVariables(Strict):
+        ALLOWED = frozenset(["variables"])
+        def add_or_update_console_variable(self, name, value): self.variables[name] = value
+
+    class Config(Strict):
+        ALLOWED = frozenset(["settings"])
+        def find_or_add_setting_by_class(self, cls):
+            made = {"MoviePipelineOutputSetting": lambda: OutputSetting(), "MoviePipelineAntiAliasingSetting": lambda: AntiAliasing(), "MoviePipelineConsoleVariableSetting": lambda: ConsoleVariables(variables={})}
+            if cls.kind not in self.settings:
+                self.settings[cls.kind] = made.get(cls.kind, lambda: cls())()
+            return self.settings[cls.kind]
+
+    class RenderJob(Strict):
+        ALLOWED = frozenset("job_name sequence map config".split())
+        def get_configuration(self): return self.config
+
+    class Queue(Strict):
+        ALLOWED = frozenset(["jobs"])
+        def allocate_new_job(self, cls):
+            assert cls.kind == "MoviePipelineExecutorJob"
+            job = RenderJob(job_name=None, sequence=None, map=None, config=Config(settings={}))
+            self.jobs.append(job)
+            return job
+    queues = []
+
+    class QueueSubsystem(Strict):
+        def is_rendering(self): return False
+        def render_queue_instance_with_executor(self, queue, executor):
+            assert queue in queues and executor.kind == "MoviePipelinePIEExecutor"
+            counts["renders"] += 1
+            return "executor"
+
+    class Preset(Strict):
+        ALLOWED = frozenset(["copied"])
+        def copy_from(self, cfg): self.copied = cfg
+    presets = []
+
+    class AssetTools(Strict):
+        def create_asset(self, name, folder, cls, factory):
+            if cls.kind == "LevelSequence":
+                return seq
+            assert cls.kind == "MoviePipelinePrimaryConfig" and factory is None
+            presets.append(Preset(copied=None))
+            return presets[-1]
+
+    class AssetToolsHelpers(Strict):
+        def get_asset_tools(self): return AssetTools()
+
+    class SystemLibrary(Strict):
+        def _um_get_engine_version(self): return extra.get("version", "5.8.3-58210709+++UE5+Release-5.8")
+
+    class PlaybackParams(Strict):
+        ALLOWED = frozenset("position_type frame update_method".split())
+
+    class Unreal(Strict):
+        ALLOWED = frozenset("""FrameNumber FrameTime FrameRate Vector Rotator SoftObjectPath DirectoryPath IntPoint MovieSceneTimeUnit MovieSceneKeyInterpolation
+            RichCurveInterpMode RichCurveTangentMode RichCurveTangentWeightMode MovieScenePositionType UpdatePositionMethod CameraFocusMethod CineCameraActor
+            EditorActorSubsystem EditorLevelLibrary EditorLoadingAndSavingUtils EditorAssetLibrary LevelSequenceEditorBlueprintLibrary AssetToolsHelpers SystemLibrary
+            LevelSequence LevelSequenceFactoryNew LevelSequencePlayer MovieSceneSequencePlaybackSettings MovieSceneSequencePlaybackParams MovieScene3DTransformTrack
+            MovieSceneFloatTrack MovieSceneCameraCutTrack MoviePipelineQueue MoviePipelineQueueSubsystem MoviePipelineExecutorJob MoviePipelinePIEExecutor
+            MoviePipelinePrimaryConfig MoviePipelineOutputSetting MoviePipelineDeferredPassBase MoviePipelineMP4EncoderOutput MoviePipelineImageSequenceOutput_PNG
+            MoviePipelineAntiAliasingSetting MoviePipelineConsoleVariableSetting _pl_camera_render""".split())
+        def get_editor_subsystem(self, cls):
+            return {"EditorActorSubsystem": LevelCalls(), "MoviePipelineQueueSubsystem": QueueSubsystem()}[cls.kind]
+        def load_asset(self, path): return seq
+        def new_object(self, cls, outer):
+            assert cls.kind == "MoviePipelineQueue" and outer == "transient"
+            counts["queues"] += 1
+            queues.append(Queue(jobs=[]))
+            return queues[-1]
+        def get_transient_package(self): return "transient"
+
+    unreal = Unreal(
+        FrameNumber=lambda n: n, FrameTime=lambda f, s: (f, s), FrameRate=lambda n, d: [n, d], Vector=lambda x, y, z: (x, y, z), Rotator=lambda r, p, y: (r, p, y),
+        SoftObjectPath=lambda p: p, DirectoryPath=lambda p: p, IntPoint=lambda x, y: [x, y],
+        MovieSceneTimeUnit=enums("MovieSceneTimeUnit", ["DISPLAY_RATE"]), MovieSceneKeyInterpolation=enums("MovieSceneKeyInterpolation", ["LINEAR", "CONSTANT", "BREAK"]),
+        RichCurveInterpMode=enums("RichCurveInterpMode", ["RCIM_LINEAR", "RCIM_CONSTANT", "RCIM_CUBIC"]), RichCurveTangentMode=enums("RichCurveTangentMode", ["RCTM_BREAK"]),
+        RichCurveTangentWeightMode=enums("RichCurveTangentWeightMode", ["RCTWM_WEIGHTED_NONE", "RCTWM_WEIGHTED_LEAVE", "RCTWM_WEIGHTED_ARRIVE", "RCTWM_WEIGHTED_BOTH"]),
+        MovieScenePositionType=enums("MovieScenePositionType", ["FRAME"]), UpdatePositionMethod=enums("UpdatePositionMethod", ["JUMP"]), CameraFocusMethod=enums("CameraFocusMethod", ["MANUAL"]),
+        CineCameraActor=CineCameraActor, EditorLevelLibrary=EditorLevelLibrary(), EditorLoadingAndSavingUtils=EditorLoadingAndSavingUtils(), EditorAssetLibrary=EditorAssetLibrary(),
+        LevelSequenceEditorBlueprintLibrary=LevelSequenceEditorBlueprintLibrary(), AssetToolsHelpers=AssetToolsHelpers(), SystemLibrary=SystemLibrary(), LevelSequencePlayer=LevelSequencePlayer(),
+        MovieSceneSequencePlaybackSettings=lambda: "settings", MovieSceneSequencePlaybackParams=PlaybackParams, LevelSequenceFactoryNew=lambda: "factory",
+        **{kind: marker(kind) for kind in ("EditorActorSubsystem", "LevelSequence", "MovieScene3DTransformTrack", "MovieSceneFloatTrack", "MovieSceneCameraCutTrack", "MoviePipelineQueue",
+                                           "MoviePipelineQueueSubsystem", "MoviePipelineExecutorJob", "MoviePipelinePIEExecutor", "MoviePipelinePrimaryConfig", "MoviePipelineOutputSetting",
+                                           "MoviePipelineDeferredPassBase", "MoviePipelineMP4EncoderOutput", "MoviePipelineImageSequenceOutput_PNG", "MoviePipelineAntiAliasingSetting",
+                                           "MoviePipelineConsoleVariableSetting")})
     sys.modules["unreal"] = unreal
+    if extra.get("touch"):
+        touch(unreal, extra["touch"])
     mod = load()
     if extra.get("argv"):
         sys.argv = extra["argv"]
@@ -974,23 +1567,28 @@ else:
         result = mod.run(sys.argv[1:]) if mod._fresh(sys.argv) else {"ok": None}
     else:
         result = mod.run(extra.get("args", {"job": job_file, "result": result_file}))
+
     def keys_of(ch):
         return [[k.frame, k.sub, k.value, str(k.added_as), str(k.interp), str(k.weight_mode), k.arrive, k.arrive_w, k.leave, k.leave_w] for k in ch.keys]
     seen["bindings"] = [[b.name, b.parent.name if b.parent else None, [type(t).__name__ + ":" + t.display for t in b.tracks]] for b in seq.bindings]
     seen["channels"] = {(t.display if c.name == "None" else c.name): keys_of(c) for b in seq.bindings for t in b.tracks for s in t.sections for c in s.channels if c.keys}
-    seen["paths"] = [getattr(t, "path", None) for b in seq.bindings for t in b.tracks if getattr(t, "path", None)]
+    seen["paths"] = [t.path for b in seq.bindings for t in b.tracks if t.path]
     seen["cut"] = [[s.range, s.binding.name] for t in seq.tracks for s in t.sections]
     seen["sequence"] = {"rates": seq.rates, "playback": seq.playback}
     seen["level"] = [a.label for a in level]
-    seen["lib"] = lib_calls
-    seen["loaded"] = [c.args[0] for c in unreal.EditorLoadingAndSavingUtils.load_map.call_args_list]
-    seen["mapSaved"] = unreal.EditorLoadingAndSavingUtils.save_map.call_count
-    seen["deleted"] = [c.args[0] for c in unreal.EditorAssetLibrary.delete_asset.call_args_list]
+    seen["lib"] = {"spawned": counts["spawned"], "destroyed": counts["destroyed"]}
+    seen["loaded"], seen["mapSaved"], seen["deleted"] = counts["loaded"], counts["mapSaved"], counts["deleted"]
     seen["lens"] = sorted(level[0].comp.props) if level else []
-    seen["queue"] = [unreal.new_object.call_count, subsystem.render_queue_instance_with_executor.call_count]
+    seen["queue"] = [counts["queues"], counts["renders"]]
+    seen["worlds"], seen["players"], seen["renamed"] = counts["worlds"], counts["players"], renamed
+    seen["presets"] = len([p for p in presets if p.copied is not None])
 
-print("SEEN " + json.dumps({"ok": result["ok"], "error": result.get("error"), "seen": seen}, default=str))
+print("SEEN " + json.dumps({"ok": result["ok"], "error": result.get("error"), "seen": seen, "violations": VIOLATIONS, "unmeasured": UNMEASURED}, default=str))
 `;
+
+/** The four calls the Unreal script makes that no probe ran: a stand-in refuses each unless a test serves it. */
+const UNMEASURED = ["get_engine_version", "get_playback_start", "get_playback_end", "get_arrive_tangent_weight"];
+const SERVED = { served: UNMEASURED };
 
 function standIn(tool, job, extra = {}) {
   const dir = tempDir("cam-py-");
@@ -1000,10 +1598,11 @@ function standIn(tool, job, extra = {}) {
   const line = r.stdout.split("\n").find((l) => l.startsWith("SEEN "));
   assert.ok(line, `the stand-in run printed no summary:\n${r.stdout}\n${r.stderr}`);
   const marker = r.stdout.split("\n").filter((l) => l.startsWith(`${native.MARKER} `));
+  if (!extra.allowViolations) assert.deepEqual(JSON.parse(line.slice(5)).violations, [], "a stand-in was asked for a name no probe report shows");
   return { ...JSON.parse(line.slice(5)), stdout: r.stdout, marker, result: fs.existsSync(resultFile) ? JSON.parse(read(resultFile)) : null, jobFile, resultFile, dir };
 }
 
-const blenderJob = (move, actions = ["apply", "readback"], render = null) => native.buildJob({ tool: "blender", actions, target: { scene: "S010", camera: "ShotCam", file: "/tmp/shots.blend" },
+const blenderJob = (move, actions = ["apply", "readback"], render = null, target = {}) => native.buildJob({ tool: "blender", actions, target: { scene: "S010", camera: "ShotCam", file: "/tmp/shots.blend", replace: false, ...target },
   move: { id: move.name, sha256: contentHash(move) }, native: native.toBlender(move), render });
 const unrealJob = (move, target = {}, actions = ["apply", "readback"], render = null) => native.buildJob({ tool: "unreal", actions, move: { id: move.name, sha256: contentHash(move) }, native: native.toUnreal(move), render,
   target: { sequence: "/Game/Shots/S010", camera: "ShotCam", binding: "spawnable", map: "/Game/Maps/Stage", route: "commandlet", replace: false, saveMap: true, ...target } });
@@ -1036,10 +1635,66 @@ test("the Blender script refuses a build below 5.0, warns off the measured one, 
   assert.equal(old.ok, false);
   assert.match(old.result.error, /RuntimeError: Blender 4\.5\.1 is too old/);
   assert.deepEqual(old.seen.actions, [], "nothing was built");
-  assert.match(standIn("blender", blenderJob(ACCEPTANCE), { version: [5, 0, 0] }).result.warnings.join("\n"), /this is Blender 5\.0\.0; the script was measured on 5\.2\.2 LTS/);
+  assert.match(standIn("blender", blenderJob(ACCEPTANCE), { version: [5, 0, 0] }).result.warnings.join("\n"), /this is Blender 5\.0\.0; the calls this script makes were measured on 5\.2\.2 LTS/);
   const taken = standIn("blender", blenderJob(ACCEPTANCE), { existing: { ShotCam: "MESH" } });
   assert.match(taken.result.error, /an object named ShotCam is in the file and is not a camera/);
   assert.match(standIn("blender", { ...blenderJob(ACCEPTANCE), tool: "unreal" }).result.error, /this script reads schema 1 jobs for blender/);
+});
+
+test("the stand-ins are strict: a name no probe report shows is refused and recorded, for either tool", { skip: noPython }, () => {
+  for (const [tool, job, invented, known] of [
+    ["blender", blenderJob(ACCEPTANCE), ["data.objects.fetch", "data.keyframes", "context.active_camera"], "data.objects.get"],
+    ["unreal", unrealJob(ACCEPTANCE), ["EditorLevelLibrary.get_world", "SequencerTools", "EditorAssetLibrary.save_asset"], "EditorLevelLibrary.get_editor_world"],
+  ]) {
+    for (const name of invented) {
+      const run = standIn(tool, job, { touch: name, allowViolations: true });
+      assert.equal(run.violations.length, 1, `${tool}: ${name} is not in the reports, and the stand-in said so: ${JSON.stringify(run.violations)}`);
+      assert.throws(() => standIn(tool, job, { touch: name }), /a stand-in was asked for a name no probe report shows/, "and a run that touched it fails its test");
+    }
+    assert.deepEqual(standIn(tool, job, { touch: known }).violations, [], `${tool}: ${known} is a measured name`);
+  }
+  // a misspelling inside the script itself: one letter off a measured call fails the whole run
+  const dir = tempDir("cam-typo-");
+  const typo = write(dir, "camera_blender.py", read(PY.blender).replace("bpy.data.scenes.get(name)", "bpy.data.scenes.fetch(name)"));
+  const harness = write(dir, "harness.py", HARNESS), jobFile = write(dir, "job.json", JSON.stringify(blenderJob(ACCEPTANCE)));
+  const r = spawnSync(python, ["-I", "-B", harness, "blender", typo, jobFile, path.join(dir, "result.json"), "{}"], { encoding: "utf8" });
+  const seen = JSON.parse(r.stdout.split("\n").find((l) => l.startsWith("SEEN ")).slice(5));
+  assert.deepEqual([seen.ok, seen.violations], [false, ["Scenes.fetch"]]);
+  assert.match(seen.error, /AttributeError: Scenes has no 'fetch' in the probe reports/);
+});
+
+test("the Blender script takes over nothing a person made unless the job says replace, and says what a reuse changed", { skip: noPython }, () => {
+  // a camera that already plays an action, in a scene at another rate and range
+  const mine = { existing: { ShotCam: "CAMERA" }, keyed: ["ShotCam"], scene: { fps: 30, frame_end: 240 } };
+  const refused = standIn("blender", blenderJob(ACCEPTANCE), mine);
+  assert.equal(refused.ok, false);
+  assert.match(refused.result.error, /RuntimeError: the scene S010 runs at 30 fps \(base 1\.0\) and the move is at 24 \(base 1\); the scene S010 plays frames 1 to 240 and the move needs 1 to 97; the camera ShotCam already has animation, which would be cleared\. Nothing was changed\. Pass --replace/);
+  assert.deepEqual([refused.seen.saved, refused.seen.actions, refused.seen.cleared, refused.seen.fps], [[0, 0], [], [], [30, 1, 1, 240]], "nothing was cleared, built, set or saved");
+  // each reason alone refuses
+  for (const [extra, rx] of [
+    [{ existing: { ShotCam: "CAMERA" }, keyed: ["ShotCam"] }, /^RuntimeError: the camera ShotCam already has animation/],
+    [{ existing: { ShotCam: "CAMERA", Rig: "EMPTY" }, parents: { ShotCam: "Rig" } }, /^RuntimeError: the camera ShotCam is parented to Rig, which would be undone/],
+    [{ scene: { fps_base: 1.001 } }, /^RuntimeError: the scene S010 runs at 24 fps \(base 1\.001\)/],
+    [{ scene: { frame_start: 101, frame_end: 197 } }, /^RuntimeError: the scene S010 plays frames 101 to 197/],
+  ]) {
+    const run = standIn("blender", blenderJob(ACCEPTANCE), extra);
+    assert.equal(run.ok, false, JSON.stringify(extra));
+    assert.match(run.result.error, rx);
+    assert.deepEqual(run.seen.saved, [0, 0]);
+  }
+  // with replace the same file is taken over: the old move is cleared, the rate and range set, the file saved
+  const taken = standIn("blender", blenderJob(ACCEPTANCE, ["apply", "readback"], null, { replace: true }), mine);
+  assert.equal(taken.ok, true, taken.error);
+  assert.deepEqual([taken.seen.saved, taken.seen.fps, taken.seen.cleared.includes("ShotCam"), taken.seen.actions.map((a) => a.name)], [[1, 0], [24, 1, 1, 97], true, ["ShotCamMove"]]);
+  assert.equal(taken.result.created.find((c) => c.kind === "camera").reused, true);
+  // a camera with no animation and no parent, in a scene already at the move's rate and range, needs no replace
+  const plain = standIn("blender", blenderJob(ACCEPTANCE), { existing: { ShotCam: "CAMERA", Hero: "CAMERA" }, scene: { camera: "Hero" } });
+  assert.equal(plain.ok, true, plain.error);
+  assert.equal(plain.seen.activeCamera, "ShotCam");
+  assert.match(plain.result.warnings.join("\n"), /the scene's active camera was Hero and is now ShotCam/);
+  // a scene that is not in the file is made, and nothing is refused
+  const fresh = standIn("blender", blenderJob(ACCEPTANCE), { scene: { missing: true }, filepath: "" });
+  assert.deepEqual([fresh.ok, fresh.seen.madeScenes, fresh.seen.fps, fresh.seen.saved], [true, ["S010"], [24, 1, 1, 97], [0, 1]]);
 });
 
 test("the Blender script renders a preview as one .mp4 and a final as 000000.png upward, with the job's settings", { skip: noPython }, () => {
@@ -1055,11 +1710,18 @@ test("the Blender script renders a preview as one .mp4 and a final as 000000.png
   assert.deepEqual(fs.readdirSync(path.join(out, "frames", "candidate")).sort(), ["000000.png", "000001.png", "000002.png", "000003.png", "000004.png"]);
   assert.deepEqual([final.result.render.files.length, final.result.render.frames, final.seen.engine], [5, [1, 5], "BLENDER_EEVEE"]);
   assert.match(standIn("blender", blenderJob(ACCEPTANCE, ["render"], render("preview"))).result.error, /has no camera named ShotCam: apply the move first/);
+  // Cycles on a GPU: the job's GPU type is the one switched on, and only its devices
+  for (const platform of ["win32", "darwin"]) {
+    const gpu = standIn("blender", blenderJob(ACCEPTANCE, ["render"], { ...render("final", { engine: "cycles", device: "gpu", platform }), out: path.join(out, "gpu", platform) }), { existing: { ShotCam: "CAMERA" } });
+    assert.equal(gpu.ok, true, gpu.error);
+    const type = platform === "darwin" ? "METAL" : "OPTIX";
+    assert.deepEqual(gpu.seen.gpu, [type, [type], "GPU"]);
+  }
 });
 
 test("the Unreal script against a stand-in unreal: a spawnable camera through a sequence player, the job's keys and weights untouched, a read-back of every frame", { skip: noPython }, () => {
   const job = unrealJob(ACCEPTANCE);
-  const run = standIn("unreal", job);
+  const run = standIn("unreal", job, SERVED);
   assert.equal(run.ok, true, run.error);
   assert.equal(run.marker.length, 1);
   assert.deepEqual(Object.keys(run.result), ["schema", "ok", "tool", "version", "measuredOn", "move", "created", "readback", "render", "warnings", "error", "seconds"]);
@@ -1070,6 +1732,7 @@ test("the Unreal script against a stand-in unreal: a spawnable camera through a 
   ], "the spawned camera's component is bound and moved under the spawnable, and the spawn track is kept");
   assert.deepEqual(run.seen.paths, ["CurrentFocalLength", "FocusSettings.ManualFocusDistance", "CurrentAperture"]);
   assert.deepEqual([run.seen.sequence, run.seen.cut, run.seen.loaded, run.seen.mapSaved, run.seen.lib], [{ rates: { display: [24, 1], tick: [24000, 1] }, playback: { start: 0, end: 97 } }, [[[0, 97], "ShotCam"]], ["/Game/Maps/Stage"], 0, { spawned: 0, destroyed: ["PlayerActor", "PlayerActor"] }]);
+  assert.deepEqual(run.seen.renamed, [["ShotCam", 8]], "the binding is named once its eight transform keys are in, the order the probe measured");
   const stored = (name) => run.seen.channels[name].map(([frame, sub, value, addedAs, interp, weightMode, arrive, arriveW, leave, leaveW]) => ({ frame, sub, value, addedAs, interp, weightMode, arrive: { tangent: arrive, weight: arriveW }, leave: { tangent: leave, weight: leaveW } }));
   const asStored = (k) => ({ frame: k.frame, sub: k.sub, value: k.value, addedAs: `<MovieSceneKeyInterpolation.${k.interp === "cubic" || k.weightMode !== "none" ? "BREAK" : k.interp.toUpperCase()}: 0>`,
     interp: `<RichCurveInterpMode.RCIM_${k.interp.toUpperCase()}: 0>`, weightMode: `<RichCurveTangentWeightMode.RCTWM_WEIGHTED_${k.weightMode.toUpperCase()}: 0>`, arrive: k.arrive, leave: k.leave });
@@ -1087,12 +1750,12 @@ test("the Unreal script against a stand-in unreal: a spawnable camera through a 
 
 test("the Unreal script reuses a possessed camera it finds by name and never respawns one; it refuses an existing sequence without --replace", { skip: noPython }, () => {
   const possess = unrealJob(ACCEPTANCE, { binding: "possessable" });
-  const found = standIn("unreal", possess, { level: ["Other", "ShotCam"] });
+  const found = standIn("unreal", possess, { level: ["Other", "ShotCam"], ...SERVED });
   assert.equal(found.ok, true, found.error);
   assert.deepEqual([found.seen.lib.spawned, found.seen.level, found.result.created.cameraReused, found.seen.mapSaved], [0, ["Other", "ShotCam"], true, 1]);
   assert.equal(found.seen.lib.destroyed.includes("CineCameraActor"), false, "no camera is ever destroyed");
   assert.deepEqual(found.seen.bindings.map((b) => b.slice(0, 2)), [["ShotCam", null], ["CameraComponent", "ShotCam"]]);
-  const fresh = standIn("unreal", possess, { level: ["Other"] });
+  const fresh = standIn("unreal", possess, { level: ["Other"], ...SERVED });
   assert.deepEqual([fresh.ok, fresh.seen.lib.spawned, fresh.seen.level, fresh.result.created.cameraReused], [true, 1, ["Other", "ShotCam"], false]);
   assert.deepEqual(found.seen.lens, [], "the lens of the first actor in the level, which is not the camera, is not touched");
   const exists = standIn("unreal", unrealJob(ACCEPTANCE), { assets: ["/Game/Shots/S010"] });
@@ -1102,10 +1765,54 @@ test("the Unreal script reuses a possessed camera it finds by name and never res
   const replaced = standIn("unreal", unrealJob(ACCEPTANCE, { replace: true }), { assets: ["/Game/Shots/S010"] });
   assert.deepEqual([replaced.ok, replaced.seen.deleted, replaced.result.created.replaced], [true, ["/Game/Shots/S010"], true]);
   // with the editor open the level is left as it is: no map is loaded and none is saved
-  const open = standIn("unreal", unrealJob(ACCEPTANCE, { binding: "possessable", route: "editor", saveMap: false }), { level: ["ShotCam"] });
+  const open = standIn("unreal", unrealJob(ACCEPTANCE, { binding: "possessable", route: "editor", saveMap: false }), { level: ["ShotCam"], ...SERVED });
   assert.deepEqual([open.ok, open.seen.loaded, open.seen.mapSaved], [true, [], 0]);
   assert.match(open.result.warnings.join("\n"), /the map was not saved: save the map before rendering from the command line/);
-  assert.match(standIn("unreal", unrealJob(ACCEPTANCE), { version: "5.7.1-0" }).result.warnings.join("\n"), /this is Unreal 5\.7\.1-0; the script was measured on 5\.8\.3/);
+  assert.match(standIn("unreal", unrealJob(ACCEPTANCE), { version: "5.7.1-0", ...SERVED }).result.warnings.join("\n"), /this is Unreal 5\.7\.1-0; the calls this script makes were measured on 5\.8\.3/);
+});
+
+test("the calls no probe ran: refused by the stand-in, each is named in the result's warnings and nothing is skipped in silence", { skip: noPython }, () => {
+  const job = unrealJob(ACCEPTANCE);
+  const strict = standIn("unreal", job);
+  assert.equal(strict.ok, true, strict.error);
+  assert.deepEqual([...new Set(strict.unmeasured)].sort(), ["get_arrive_tangent_weight", "get_engine_version", "get_playback_start"], "the three reads the script reaches for (the end of the range is read after its start)");
+  const said = strict.result.warnings.join("\n");
+  assert.match(said, /the engine version \(SystemLibrary\.get_engine_version\) could not be read \(AttributeError: [^)]*\), so the check against the measured build was skipped/);
+  assert.match(said, /the playback range \(get_playback_start, get_playback_end\) could not be read \(AttributeError: [^)]*\), so the check that the sequence plays the move's frames was skipped/);
+  assert.match(said, /get_arrive_tangent_weight could not be read \(AttributeError: [^)]*\), so the stored arrive weights are not in the result/);
+  assert.equal(strict.result.warnings.length, 3, "one warning a call, not one a key");
+  assert.deepEqual([strict.result.version, "playback" in strict.result.readback, strict.result.readback.keys["Location.X"][1].arriveWeight, strict.result.readback.samples.length], ["unknown", false, null, 97]);
+  assert.equal(strict.result.readback.keys["Location.X"][0].leaveWeight > 0, true, "the measured reads still came back");
+  // served, the same job reads all three and warns of nothing
+  const served = standIn("unreal", job, SERVED);
+  assert.deepEqual([served.unmeasured, served.result.warnings, served.result.version.startsWith("5.8.3"), served.result.readback.playback], [[], [], true, { start: 0, end: 97 }]);
+  assert.ok(served.result.readback.keys["Location.X"][1].arriveWeight > 0);
+});
+
+test("with the editor open: a possessable asks for no world and starts no sequence player to build it; a spawnable does both and says it is a first run", { skip: noPython }, () => {
+  const possess = standIn("unreal", unrealJob(ACCEPTANCE, { binding: "possessable", route: "editor", saveMap: false }, ["apply"]), { level: ["ShotCam"], ...SERVED });
+  assert.deepEqual([possess.ok, possess.seen.worlds, possess.seen.players, possess.seen.loaded], [true, 0, 0, []], "the binding measured in an open editor makes no call measured only with the editor closed");
+  const spawn = standIn("unreal", unrealJob(ACCEPTANCE, { route: "editor", saveMap: false }, ["apply"]), SERVED);
+  assert.deepEqual([spawn.ok, spawn.seen.worlds, spawn.seen.players], [true, 1, 1]);
+  assert.match(spawn.result.warnings.join("\n"), /the spawnable was built through a sequence player in an open editor, which was measured only with the editor closed/);
+  assert.doesNotMatch(standIn("unreal", unrealJob(ACCEPTANCE, {}, ["apply"]), SERVED).result.warnings.join("\n"), /sequence player/, "closed, it is the measured path");
+});
+
+test("a bezier followed by a linear segment on the Unreal side: the middle key keeps its arrive weight and turns linear, and the result carries the warning", { skip: noPython }, () => {
+  const mixed = withChannels({ focal: { keys: [{ t: 0, v: 35, out: { bezier: [0.42, 0, 0.58, 1] } }, { t: 2, v: 50, out: "linear" }, { t: 4, v: 35 }] } });
+  const job = unrealJob(mixed);
+  const run = standIn("unreal", job, SERVED);
+  assert.equal(run.ok, true, run.error);
+  const [first, middle, last] = run.seen.channels.CurrentFocalLength;
+  const want = job.native.floats[0].keys;
+  // [frame, sub, value, added as, interpolation, weight mode, arrive tangent, arrive weight, leave tangent, leave weight]
+  assert.deepEqual([first[3], first[4], first[5]], ["<MovieSceneKeyInterpolation.BREAK: 0>", "<RichCurveInterpMode.RCIM_CUBIC: 0>", "<RichCurveTangentWeightMode.RCTWM_WEIGHTED_LEAVE: 0>"]);
+  assert.deepEqual([middle[0], middle[2], middle[3], middle[4], middle[5], middle[7], middle[9]],
+    [48, 50, "<MovieSceneKeyInterpolation.BREAK: 0>", "<RichCurveInterpMode.RCIM_LINEAR: 0>", "<RichCurveTangentWeightMode.RCTWM_WEIGHTED_ARRIVE: 0>", want[1].arrive.weight, 0]);
+  assert.ok(middle[7] > 0, "the arrive side of the bezier is kept on the key that starts the linear segment");
+  assert.deepEqual([last[3], last[4], last[5]], ["<MovieSceneKeyInterpolation.LINEAR: 0>", "<RichCurveInterpMode.RCIM_LINEAR: 0>", "<RichCurveTangentWeightMode.RCTWM_WEIGHTED_NONE: 0>"]);
+  assert.match(run.result.warnings.join("\n"), /CurrentFocalLength: the key at 2 s ends a bezier and starts a linear segment, which was not measured in Unreal/);
+  assert.deepEqual(run.result.readback.keys.CurrentFocalLength.map((k) => [k.frame, k.interp, k.weightMode]), [[0, "RCIM_CUBIC", "RCTWM_WEIGHTED_LEAVE"], [48, "RCIM_LINEAR", "RCTWM_WEIGHTED_ARRIVE"], [96, "RCIM_LINEAR", "RCTWM_WEIGHTED_NONE"]]);
 });
 
 test("the Unreal script decodes percent-encoded paths, runs once per job from the command line, and sets a render up in its own queue", { skip: noPython }, () => {
@@ -1117,7 +1824,7 @@ test("the Unreal script decodes percent-encoded paths, runs once per job from th
   assert.match(encoded.stdout, /^FRESH false$/m, "arguments that do not start with this script are someone else's");
   const viaArgv = (() => { const dir = tempDir("cam-argv-"); write(dir, "the job.json", JSON.stringify(job));
     const harness = write(dir, "harness.py", HARNESS);
-    const run = (extra) => spawnSync(python, ["-I", "-B", harness, "unreal", PY.unreal, "unused", "unused", JSON.stringify({ argv: argv(dir), ...extra })], { encoding: "utf8" }).stdout;
+    const run = (extra) => spawnSync(python, ["-I", "-B", harness, "unreal", PY.unreal, "unused", "unused", JSON.stringify({ argv: argv(dir), ...SERVED, ...extra })], { encoding: "utf8" }).stdout;
     const one = run({}); const two = run({});
     return { one, two, result: JSON.parse(read(path.join(dir, "the result.json"))) }; })();
   assert.match(viaArgv.one, /^FRESH true$/m);
@@ -1131,7 +1838,7 @@ test("the Unreal script decodes percent-encoded paths, runs once per job from th
   const render = (mode, quality = "preview") => ({ quality, out: first.dir, name: "candidate", size: [640, 360], settings: { ...native.renderSettings("unreal", quality, { mode, deterministic: true }), preset: "/Game/Shots/PLR_s010_candidate_preview" } });
   const preset = standIn("unreal", unrealJob(ACCEPTANCE, {}, ["render"], render("preset")));
   assert.equal(preset.ok, true, preset.error);
-  assert.deepEqual([preset.result.render.mode, preset.result.render.preset, preset.seen.queue], ["preset", "/Game/Shots/PLR_s010_candidate_preview", [1, 0]]);
+  assert.deepEqual([preset.result.render.mode, preset.result.render.preset, preset.seen.queue, preset.seen.presets], ["preset", "/Game/Shots/PLR_s010_candidate_preview", [1, 0], 1]);
   const queued = standIn("unreal", unrealJob(ACCEPTANCE, { route: "editor" }, ["render"], render("queue")));
   assert.deepEqual([queued.ok, queued.result.render.rendering, queued.seen.queue], [true, true, [1, 1]], "the render starts in a queue object of the script's own");
   const status = standIn("unreal", unrealJob(ACCEPTANCE, { route: "editor" }, ["render"], render("status")));

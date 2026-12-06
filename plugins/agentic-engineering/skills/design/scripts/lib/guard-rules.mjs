@@ -1,13 +1,22 @@
-// The render guard's rules, for a project that has a perceptual config.
-// hooks/guard.mjs reads the payload and imports this only when a config exists.
+// The render guard's rules. hooks/guard.mjs reads the payload and imports this
+// when the project has a perceptual config, and also, with `builtinOnly`, when
+// it has none and the command names a camera render: then only the camera
+// rule runs, against the default free budget, and nothing is logged.
 //
 //   budget    a command matching config.budget.match that renders more than
 //             config.budget.free shots needs PL_RUN="verify: ..." or "full: ..."
 //             in its text; allowed large runs are appended to runs/budget.log.
-//             `pl.mjs camera render` is a render whatever the config says
-//             (CAMERA_RENDER, unioned with budget.match): each call is one shot,
-//             and the calls of one command line are added up. `pl.mjs cut` and
-//             `pl.mjs study` are never counted: they cut or read footage that exists
+//             `pl.mjs camera render` is a render whatever the config says, and
+//             with no config at all (CAMERA_RENDER, unioned with budget.match):
+//             each call is one shot, and the calls of one command line are added
+//             up. A script path held in a variable set on the same line
+//             (`PL=/x/pl.mjs; node "$PL" camera render`) is read through the
+//             variable. A loop on the line (for, while, until, foreach, xargs,
+//             parallel) makes it more than one render with no count, which is
+//             refused without PL_RUN like any large run. `--print-job` never
+//             renders; `--collect` never renders with `--tool unreal`, the one
+//             tool it exists for. `pl.mjs cut` and `pl.mjs study` are never
+//             counted: they cut or read footage that exists
 //   baseline  `pl.mjs baseline update` needs --source and a selection
 //
 // The command is read through the plugin's lib/shell-words.mjs, the way a
@@ -20,8 +29,11 @@
 //
 // A coordination aid, not a security boundary: the rules read command text. A
 // render command quoted as an argument of some other program still matches,
-// shots that do not exist yet are not counted, and a render hidden in a script
-// or in $(...) is not seen.
+// shots that do not exist yet are not counted, and a render hidden in a script,
+// in $(...), behind `find -exec`, or in a variable set on an earlier line is
+// not seen. The budget is per command line: one camera render per tool call,
+// however many calls, is never challenged here. The video route caps that in
+// words (three previews a round, then look).
 import fs from "node:fs";
 import path from "node:path";
 import { assignments, baseName, commandWords, expand, psAssignment, splitCommand, textOf, unwrap } from "../../../../lib/shell-words.mjs";
@@ -42,8 +54,13 @@ export const LOCK_WRAPPER = Object.freeze({
 
 // a flag that means nothing is rendered and no application starts, in either shell's spelling
 const NOTHING_RENDERED = /^--?(?:dry-?run|list|skip-?render|help|whatif)$/i;
-// a camera render that only writes its job (--print-job) or moves finished files into the shot (--collect)
-const CAMERA_NOTHING_RENDERED = /^--?(?:print-?job|collect)$/i;
+// a camera render that only writes its job
+const CAMERA_PRINTS_JOB = /^--?print-?job$/i;
+// A loop's body runs a number of times the text does not give. A shell loop opens with one of these and runs
+// until its `done` (in PowerShell, to the end of the line, since its braces are not tracked) ...
+const LOOP_OPENS = new Set(["for", "while", "until"]);
+// ... and these loop over the one command they are written in front of, or around
+const LOOP_HERE = new Set(["foreach", "foreach-object", "%", "xargs", "parallel"]);
 // flags whose value is never a shot name: pl.mjs iterate's, then camera's, cut's and study's
 const VALUE_FLAGS = ["source", "run", "edge-tolerance", "repeat", "out", "dir",
   "data", "root", "as", "params", "fps", "subject", "t", "tool", "blend", "scene", "camera", "frame-start", "uproject", "sequence",
@@ -90,6 +107,30 @@ export function commandsOf(segment, depth = 0) {
   const read = inner.map((s) => commandsOf(s, depth + 1));
   return { commands: read.flatMap((r) => r.commands), inner: [...inner, ...read.flatMap((r) => r.inner)] };
 }
+
+/** Whether a camera render call renders nothing: it only prints its job, or it collects an Unreal render started elsewhere. */
+function cameraRendersNothing(words) {
+  if (words.some((w) => CAMERA_PRINTS_JOB.test(w))) return true;
+  // Blender never reads --collect, so there the flag stops no render
+  return hasFlag(words, "collect") && flagValue(words, "tool").toLowerCase() === "unreal";
+}
+
+/**
+ * The plain variables a command line sets in its own text, beside the ones `assignments` reads: bash's
+ * `X=v`, `export X=v`, and PowerShell's `$x = "v"`. Only a value written out is kept; one made of another
+ * variable or a `$(...)` is not guessed at.
+ */
+function lineVariables(segments, inner) {
+  const vars = new Map(assignments([...segments, ...inner]));
+  for (const words of [...segments, ...inner]) {
+    if (words.length === 3 && /^\$[A-Za-z_]\w*$/.test(words[0]) && words[1] === "=") vars.set(words[0].slice(1), words[2]);
+  }
+  for (const [name, value] of vars) if (/[$`]/.test(value)) vars.delete(name);
+  return vars;
+}
+
+/** Words with `$NAME` and `${NAME}` replaced by what the line set them to; a variable the line never set stays as written. */
+const substituted = (words, vars) => (vars.size ? words.map((w) => w.replace(/\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/g, (all, a, b) => vars.get(a ?? b) ?? all)) : words);
 
 const matches = (patterns, text) => (Array.isArray(patterns) ? patterns : []).some((p) => {
   try { return new RegExp(p).test(text); } catch { return false; } // a broken pattern in the config must block nothing
@@ -159,7 +200,10 @@ export function baselineUpdateProblem(words) {
 
 function budgetMessage(n, how, free, reason) {
   const said = reason ? ` (PL_RUN is "${reason}": it must start with "verify:" or "full:" and say why)` : "";
-  return `perceptual-loop budget: this command renders ${n} shots (${how}); more than ${free} needs its reason in the command${said}.\n`
+  const head = n === null
+    ? `perceptual-loop budget: this command renders an unknown number of shots (${how}); a run whose size the text does not give needs its reason in the command${said}.\n`
+    : `perceptual-loop budget: this command renders ${n} shots (${how}); more than ${free} needs its reason in the command${said}.\n`;
+  return head
     + "Run the smallest set that answers the question:\n"
     + `  - every iteration: 1-${free} shots that show the thing you changed, by name\n`
     + "  - once, when the change already works: one group (--group smoke, or a topical one)\n"
@@ -179,37 +223,53 @@ function baselineMessage(missing) {
     + "Update from a run whose pictures you opened; `pl.mjs baseline check` first says what moved.\n" + QUOTED_NOTE;
 }
 
-/** The reason to deny this shell command in the project at `root`, or null to let it run. */
-export function decide(command, root, { log = true } = {}) {
+/**
+ * The reason to deny this shell command in the project at `root`, or null to let it run. `builtinOnly` is for a
+ * project with no perceptual config: only camera renders are counted, against the default free budget; the
+ * project's own render pattern and the baseline rule, which both need a config to mean anything, are left out.
+ */
+export function decide(command, root, { log = true, builtinOnly = false } = {}) {
   const config = loadConfig(root);
   const budget = config.budget && typeof config.budget === "object" ? config.budget : {};
   const free = Number.isFinite(Number(budget.free)) ? Number(budget.free) : 3;
   const segments = splitCommand(command).map((segment) => segment.words);
   const read = segments.map(commandsOf);
   // PL_RUN counts where a shell reads it, in front of the command or of the one a wrapper runs, never inside what a reader quotes
-  const reason = (assignments([...segments, ...read.flatMap((r) => r.inner)]).get("PL_RUN") ?? "").trim();
+  const inner = read.flatMap((r) => r.inner);
+  const reason = (assignments([...segments, ...inner]).get("PL_RUN") ?? "").trim();
   const reasonOk = /^(verify|full):\s*\S/.test(reason);
+  const vars = lineVariables(segments, inner);
 
   const large = []; // allowed large runs, logged only when nothing denies the command
   const cameras = []; // the camera renders of the whole line, one shot each
-  for (const words of read.flatMap((r) => r.commands)) {
-    const missing = baselineUpdateProblem(words);
+  let depth = 0, looped = false; // inside a shell loop's body; and whether any camera render sits in one
+  for (const written of read.flatMap((r) => r.commands)) {
+    const first = baseName(written[0] ?? "");
+    if (LOOP_OPENS.has(first)) depth++;
+    else if (first === "done") depth = Math.max(0, depth - 1);
+    const inLoop = depth > 0 || LOOP_HERE.has(first);
+    const words = substituted(written, vars);
+    const missing = builtinOnly ? null : baselineUpdateProblem(words);
     if (missing) return baselineMessage(missing);
     if (words.some((w) => NOTHING_RENDERED.test(w))) continue;
     const text = textOf(words);
     if (matches([NEVER_COUNTED], text)) continue;
     if (matches([CAMERA_RENDER], text)) {
-      if (!words.some((w) => CAMERA_NOTHING_RENDERED.test(w))) cameras.push(text);
+      if (!cameraRendersNothing(words)) { cameras.push(text); looped ||= inLoop; }
       continue;
     }
-    if (!matches(budget.match, text)) continue;
+    if (builtinOnly || !matches(budget.match, text)) continue;
     const [n, how] = countShots(words, root, config);
     if (n !== null && n > free) {
       if (!reasonOk) return budgetMessage(n, how, free, reason);
       large.push([n, text]);
     } else if (n === null && reasonOk) large.push(["?", text]);
   }
-  if (cameras.length > free) {
+  if (looped) {
+    // one call in a loop's body is as many renders as the loop runs, which the text does not say
+    if (!reasonOk) return budgetMessage(null, "a loop around camera render, so the count is not known", free, reason);
+    large.push(["?", cameras.join(" ; ")]);
+  } else if (cameras.length > free) {
     if (!reasonOk) return budgetMessage(cameras.length, `${cameras.length} camera render calls, one shot each`, free, reason);
     large.push([cameras.length, cameras.join(" ; ")]);
   }

@@ -359,7 +359,7 @@ export const notPinned = (id) =>
 
 /**
  * What a shot uses: the repo's pinned copy of an id, and nothing else. Returns { id, kind, origin, sha256,
- * content, recipe? }; for a recipe, `recipe` is the content without its `learned` block, ready for resolveRecipe.
+ * recorded (the hash pin.json holds), local (the two differ: the pin was edited by hand), content, recipe? }; for a recipe, `recipe` is the content without its `learned` block, ready for resolveRecipe.
  * Throws the pin-it sentence when the id is not pinned, and says so when its file is gone or unsound.
  */
 export function resolvePinned(id, { root } = {}) {
@@ -371,7 +371,9 @@ export function resolvePinned(id, { root } = {}) {
   if (content === undefined) throw new Error(`pin.json records '${id}' but ${path.join(PIN_DIR, FOLDER[entry.kind], `${id}.json`)} is gone: pin it again with \`pl.mjs camera pin ${id}\``);
   const problems = entry.kind === "recipe" ? recipeProblems(content) : styleProblems(content, { known: (r) => readPins(root).pins[r]?.kind === "recipe" });
   if (problems.length) throw new Error(`the pinned ${entry.kind} '${id}' is unsound: ${problems.join("; ")}`);
-  const out = { id, kind: entry.kind, origin: entry.origin, sha256: contentHash(content), content };
+  // `local`: the file is not the one that was pinned. It is still what a shot uses, since the repo's copy is the authority.
+  const sha256 = contentHash(content);
+  const out = { id, kind: entry.kind, origin: entry.origin, sha256, recorded: entry.sha256, local: sha256 !== entry.sha256, content };
   if (entry.kind === "recipe") out.recipe = withoutLearned(content);
   return out;
 }

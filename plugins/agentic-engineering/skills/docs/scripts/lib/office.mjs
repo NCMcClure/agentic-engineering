@@ -1,7 +1,10 @@
 // LibreOffice and pdftoppm, for looking at a .pptx: soffice converts it to a
 // PDF headless, with a profile folder of its own so a running LibreOffice is
 // never disturbed, and pdftoppm (Poppler) turns the pages into PNGs. Both are
-// run as an argv, never through a shell, under a timeout. Every lookup and
+// run as an argv, never through a shell, under a timeout. A run that passes
+// its time is stopped with every process it started: soffice hands the work
+// to soffice.bin, and stopping the first alone leaves the second running.
+// Every lookup and
 // every run goes through functions the caller may replace, so a machine
 // without either can still test what is decided here.
 import { spawn } from "node:child_process";
@@ -59,8 +62,19 @@ export const findPdftoppm = ({ env = process.env, platform = process.platform, o
 export function runTool(command, args, { cwd, env = process.env, timeoutMs = SOFFICE_TIMEOUT_MS } = {}) {
   return new Promise((resolve) => {
     let stdout = "", stderr = "", timedOut = false;
-    const child = spawn(command, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
-    const timer = setTimeout(() => { timedOut = true; try { child.kill("SIGKILL"); } catch { /* gone */ } }, timeoutMs);
+    // A group of its own on POSIX, so the whole of it can be stopped by its id.
+    const grouped = process.platform !== "win32";
+    const child = spawn(command, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, detached: grouped });
+    const stop = () => {
+      timedOut = true;
+      if (grouped) {
+        try { process.kill(-child.pid, "SIGKILL"); } catch { try { child.kill("SIGKILL"); } catch { /* gone */ } }
+      } else {
+        // Windows has no groups: taskkill /T stops the process and everything under it.
+        try { spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).on("error", () => { try { child.kill(); } catch { /* gone */ } }); } catch { try { child.kill(); } catch { /* gone */ } }
+      }
+    };
+    const timer = setTimeout(stop, timeoutMs);
     child.stdout.on("data", (d) => { stdout += d; });
     child.stderr.on("data", (d) => { stderr += d; });
     child.on("error", (e) => { clearTimeout(timer); resolve({ status: 127, stdout, stderr: stderr + e.message, timedOut }); });
@@ -82,8 +96,17 @@ export function pathUrl(dir) {
 /** The argv pdftoppm is run with: PNG pages at `dpi`, named <prefix>-N.png. */
 export const pdftoppmArgs = (pdf, prefix, dpi) => ["-png", "-r", String(dpi), pdf, prefix];
 
-/** Pages in a PDF, counted from its page objects: enough for a file LibreOffice wrote, not a general reader. */
+/**
+ * Pages in a PDF: its page objects, counted (a branch of the page tree is
+ * /Pages and is not one). When none is in sight, because a writer packed them
+ * into a compressed object stream, the page tree's root says how many there
+ * are: the largest /Count of a /Pages object. Enough for a file LibreOffice
+ * wrote, not a general reader.
+ */
 export function pdfPages(buf) {
   const text = buf.toString("latin1");
-  return (text.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
+  const pages = (text.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
+  if (pages) return pages;
+  const counts = [...text.matchAll(/\/Type\s*\/Pages\b[^>]*?\/Count\s+(\d+)|\/Count\s+(\d+)[^>]*?\/Type\s*\/Pages\b/g)].map((m) => Number(m[1] ?? m[2]));
+  return counts.length ? Math.max(...counts) : 0;
 }

@@ -208,6 +208,8 @@ function chartLabel(block: Of<"chart">): string {
 
 export function ChartBlock({ block }: { block: Of<"chart"> }) {
   const type = block.type ?? (block as { chart?: "bar" | "line" | "pie" }).chart ?? "bar";
+  // Nothing here draws under the axis, and a bar clamped to 0 would show a fall as no change: refused, as deck check and the .pptx builder refuse it.
+  if ((block.series ?? []).some((s) => (s.values ?? []).some((v) => v < 0))) return <div className="pt-deck-missing" data-pt-error="">a chart value is below 0: show a fall as two bars, before and after, or as a table</div>;
   const art = type === "pie" ? <PieChart block={block} /> : type === "line" ? <LineChart block={block} /> : <BarChart block={block} />;
   return (
     <div className="pt-deck-chart" data-pt-chart={type}>
@@ -244,7 +246,7 @@ export const BLOCKS: Renderers = {
 
 /** Draw any block by its kind. A kind the deck does not know is drawn as an error the camera reports. */
 export function BlockView({ block }: { block: Block }) {
-  const Render = BLOCKS[block.kind] as ((props: { block: Block }) => ReactNode) | undefined;
+  const Render = Object.prototype.hasOwnProperty.call(BLOCKS, block.kind) ? (BLOCKS[block.kind] as (props: { block: Block }) => ReactNode) : undefined;
   if (!Render) return <div className="pt-deck-missing" data-pt-error="">{`no block of kind '${String((block as { kind?: unknown }).kind)}'`}</div>;
   return <Render block={block} />;
 }

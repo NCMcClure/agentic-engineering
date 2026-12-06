@@ -1,10 +1,8 @@
 # The slide plan, in words
 
-A deck fails in its outline long before it fails in its design: slides that
-name topics and argue nothing, three ideas on one slide, twenty minutes of
-material for a ten-minute slot. All of that is visible in words, and fixing
-it in words costs a sentence. This is what to write at step 2, before
-anything is drawn.
+A deck fails in its outline before it fails in its design, and fixing it in
+words costs a sentence. This is what to write at step 2, before anything is
+drawn.
 
 ## Titles that state the point
 

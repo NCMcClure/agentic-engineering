@@ -35,13 +35,17 @@ const BROWSER_ARGS = ["--use-angle=swiftshader-webgl", "--enable-unsafe-swiftsha
  * A 3D scene says which frame its canvas last drew (data-pt-paints); the
  * stage waits for it before it says ready, and so does this. Every deck on
  * the page must say it is ready too (data-pt-deck-ready), and a page with a
- * deck and no stage settles on the deck alone.
+ * deck and no stage settles on the deck alone. A figure on a slide is the
+ * exception that needs saying: its wrapper (data-pt-figure) is drawn at once
+ * and its stage only when the figure's module has loaded, so a wrapper with
+ * no stage in it yet is a figure still on its way, whatever the deck says.
  */
 const settled = () => {
   if (document.querySelector("[data-pt-error], .studio-error")) return true;
   const stages = [...document.querySelectorAll("[data-pt-stage]")];
   const decks = [...document.querySelectorAll("[data-pt-deck]")];
   if (!decks.every((d) => d.hasAttribute("data-pt-deck-ready"))) return false;
+  if (![...document.querySelectorAll("[data-pt-figure]")].every((f) => f.querySelector("[data-pt-stage]"))) return false;
   if (decks.length > 0 && stages.length === 0) return true;
   return stages.length > 0 && stages.every((s) => s.hasAttribute("data-pt-ready")
     && [...s.querySelectorAll("[data-pt-paints]")].every((gl) => gl.getAttribute("data-pt-paints") === s.getAttribute("data-pt-ready")));

@@ -139,6 +139,14 @@ function mediaOf(name, src) {
   return null;
 }
 
+/** The one folder a deck's media is served from, as a path from the repo's root: what a refusal names. */
+function mediaFolder(name) {
+  const safe = DECK_NAME.test(name ?? "") ? name : "<name>";
+  if (!figuresDir) return `<figures>/decks/${safe}/media`;
+  const full = path.join(figuresDir, "decks", safe, "media");
+  return (repo && inside(repo, full) ? path.relative(repo, full) : full).split(path.sep).join("/");
+}
+
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
 function api() {
@@ -156,7 +164,7 @@ function api() {
         if (url.pathname === "/deck") { const { status, body } = deckOf(url.searchParams.get("name"), url.searchParams.get("look")); return send(status, body); }
         if (url.pathname === "/deck-media") {
           const file = mediaOf(url.searchParams.get("name"), url.searchParams.get("src"));
-          if (!file) return send(404, { error: "no such media file in the deck's folder" });
+          if (!file) return send(404, { error: `no media file '${url.searchParams.get("src") ?? ""}' for the deck '${url.searchParams.get("name") ?? ""}': the studio serves a deck's media from ${mediaFolder(url.searchParams.get("name"))}/ only. Copy the file there and name it in deck.json by its path from the repo's root` });
           res.statusCode = 200;
           res.setHeader("content-type", MEDIA_TYPES[path.extname(file).toLowerCase()] ?? "application/octet-stream");
           return fs.createReadStream(file).pipe(res);

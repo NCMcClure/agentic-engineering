@@ -2,10 +2,8 @@
 
 A web deck is a React page that draws slides on a fixed stage and scales the
 stage whole, so a slide looks the same on a laptop and a projector. Most
-decks need no React written at all, and writing one anyway is where the time
-goes. This says when a deck needs code of its own, how it is presented, and
-how it is photographed. `P` below is the route's command and `<name>` the
-deck.
+decks need no React written at all. `P` below is the route's command and
+`<name>` the deck.
 
 ## Drawn from data, or with a file of its own
 
@@ -20,7 +18,7 @@ A deck gets files of its own, under the repo's figures folder at
 | Need | File |
 |---|---|
 | A `showcase` slide the layouts cannot draw | `slides/<slide id>.tsx`: its default export replaces that slide's layout and is given `{ slide, index }` |
-| An image, a clip or a poster | `media/`: copy the file in, and name it in the block by its path from the repo's root |
+| An image, a clip or a poster | `media/`: copy the file in, and name it in the block by its path from the repo's root. It is the one folder the studio serves a deck's media from, and `P deck check <name>` notes a path outside it (`media-unserved`) |
 | The deck mounted in the person's own app, or figures the studio cannot find by name | `deck.tsx`: its named `slides` and `figures` exports join what the studio found; a file with only a default export is drawn itself |
 
 `<figures>` is the folder `P init` recorded, `.agents/picture-this/figures`
@@ -33,28 +31,20 @@ P kit install --deck
 ```
 
 It copies `kit/deck/` beside the figure kit and keeps it current afterwards.
-Read its `README.md` there before writing a slide: it has every prop.
-
-## The kit's parts
-
-- `Deck` takes the parsed plan, and optionally `slides`, `figures` and
-  `asset` (a function from a media path to a URL the page can load).
-- `Slide`, `Step` and `Notes` are for bespoke slides. Give each box a
-  `data-pt-region` name, as the layouts do: the measured checks report by
-  region, and an unnamed box is reported by its tag.
-- `Embed` puts a figure on a slide; `Clip` a finished film.
-
-A bespoke slide keeps the deck's rules: no timers, no CSS transitions or
-keyframes, and nothing under 16 stage pixels. Motion that is not a function
-of the frame clock cannot be held still, and a slide that cannot be held
-still cannot be photographed the same way twice.
+Read its `README.md` there before writing a slide: it has every part, prop
+and key. A bespoke slide keeps the deck's rules: a `data-pt-region` name on
+each box (the measured checks report by region), no timers, no CSS
+transitions or keyframes, and nothing under 16 stage pixels. Motion that is
+not a function of the frame clock cannot be held still, and a slide that
+cannot be held still cannot be photographed the same way twice.
 
 ## Steps and figure beats
 
-A slide's `steps` is how many reveals it has after it arrives. A list shows
-one item per step (the items past the last step arrive with it), and the
-second side of a comparison arrives on step 1. Use steps when the speaker builds an
-idea in order; a slide revealed all at once is read ahead of the speaker.
+A slide's `steps` is a whole number: how many reveals it has after it
+arrives. A list shows one item per step (the items past the last step arrive
+with it), and the second side of a comparison arrives on step 1. Use steps
+when the speaker builds an idea in order; a slide revealed all at once is
+read ahead of the speaker.
 
 A `figure` block is a figure on a slide:
 
@@ -79,20 +69,12 @@ P studio
 ```
 
 Run it in the background, read the URL from its `Local:` line, and open
-`/deck?name=<name>` on it. Tell the person the keys:
-
-| Key | Does |
-|---|---|
-| Right, Down, Space, Page Down, or a click on the right half | next step, then next slide |
-| Left, Up, Page Up, or a click on the left half | back |
-| Home, End | first, last |
-| `p` | opens the presenter window: this slide, the next, what to say, time spent against the slot, and what can be cut |
-| `n` | shows the notes |
-| `o` | the overview |
-| Escape | closes notes and overview |
-
-The presenter window stays level with the audience's window, so one goes on
-the laptop and the other on the projector. `r` there restarts the clock.
+`/deck?name=<name>` on it. Tell the person the keys: the arrows, space, or a
+click on the right or left half move on and back; `p` opens the presenter
+window (this slide, the next, what to say, time spent against the slot, what
+can be cut); `n` shows the notes, `o` the overview, and Escape closes both.
+The presenter window stays level with the audience's, so one goes on the
+laptop and the other on the projector, and `r` there restarts the clock.
 
 ## In the person's own app
 
@@ -106,32 +88,10 @@ on a route of theirs, and photographed there:
 P deck shots <name> --url http://localhost:3000/deck
 ```
 
-Only a local host is photographed. The camera adds `view`, `slide`, `step`
-and `theme` to that URL, which `Deck` reads itself. `--look` and
-`--no-titles` are honoured by the studio's page, so a mounted deck's page
-has to read `look` and `titles=0` from the query for them to work. Say so
-if it does not: a blind read of slides that still show their titles is not
-blind.
-
-## Shots, sheets, PDF
-
-```
-P deck shots <name>
-P deck sheet <name>
-P deck pdf <name>
-```
-
-- `shots` photographs each slide at twice its size and measures it as it is
-  taken. It writes `web/NN.png`, `shots.json` (which slide each file is, its
-  step, theme, look and titles) and `checks.json` in the deck's scratch
-  folder, `.agents/picture-this/drafts/decks/<name>/`. `--slide <id>` takes
-  one slide and merges into both files, `--steps` every reveal step,
-  `--dark` the dark theme. It exits 1 on a measured finding.
-- `sheet` lays the pictures out twelve to a page as
-  `sheets/web/contact-N.png`. A sheet is for order and rhythm. It hides
-  clipped text, which is why the measurements come first.
-- `pdf` prints one vector page per slide to `.agents/narrative/<name>/out/`,
-  and with `--notes` each slide beside what is said with it.
-
-If a command says the studio is not installed, the fix is `P setup`, on the
-person's yes, as the route's step 3 has it.
+Only a local host is photographed. The first slide is taken alone first, and
+the run stops there with one message when no deck answers at that URL. The
+camera adds `view`, `slide`, `step` and `theme`, which `Deck` reads itself.
+`--look` and `--no-titles` are honoured by the studio's page, so a mounted
+page has to read `look` and `titles=0` from the query for them to work:
+`shots.json` records them as asked, never as applied. Say so if the page
+does not: a blind read of slides that still show their titles is not blind.

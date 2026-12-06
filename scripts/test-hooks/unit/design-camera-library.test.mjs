@@ -194,6 +194,13 @@ test("resolvePinned returns the pinned content, and an unpinned id fails with th
   assert.deepEqual(got.content, fromCatalog("push-in"));
   assert.equal(got.origin, "catalog");
   assert.equal(got.sha256, lib.contentHash(fromCatalog("push-in")));
+  assert.equal(got.local, false, "the file is the one that was pinned");
+  // a pin edited by hand is still what a shot uses, and says that it no longer matches pin.json
+  const file = path.join(root, ".agents/camera/recipes/push-in.json");
+  const edited = fromCatalog("push-in"); edited.params.distance.default = 2;
+  fs.writeFileSync(file, JSON.stringify(edited));
+  const local = lib.resolvePinned("push-in", { root });
+  assert.deepEqual([local.local, local.recipe.params.distance.default, local.recorded], [true, 2, lib.contentHash(fromCatalog("push-in"))]);
   fs.rmSync(path.join(root, ".agents/camera/recipes/push-in.json"));
   assert.throws(() => lib.resolvePinned("push-in", { root }), /records 'push-in' but .* is gone/);
 });

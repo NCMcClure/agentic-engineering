@@ -27,10 +27,8 @@ Write three to five questions this audience would ask, and the answer you
 expect to each, and keep the answers to yourself. Dispatch the
 `agentic-engineering:fresh-reader` agent with the clean copy's path and the
 questions, nothing else: never the plan, the contract, the expected answers,
-or what the piece is for. A reader told what to find finds it. Its
-definition is the plugin's `agents/fresh-reader.md`: it reads the one file
-and answers as JSON (`message`, `next`, `for`, `answers`, `lost`, `doubted`,
-`skipped`, `unclear`), with no scores and no advice.
+or what the piece is for. A reader told what to find finds it. The
+plugin's `agents/fresh-reader.md` has the shape of its answer.
 
 ## Score it against the contract
 
@@ -44,9 +42,10 @@ and answers as JSON (`message`, `next`, `for`, `answers`, `lost`, `doubted`,
 ## What a miss means
 
 - **A missed message is a structure fault.** The beats do not carry it, or
-  the answer is buried. Go back to the beats, change the plan (the changed
-  beats return to proposed), and stop for the person's yes. A louder sentence
-  does not fix it.
+  the answer is buried. Go back to the beats, change the plan, and show the
+  person what changed. Nothing resets a changed beat: after their yes, run
+  `accept` on the changed beats and the plan again. A louder sentence does
+  not fix it.
 - **A wrong next step or an unanswered question** is a structure fault when
   no beat covers it, and a sentence fault when a beat does and the prose
   buries it.

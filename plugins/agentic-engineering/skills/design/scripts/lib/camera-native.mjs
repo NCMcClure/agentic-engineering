@@ -3,9 +3,10 @@
 // here: frames, ticks, tangents, weights, handles, the rotation form. The two
 // Python scripts under scripts/dcc/ only apply what a job says and read values
 // back, so the conversions can be checked with neither tool installed. Pure:
-// no I/O, no clock. The formulas and their tolerances were measured on Unreal
-// 5.8.3 and Blender 5.2.2 LTS (routes/video/references/dcc-unreal.md and
-// dcc-blender.md are the reader's copies).
+// no I/O, no clock. The calls and formulas here were measured on Unreal 5.8.3
+// and Blender 5.2.2 LTS by two probes (routes/video/references/dcc-unreal.md
+// and dcc-blender.md are the reader's copies). The two shipped scripts
+// themselves have not yet run inside their tools.
 import { CHANNELS, basis, compileRigs, evaluate, expandEasing, frameCount, sample, validateMove } from "./camera.mjs";
 
 export const JOB_SCHEMA = 1;
@@ -14,12 +15,28 @@ export const MARKER = "CAMERA_RESULT";
 export const TOOLS = Object.freeze(["blender", "unreal"]);
 export const ACTIONS = Object.freeze(["apply", "readback", "render"]);
 export const BINDINGS = Object.freeze(["spawnable", "possessable"]);
-/** The builds the conversions and both scripts were measured on. */
+/** The builds the conversions, and the calls both scripts make, were measured on. */
 export const MEASURED_ON = Object.freeze({ blender: "5.2.2 LTS", unreal: "5.8.3" });
-/** What a read-back may differ by: above the largest error either probe measured on the acceptance move. */
+/**
+ * What a read-back may differ by at least: above the largest error either probe measured on the acceptance move,
+ * a small move near the origin (6 m, 8 degrees, 50 mm).
+ */
 export const TOLERANCE = Object.freeze({ position: 1e-5, angle: 1e-4, focal: 1e-3, focus: 1e-5, aperture: 1e-6 });
+// Both tools hold these values in 32-bit floats (Blender every one of them and its matrices; Unreal the lens
+// channels, with focus in centimetres), so a correct apply comes back rounded to the nearest float: an error of
+// up to half a step, and a step is 2^-23 of the value. A bezier evaluated in floats and a parent's matrix
+// multiplied through cost a few steps more. So the tolerance grows with the channel's size: eight steps of the
+// largest magnitude the channel reaches, which passes the absolute value only past about 10 m, 100 degrees,
+// 1000 mm. An absolute tolerance alone, sized on the small move, fails a correct apply 5 km out.
+const F32_STEP = 2 ** -23;
+const F32_STEPS = 8;
 const TOLERANCE_OF = { x: "position", y: "position", z: "position", yaw: "angle", pitch: "angle", roll: "angle", focal: "focal", focus: "focus", aperture: "aperture" };
 const UNIT_OF = { x: "m", y: "m", z: "m", yaw: "deg", pitch: "deg", roll: "deg", focal: "mm", focus: "m", aperture: "f-stop" };
+
+/** The tolerance for a channel whose values reach `magnitude`: the larger of the absolute one and eight single-precision steps of that size. */
+export function toleranceFor(channel, magnitude = 0, tolerance = TOLERANCE) {
+  return Math.max(tolerance[TOLERANCE_OF[channel]], F32_STEPS * F32_STEP * Math.abs(magnitude));
+}
 
 const D2R = Math.PI / 180;
 const R2D = 180 / Math.PI;
@@ -62,6 +79,25 @@ function extent(move, channel) {
     if (v > hi) hi = v;
   }
   return [lo, hi];
+}
+
+/**
+ * The keys that end a bezier segment and start a linear or held one: [{ channel, t, before: [t0, t], after:
+ * [t, t1], next }]. Unreal keeps a key's interpolation and its arrive tangent on the one key, and this
+ * combination was not measured there (the probes keyed a linear segment before a bezier, never after), so the
+ * conversion warns about each and verify wants a read-back sample inside both segments beside it.
+ */
+export function mixedKeys(move) {
+  const out = [];
+  for (const c of CHANNELS) {
+    const ch = move.channels?.[c];
+    if (!isObj(ch) || !Array.isArray(ch.keys)) continue;
+    const keys = keysOf(ch);
+    for (let i = 1; i < keys.length - 1; i++) {
+      if (isObj(keys[i - 1].out) && !isObj(keys[i].out)) out.push({ channel: c, t: keys[i].t, before: [keys[i - 1].t, keys[i].t], after: [keys[i].t, keys[i + 1].t], next: keys[i].out });
+    }
+  }
+  return out;
 }
 
 // ---- Unreal ----------------------------------------------------------------------------------
@@ -117,6 +153,11 @@ function unrealKeys(channel, factor, { fps, tick, name, warnings }) {
     }
   }
   keys.forEach((k, i) => { k.weightMode = sides[i].leave && sides[i].arrive ? "both" : sides[i].leave ? "leave" : sides[i].arrive ? "arrive" : "none"; });
+  for (let i = 1; i < src.length - 1; i++) {
+    if (sides[i].arrive && !sides[i].leave) {
+      warnings.push(`${name}: the key at ${src[i].t} s ends a bezier and starts a ${src[i].out === "hold" ? "held" : "linear"} segment, which was not measured in Unreal; verify compares a frame inside both segments, so read its result before rendering`);
+    }
+  }
   return keys;
 }
 
@@ -431,6 +472,9 @@ export function verify(move, result, { tolerance = TOLERANCE } = {}) {
   const samples = Array.isArray(rb.samples) ? rb.samples : [];
   if (!samples.length) problems.push("the result holds no read-back samples, so the move was not checked");
   const frameStart = tool === "blender" ? (isNum(rb.frameStart) ? rb.frameStart : 1) : 0;
+  // each channel's tolerance, sized to the largest value it reaches over the move
+  const tol = Object.fromEntries(CHANNELS.map((c) => [c, toleranceFor(c, Math.max(...extent(m, m.channels[c]).map(Math.abs)), tolerance)]));
+  const seen = []; // the times of the read-back samples, for the segments that must hold one
   const worst = {};
   const note = (channel, error, tol, unit, t, frame, got, want) => {
     if (!(error <= (worst[channel]?.error ?? -1))) worst[channel] = { error, tolerance: tol, unit, t, frame, got, want };
@@ -442,7 +486,7 @@ export function verify(move, result, { tolerance = TOLERANCE } = {}) {
       if (steep && c !== "x" && c !== "y" && c !== "z" && TOLERANCE_OF[c] === "angle") continue;
       let error = got[c] - want[c];
       if (wrapped && (c === "yaw" || c === "roll")) error = wrap180(error);
-      note(c, Number.isNaN(error) ? Infinity : Math.abs(error), tolerance[TOLERANCE_OF[c]], UNIT_OF[c], t, frame, got[c], want[c]);
+      note(c, Number.isNaN(error) ? Infinity : Math.abs(error), tol[c], UNIT_OF[c], t, frame, got[c], want[c]);
     }
     if (steep) {
       const g = basis(got.yaw, got.pitch, got.roll), w = basis(want.yaw, want.pitch, want.roll);
@@ -453,8 +497,17 @@ export function verify(move, result, { tolerance = TOLERANCE } = {}) {
   for (const s of samples) {
     if (!isObj(s) || !isNum(s.frame)) { problems.push("a read-back sample has no frame number"); continue; }
     const t = (s.frame - frameStart) / rate;
+    seen.push(t);
     if (tool === "unreal") compare(fromUnreal(s.values), t, s.frame, { wrapped: false });
     else compare(fromBlenderMatrix(s.matrix, s), t, s.frame, { wrapped: true });
+  }
+  if (tool === "unreal" && samples.length) {
+    // a sample that sits on a key reads right whatever the curve between keys is, so each unmeasured key needs one inside both segments
+    const inside = ([a, b]) => seen.some((t) => t > a + 1e-9 && t < b - 1e-9);
+    for (const k of mixedKeys(m)) {
+      const missing = [[k.before, `the segment from ${tidy(k.before[0])} to ${tidy(k.before[1])} s`], [k.after, `the one from ${tidy(k.after[0])} to ${tidy(k.after[1])} s`]].filter(([span]) => !inside(span)).map(([, say]) => say);
+      if (missing.length) problems.push(`${k.channel}: the key at ${tidy(k.t)} s ends a bezier and starts a ${k.next === "hold" ? "held" : "linear"} segment, and no read-back sample lies inside ${missing.join(" or ").replace(/^the one/, "the segment")}, so its curve was not checked`);
+    }
   }
   if (tool === "unreal") {
     const end = frameCount(m);
@@ -475,14 +528,17 @@ export function verify(move, result, { tolerance = TOLERANCE } = {}) {
   for (const [channel, w] of Object.entries(worst)) {
     if (w.error > w.tolerance) {
       problems.push(`${channel} is off by ${w.error === Infinity ? "a missing value" : `${w.error.toExponential(2)} ${w.unit}`} at ${tidy(w.t)} s (frame ${w.frame})`
-        + `${isNum(w.got) ? `: read ${w.got}, the move says ${w.want}` : ""}; the tolerance is ${w.tolerance} ${w.unit}`);
+        + `${isNum(w.got) ? `: read ${w.got}, the move says ${w.want}` : ""}; the tolerance is ${Number(w.tolerance.toPrecision(3))} ${w.unit}`);
     }
   }
   return { ok: problems.length === 0, checked: samples.length, worst, problems };
 }
 
-/** What a render is pinned to, per tool and quality: every setting that changes the picture is in the job, never left to a file's defaults. */
-export function renderSettings(tool, quality, { deterministic = false, dof = false, motionBlur = false, engine = null, samples = null, device = null, mode = null } = {}) {
+/**
+ * What a render is pinned to, per tool and quality: every setting that changes the picture is in the job, never
+ * left to a file's defaults. `platform` is the caller's (this file reads no environment): it picks Cycles' GPU type.
+ */
+export function renderSettings(tool, quality, { deterministic = false, dof = false, motionBlur = false, engine = null, samples = null, device = null, mode = null, platform = null } = {}) {
   if (!["preview", "final"].includes(quality)) throw new Error(`--quality must be preview or final, got ${JSON.stringify(quality)}`);
   if (tool === "blender") {
     const chosen = { workbench: "BLENDER_WORKBENCH", eevee: "BLENDER_EEVEE", cycles: "CYCLES" }[engine ?? ""] ?? null;
@@ -496,6 +552,8 @@ export function renderSettings(tool, quality, { deterministic = false, dof = fal
       const dev = deterministic ? "CPU" : (device ?? "CPU").toUpperCase();
       if (!["CPU", "GPU"].includes(dev)) throw new Error(`--device must be cpu or gpu, got ${JSON.stringify(device)}`);
       Object.assign(s, { samples: samples ?? (quality === "preview" ? 4 : 128), device: dev, seed: 0, animatedSeed: false, adaptive: false, denoise: false });
+      // the GPU back end by platform: OptiX is what the probe rendered with (CUDA was measured too); a macOS build has neither, only Metal, which no probe ran
+      if (dev === "GPU") s.gpuType = platform === "darwin" ? "METAL" : "OPTIX";
     }
     // measured: Workbench, EEVEE and Cycles on the CPU repeat bit for bit; Cycles on a GPU differs by a level or two
     s.repeats = eng === "CYCLES" && s.device === "GPU" ? "within 2 levels of 255" : "bit for bit";

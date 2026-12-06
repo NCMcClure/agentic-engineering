@@ -314,13 +314,41 @@ test("the studio's copy of the sources is left alone while it is current, and re
 // ---- setup --pptx: the .pptx builder's own install, beside the studio's and apart from it ----
 const PPTX_LOCK = path.join(PLUGIN, "pptx", "package-lock.json");
 
+/** A machine with neither LibreOffice nor pdftoppm, and one with both: what --pptx --check looks for, stood in for. */
+const NO_OFFICE = { findSoffice: () => ({ path: null, via: null, looked: ["soffice on PATH", "libreoffice on PATH"] }), findPdftoppm: () => null };
+const OFFICE = { findSoffice: () => ({ path: "/opt/lo/soffice", via: "PATH", looked: [] }), findPdftoppm: () => "/opt/bin/pdftoppm" };
+const NOT_FOUND = [
+  "libreoffice: not found (soffice on PATH, libreoffice on PATH; PT_SOFFICE names another place). The .pptx will be built and its text checked, and nobody will have looked at a slide: deck render reports the visual check as not run",
+  "pdftoppm: not found on PATH. A render gives a PDF to read page by page, with no page pictures and no contact sheet",
+];
+
 test("setup --pptx --check on a fresh machine says the builder is missing, and changes nothing", async (t) => {
   const w = world(t);
-  const { status, out } = await quiet(() => setup(["--pptx", "--check"], w.deps));
+  const { status, out } = await quiet(() => setup(["--pptx", "--check"], { ...w.deps, ...NO_OFFICE }));
   assert.equal(status, 1);
-  assert.equal(out, "pptx builder: missing\nnot installed: run `setup --pptx --yes`\n");
+  assert.equal(out, ["pptx builder: missing", ...NOT_FOUND, "not installed: run `setup --pptx --yes`", ""].join("\n"));
   assert.deepEqual(fs.readdirSync(w.home), []);
   assert.deepEqual(w.calls, []);
+});
+
+test("setup --pptx --check says whether LibreOffice and pdftoppm are there, before any render needs them, and its exit is the builder's alone", async (t) => {
+  const w = world(t);
+  const found = await quiet(() => setup(["--pptx", "--check"], { ...w.deps, ...OFFICE }));
+  assert.equal(found.status, 1, "the builder is still missing");
+  assert.equal(found.out, ["pptx builder: missing", "libreoffice: found at /opt/lo/soffice", "pdftoppm: found at /opt/bin/pdftoppm", "not installed: run `setup --pptx --yes`", ""].join("\n"));
+  const half = await quiet(() => setup(["--pptx", "--check"], { ...w.deps, findSoffice: OFFICE.findSoffice, findPdftoppm: NO_OFFICE.findPdftoppm }));
+  assert.deepEqual(half.out.split("\n").slice(1, 3), ["libreoffice: found at /opt/lo/soffice", NOT_FOUND[1]]);
+  const asJson = JSON.parse((await quiet(() => setup(["--pptx", "--check", "--json"], { ...w.deps, ...NO_OFFICE }))).out);
+  assert.deepEqual([asJson.pptx, asJson.soffice, asJson.pdftoppm, asJson.ready], ["missing", null, null, false]);
+  // The builder installed and no LibreOffice: ready all the same, since the render is not the builder's.
+  await quiet(() => setup(["--pptx", "--yes"], w.deps));
+  const ready = await quiet(() => setup(["--pptx", "--check"], { ...w.deps, ...NO_OFFICE }));
+  assert.equal(ready.status, 0, "neither tool changes the exit code");
+  assert.deepEqual(ready.out.split("\n").slice(1, 3), NOT_FOUND);
+  // Without stand-ins the real lookups run and each says one of its two lines.
+  const real = await quiet(() => setup(["--pptx", "--check"], w.deps));
+  assert.match(real.out, /^libreoffice: (found at \S|not found \()/m);
+  assert.match(real.out, /^pdftoppm: (found at \S|not found on PATH)/m);
 });
 
 test("setup --pptx without --yes says what it would download, measured from the lockfile, and exits 1", async (t) => {
@@ -363,8 +391,8 @@ test("setup --pptx --yes copies the builder, runs npm ci without scripts, stamps
   const after = await quiet(() => setup(["--check"], w.deps));
   assert.deepEqual(after, before, "the figure setup --check says what it said before");
 
-  const check = await quiet(() => setup(["--pptx", "--check"], w.deps));
-  assert.deepEqual(check, { status: 0, out: `pptx builder: ready\nok: the .pptx builder is installed in ${at.dir}\n` });
+  const check = await quiet(() => setup(["--pptx", "--check"], { ...w.deps, ...OFFICE }));
+  assert.deepEqual(check, { status: 0, out: `pptx builder: ready\nlibreoffice: found at /opt/lo/soffice\npdftoppm: found at /opt/bin/pdftoppm\nok: the .pptx builder is installed in ${at.dir}\n` });
   assert.equal((await quiet(() => setup(["--pptx", "--yes"], w.deps))).status, 0);
   assert.equal(w.calls.length, 1, "an install that is current is not repeated");
   fs.writeFileSync(at.stamp, "an-older-lockfile\n");

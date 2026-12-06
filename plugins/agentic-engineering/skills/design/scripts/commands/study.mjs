@@ -48,7 +48,8 @@ in ink and fitted in yellow), and segments/<n>.recipe.json. With --cuts-only it 
 Recovered: roll in degrees, the zoom ratio, timing and easing, the kind of move, shake, the cut rhythm, and
 pan and tilt in widths of the frame (degrees with a field of view). Not recovered: distance, focal length,
 speed in metres, zoom against dolly and pan against truck in a scene with no parallax, and anything faster
-than the flow follows, which is flagged as an underestimate. Pure JavaScript flow is slow: a minute of video
+than the flow follows, which is flagged as an underestimate. The largest region that moves as one is taken as
+the background, so a subject that fills most of the frame reads as camera motion. Pure JavaScript flow is slow: a minute of video
 at the defaults takes minutes. Lower --size or raise --every for a first look.
 
 Exit codes: 0 done, 1 nothing recoverable in any shot, 2 usage or environment (a video file needs ffmpeg).`;
@@ -214,6 +215,7 @@ export async function run(argv) {
   for (const s of segments) {
     lines.push(`  shot ${s.n}  frames ${s.frames[0]} to ${s.frames[1]}  ${s.kind}: ${s.status === "measured" ? describe(s.recovered) : s.reason}`);
     if (s.recipe) lines.push(`    recipe: ${path.join(dir, s.recipe)}  (fit max error ${round(s.fit.maxError * 100, 2)} % of the move, ${s.pairs.measured} of ${s.pairs.count} pairs measured)`);
+    // the three lines that hold for any clip at all (focal length, scale, composition) stay in the report; the rest are printed
     for (const c of s.status === "measured" ? s.cannot.slice(0, -3) : []) lines.push(`    cannot: ${c}`);
   }
   lines.push(...notes.map((n) => `  note: ${n}`), `  sheet: ${doc.sheet}`, `  report: ${doc.report}`);

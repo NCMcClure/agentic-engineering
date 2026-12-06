@@ -157,3 +157,51 @@ test("the README states the protocol a camera codes against, in plain words", ()
   assert.doesNotMatch(readme, /\u2014|\u2013/, "no em-dash or en-dash");
   assert.doesNotMatch(readme, /\r/, "LF endings");
 });
+
+test("a figure on a slide holds ready back until its stage is there: the wrapper is drawn at once, the stage when its module has loaded", () => {
+  const deck = bare(read("deck.tsx"));
+  // The rule itself, run: the text of the function the deck calls, with its two type annotations taken off.
+  const start = deck.indexOf("export const figuresMounted");
+  assert.ok(start >= 0, "deck.tsx exports figuresMounted");
+  const text = deck.slice(start, deck.indexOf(";\n", start) + 1).replace("export const figuresMounted =", "return").replace("(el: Element): boolean =>", "(el) =>");
+  const figuresMounted = new Function(text)();
+  const root = (figures) => ({ querySelectorAll: (sel) => (sel === "[data-pt-figure]" ? figures : []) });
+  const wrapper = (inside) => ({ querySelector: (sel) => (sel.split(", ").some((one) => inside.includes(one)) ? {} : null) });
+  assert.equal(figuresMounted(root([])), true, "a deck with no figure waits for none");
+  assert.equal(figuresMounted(root([wrapper([])])), false, "a wrapper with no stage in it yet is a figure still loading");
+  assert.equal(figuresMounted(root([wrapper(["[data-pt-stage]"])])), true);
+  assert.equal(figuresMounted(root([wrapper(["[data-pt-stage]"]), wrapper([])])), false, "every figure, not the first");
+  assert.equal(figuresMounted(root([wrapper(["[data-pt-error]"])])), true, "a figure that failed to draw is an error for the camera to report, not a wait that never ends");
+  // And it is what the ready effect asks before it looks at the stages, and looks again when the page changes.
+  assert.match(deck, /const stagesReady = \(\) => figuresMounted\(el\) && \[\.\.\.el\.querySelectorAll\("\[data-pt-stage\]"\)\]/);
+  assert.match(deck, /observer\.observe\(el, \{ subtree: true, childList: true,/, "a stage that arrives later is seen");
+  // The wrapper is drawn by Embed itself, with nothing awaited before it.
+  const embed = bare(read("embed.tsx"));
+  assert.match(embed, /<div className="pt-deck-figure" data-pt-figure=\{name \?\? ""\}>\s*<Figure\b/);
+  assert.doesNotMatch(embed, /\bSuspense\b|\blazy\(/, "Embed does not defer its own wrapper");
+  assert.match(read("README.md"), /every `figure` block's wrapper \(`data-pt-figure`\) holds its stage/);
+});
+
+test("a treatment, a block kind or a slide id that names a property every object has finds no layout, renderer or bespoke slide", () => {
+  const deck = bare(read("deck.tsx")), blocks = bare(read("blocks.tsx"));
+  const own = (table, key) => new RegExp(`Object\\.prototype\\.hasOwnProperty\\.call\\(${table}, ${key.replace(/\./g, "\\.")}\\)`);
+  assert.match(deck, own("LAYOUTS", "slide.treatment"));
+  assert.match(deck, own("bespoke", "slide.id"));
+  assert.match(blocks, own("BLOCKS", "block.kind"));
+  assert.doesNotMatch(deck, /= LAYOUTS\[slide\.treatment\];|= bespoke\?\.\[slide\.id\];/, "no bare lookup is left beside the guarded one");
+  assert.doesNotMatch(blocks, /= BLOCKS\[block\.kind\] as/);
+});
+
+test("a chart value below 0 is drawn as an error the camera reports, as the checker and the .pptx builder refuse it", () => {
+  const blocks = bare(read("blocks.tsx"));
+  const chart = blocks.slice(blocks.indexOf("export function ChartBlock"), blocks.indexOf("function FigureBlock"));
+  assert.match(chart, /some\(\(v\) => v < 0\)/);
+  assert.match(chart, /data-pt-error=""[^\n]*a chart value is below 0/);
+  assert.ok(chart.indexOf("data-pt-error") < chart.indexOf("<BarChart"), "refused before anything is drawn");
+});
+
+test("the README and the checker agree on steps: a whole number", () => {
+  const readme = read("README.md");
+  assert.match(readme, /A slide's `steps` is a whole number/);
+  assert.doesNotMatch(readme, /a list with one entry per step/);
+});

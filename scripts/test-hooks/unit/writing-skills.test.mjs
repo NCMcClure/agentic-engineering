@@ -120,10 +120,11 @@ test("narrative: the route hands a mechanism to the figure route and interviews 
   }
 });
 
-// The deck and film routes land in a later unit of the same change: this pins the address the route writes, not the file it names.
-test("narrative: the route names the present and video routes by address (the text only: their files land later)", () => {
-  assert.ok(NARRATIVE.text.includes("/agentic-engineering:docs present"));
-  assert.ok(NARRATIVE.text.includes("/agentic-engineering:design video"));
+test("narrative: the route hands a deck to the present route and a film to the video route, and both are there", () => {
+  for (const [areaName, route] of [["docs", "present"], ["design", "video"]]) {
+    assert.ok(NARRATIVE.text.includes(`/agentic-engineering:${areaName} ${route}`), `${areaName} ${route}`);
+    assert.ok(fs.existsSync(path.join(AGENTCRAFT, "skills", areaName, "routes", route, "ROUTE.md")), `${areaName} ${route} is not a route`);
+  }
 });
 
 test("narrative: sentences stay with the area, so the route restates no voice rule and names no profile file", () => {

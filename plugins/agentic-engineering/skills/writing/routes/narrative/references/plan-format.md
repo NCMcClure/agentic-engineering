@@ -1,13 +1,5 @@
 # The plan format
 
-A piece that is drafted before anyone agrees what it says gets rewritten
-until it does, and every rewrite moves its structure and its sentences at
-once. `plan.json` keeps the two apart: what the piece says and in what order
-(the contract, the claims, the beats) is agreed first and sealed, and how
-each beat is told stays free. Every draft, deck, shot list and storyboard
-then cites the beats by id, so the checker can say whether each beat is
-served and each unit serves one.
-
 `L` below is the plugin's `lib` folder and `P` the plan's folder,
 `.agents/narrative/<name>/`, as the route declares them. The checker is
 `node "L/narrative-plan.mjs"`, and `check "P"` holds a plan to these rules.
@@ -27,7 +19,7 @@ session can see what was weighed.
   "scale": "full",
   "structure": "answer-first",
   "status": "accepted",
-  "seal": "2026-12-05:1641128e619a",
+  "seal": "2026-12-05:cffcfb330729",
   "contract": {
     "audience": "Dana, the engineering director who owns the infrastructure budget and reads memos the evening before her Thursday review",
     "intent": "Get the spend approved, or turned down for a stated reason, at this week's review",
@@ -193,14 +185,14 @@ it does. Lengths are characters.
 | `scale` | `light` or `full` |
 | `structure` | one of the five in `structures.md`; only a `candidate` plan may lack it |
 | `status` | `candidate` (storylines offered, none picked), `draft`, `accepted` |
-| `seal` | written by `accept`, never by hand |
+| `seal` | written by `accept`, never by hand; what it covers is under States and seals |
 | `contract.audience`, `.intent`, `.change`, `.afterlife` | at most 240 each; full needs all four, light needs `audience` and `change` |
 | `contract.message` | one sentence, at most 160 |
 | `contract.context` | `read-alone`, `presented-live`, `watched`, `heard` |
 | `contract.setting` | optional, at most 240; where and when the piece meets its reader |
 | `contract.limits` | any of `words`, `pages`, `slides`, `minutes`, `seconds` (numbers above 0) and `note` (240); full needs one number |
 | `contract.state`, `.seal` | `proposed` or `accepted`, and its seal |
-| `storylines[]` | two or three: `id`, `structure`, `premise` (300), `spine` (3 to 9 lines of 140), `differs` (160, unlike any other's), `state` (`proposed`, `picked`, `dropped`) |
+| `storylines[]` | one to three, and a full plan is accepted on exactly one `picked`: `id`, `structure`, `premise` (300), `spine` (3 to 9 lines of 140), `differs` (160, unlike any other's), `state` (`proposed`, `picked`, `dropped`) |
 | `storyform` | the two throughline structures only; its keys are in `structures.md` |
 | `beats[]` | in telling order: light 1 to 6, full 3 to 32 |
 | `beats[].id` | kebab-case, at most 32, unique, never renumbered |
@@ -238,15 +230,19 @@ less in it, and starts from `skeleton --light`:
     "state": "proposed"
   },
   "beats": [
-    { "id": "freeze", "function": "answer", "summary": "Staging freezes Friday at noon for the database upgrade.", "state": "proposed" },
-    { "id": "merge-first", "function": "support", "summary": "Merge anything you need tested before then; staging reopens Monday morning.", "state": "proposed" }
+    { "id": "freeze", "function": "answer", "summary": "Staging freezes Friday at noon for the database upgrade.", "claims": ["freeze-window"], "state": "proposed" },
+    { "id": "merge-first", "function": "support", "summary": "Merge anything you need tested before then; staging reopens Monday morning.", "claims": ["freeze-window"], "state": "proposed" }
   ],
-  "claims": [],
+  "claims": [
+    { "id": "freeze-window", "text": "Staging freezes Friday at noon for the database upgrade and reopens Monday morning.", "source": "stated: Priya Shah (platform lead), 2026-12-02" }
+  ],
   "retired": []
 }
 ```
 
-No limits, no storylines, no telling required. One yes accepts both records:
+No limits, no storylines, no telling required. A fact the message asserts is
+still a claim, because a short piece is believed as readily as a long one. One
+yes accepts both records:
 `node "L/narrative-plan.mjs" accept "P" contract plan`.
 
 ## Prose markers in draft.md
@@ -256,9 +252,12 @@ A prose draft cites beats with one comment line above each section:
 or `<!-- frame: sign-off -->` for a section that serves no beat. A section
 runs to the next marker. Frontmatter and the H1 need none, and a comment
 inside a code fence is not a marker. Text above the first marker cites
-nothing, so `cover` fails it. `clean` prints the draft without its markers;
-run it before the text goes anywhere a reader sees it, since MDX refuses HTML
-comments. `clean --out` never writes over the marked draft.
+nothing, so `cover` fails it. Write a marker in lowercase, alone on its line: `cover`
+fails any other comment that opens on beat or frame, with its line number,
+because a marker that is not read serves no beat. `clean` prints the draft
+without its markers, malformed ones included; run it before the text goes
+anywhere a reader sees it, since MDX refuses HTML comments. `clean --out`
+never writes over the marked draft.
 
 ## What every medium file owes the checker
 
@@ -269,45 +268,51 @@ unit that serves no beat carries `frame`, one word such as `title`,
 `divider` or `end-card`. `seconds` on a unit is summed against
 `contract.limits`. `omits`, a list of `{ "beat": ..., "why": ... }`, leaves a
 beat out on purpose, and an omit with no reason fails. Everything else is the
-medium's own. When two lists could be the units, name one with `--key`;
-`--cited-only` lets a partial file pass while a citation of no beat still
-fails. Run `node "L/narrative-plan.mjs" cover "P" "P/deck.json"` (or the
-draft).
+medium's own. When two lists could be the units, name one with `--key`. Run
+`node "L/narrative-plan.mjs" cover "P" "P/deck.json"` (or the draft).
+
+`--cited-only` is for a partial file: a beat nothing serves yet becomes a
+note, and the run ends on the shape sentence, because a part has not shown
+coverage. A citation of no beat still fails.
 
 ## States and seals
 
 A model writes `candidate`, `draft` and `proposed`, and nothing else. Only
 `accept`, run in the turn after the person's yes, writes `accepted`, and it
-stamps a seal: the date and a hash of the record's structure fields. The
-contract's seal covers every key but `state`, `seal` and `setting`; a beat's
-covers `id`, `function`, `throughline`, `signpost`, `summary`, `claims` and the
-text of each claim it cites; the plan's covers `scale`, `structure`,
-`storyform`, the order of the beat ids, and `retired`. So `telling`,
-`setting`, a claim's `source` and a beat's `share` change freely under a
-seal.
+stamps a seal: the date and a hash of what that yes covered.
 
-`check` fails an accepted record with no seal (it was marked by hand) and one
-whose hash no longer matches (it changed since). The checker does not set a
-changed record back for you: set its state to `proposed` and the plan's
-status to `draft`, then stop for a yes and `accept` again. A record set back
-that still carries its old seal is a warning; `accept` writes a new one.
-`accept plan` runs the check and is refused while it finds an error, and a
-refusal writes nothing. A seal shows a change; it does not prove anyone said
-yes.
+| Stop | Command | What the seal covers |
+|---|---|---|
+| The contract | `accept "P" contract` | every contract key but `state`, `seal` and `setting`. Refused while `check` has an error in the contract |
+| The storyline pick | `accept "P" storyline:<id>` | no seal of its own: the picked id goes into the plan's seal |
+| The beat plan | `accept "P" plan` | each beat's `id`, `function`, `throughline`, `signpost`, `summary`, `claims` and the text of each claim it cites; and for the plan, `scale`, `structure`, `storyform`, the order of the beat ids, `retired`, the picked storyline's id, and the contract's seal |
+
+So `telling`, `setting`, a claim's `source`, a beat's `share` and a
+storyline's own words change freely under a seal. `accept plan` runs the
+check and is refused while it finds an error, the contract is proposed, or a
+full plan has no picked storyline; a refusal writes nothing. A structure's
+rules about order and count are warnings in a draft and errors once the plan
+is accepted. A seal shows a change; it does not prove anyone said yes.
 
 ## Changing a plan
 
-Write only the fields you mean to change. A field you do not write is
-unchanged; never rewrite the file whole, because a rewrite drops what the
-person accepted along with what you meant to touch. To cut a beat, remove it
-and add its id to `retired`, so no later beat reuses it and no medium file
-citing it passes. Never renumber.
+Write only the fields you mean to change, and never rewrite the file whole: a
+rewrite drops what the person accepted. To cut a beat, remove it and add its
+id to `retired`, so no later beat reuses it and no file citing it passes.
+Never renumber.
+
+`check` fails an accepted record with no seal (it was marked by hand) and one
+that changed since its seal, with "changed since accepted", and nothing sets
+it back for you. Show the person the change, and after their yes run `accept`
+on that record again; it prints "accepted again: changed since <date>". Or
+set it to `proposed` (the plan to `draft`) and go back through its stop. A
+contract accepted again, a different pick, or a pick removed breaks the
+plan's seal too, so the plan is accepted again after the same yes:
+`accept "P" contract plan`.
 
 ## What a pass means
 
-The last line of a passing `check` is `Narrative plan shape check passed.`,
-and of a passing `cover`, `Narrative plan shape and beat coverage checks
-passed.` Nothing else. A pass says the file has the right shape, its seals
-hold, and every beat is served. It does not say the story works, the claims
-are true, or the reader will follow: those are the person's call and the
-reader test's.
+A passing `check` ends on `Narrative plan shape check passed.`, and a `cover`
+in which every beat is served, or left out with a reason, on `Narrative plan
+shape and beat coverage checks passed.` Neither says the piece is good:
+`honesty.md` has what a pass does not cover.

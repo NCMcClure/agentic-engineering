@@ -16,8 +16,8 @@ route declares them.
 - `contract.limits`: `minutes` is the slot, and `slides` when the organizer
   sets one. Keep a buffer of a tenth of the slot for a late start and
   questions.
-- `contract.message`: the one sentence a listener should repeat a week
-  later, after Tristan de Montebello. If two people from the room would
+- `contract.message`: the one sentence a listener should leave with, after
+  Tristan de Montebello. If two people from the room would
   repeat different sentences, the talk has no message yet. Write it before
   any beat, since every beat is judged by whether it moves the room there.
 
@@ -64,11 +64,12 @@ verdict before the reasoning.
 ## Gates
 
 - **Shape:** `node "L/narrative-plan.mjs" check "P"`.
-- **Say-it-back:** give someone who has not seen the plan only the beat
-  summaries, in order, and ask them for the talk's one sentence. Here that
-  is the fresh reader the route's reader test dispatches, sent the summaries
-  alone. A different sentence back is a structure fault: fix the beats, not
-  the wording.
+- **Say-it-back:** write the beat summaries to `P/summaries.txt`, numbered,
+  in order and alone: no contract, no functions, no ids, since the reader
+  never sees the plan. Dispatch `agentic-engineering:fresh-reader` with that
+  file's path and nothing else, and compare the `message` it returns with
+  `contract.message`. A different sentence back is a structure fault: fix
+  the beats, not the wording.
 - **Timed runs:** two timed runs in a row, both inside the slot minus the
   buffer. Only the speaker can do this, so ask for the two times and report
   the gate as not run until you have them. The `telling` word count at about

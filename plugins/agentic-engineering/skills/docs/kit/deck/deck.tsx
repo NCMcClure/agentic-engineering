@@ -35,6 +35,14 @@ const LIVE_VIEWS: readonly DeckView[] = ["present", "presenter"];
 const SCALE = { presenterNow: 0.5, presenterNext: 0.32, notes: 0.5, overview: 0.2 } as const;
 
 const readyKey = (slide: string, step: string, view: DeckView) => `${slide}:${step}:${view}`;
+/**
+ * Has every figure on the slides drawn its stage? A figure block's wrapper
+ * (data-pt-figure) is drawn at once, and its stage only when the figure's own
+ * module has loaded, so a wrapper with no stage in it is a figure still on its
+ * way: with none to wait for, the deck would say ready over an empty box. A
+ * figure that failed to draw holds an error instead, which the camera reports.
+ */
+export const figuresMounted = (el: Element): boolean => [...el.querySelectorAll("[data-pt-figure]")].every((figure) => figure.querySelector("[data-pt-stage], [data-pt-error]") !== null);
 const same = (src: string) => src;
 const easeOut = (p: number) => 1 - (1 - p) ** 3;
 const round = (v: number) => Math.round(v * 100) / 100;
@@ -224,8 +232,9 @@ function SlideView({ plan, bespoke, index, step, current }: {
   const steps = stepsOf(slide);
   const shown = Math.min(steps, Math.max(0, step));
   const value = useMemo(() => ({ slide, index, step: shown, steps, current }), [slide, index, shown, steps, current]);
-  const Bespoke = bespoke?.[slide.id];
-  const Layout = LAYOUTS[slide.treatment];
+  // An own key only: "constructor" is a name every object answers to, and it is no slide's layout.
+  const Bespoke = bespoke && Object.prototype.hasOwnProperty.call(bespoke, slide.id) ? bespoke[slide.id] : undefined;
+  const Layout = Object.prototype.hasOwnProperty.call(LAYOUTS, slide.treatment) ? LAYOUTS[slide.treatment] : undefined;
   return (
     <SlideContext.Provider value={value}>
       <section
@@ -447,7 +456,7 @@ export function Deck({ plan, slides: bespoke, figures, asset = same, view: viewP
     setHeard((before) => (JSON.stringify(before) === JSON.stringify(found) ? before : found));
   }, [view, pos, plan, bespoke]);
 
-  // Ready: fonts in, every image decoded, every nested figure held and painted.
+  // Ready: fonts in, every image decoded, every figure's stage drawn, held and painted.
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -462,7 +471,7 @@ export function Deck({ plan, slides: bespoke, figures, asset = same, view: viewP
       if (alive) setFailed((f) => (f.includes(src) ? f : [...f, src]));
     }));
     // A figure playing live in a presented slide never holds still, so it does not hold the deck back.
-    const stagesReady = () => [...el.querySelectorAll("[data-pt-stage]")]
+    const stagesReady = () => figuresMounted(el) && [...el.querySelectorAll("[data-pt-stage]")]
       .filter((s) => !live || s.hasAttribute("data-pt-still"))
       .every((s) => s.hasAttribute("data-pt-ready") && [...s.querySelectorAll("[data-pt-paints]")].every((gl) => gl.getAttribute("data-pt-paints") === s.getAttribute("data-pt-ready")));
     const finish = () => requestAnimationFrame(() => requestAnimationFrame(() => {

@@ -11,7 +11,7 @@ import path from "node:path";
 import { readPlan } from "../../../../lib/narrative-plan.mjs";
 import { emit, parseArgs, PlError } from "../lib/args.mjs";
 import {
-  buildAssembly, checkEdit, CODECS, DETERMINISM, drawCard, drawTitle, extensionFor, handoff, measureFindings, QUALITIES, rateOf, secs, timeline,
+  buildAssembly, checkEdit, CODECS, DETERMINISM, drawCard, drawTitle, extensionFor, handoff, joinTiles, measureFindings, QUALITIES, rateOf, secs, timeline,
 } from "../lib/cut.mjs";
 import { needFfmpeg, probe, rawFrames, transcodeToWav } from "../lib/ffmpeg.mjs";
 import { findLag, resamplePoly } from "../lib/dsp.mjs";
@@ -98,7 +98,10 @@ function framesOf(dir) {
  */
 export function resolveMedia(edit, { quality = "animatic", outDir = edit.runDir } = {}) {
   const { cut, shots, root, film } = edit;
-  const fps = Array.isArray(cut?.format?.fps) ? rateOf(cut.format.fps) : 24;
+  // a frames folder was rendered at the shots file's rate, so that is the rate it is read at and its length is counted in
+  const isRate = (v) => Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n) && n > 0);
+  const made = isRate(shots?.format?.fps) ? shots.format.fps : isRate(cut?.format?.fps) ? cut.format.fps : [24, 1];
+  const fps = rateOf(made), rate = `${made[0]}/${made[1]}`;
   const shotRoot = shotsDir(root, loadConfig(root));
   const resolved = { clips: {}, titles: {}, audio: {} }, notes = [];
   const shotList = Array.isArray(shots?.shots) ? shots.shots : [];
@@ -111,7 +114,7 @@ export function resolveMedia(edit, { quality = "animatic", outDir = edit.runDir 
     if (shot.source?.type === "supplied" && typeof shot.source.file === "string") {
       const abs = path.resolve(root, shot.source.file), ext = path.extname(abs).toLowerCase();
       const outside = !inside(root, abs);
-      if (isDir(abs)) { const f = framesOf(abs); r = f ? { kind: "frames", file: shown(root, abs), pattern: path.join(shown(root, abs), "%06d.png"), start: f.start, duration: f.count / fps } : null; }
+      if (isDir(abs)) { const f = framesOf(abs); r = f ? { kind: "frames", file: shown(root, abs), pattern: path.join(shown(root, abs), "%06d.png"), start: f.start, rate, duration: f.count / fps } : null; }
       else if (isFile(abs)) r = { kind: IMAGE_SUFFIXES.has(ext) ? "still" : "video", file: shown(root, abs), duration: null };
       if (r) r.outside = outside;
       else r = { kind: "missing", looked: shot.source.file, outside };
@@ -120,7 +123,7 @@ export function resolveMedia(edit, { quality = "animatic", outDir = edit.runDir 
       const found = clipOf(shotDir, source);
       if (found && isDir(found)) {
         const f = framesOf(found);
-        r = f ? { kind: "frames", file: shown(root, found), pattern: path.join(shown(root, found), "%06d.png"), start: f.start, duration: f.count / fps }
+        r = f ? { kind: "frames", file: shown(root, found), pattern: path.join(shown(root, found), "%06d.png"), start: f.start, rate, duration: f.count / fps }
           : { kind: "missing", looked: `${shown(root, found)} named 000000.png, 000001.png, ...` };
       } else if (found) r = { kind: "video", file: shown(root, found), duration: null };
       else {
@@ -133,7 +136,12 @@ export function resolveMedia(edit, { quality = "animatic", outDir = edit.runDir 
       r.audio = sound ? shown(root, sound) : null;
     }
     if (r.kind === "video") {
-      try { r.duration = probe(path.resolve(root, r.file)).duration; } catch (e) { notes.push(`clip '${clip.id}': its length was not read (${e.message.split(".")[0]}), so its trim was not checked against it`); }
+      try {
+        const info = probe(path.resolve(root, r.file));
+        r.duration = info.duration;
+        // a supplied video's own sound is dropped (a rendered shot's sound is the .wav beside it): the check says so
+        if (shot.source?.type === "supplied" && info.hasAudio) r.ownSound = true;
+      } catch (e) { notes.push(`clip '${clip.id}': its length was not read (${e.message.split(".")[0]}), so its trim was not checked against it`); }
     }
     resolved.clips[clip.id] = r;
   }
@@ -143,6 +151,7 @@ export function resolveMedia(edit, { quality = "animatic", outDir = edit.runDir 
     const useImage = image && quality === "final";
     resolved.titles[title.id] = {
       file: useImage ? shown(root, image) : shown(root, path.join(outDir, "titles", `${title.id}.png`)),
+      image: image ? shown(root, image) : null,
       drawn: !useImage, exists: image ? isFile(image) : true, outside: image ? !inside(root, image) : false,
     };
   }
@@ -326,7 +335,8 @@ async function cmdSheet(edit, opts) {
   const fps = seq.fps || rateOf(edit.cut.format.fps), last = Math.max(0, seq.total - 1);
   const index = (t) => Math.max(0, Math.min(last, Math.round(t * fps)));
   const mids = line.clips.map((c) => ({ c, n: index(c.start + c.length / 2) }));
-  const joins = line.joins.map((j) => ({ j, before: index(j.at) - 1, after: index(j.at + j.duration) }));
+  const clamp = (n) => Math.max(0, Math.min(last, n));
+  const joins = line.joins.map((j) => { const tiles = joinTiles(j, fps); return { j, before: clamp(tiles.before), after: clamp(tiles.after) }; });
   const cols = Math.min(4, Math.max(1, mids.length)), pairCols = Math.min(6, Math.max(2, joins.length * 2));
   const cell = Math.min(cellWidth(cols, opts.maxWidth), cellWidth(pairCols, opts.maxWidth));
   const dims = [cell, Math.max(2, Math.round((seq.height * cell) / seq.width))];

@@ -12,8 +12,8 @@ Two probes ran on the same day, on the same workstation and build. Each finding 
 
 | Probe | What it used | What it covered |
 |---|---|---|
-| 1 | The open editor, through its MCP server and a tool of the project's own that runs an editor Python file; the command-line editor for renders | Every Sequencer call the route uses, tangents and weights, the axis conventions, the acceptance move, previews, finals, and determinism |
-| 2 | Stock engine Python and stock toolsets only, never the project's tool; the editor closed for build, verify, and render | The closed-editor path end to end, argument quoting, yaw past a full turn, roll checked by a rendered frame, what the stock toolsets reach, and the render queue |
+| 1 | The open editor, through its MCP server and a tool of the project's own that runs an editor Python file; the command-line editor for renders | The Sequencer calls for a possessable camera, tangents and weights, the axis conventions, the acceptance move, previews, finals, and determinism |
+| 2 | Stock engine Python and stock toolsets only, never the project's tool; the editor closed for build, verify, and render | The closed-editor path end to end, the sequence-player calls that build a spawnable camera, argument quoting, yaw past a full turn, roll checked by a rendered frame, what the stock toolsets reach, and the render queue |
 
 ## What holds
 
@@ -32,7 +32,7 @@ Two probes ran on the same day, on the same workstation and build. Each finding 
 | Finding | What was measured | Probe |
 |---|---|---|
 | The Python commandlet's exit code is not usable | It returned 1 on success in this project (two unrelated load errors were counted) and -1 both on an exception and on the script's own `sys.exit(3)`. `-ExecutePythonScript` returned 0 even when the script raised. The result file is the only truth. | 1, 2 |
-| An argument may not contain a space | The engine finds the script file, then splits the rest of `-script=` on spaces with no quote handling. None of the nine quoting forms tried carried a space; percent-encoding the paths and decoding them in the script did, and so did environment variables. The script's own path may hold a space. | 2 |
+| An argument may not contain a space | The engine finds the script file, then splits the rest of `-script=` on spaces with no quote handling. Nine forms were tried. None of the seven that quote the argument carried a space; the two that did were percent-encoding the paths and decoding them in the script, and environment variables. The script's own path may hold a space. | 2 |
 | Git Bash breaks a render line | It rewrites an argument that starts `/Game/` into a file path; the engine exits 0 after about 3 s and writes nothing. | 1 |
 | No stock MCP tool runs a Python file or sets tangents | Of 871 tools in 60 toolsets, none runs a console command or a Python file, and the sandboxed scripting toolset refuses to import `unreal`. The stock keyframing tool takes an interpolation name only: no tangent, weight, or sub-frame, and it accepted the made-up name `bogus` as success. With the editor open, Python is reached only through the console box by UI automation, or through remote execution, which is off by default. | 1, 2 |
 | Camera-cut blends are not reachable from Python | Setting `can_blend` fails and `bCanBlend` is protected. Overlapping two cut sections with eases succeeded as calls, but the view held the first camera, then jumped. | 1 |
@@ -46,6 +46,10 @@ Two probes ran on the same day, on the same workstation and build. Each finding 
 | Not measured | Why, or what is known instead |
 |---|---|
 | The plugin's own script | The probes proved the calls; `camera_unreal.py` is new code and has not run in the editor, closed or open. A live run on the workstation is owed. |
+| A spawnable built in an open editor | The sequence player that builds it, and the editor world it needs, were measured only with the editor closed. So an open-editor job defaults to a possessable, the binding probe 1 measured there. |
+| A key that ends a bezier and starts a linear or held segment | Both probes keyed a linear segment before a bezier, never after. The script keeps the key's arrive weight and sets it linear; the check compares a frame inside both segments beside it. |
+| A render preset written with the editor closed | Probe 1 wrote the preset from the open editor. The closed-editor render reads one the script writes in a commandlet. |
+| Three reads the script makes | The engine version, the playback range, and a key's arrive weight were never read back by a probe. A read that fails is reported by name, with the check it skipped. |
 | A USD round trip | No USD plugin was enabled in the project, and enabling one would have edited it. |
 | Movie Render Graph | Its classes are present; nothing was rendered through it. |
 | Tracking focus as the renderer used it | Tracking was set up and read back, but the camera's current focus distance read 0 at every time, so the focus the renderer used is unknown. |

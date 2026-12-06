@@ -7,9 +7,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { PtError, parseArgs } from "../lib/args.mjs";
-import { DRAFTS_DIR, ensureDrafts } from "../lib/config.mjs";
+import { DRAFTS_DIR, ensureDrafts, readConfig } from "../lib/config.mjs";
 import { PLUGIN_ROOT, repoRoot } from "../lib/home.mjs";
-import { ASPECTS, DELIVERIES, STAGES, TARGETS, boundOf, checkDeck, findingLine, ghostTitles, newDeck, planRows } from "../lib/deck.mjs";
+import { ASPECTS, DELIVERIES, LIMITS, STAGES, TARGETS, boundOf, checkDeck, findingLine, ghostTitles, newDeck, planRows } from "../lib/deck.mjs";
 import { checkPlan, planStates, readPlan } from "../../../../lib/narrative-plan.mjs";
 import { PIN } from "../../../../lib/design-check.mjs";
 
@@ -24,7 +24,7 @@ export const NARRATIVE_DIR = ".agents/narrative";
  * ctx is what makeContext returns.
  */
 export const SUBCOMMANDS = {
-  new: [null, "newCommand", "write a deck.json over an accepted plan: a title, one slide per beat, a close"],
+  new: [null, "newCommand", "write a deck.json over an accepted plan: a title and one slide per beat, the last the close"],
   check: [null, "checkCommand", "check a deck's shape and that it serves the plan's beats, both ways"],
   show: [null, "showCommand", "print the words-only plan as a table, or the numbered titles alone (--titles)"],
   shots: ["deck-shots", "shots", "the deck's screenshots in the studio", "the web deck's screenshot part"],
@@ -39,22 +39,25 @@ const HELP = `usage: node pt.mjs deck <subcommand> <name> [options] [--repo <dir
 ${Object.entries(SUBCOMMANDS).map(([name, [, , what]]) => `  ${name.padEnd(7)} ${what}`).join("\n")}
 
 <name> is a folder of ${NARRATIVE_DIR}/ that holds plan.json; the deck is deck.json beside it.
-Scratch goes to ${DRAFTS_DIR}/decks/<name>/. Each subcommand takes --help.
+Scratch goes to ${DRAFTS_DIR}/decks/<name>/, each variant in a folder and files
+of its own: web/ and render/ for the deck as it is, web.<look>/ for a candidate
+look, web.no-titles/ for the titles-off run. Each subcommand takes --help.
 Exit codes: 0 done or passed, 1 a check found something, 2 usage or environment.`;
 
 const NEW_HELP = `usage: node pt.mjs deck new <name> [--targets web,pptx] [--delivery live|pre-read] [--minutes N] [--aspect 16:9|4:3] [--light] [--repo <dir>]
 
-Writes ${NARRATIVE_DIR}/<name>/deck.json over the plan beside it: a title slide,
-one stub slide per beat, and a close that cites the last beat, bound to the
-beats as they are now. Never writes over a deck that is there.
+Writes ${NARRATIVE_DIR}/<name>/deck.json over the plan beside it: a title slide
+and one stub slide per beat, the last beat's as the close, bound to the beats
+as they are now. Never writes over a deck that is there.
 
   --targets    web, pptx, or both (web unless given)
   --delivery   live (the default) or pre-read
   --minutes    the slot; a live deck needs one (the plan's contract minutes unless given)
   --aspect     16:9 (the default) or 4:3
-  --light      the light path: at most 5 slides, and the plan need not be accepted
+  --light      the light path: at most ${LIMITS.light} slides, and the plan need not be accepted
 
-Exit codes: 0 written, 1 the deck is there or the plan is not ready, 2 usage.`;
+Exit codes: 0 written, 1 the deck is there, the plan is not ready, or a live
+deck has no slot to plan against (it says what to ask), 2 usage.`;
 
 const CHECK_HELP = `usage: node pt.mjs deck check <name> [--stage plan|final] [--rebind] [--repo <dir>] [--json]
 
@@ -114,6 +117,56 @@ export function deckAt(name, { repo, cwd = process.cwd() } = {}) {
   };
 }
 
+/** A candidate look's name: the stem of a file in the deck's looks/ folder. */
+export const LOOK_NAME = /^[a-z0-9][a-z0-9-]*$/i;
+/** What the titles-off run is called in a folder's or a file's name. No look may take it. */
+export const NO_TITLES = "no-titles";
+
+/**
+ * The suffix one variant of a deck carries on its folders and files: "" for
+ * the deck as it is, ".<look>" for a candidate look, ".no-titles" for the
+ * titles-off run, ".<look>.no-titles" for both. A look's name holds no dot,
+ * so no two variants share a suffix.
+ */
+export const variantOf = ({ look = null, titles = true } = {}) => `${look ? `.${look}` : ""}${titles ? "" : `.${NO_TITLES}`}`;
+/** The flags that ask for a variant, as a command line says them: for a message that names the command to run. */
+export const variantFlags = ({ look = null, titles = true } = {}) => `${look ? ` --look ${look}` : ""}${titles ? "" : " --no-titles"}`;
+
+/**
+ * Where one variant's scratch goes, under the deck's scratch folder. No
+ * variant writes where another reads, so a candidate look or a titles-off
+ * run never replaces the pictures or the checks of the deck as it is.
+ * @returns {{ web: string, render: string, sheets: (target: string) => string, shots: string, checksWeb: string, checksPptx: string, text: string }}
+ */
+export function scratchOf(at, variant = "") {
+  const file = (name) => path.join(at.scratch, name);
+  return {
+    web: file(`web${variant}`), render: file(`render${variant}`),
+    sheets: (target) => path.join(at.scratch, "sheets", `${target}${variant}`),
+    shots: file(`shots${variant}.json`), checksWeb: file(`checks.web${variant}.json`),
+    checksPptx: file(`checks.pptx${variant}.json`), text: file(`text${variant}.md`),
+  };
+}
+
+/** A look's name as --look gives it, or a PtError: it names folders and files, so it is held to LOOK_NAME. */
+export function lookName(id) {
+  if (typeof id !== "string" || !LOOK_NAME.test(id)) throw new PtError(`--look '${id}' is not a look's name: the stem of a file in the deck's looks/ folder`);
+  if (id.toLowerCase() === NO_TITLES) throw new PtError(`--look '${id}': '${NO_TITLES}' is the titles-off run's own name, so no look takes it`);
+  return id;
+}
+
+/** A candidate look, looks/<id>.json in the deck's scratch folder, parsed: a PtError when the name, the file or its JSON is not one. */
+export function readLook(at, id) {
+  lookName(id);
+  const file = path.join(at.scratch, "looks", `${id}.json`);
+  const rel = path.relative(at.repo, file).split(path.sep).join("/");
+  if (!fs.existsSync(file)) throw new PtError(`no look '${id}': ${rel} is not there`);
+  let look;
+  try { look = JSON.parse(fs.readFileSync(file, "utf8")); } catch { throw new PtError(`${rel} is not JSON`, 1); }
+  if (look === null || typeof look !== "object" || Array.isArray(look)) throw new PtError(`${rel} is not a JSON object`, 1);
+  return look;
+}
+
 /** Make the deck's scratch folder, inside the ignored drafts folder; returns it. */
 export function ensureScratch(at) {
   ensureDrafts(at.repo);
@@ -143,6 +196,11 @@ export function readPin(repo) {
     if (!pin || typeof pin !== "object" || Array.isArray(pin)) return { pin: null, pinProblem: `${PIN} is not a JSON object` };
     return { pin, pinProblem: null };
   } catch (e) { return { pin: null, pinProblem: `${PIN} is not JSON: ${e.message}` }; }
+}
+
+/** The folder the studio serves a deck's media from, from the repo's root with forward slashes; null when the repo's config cannot be read. */
+export function mediaDirOf(at) {
+  try { return `${readConfig(at.repo).figuresDir.split(path.sep).join("/").replace(/\/+$/, "")}/decks/${at.name}/media`; } catch { return null; }
 }
 
 const writeJson = (file, value) => fs.writeFileSync(file, JSON.stringify(value, null, 2) + "\n");
@@ -181,12 +239,20 @@ export async function newCommand(argv, ctx) {
   }
   const fromPlan = plan.contract?.limits?.minutes;
   if (minutes === null && typeof fromPlan === "number" && fromPlan > 0) minutes = fromPlan;
-  if (minutes === null && delivery === "live") throw new PtError("a live deck needs its slot: give --minutes, or set minutes in the plan's contract limits");
+  if (minutes === null && delivery === "live") {
+    // Not a usage error: the slot is the person's to say, so this asks for it.
+    ctx.err(`nothing written: a live deck is planned against its slot, and neither --minutes nor the plan's contract limits gives one. Ask the person how many minutes they have, then add --minutes <N>; a deck that is sent to be read takes --delivery pre-read and has no slot\n`);
+    return 1;
+  }
 
   const deck = newDeck(plan, { name, light: opts.light, targets, delivery, minutes, aspect });
   writeJson(at.deckFile, deck);
-  if (opts.json) json(ctx, { ok: true, file: rel, slides: deck.slides.length });
-  else ctx.out(`wrote ${rel}: ${deck.slides.length} slides (a title, ${deck.slides.length - 2} for the beats, a close). Write each title as its point, then deck check ${name} --stage plan\n`);
+  const n = deck.slides.length;
+  const notes = opts.light && n > LIMITS.light
+    ? [`a light deck holds at most ${LIMITS.light} slides and this one starts with ${n} (a title and one per beat): put two beats on one slide, leave a beat out in omits with a why, or take the full path. deck check says light-over until it holds ${LIMITS.light}`]
+    : [];
+  if (opts.json) json(ctx, { ok: true, file: rel, slides: n, notes });
+  else ctx.out([`wrote ${rel}: ${n} slides (a title and one per beat, the last beat's as the close). Write each title as its point and what is seen with it, then deck check ${name} --stage plan`, ...notes.map((line) => `note: ${line}`)].join("\n") + "\n");
   return 0;
 }
 
@@ -216,7 +282,7 @@ export async function checkCommand(argv, ctx) {
     writeJson(at.deckFile, deck);
     said.push(`rebound ${rel} to ${Object.keys(bound).length} beats as they are now`);
   }
-  const result = checkDeck(deck, plan, { stage, dir: name, ...readPin(at.repo), exists: (p) => { try { return fs.statSync(path.join(at.repo, p)).isFile(); } catch { return false; } } });
+  const result = checkDeck(deck, plan, { stage, dir: name, ...readPin(at.repo), mediaDir: mediaDirOf(at), exists: (p) => { try { return fs.statSync(path.join(at.repo, p)).isFile(); } catch { return false; } } });
   if (opts.json) json(ctx, { ...result, file: rel, rebound: opts.rebind });
   else {
     const lines = [
