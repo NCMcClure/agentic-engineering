@@ -1,0 +1,309 @@
+// A web deck's pictures: pt deck shots, sheet and pdf. The studio, the
+// camera and the contact sheet's process are stand-ins here, so what is
+// checked is what each command asks of them, the files it writes and the exit
+// it gives; the real ones need a browser. What the camera and the studio must
+// do for a deck is read off their source.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { SHEET_COLS, SHEET_PER, localUrl, pdf, sheet, shots, stepsOf } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/deck-shots.mjs";
+import { makeContext, run } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/deck.mjs";
+import { PtError } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/args.mjs";
+import { homeLayout, lockHash, playwrightVersion } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/studio.mjs";
+import { REPO, tempDir, tempRepo, write } from "./helpers.mjs";
+
+const DOCS = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
+const APP = path.join(DOCS, "app");
+const LOCKFILE = path.join(APP, "package-lock.json");
+const NAME = "q3-pricing";
+const SCRATCH = `.agents/picture-this/drafts/decks/${NAME}`;
+
+/** Four slides: a title, points revealed in two steps, a figure held a beat a step, a close. */
+function deckJson(edit = () => {}) {
+  const deck = {
+    schema: 1, plan: NAME, medium: "deck", name: NAME, path: "full", status: "designed", targets: ["web"], delivery: "live", aspect: "16:9", minutes: 10,
+    look: { roles: { accent: "#0a7" } },
+    slides: [
+      { id: "title", beats: [], frame: "title", title: "Why the team tier needs a new price", treatment: "title" },
+      { id: "who-stays", beats: ["who-stays"], title: "The teams that stay are the ones on shared billing", treatment: "points", steps: 2, blocks: [{ kind: "points", items: ["Shared billing renews", "Card billing churns"] }] },
+      { id: "pipeline", beats: ["support-cost"], title: "Support work queues behind every new seat", treatment: "figure", blocks: [{ kind: "figure", name: "pipeline", beats: ["a", "b", "c"] }] },
+      { id: "close", beats: ["the-ask"], title: "Approve the new price at Thursday's review", treatment: "close" },
+    ],
+  };
+  edit(deck);
+  return deck;
+}
+
+/** A repo holding the deck, a data folder that looks installed, and a stand-in studio and camera. */
+function world(t, { installed = true, deck = deckJson() } = {}) {
+  const { dir } = tempRepo(t, "pt-deck-shots-");
+  const repo = fs.realpathSync.native(dir);
+  write(repo, `.agents/narrative/${NAME}/deck.json`, JSON.stringify(deck, null, 2) + "\n");
+  const home = tempDir(t, "pt-home-");
+  const at = homeLayout(home);
+  if (installed) {
+    write(at.app, ".install-stamp", lockHash(LOCKFILE) + "\n");
+    write(at.browsers, ".install-stamp", playwrightVersion(LOCKFILE) + "\n");
+  }
+  const w = { repo, home, jobs: [], spawned: [], servers: 0, out: "", err: "" };
+  // What the camera measures on a shot, and what it says went wrong: tests set these.
+  w.measure = () => ({ slide: "x", step: 0, width: 1280, height: 720, outside: [], clipped: [], overlaps: [], small: [], words: 12 });
+  w.fail = () => null;
+  w.ctx = {
+    ...makeContext({ cwd: repo, env: { PT_HOME: home }, pluginRoot: DOCS, out: (s) => { w.out += s; }, err: (s) => { w.err += s; } }),
+    server: async () => { w.servers += 1; return { port: 5180, stop: async () => {} }; },
+    capture: async ({ port, shots: asked }) => {
+      w.jobs.push({ port, shots: asked });
+      const taken = asked.map((s) => {
+        const failed = w.fail(s);
+        const done = { out: s.out, url: s.url, ok: !failed?.errors?.length, errors: failed?.errors ?? [], console: failed?.console ?? [], width: 1280, height: 720 };
+        if (s.measure && done.ok) done.measure = w.measure(s);
+        if (done.ok) write(path.dirname(s.out), path.basename(s.out), s.pdf ? "%PDF" : "png");
+        return done;
+      });
+      return { status: taken.every((d) => d.ok) ? 0 : 1, shots: taken };
+    },
+    spawn: async (args, options) => { w.spawned.push({ args, options }); write(path.dirname(args[args.indexOf("--out") + 1]), path.basename(args[args.indexOf("--out") + 1]), "png"); return { status: 0, stdout: "{}", stderr: "" }; },
+  };
+  w.scratch = (rel = "") => path.join(repo, SCRATCH, rel);
+  w.json = (rel) => JSON.parse(fs.readFileSync(w.scratch(rel), "utf8"));
+  return w;
+}
+const query = (url) => Object.fromEntries(new URL(url, "http://studio").searchParams);
+
+test("one shot per slide, at the deck's design size, numbered in slide order", async (t) => {
+  const w = world(t);
+  assert.equal(await shots([NAME], w.ctx), 0, w.out);
+  assert.equal(w.jobs.length, 1);
+  const asked = w.jobs[0].shots;
+  assert.deepEqual(asked.map((s) => path.basename(s.out)), ["01.png", "02.png", "03.png", "04.png"]);
+  assert.ok(asked.every((s) => path.dirname(s.out) === w.scratch("web")), "into the scratch folder's web/");
+  assert.ok(asked.every((s) => s.selector === "[data-pt-deck-stage]" && s.measure === true));
+  assert.deepEqual(asked[0].viewport, { width: 1280, height: 720 });
+  assert.deepEqual(asked.map((s) => query(s.url)), ["title", "who-stays", "pipeline", "close"].map((slide) => ({ name: NAME, view: "still", slide, theme: "light" })));
+  assert.ok(asked.every((s) => s.url.startsWith("/deck?")));
+  const manifest = w.json("shots.json");
+  assert.deepEqual([manifest.width, manifest.height, manifest.scale], [1280, 720, 2]);
+  assert.deepEqual(manifest.shots.map((s) => [s.n, s.slide, s.file, s.step, s.theme, s.titles]), [
+    [1, "title", "web/01.png", 0, "light", true], [2, "who-stays", "web/02.png", 2, "light", true],
+    [3, "pipeline", "web/03.png", 2, "light", true], [4, "close", "web/04.png", 0, "light", true],
+  ]);
+  assert.deepEqual(w.json("checks.json").slides.map((c) => [c.file, c.ok, c.words]), [["web/01.png", true, 12], ["web/02.png", true, 12], ["web/03.png", true, 12], ["web/04.png", true, 12]]);
+  assert.match(w.out, /wrote \.agents\/picture-this\/drafts\/decks\/q3-pricing\/web\/01\.png/);
+  assert.match(w.out, /4 shots of q3-pricing, nothing measured out of place/);
+});
+
+test("a 4:3 deck is photographed at 1024x768", async (t) => {
+  const w = world(t, { deck: deckJson((d) => { d.aspect = "4:3"; }) });
+  assert.equal(await shots([NAME], w.ctx), 0);
+  assert.deepEqual(w.jobs[0].shots[0].viewport, { width: 1024, height: 768 });
+});
+
+test("--slide re-shoots a subset, by id or number, and merges into both files", async (t) => {
+  const w = world(t);
+  await shots([NAME], w.ctx);
+  w.measure = (s) => ({ outside: [], clipped: [], overlaps: [], small: [], words: s.out.endsWith("03.png") ? 30 : 5 });
+  assert.equal(await shots([NAME, "--slide", "pipeline", "--slide=1", "--dark"], w.ctx), 0);
+  assert.deepEqual(w.jobs[1].shots.map((s) => path.basename(s.out)), ["01.png", "03.png"]);
+  const manifest = w.json("shots.json").shots;
+  assert.deepEqual(manifest.map((s) => [s.file, s.theme]), [["web/01.png", "dark"], ["web/02.png", "light"], ["web/03.png", "dark"], ["web/04.png", "light"]]);
+  assert.deepEqual(w.json("checks.json").slides.map((c) => c.words), [5, 12, 30, 12]);
+  await assert.rejects(shots([NAME, "--slide", "nope"], w.ctx), (e) => e instanceof PtError && e.code === 2 && /no slide 'nope'.*title, who-stays, pipeline, close/.test(e.message));
+});
+
+test("--steps takes one shot per reveal step, the last being the slide fully built", async (t) => {
+  const w = world(t);
+  assert.equal(stepsOf(deckJson().slides[1]), 2);
+  assert.equal(stepsOf(deckJson().slides[2]), 2, "a figure held a beat a step");
+  assert.equal(await shots([NAME, "--steps", "--slide", "who-stays"], w.ctx), 0);
+  const asked = w.jobs[0].shots;
+  assert.deepEqual(asked.map((s) => path.basename(s.out)), ["02-0.png", "02-1.png", "02.png"]);
+  assert.deepEqual(asked.map((s) => query(s.url).step), ["0", "1", "2"]);
+  assert.deepEqual(w.json("shots.json").shots.map((s) => [s.file, s.step]), [["web/02-0.png", 0], ["web/02-1.png", 1], ["web/02.png", 2]]);
+});
+
+test("--dark sets the theme, and a dark look is photographed dark unless told", async (t) => {
+  const w = world(t);
+  await shots([NAME, "--dark"], w.ctx);
+  assert.ok(w.jobs[0].shots.every((s) => query(s.url).theme === "dark" && s.colorScheme === "dark"));
+  const v = world(t, { deck: deckJson((d) => { d.look.dark = true; }) });
+  await shots([NAME], v.ctx);
+  assert.ok(v.jobs[0].shots.every((s) => query(s.url).theme === "dark"));
+});
+
+test("--no-titles and --look reach the deck page's query", async (t) => {
+  const w = world(t);
+  write(w.repo, `${SCRATCH}/looks/warm.json`, JSON.stringify({ roles: { accent: "#c60" } }));
+  assert.equal(await shots([NAME, "--no-titles", "--look", "warm"], w.ctx), 0);
+  assert.ok(w.jobs[0].shots.every((s) => query(s.url).titles === "0" && query(s.url).look === "warm"));
+  assert.ok(w.json("shots.json").shots.every((s) => s.titles === false && s.look === "warm"));
+  await assert.rejects(shots([NAME, "--look", "cold"], w.ctx), (e) => e.code === 2 && /no look 'cold'/.test(e.message));
+  await assert.rejects(shots([NAME, "--look", "../x"], w.ctx), (e) => e.code === 2 && /not a look's name/.test(e.message));
+});
+
+test("a measured finding is exit 1 and is written to checks.json", async (t) => {
+  const w = world(t);
+  w.measure = (s) => (s.out.endsWith("02.png")
+    ? { outside: [{ region: "points", tag: "li", text: "Card billing churns", box: { x: 0, y: 700, width: 600, height: 60 } }], clipped: [], overlaps: [{ a: "title", b: "points", area: 1200 }], small: [{ region: "points", tag: "li", text: "tiny", size: 12, box: {} }], words: 20 }
+    : { outside: [], clipped: [], overlaps: [], small: [], words: 8 });
+  assert.equal(await shots([NAME], w.ctx), 1);
+  const slide = w.json("checks.json").slides.find((c) => c.slide === "who-stays");
+  assert.equal(slide.ok, false);
+  assert.equal(slide.outside.length, 1);
+  assert.deepEqual(slide.overlaps, [{ a: "title", b: "points", area: 1200 }]);
+  assert.equal(slide.small[0].size, 12);
+  assert.match(w.out, /finding: web\/02\.png \(who-stays\): 1 past the stage's edge: points "Card billing churns"/);
+  assert.match(w.out, /finding: web\/02\.png \(who-stays\): 1 overlapping regions: title and points/);
+  assert.match(w.out, /finding: web\/02\.png \(who-stays\): 1 text under the size floor: points "tiny" at 12px/);
+  assert.match(w.out, /1 of 4 shots of q3-pricing need a look/);
+});
+
+test("a draw error or a console error is exit 1, and the failed shot leaves the manifest", async (t) => {
+  const w = world(t);
+  w.fail = (s) => (s.out.endsWith("03.png") ? { errors: ["no figure 'pipeline': the deck's figures do not name it"] } : null);
+  assert.equal(await shots([NAME], w.ctx), 1);
+  assert.match(w.out, /error: web\/03\.png \(pipeline\): no figure 'pipeline'/);
+  assert.deepEqual(w.json("shots.json").shots.map((s) => s.file), ["web/01.png", "web/02.png", "web/04.png"]);
+  assert.deepEqual(w.json("checks.json").slides.find((c) => c.slide === "pipeline").errors, ["no figure 'pipeline': the deck's figures do not name it"]);
+  const v = world(t);
+  v.fail = (s) => (s.out.endsWith("01.png") ? { console: ["Warning: something broke"] } : null);
+  // The camera took the picture but the page complained: still a failure.
+  v.ctx.capture = async ({ shots: asked }) => ({ status: 0, shots: asked.map((s) => ({ out: s.out, ok: true, errors: [], console: s.out.endsWith("01.png") ? ["boom"] : [], measure: v.measure(s) })) });
+  assert.equal(await shots([NAME], v.ctx), 1);
+  assert.match(v.out, /console: web\/01\.png \(title\): boom/);
+});
+
+test("--url photographs a deck in a person's own app on this machine, and refuses any other host", async (t) => {
+  const w = world(t);
+  assert.equal(await shots([NAME, "--url", "http://localhost:3000/talk?x=1", "--slide", "close"], w.ctx), 0);
+  assert.equal(w.servers, 0, "no studio server is started for it");
+  const [shot] = w.jobs[0].shots;
+  const u = new URL(shot.url);
+  assert.deepEqual([u.host, u.pathname, u.searchParams.get("x"), u.searchParams.get("view"), u.searchParams.get("slide"), u.searchParams.has("name")], ["localhost:3000", "/talk", "1", "still", "close", false]);
+  for (const ok of ["http://127.0.0.1:5173/", "http://[::1]:8080/deck"]) assert.equal(localUrl(ok).protocol, "http:");
+  for (const bad of ["https://example.com/deck", "http://192.168.1.4:3000/", "file:///tmp/deck.html", "localhost:3000"]) {
+    await assert.rejects(shots([NAME, "--url", bad], w.ctx), (e) => e instanceof PtError && e.code === 2, bad);
+  }
+  assert.equal(w.jobs.length, 1, "nothing photographed for a refused URL");
+});
+
+test("not installed is exit 2 with the figure commands' wording and setup hint", async (t) => {
+  const w = world(t, { installed: false });
+  for (const fn of [shots, pdf]) {
+    await assert.rejects(fn([NAME], w.ctx), (e) => e instanceof PtError && e.code === 2 && e.message === "the studio is not installed: run `setup --yes` first");
+  }
+  assert.equal(w.jobs.length, 0);
+});
+
+test("a camera that cannot run is exit 2", async (t) => {
+  const w = world(t);
+  w.ctx.capture = async () => ({ status: 2, shots: [] });
+  await assert.rejects(shots([NAME], w.ctx), (e) => e.code === 2 && /the camera could not run/.test(e.message));
+});
+
+test("sheet spawns the design area's contact sheet twelve slides at a time", async (t) => {
+  const w = world(t);
+  for (let n = 1; n <= 14; n++) write(w.scratch("web"), `${String(n).padStart(2, "0")}.png`, "png");
+  write(w.scratch("web"), "02-0.png", "a step, not a slide");
+  assert.equal(await sheet([NAME], w.ctx), 0);
+  assert.equal(w.spawned.length, 2);
+  const [first, second] = w.spawned.map((s) => s.args);
+  assert.equal(path.relative(DOCS, first[0]), path.join("..", "design", "scripts", "pl.mjs"));
+  assert.deepEqual(first.slice(1, 3), ["sheet", "contact"]);
+  const files = (args) => args.slice(3, args.indexOf("--cols")).map((f) => path.basename(f));
+  assert.deepEqual(files(first), Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, "0")}.png`));
+  assert.deepEqual(files(second), ["13.png", "14.png"]);
+  assert.deepEqual(first.slice(first.indexOf("--cols"), first.indexOf("--cols") + 2), ["--cols", String(SHEET_COLS)]);
+  assert.deepEqual([first[first.indexOf("--out") + 1], second[second.indexOf("--out") + 1]], [w.scratch("sheets/web/contact-1.png"), w.scratch("sheets/web/contact-2.png")]);
+  assert.equal(SHEET_PER, 12);
+  assert.match(w.out, /14 slides on 2 sheets, 12 to a page/);
+});
+
+test("sheet --target pptx reads render/, takes --per and --cols, and says when there is nothing to lay out", async (t) => {
+  const w = world(t);
+  await assert.rejects(sheet([NAME], w.ctx), (e) => e.code === 2 && /no slide pictures in .*web: run deck shots q3-pricing first/.test(e.message));
+  for (const f of ["page-1.png", "page-2.png", "page-3.png"]) write(w.scratch("render"), f, "png");
+  assert.equal(await sheet([NAME, "--target", "pptx", "--per", "2", "--cols", "2"], w.ctx), 0);
+  assert.equal(w.spawned.length, 2);
+  assert.ok(w.spawned.every((s) => s.args.includes("--cols") && s.args[s.args.indexOf("--cols") + 1] === "2"));
+  assert.equal(w.spawned[1].args[w.spawned[1].args.indexOf("--out") + 1], w.scratch("sheets/pptx/contact-2.png"));
+  await assert.rejects(sheet([NAME, "--target", "keynote"], w.ctx), (e) => e.code === 2);
+});
+
+test("pdf sends one pdf shot of the print view, into the deck's out/ folder", async (t) => {
+  const w = world(t);
+  assert.equal(await pdf([NAME], w.ctx), 0, w.out);
+  assert.equal(w.jobs.length, 1);
+  const [shot] = w.jobs[0].shots;
+  assert.equal(w.jobs[0].shots.length, 1);
+  assert.deepEqual(query(shot.url), { name: NAME, view: "print", theme: "light" });
+  assert.deepEqual(shot.pdf, { width: 1280, height: 720 });
+  assert.equal(shot.out, path.join(w.repo, ".agents", "narrative", NAME, "out", `${NAME}.pdf`));
+  assert.equal(shot.selector, "[data-pt-deck]");
+  assert.match(w.out, /wrote \.agents\/narrative\/q3-pricing\/out\/q3-pricing\.pdf: 4 slides, one a page/);
+  assert.equal(await pdf([NAME, "--notes", "--out", "talk.pdf"], w.ctx), 0);
+  const notes = w.jobs[1].shots[0];
+  assert.equal(query(notes.url).view, "notes");
+  assert.equal(notes.out, path.join(w.repo, "talk.pdf"));
+});
+
+test("the dispatcher reaches the three subcommands", async (t) => {
+  const w = world(t);
+  for (const sub of ["shots", "sheet", "pdf"]) {
+    let out = "";
+    assert.equal(await run([sub, "--help"], { cwd: w.repo, out: (s) => { out += s; } }), 0);
+    assert.match(out, new RegExp(`deck ${sub} <name>`));
+  }
+});
+
+// What a browser run relies on, read off the source: there is no browser here.
+const source = (rel) => fs.readFileSync(path.join(APP, rel), "utf8");
+
+test("the camera waits for every deck, settles a deck-only page, and still handles a figure-only page as before", () => {
+  const capture = source("capture.mjs");
+  const settled = capture.slice(capture.indexOf("const settled"), capture.indexOf("};", capture.indexOf("const settled")) + 2);
+  assert.match(settled, /\[data-pt-deck\]/);
+  assert.match(settled, /data-pt-deck-ready/);
+  // Run the clause against stand-in pages: the same function the camera hands the browser.
+  const settle = new Function("document", `${settled}; return settled();`);
+  const el = (attrs, children = []) => ({ hasAttribute: (a) => Object.hasOwn(attrs, a), getAttribute: (a) => attrs[a] ?? null, querySelectorAll: () => children });
+  const page = ({ error = false, stages = [], decks = [] }) => ({
+    querySelector: () => (error ? {} : null),
+    querySelectorAll: (sel) => (sel === "[data-pt-stage]" ? stages : sel === "[data-pt-deck]" ? decks : []),
+  });
+  const ready = el({ "data-pt-ready": "1" }), waiting = el({});
+  const painted = el({ "data-pt-ready": "2" }, [el({ "data-pt-paints": "2" })]), unpainted = el({ "data-pt-ready": "2" }, [el({ "data-pt-paints": "1" })]);
+  // A figure-only page, exactly as before.
+  assert.equal(settle(page({})), false, "nothing on the page yet");
+  assert.equal(settle(page({ stages: [ready, painted] })), true);
+  assert.equal(settle(page({ stages: [ready, waiting] })), false);
+  assert.equal(settle(page({ stages: [unpainted] })), false);
+  assert.equal(settle(page({ error: true })), true);
+  // A deck.
+  const deckReady = el({ "data-pt-deck-ready": "title:0:still" }), deckWaiting = el({});
+  assert.equal(settle(page({ decks: [deckReady] })), true, "a deck with no stage settles on the deck");
+  assert.equal(settle(page({ decks: [deckWaiting] })), false);
+  assert.equal(settle(page({ decks: [deckWaiting], stages: [ready] })), false, "a ready figure does not settle a deck that is not");
+  assert.equal(settle(page({ decks: [deckReady], stages: [waiting] })), false);
+  assert.equal(settle(page({ decks: [deckReady], stages: [ready] })), true);
+  assert.match(capture, /shot\.measure\)[^\n]*__ptDeck\?\.measure\(\)/);
+  assert.match(capture, /page\.pdf\(\{[^}]*printBackground: true[^}]*preferCSSPageSize: true/);
+});
+
+test("the studio lists decks from .agents/narrative and never serves the repo's root", () => {
+  const vite = source("vite.config.mjs");
+  assert.match(vite, /path\.join\(repo, "\.agents", "narrative"\)/);
+  assert.match(vite, /"deck\.json"/);
+  assert.match(vite, /url\.pathname === "\/decks"/);
+  const allow = vite.match(/allow: \[([^\]]*)\]/)[1];
+  assert.deepEqual(allow.split(",").map((s) => s.trim()), ["root", "figuresDir", "draftsDir", "...tokens.dirs"]);
+  assert.doesNotMatch(allow, /\brepo\b/, "the repo itself never joins the allow list");
+  // A token file at the repo's root is left out, so its folder (the repo) is never pushed.
+  assert.match(vite, /path\.resolve\(dir\) === path\.resolve\(repoDir\)\) \{ out\.notes\.push/);
+  const main = fs.readFileSync(path.join(APP, "src", "main.tsx"), "utf8");
+  assert.match(main, /page === "deck"/);
+  assert.match(main, /Decks/);
+  const page = fs.readFileSync(path.join(APP, "src", "deck.tsx"), "utf8");
+  for (const param of ['query.get("name")', 'query.get("look")', 'query.get("titles")']) assert.ok(page.includes(param), param);
+});

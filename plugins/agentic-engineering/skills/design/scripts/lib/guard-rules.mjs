@@ -3,7 +3,11 @@
 //
 //   budget    a command matching config.budget.match that renders more than
 //             config.budget.free shots needs PL_RUN="verify: ..." or "full: ..."
-//             in its text; allowed large runs are appended to runs/budget.log
+//             in its text; allowed large runs are appended to runs/budget.log.
+//             `pl.mjs camera render` is a render whatever the config says
+//             (CAMERA_RENDER, unioned with budget.match): each call is one shot,
+//             and the calls of one command line are added up. `pl.mjs cut` and
+//             `pl.mjs study` are never counted: they cut or read footage that exists
 //   baseline  `pl.mjs baseline update` needs --source and a selection
 //
 // The command is read through the plugin's lib/shell-words.mjs, the way a
@@ -38,8 +42,18 @@ export const LOCK_WRAPPER = Object.freeze({
 
 // a flag that means nothing is rendered and no application starts, in either shell's spelling
 const NOTHING_RENDERED = /^--?(?:dry-?run|list|skip-?render|help|whatif)$/i;
-// flags of pl.mjs iterate whose value is never a shot name
-const VALUE_FLAGS = ["source", "run", "edge-tolerance", "repeat", "out", "dir"];
+// a camera render that only writes its job (--print-job) or moves finished files into the shot (--collect)
+const CAMERA_NOTHING_RENDERED = /^--?(?:print-?job|collect)$/i;
+// flags whose value is never a shot name: pl.mjs iterate's, then camera's, cut's and study's
+const VALUE_FLAGS = ["source", "run", "edge-tolerance", "repeat", "out", "dir",
+  "data", "root", "as", "params", "fps", "subject", "t", "tool", "blend", "scene", "camera", "frame-start", "uproject", "sequence",
+  "map", "binding", "tick-resolution", "move", "shot", "quality", "size", "engine", "samples", "device", "job-dir", "timeout",
+  "codec", "mute", "film", "for", "max-width", "rate", "segment", "hfov", "focal", "sensor", "subject-distance", "every", "name"];
+
+/** A camera render, counted in every project: a project's own budget.match is added to this, never put in its place. */
+export const CAMERA_RENDER = String.raw`pl\.mjs["']?\s+camera\s+render\b`;
+/** Commands that never render: the cut assembles footage that exists, and a study reads a clip. */
+const NEVER_COUNTED = String.raw`pl\.mjs["']?\s+(?:cut|study)\b`;
 
 export const QUOTED_NOTE = "(A coordination aid, not a security boundary: the rule reads the command text. "
   + "If this was only text quoted inside another command, a message or a note, put that text in a file and pass the file.)";
@@ -177,17 +191,27 @@ export function decide(command, root, { log = true } = {}) {
   const reasonOk = /^(verify|full):\s*\S/.test(reason);
 
   const large = []; // allowed large runs, logged only when nothing denies the command
+  const cameras = []; // the camera renders of the whole line, one shot each
   for (const words of read.flatMap((r) => r.commands)) {
     const missing = baselineUpdateProblem(words);
     if (missing) return baselineMessage(missing);
     if (words.some((w) => NOTHING_RENDERED.test(w))) continue;
     const text = textOf(words);
+    if (matches([NEVER_COUNTED], text)) continue;
+    if (matches([CAMERA_RENDER], text)) {
+      if (!words.some((w) => CAMERA_NOTHING_RENDERED.test(w))) cameras.push(text);
+      continue;
+    }
     if (!matches(budget.match, text)) continue;
     const [n, how] = countShots(words, root, config);
     if (n !== null && n > free) {
       if (!reasonOk) return budgetMessage(n, how, free, reason);
       large.push([n, text]);
     } else if (n === null && reasonOk) large.push(["?", text]);
+  }
+  if (cameras.length > free) {
+    if (!reasonOk) return budgetMessage(cameras.length, `${cameras.length} camera render calls, one shot each`, free, reason);
+    large.push([cameras.length, cameras.join(" ; ")]);
   }
 
   if (large.length && log) {

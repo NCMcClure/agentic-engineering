@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "title": "How one plugin keeps 78 routes behind nine names",
+  "title": "How one plugin keeps 81 routes behind nine names",
   "mechanism": "A person types start-here and an agent calls an area by name; either way the area reads one route document by path, and the other 77 stay unread.",
   "lens": "path",
-  "claim": "A session lists nine names, not 78 routes: a route is a document that takes no room in the context window until an area reads it.",
+  "claim": "A session lists nine names, not 81 routes: a route is a document that takes no room in the context window until an area reads it.",
   "implication": "One thing to remember: /agentic-engineering:start-here. Or ask in plain words, and the agent picks the area.",
   "entities": [
     {
@@ -104,7 +104,7 @@
     {
       "id": "listed",
       "title": "Nine names",
-      "plain": "The agentic-engineering plugin lists nine skills by name: start-here and eight areas. Its 78 routes are not on the list.",
+      "plain": "The agentic-engineering plugin lists nine skills by name: start-here and eight areas. Its 81 routes are not on the list.",
       "technical": "At a 200k window the host lists a plugin's skills by name alone: agentic-engineering:start-here and eight areas. No route is a skill.",
       "focus": [
         "listing"
@@ -196,7 +196,7 @@
       "label": "Routes read",
       "of": "route",
       "unit": "routes",
-      "max": 78,
+      "max": 81,
       "start": 0,
       "values": {
         "read": 1
@@ -230,14 +230,14 @@
         "id": "design",
         "label": "design",
         "of": "area",
-        "routes": 11,
+        "routes": 12,
         "chars": 58127
       },
       {
         "id": "docs",
         "label": "docs",
         "of": "area",
-        "routes": 11,
+        "routes": 12,
         "chars": 61613
       },
       {
@@ -258,7 +258,7 @@
         "id": "writing",
         "label": "writing",
         "of": "area",
-        "routes": 3,
+        "routes": 4,
         "chars": 7742
       }
     ],

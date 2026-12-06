@@ -80,10 +80,10 @@ taken. `/agentic-engineering:start-here` is the only entry in the slash menu.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/routes-behind-names.dark.gif">
-  <img alt="How one plugin keeps 78 routes behind nine names. A session lists nine names, not 78 routes: a route is a document that takes no room in the context window until an area reads it." src="docs/assets/routes-behind-names.gif" width="720">
+  <img alt="How one plugin keeps 81 routes behind nine names. A session lists nine names, not 81 routes: a route is a document that takes no room in the context window until an area reads it." src="docs/assets/routes-behind-names.gif" width="720">
 </picture>
 
-<sub>Nine names are listed. The 78 routes behind them stay on disk until an area reads one.</sub>
+<sub>Nine names are listed. The 81 routes behind them stay on disk until an area reads one.</sub>
 
 | Area | Use it to |
 |---|---|

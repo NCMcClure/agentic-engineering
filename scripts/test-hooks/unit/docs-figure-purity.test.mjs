@@ -12,8 +12,10 @@ import { test } from "node:test";
 import { REPO } from "./helpers.mjs";
 
 const KIT = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs", "kit");
-/** The files that own the frame loop: the only place a frame is asked for. */
-const FRAME_LOOP = ["stage.tsx"];
+/** The files that own a frame loop: the figure's clock, and a deck's arrival motion and presenter clock. */
+const FRAME_LOOP = ["stage.tsx", "deck/deck.tsx"];
+/** The deck tier: a deck draws with the kit, and nothing outside it draws with a deck. */
+const DECK_DIR = "deck/";
 /** React-free and import-free, so Node can import them as they are and a 3D scene can share them. */
 const PURE = ["timeline.ts", "model.ts", "iso/project.ts", "flat/geometry.ts"];
 /** The 3D tier: the only folder that may import these packages. A portal needs react-dom, which every page that draws to a canvas has. */
@@ -59,7 +61,7 @@ test("nothing in the kit moves on its own: no keyframes, transitions, timers, or
     assert.doesNotMatch(source, /\b(transition|animation)(Duration|Delay|Name)?\s*:/, `${rel}: no inline transition or animation`);
     assert.doesNotMatch(source, /<animate|<animateMotion|<animateTransform|<set\b/, `${rel}: no SMIL`);
     if (!FRAME_LOOP.includes(rel)) {
-      assert.doesNotMatch(source, /\brequestAnimationFrame\b|\bperformance\.now\b/, `${rel}: only the stage asks for frames`);
+      assert.doesNotMatch(source, /\brequestAnimationFrame\b|\bperformance\.now\b/, `${rel}: only the stage and the deck ask for frames`);
     }
   }
 });
@@ -83,6 +85,16 @@ test("the kit imports React and its own files, and nothing else; three.js only u
       assert.ok(from.startsWith(".") && inKit(rel, from), `${rel}: import('${from}') is not a file in the kit`);
     }
   }
+});
+
+test("nothing outside deck/ imports from the deck tier, so a kit without it still builds", () => {
+  for (const rel of code.filter((f) => !f.startsWith(DECK_DIR))) {
+    for (const from of [...imports(read(rel)).map((i) => i.from), ...lazyImports(read(rel))]) {
+      if (!from.startsWith(".")) continue;
+      assert.doesNotMatch(path.posix.join(path.posix.dirname(rel), from), /^deck\//, `${rel}: imports '${from}' from the deck tier`);
+    }
+  }
+  assert.ok(code.some((f) => f.startsWith(DECK_DIR)), "the deck tier is there to be held to it");
 });
 
 test("the 3D tier is there, loads three.js lazily, and draws only when the stage's clock says so", () => {

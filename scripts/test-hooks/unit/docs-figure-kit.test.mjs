@@ -8,15 +8,16 @@ import { test } from "node:test";
 import { init, kit } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/kit.mjs";
 import { run as land } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/land.mjs";
 import { PtError } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/args.mjs";
-import { THREE_PACKAGES, apply, current, drawsIn3d, hasThree, kitFiles, kitVersion, plan } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/owned.mjs";
+import { DECK_DIR, THREE_PACKAGES, apply, current, drawsIn3d, hasDeck, hasThree, kitFiles, kitVersion, plan } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/owned.mjs";
 import { REPO, tempDir, tempRepo, write } from "./helpers.mjs";
 
 const PLUGIN = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
 const KIT = path.join(PLUGIN, "kit");
 const MODEL = fs.readFileSync(path.join(PLUGIN, "studies", "iso-flow", "model.json"), "utf8");
-/** The kit as a repo gets it unless it asks for more: everything but the 3D tier. */
-const BASE = kitFiles(KIT, { three: false });
+/** The kit as a repo gets it unless it asks for more: everything but the 3D tier and the deck tier. */
+const BASE = kitFiles(KIT, { three: false, deck: false });
 const THREE = kitFiles(KIT).filter((rel) => rel.startsWith("three/"));
+const DECK = kitFiles(KIT, { deck: true }).filter((rel) => rel.startsWith(DECK_DIR));
 const read = (...parts) => fs.readFileSync(path.join(...parts), "utf8");
 // The version the plugin ships, and one no release will reach: a bump must not break these tests.
 const SHIPPED = JSON.parse(read(KIT, "kit.json")).version, LATER = "99.0.0";
@@ -44,13 +45,16 @@ test("the kit carries a version of its own and the files a figure draws with", (
   // so it moves only when a file a repo copies does.
   assert.match(kitVersion(KIT), /^\d+\.\d+\.\d+$/);
   assert.equal(fs.existsSync(path.join(PLUGIN, ".claude-plugin")), false, "an area has no manifest");
-  const files = kitFiles(KIT);
+  const files = kitFiles(KIT, { deck: true });
   for (const rel of ["stage.tsx", "timeline.ts", "model.ts", "kit.css", "label.tsx", "term.tsx", "iso/project.ts", "iso/shapes.tsx", "iso/wire.tsx"]) assert.ok(files.includes(rel), rel);
   assert.equal(files.includes("kit.json"), false, "the marker is written by the install, not copied");
   for (const rel of ["three/scene.tsx", "three/canvas.tsx", "three/shapes.tsx", "three/wire.tsx"]) assert.ok(THREE.includes(rel), rel);
-  assert.deepEqual([...BASE, ...THREE].sort(), files, "the 3D tier is one folder, and the rest is the kit a repo gets by default");
-  assert.equal(BASE.some((rel) => rel.startsWith("three/")), false);
+  for (const rel of ["deck/deck.tsx", "deck/slide.tsx", "deck/layouts.tsx", "deck/blocks.tsx", "deck/embed.tsx", "deck/presenter.tsx", "deck/deck.css", "deck/README.md"]) assert.ok(DECK.includes(rel), rel);
+  assert.deepEqual([...BASE, ...THREE, ...DECK].sort(), files, "the 3D tier and the deck tier are one folder each, and the rest is the kit a repo gets by default");
+  assert.equal(BASE.some((rel) => rel.startsWith("three/") || rel.startsWith(DECK_DIR)), false);
+  assert.deepEqual(kitFiles(KIT), [...BASE, ...THREE].sort(), "a figure's kit, counted, leaves the deck tier out unless it is asked for");
   assert.equal(hasThree(KIT), true);
+  assert.equal(hasDeck(KIT), true);
 });
 
 test("init records the folders, keeps what is not named, and refuses a folder outside the repo", async (t) => {
@@ -90,6 +94,7 @@ test("kit status says the kit is missing, and kit install puts every file in the
   const dir = path.join(repo, ".agents", "picture-this", "figures", "kit");
   for (const rel of BASE) assert.equal(read(dir, rel), read(KIT, rel), rel);
   assert.equal(fs.existsSync(path.join(dir, "three")), false, "the 3D tier is not copied unless it is asked for");
+  assert.equal(fs.existsSync(path.join(dir, "deck")), false, "nor is the deck tier");
   assert.doesNotMatch(done.out, /three/);
   const marker = JSON.parse(read(dir, "kit.json"));
   assert.equal(marker.version, SHIPPED);
@@ -121,7 +126,7 @@ test("the 3D tier is copied only when asked for, says what its figures need, and
   assert.match(asked.out, /^ {2}three\/canvas\.tsx: added$/m);
   assert.doesNotMatch(asked.out, /stage\.tsx/, "what was there already is left as it is");
   assert.match(asked.out, new RegExp(`the 3D tier is in: a figure that uses it needs ${THREE_PACKAGES.join(", ").replace(/\//g, "\\/")} where it is shown`));
-  assert.deepEqual(Object.keys(JSON.parse(read(dir, "kit.json")).owned).sort(), kitFiles(KIT));
+  assert.deepEqual(Object.keys(JSON.parse(read(dir, "kit.json")).owned).sort(), [...BASE, ...THREE].sort());
   assert.match((await quiet(() => kit(["status"], { cwd: repo, pluginRoot: plugin }))).out, /is current \(\d+\.\d+\.\d+, with the 3D tier\)/);
 
   // A later release changes a 3D file: a plain install brings it, with no flag and no second notice.
@@ -135,6 +140,44 @@ test("the 3D tier is copied only when asked for, says what its figures need, and
   assert.match(read(dir, "three", "wire.tsx"), /newer/);
 
   await assert.rejects(() => quiet(() => kit(["status", "--three"], { cwd: repo, pluginRoot: plugin })), PtError, "status reports; it takes no orders");
+});
+
+test("the deck tier is copied only when asked for, adds exactly its own files, and then stays up to date", async (t) => {
+  const { repo } = repoWith(t);
+  const plugin = pluginCopy(t);
+  const dir = path.join(repo, ".agents", "picture-this", "figures", "kit");
+  await quiet(() => kit(["install"], { cwd: repo, pluginRoot: plugin }));
+  assert.equal(hasDeck(dir), false);
+
+  const dry = await quiet(() => kit(["install", "--deck", "--dry-run"], { cwd: repo, pluginRoot: plugin }));
+  assert.match(dry.out, /^ {2}deck\/deck\.tsx: would add$/m);
+  assert.equal(hasDeck(dir), false, "a dry run writes nothing");
+
+  const asked = await quiet(() => kit(["install", "--deck"], { cwd: repo, pluginRoot: plugin }));
+  assert.equal(asked.status, 0);
+  for (const rel of DECK) assert.equal(read(dir, rel), read(KIT, rel), rel);
+  const added = [...asked.out.matchAll(/^ {2}(\S+): added$/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(added, DECK, "the flag adds the deck tier and nothing else");
+  assert.equal(hasThree(dir), false, "and not the 3D tier");
+  assert.deepEqual(Object.keys(JSON.parse(read(dir, "kit.json")).owned).sort(), [...BASE, ...DECK].sort());
+  assert.match((await quiet(() => kit(["status"], { cwd: repo, pluginRoot: plugin }))).out, /is current \(\d+\.\d+\.\d+, with the deck tier\)/);
+
+  // A later release changes a deck file: a plain install brings it, with no flag.
+  fs.appendFileSync(path.join(plugin, "kit", "deck", "blocks.tsx"), "\n// newer\n");
+  const later = plan(path.join(plugin, "kit"), dir);
+  assert.equal(later.deck, true, "a kit that was given the deck tier keeps it");
+  assert.equal(later.three, false);
+  assert.deepEqual(actions(later), { "deck/blocks.tsx": "update" });
+  const again = await quiet(() => kit(["install"], { cwd: repo, pluginRoot: plugin }));
+  assert.match(again.out, /deck\/blocks\.tsx: updated/);
+  assert.match(read(dir, "deck", "blocks.tsx"), /newer/);
+  assert.equal(current(plan(path.join(plugin, "kit"), dir)), true);
+
+  // Both tiers at once say so.
+  await quiet(() => kit(["install", "--three"], { cwd: repo, pluginRoot: plugin }));
+  assert.match((await quiet(() => kit(["status"], { cwd: repo, pluginRoot: plugin }))).out, /is current \(\d+\.\d+\.\d+, with the 3D and deck tiers\)/);
+
+  await assert.rejects(() => quiet(() => kit(["status", "--deck"], { cwd: repo, pluginRoot: plugin })), PtError, "status reports; it takes no orders");
 });
 
 test("an update replaces what nobody touched, keeps what was edited, and removes what is no longer shipped", async (t) => {

@@ -35,11 +35,16 @@ const HOOK_EVENTS = new Set(["PreToolUse", "PostToolUse", "PostToolUseFailure", 
 const SKILL_KEYS = new Set(["name", "description", "disable-model-invocation", "user-invocable", "argument-hint"]);
 // Non-Node files a plugin ships on purpose, by exact path. Two need numpy and
 // a model download, which no stdlib rewrite replaces; the third fronts a
-// MkDocs site, which is Python already wherever it runs.
+// MkDocs site, which is Python already wherever it runs. camera_blender.py
+// runs inside Blender's own Python (bpy), the only scripting interface Blender
+// has; camera_unreal.py runs inside the Unreal editor's Python, the only route
+// to weighted tangents; no MCP tool sets them.
 const NON_NODE_ALLOWLIST = new Set([
   `plugins/${AREA_PLUGIN}/skills/planning/routes/spec-init/assets/comments-server.py`,
   `plugins/${AREA_PLUGIN}/skills/design/scripts/keypoints.py`,
   `plugins/${AREA_PLUGIN}/skills/design/scripts/semantic.py`,
+  `plugins/${AREA_PLUGIN}/skills/design/scripts/dcc/camera_blender.py`,
+  `plugins/${AREA_PLUGIN}/skills/design/scripts/dcc/camera_unreal.py`,
 ]);
 const NON_NODE_EXT = /\.(py|sh|bash|zsh|ps1|rb|pl)$/;
 // A vendored app tree carries its toolchain's own files; path rules skip it.

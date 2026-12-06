@@ -1,0 +1,15 @@
+{
+  "name": "agentic-engineering-pptx",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "The .pptx builder pt deck pptx runs: write.mjs and the one library it imports, installed into the plugin's data folder on the person's yes.",
+  "dependencies": {
+    "pptxgenjs": "4.0.1"
+  },
+  "ptInstall": {
+    "packages": 19,
+    "diskMB": 8,
+    "note": "measured from a real install of this lockfile: packages is the lockfile count, diskMB the size of node_modules"
+  }
+}

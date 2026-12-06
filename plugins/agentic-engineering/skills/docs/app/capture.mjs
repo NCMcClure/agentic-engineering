@@ -9,6 +9,15 @@
 // A shot may carry its own `scale`, and a `film`: then the page's figure is
 // stepped through one loop of its clock and written as a GIF (see film.mjs).
 //
+// A page may hold a deck (data-pt-deck) instead of, or around, figures: it is
+// settled once the deck says what it shows is painted (data-pt-deck-ready).
+// For a deck, a shot may carry `measure: true`, which stores what
+// window.__ptDeck.measure() says of the slide shown, and `pdf` ({ width,
+// height } in CSS px, or true), which prints the page to `out` as a PDF
+// instead of photographing it. A shot's `url` may be a whole http URL on this
+// machine, for a deck mounted in a person's own app; otherwise it is read
+// against the job's `base`.
+//
 // Exit 0 when every shot was taken and no figure failed to draw, 1 when one
 // did, 2 when the job or the browser could not be used at all.
 import fs from "node:fs";
@@ -24,14 +33,22 @@ const BROWSER_ARGS = ["--use-angle=swiftshader-webgl", "--enable-unsafe-swiftsha
 /**
  * Every stage on the page has painted its held frame, or a figure has failed.
  * A 3D scene says which frame its canvas last drew (data-pt-paints); the
- * stage waits for it before it says ready, and so does this.
+ * stage waits for it before it says ready, and so does this. Every deck on
+ * the page must say it is ready too (data-pt-deck-ready), and a page with a
+ * deck and no stage settles on the deck alone.
  */
 const settled = () => {
   if (document.querySelector("[data-pt-error], .studio-error")) return true;
   const stages = [...document.querySelectorAll("[data-pt-stage]")];
+  const decks = [...document.querySelectorAll("[data-pt-deck]")];
+  if (!decks.every((d) => d.hasAttribute("data-pt-deck-ready"))) return false;
+  if (decks.length > 0 && stages.length === 0) return true;
   return stages.length > 0 && stages.every((s) => s.hasAttribute("data-pt-ready")
     && [...s.querySelectorAll("[data-pt-paints]")].every((gl) => gl.getAttribute("data-pt-paints") === s.getAttribute("data-pt-ready")));
 };
+
+/** A shot's page: a whole http URL as given, anything else read against the job's base. */
+const pageUrl = (base, url) => (/^https?:\/\//.test(url) ? url : base + url);
 
 async function shoot(browser, base, scale, shot) {
   const context = await browser.newContext({
@@ -46,13 +63,19 @@ async function shoot(browser, base, scale, shot) {
   page.on("pageerror", (error) => complaints.push(String(error.message ?? error)));
   const done = { out: shot.out, url: shot.url, ok: false, errors: [], console: complaints };
   try {
-    await page.goto(base + shot.url, { waitUntil: "load" });
+    await page.goto(pageUrl(base, shot.url), { waitUntil: "load" });
     await page.waitForFunction(settled, null, { timeout: READY_TIMEOUT_MS });
     done.errors = await page.$$eval("[data-pt-error], .studio-error", (found) => found.map((el) => el.textContent.trim()));
     if (!done.errors.length) {
       const target = page.locator(shot.selector).first();
+      if (shot.measure) done.measure = await page.evaluate(() => window.__ptDeck?.measure() ?? null);
       if (shot.film) Object.assign(done, await (await import("./film.mjs")).film(page, target, shot));
-      else {
+      else if (shot.pdf) {
+        fs.mkdirSync(path.dirname(shot.out), { recursive: true });
+        // The deck's @page rules size each page; width and height are what a page without them gets.
+        const size = typeof shot.pdf === "object" ? { width: `${shot.pdf.width}px`, height: `${shot.pdf.height}px` } : {};
+        await page.pdf({ path: shot.out, printBackground: true, preferCSSPageSize: true, ...size });
+      } else {
         fs.mkdirSync(path.dirname(shot.out), { recursive: true });
         await target.screenshot({ path: shot.out, animations: "disabled" });
       }

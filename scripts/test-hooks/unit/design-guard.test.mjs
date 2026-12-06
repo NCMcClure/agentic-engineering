@@ -1,7 +1,8 @@
 // perceptual-loop's render guard: the budget in bash and PowerShell spellings,
 // readers and quoted text, here-document bodies, a command inside `bash -c` or
 // `powershell -Command`, the agent-works lock wrapper, a targeted baseline
-// update, and the hook itself (inert with no config, silent on allow, silent
+// update, camera renders (one shot a call, counted in every project; a cut or a
+// study never), and the hook itself (inert with no config, silent on allow, silent
 // where the plugins are off, fail open).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -218,6 +219,60 @@ test("a baseline update is always targeted, wrapped or not", () => {
   allow(`${CLI} baseline check --group smoke`);
   allow("git commit -m 'pl.mjs baseline update is refused without --source'");
   allow("cat scripts/pl.mjs | grep update");
+});
+
+// ---- camera renders: one shot per call, added up over the line, counted in every project ----
+
+const camera = (shot, extra = "") => `${CLI} camera render move.json --tool blender --blend stage.blend --shot ${shot} --quality preview${extra}`;
+const fourCameras = ["s010", "s020", "s030", "s040"].map((s) => camera(s)).join(" && ");
+
+test("a camera render is one shot, and more of them than the free budget need a reason", () => {
+  clearLog();
+  allow(camera("s010"));
+  allow(["s010", "s020", "s030"].map((s) => camera(s)).join(" && "));
+  assert.deepEqual(log(), []);
+  const r = deny(fourCameras, "renders 4 shots (4 camera render calls, one shot each)", "more than 3", 'PL_RUN="verify:', "not a security boundary");
+  assert.match(r, /full suite/);
+  deny(`${camera("s010")}; ${camera("s020")}; ${camera("s030")}; ${camera("s040", " --source final")}`, "renders 4 shots");
+  allow(`PL_RUN="verify: s010 reads right, this renders the sequence" ${fourCameras}`);
+  const lines = log();
+  assert.equal(lines.length, 1);
+  assert.deepEqual(lines[0].split("\t").slice(1, 3), ["verify", "4"]);
+  assert.ok(lines[0].split("\t")[4].startsWith(`${CLI_WORDS} camera render move.json`), lines[0]);
+});
+
+test("a camera render is seen through the lock wrapper and bash -c", () => {
+  allow(`aw lock run gpu --for "one shot" -- ${camera("s010")}`);
+  allow(`bash -c '${camera("s010")}'`);
+  deny(`aw lock run gpu --for "the sequence" -- bash -c '${fourCameras}'`, "renders 4 shots");
+  deny(`bash -c '${fourCameras}'`, "renders 4 shots");
+  deny(["s010", "s020", "s030", "s040"].map((s) => `aw lock run gpu --for x -- ${camera(s)}`).join(" && "), "renders 4 shots");
+  allow(`PL_RUN="full: the sequence is finished" aw lock run gpu --for x -- bash -c '${fourCameras}'`);
+});
+
+test("a camera call that renders nothing passes, and so does every cut and study", () => {
+  for (const flag of [" --print-job", " --dry-run", " --collect", " --help"]) {
+    allow(["s010", "s020", "s030", "s040"].map((s) => camera(s, flag)).join(" && "));
+  }
+  allow(`${CLI} camera resolve dolly-in --out move.json && ${CLI} camera sample move.json && ${CLI} camera apply move.json --tool blender --blend a.blend`);
+  const assemble = `${CLI} cut assemble .agents/narrative/film/cut.json --quality final --codec prores`;
+  allow(Array.from({ length: 8 }, () => assemble).join(" && "));
+  allow(`aw lock run gpu --for x -- bash -c '${assemble} && ${assemble} && ${assemble} && ${assemble}'`);
+  allow(Array.from({ length: 5 }, (_, i) => `${CLI} study clip${i}.mp4 --shot sky_${i} --size 240`).join(" && "));
+  // a project pattern broad enough to catch every pl.mjs call still never counts a cut or a study
+  const broad = project({ budget: { free: 3, match: [String.raw`pl\.mjs`] } });
+  assert.equal(rules.decide(`${CLI} cut assemble cut.json sky_0 sky_1 sky_2 sky_3`, broad), null);
+  assert.equal(rules.decide(`${CLI} study --shot sky_0 sky_1 sky_2 sky_3 sky_4`, broad), null);
+});
+
+test("camera renders are counted on top of a project's own budget.match, never replaced by it", () => {
+  const own = project({ budget: { free: 3, match: ["make-frames"] } });
+  assert.match(rules.decide(fourCameras, own), /renders 4 shots/);
+  assert.match(rules.decide("make-frames sky_0 sky_1 sky_2 sky_3", own), /renders 4 shots/, "its own pattern still counts");
+  assert.equal(rules.decide(camera("s010"), own), null);
+  const tight = project({ budget: { free: 1, match: [] } });
+  assert.match(rules.decide(`${camera("s010")} && ${camera("s020")}`, tight), /renders 2 shots.*more than 1/s);
+  assert.ok(rules.CAMERA_RENDER, "the built-in pattern is exported for the route and the docs to name");
 });
 
 test("a repo still on the first layout is guarded where it is", () => {

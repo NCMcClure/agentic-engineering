@@ -1,5 +1,5 @@
 {
-  "lead": "Use whenever a change touches what a user, integrator, or operator sees, for any README being written or cut down, when a module or a call between modules is added in a repo that keeps a system map, and to draw a system, a feature, or an idea as an animated figure or a Miro frame: the docs, the map, and the pictures move in the same change as the code.",
+  "lead": "Use whenever a change touches what a user, integrator, or operator sees, for any README being written or cut down, when a module or a call between modules is added in a repo that keeps a system map, and to turn a system, a feature, an idea, or an argument into an animated figure, a Miro frame, or a slide deck: the docs, the map, and the pictures move in the same change as the code.",
   "default": "sync",
   "routes": {
     "sync": {
@@ -37,6 +37,9 @@
     },
     "stills": {
       "cue": "a figure's stills, beat strip, or GIF for a README"
+    },
+    "present": {
+      "cue": "a talk or a pre-read as slides: a web deck or a .pptx"
     }
   }
 }

@@ -25,12 +25,17 @@ function findExe(name, envVar) {
 export const ffmpegPath = () => findExe("ffmpeg", "PL_FFMPEG");
 export const ffprobePath = () => findExe("ffprobe", "PL_FFPROBE");
 
-/** The ffmpeg executable, or exit 2 naming what needed it and both remedies. */
-export function needFfmpeg(neededFor) {
+const NO_FFMPEG_HINT = "A folder of PNG frames needs no ffmpeg.";
+
+/**
+ * The ffmpeg executable, or exit 2 naming what needed it and both remedies. `hint`, the closing sentence, says
+ * what still works without it (by default, that a folder of PNG frames needs none).
+ */
+export function needFfmpeg(neededFor, { hint = NO_FFMPEG_HINT } = {}) {
   const exe = ffmpegPath();
   if (exe) return exe;
   throw new PlError(`${neededFor} needs ffmpeg, which was not found. Install it (brew install ffmpeg, apt install ffmpeg, `
-    + "winget install ffmpeg) or point PL_FFMPEG at it. A folder of PNG frames needs no ffmpeg.");
+    + `winget install ffmpeg) or point PL_FFMPEG at it.${hint ? ` ${hint}` : ""}`);
 }
 
 const lastLine = (text) => String(text ?? "").trim().split("\n").at(-1);

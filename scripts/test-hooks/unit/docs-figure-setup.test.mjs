@@ -310,3 +310,74 @@ test("the studio's copy of the sources is left alone while it is current, and re
   assert.deepEqual(fs.readdirSync(w.at.app).filter((name) => name.startsWith(".next-") || name.startsWith(".old-")), [], "and nothing is left behind by the swap");
   assert.ok(fs.existsSync(path.join(w.at.app, "fixtures", "blank", "figure.tsx")), "the blank stage is a fixture too");
 });
+
+// ---- setup --pptx: the .pptx builder's own install, beside the studio's and apart from it ----
+const PPTX_LOCK = path.join(PLUGIN, "pptx", "package-lock.json");
+
+test("setup --pptx --check on a fresh machine says the builder is missing, and changes nothing", async (t) => {
+  const w = world(t);
+  const { status, out } = await quiet(() => setup(["--pptx", "--check"], w.deps));
+  assert.equal(status, 1);
+  assert.equal(out, "pptx builder: missing\nnot installed: run `setup --pptx --yes`\n");
+  assert.deepEqual(fs.readdirSync(w.home), []);
+  assert.deepEqual(w.calls, []);
+});
+
+test("setup --pptx without --yes says what it would download, measured from the lockfile, and exits 1", async (t) => {
+  const { pptxDownload } = await import("../../../plugins/agentic-engineering/skills/docs/scripts/lib/pptx-home.mjs");
+  const w = world(t);
+  const d = pptxDownload(PLUGIN);
+  const lock = JSON.parse(fs.readFileSync(PPTX_LOCK, "utf8"));
+  assert.equal(d.packages, Object.keys(lock.packages).filter((k) => k.startsWith("node_modules/")).length);
+  const { status, out } = await quiet(() => setup(["--pptx"], w.deps));
+  assert.equal(status, 1);
+  assert.equal(out, [
+    "deck pptx writes PowerPoint files with a builder it installs once, into the plugin's data folder:",
+    `  ${path.join(w.home, "pptx")}`,
+    `  - npm packages: pptxgenjs ${d.version} and what it needs (${d.packages} packages, about ${d.diskMB} MB on disk, from registry.npmjs.org)`,
+    "  - installed with npm ci --ignore-scripts, so no package runs a script of its own",
+    "Nothing is added to your project. It needs network access this once.",
+    "To install: run this command again with --yes.",
+    "",
+  ].join("\n"));
+  assert.deepEqual(w.calls, []);
+  assert.deepEqual(fs.readdirSync(w.home), []);
+  await assert.rejects(() => quiet(() => setup(["--pptx", "--no-browser"], w.deps)), PtError);
+});
+
+test("setup --pptx --yes copies the builder, runs npm ci without scripts, stamps it, and leaves the studio alone", async (t) => {
+  const { pptxLayout, pptxState } = await import("../../../plugins/agentic-engineering/skills/docs/scripts/lib/pptx-home.mjs");
+  const w = world(t);
+  const before = await quiet(() => setup(["--check"], w.deps));
+  const { status, out } = await quiet(() => setup(["--pptx", "--yes"], w.deps));
+  assert.equal(status, 0);
+  const at = pptxLayout(w.home);
+  assert.equal(out, `ok: the .pptx builder is installed in ${at.dir}\n`);
+  for (const f of ["package.json", "package-lock.json", "write.mjs"]) assert.equal(fs.readFileSync(path.join(at.dir, f), "utf8"), fs.readFileSync(path.join(PLUGIN, "pptx", f), "utf8"), f);
+  assert.equal(w.calls.length, 1);
+  assert.deepEqual([w.calls[0].tool, w.calls[0].args, w.calls[0].cwd], ["npm", ["ci", "--no-audit", "--no-fund", "--ignore-scripts"], at.dir]);
+  assert.ok(w.calls[0].env.PATH.split(path.delimiter).includes(path.dirname(process.execPath)));
+  assert.equal(fs.readFileSync(at.stamp, "utf8").trim(), lockHash(PPTX_LOCK));
+  assert.equal(pptxState(w.home, PLUGIN), "ready");
+  assert.deepEqual(installState(w.home, PLUGIN), { app: "missing", browser: "missing" }, "the studio's install is its own");
+  const after = await quiet(() => setup(["--check"], w.deps));
+  assert.deepEqual(after, before, "the figure setup --check says what it said before");
+
+  const check = await quiet(() => setup(["--pptx", "--check"], w.deps));
+  assert.deepEqual(check, { status: 0, out: `pptx builder: ready\nok: the .pptx builder is installed in ${at.dir}\n` });
+  assert.equal((await quiet(() => setup(["--pptx", "--yes"], w.deps))).status, 0);
+  assert.equal(w.calls.length, 1, "an install that is current is not repeated");
+  fs.writeFileSync(at.stamp, "an-older-lockfile\n");
+  assert.match((await quiet(() => setup(["--pptx", "--check"], w.deps))).out, /^pptx builder: stale \(the plugin was updated: its packages changed\)\n/);
+});
+
+test("a failed setup --pptx leaves no stamp, says why, and is retried next time", async (t) => {
+  const { pptxLayout, pptxState } = await import("../../../plugins/agentic-engineering/skills/docs/scripts/lib/pptx-home.mjs");
+  const w = world(t, { npmStatus: 1 });
+  assert.equal((await quiet(() => setup(["--pptx", "--yes"], w.deps))).status, 1);
+  assert.equal(fs.existsSync(pptxLayout(w.home).stamp), false);
+  assert.equal(pptxState(w.home, PLUGIN), "missing");
+  assert.match(w.said.join("\n"), /`npm ci` for the \.pptx builder failed\. It needs network access the first time; nothing was marked as installed/);
+  const again = world(t, { npmStatus: 2 });
+  assert.equal((await quiet(() => setup(["--pptx", "--yes"], again.deps))).status, 1);
+});

@@ -1,6 +1,7 @@
 // The docs area as a whole: three kinds of route, once three areas. The user
-// docs and README routes are held here; the map routes and the figure routes
-// each have a suite of their own (docs-map-skills, docs-figure-skills), and
+// docs and README routes are held here; the map routes, the figure routes and
+// the present route each have a suite of their own (docs-map-skills,
+// docs-figure-skills, docs-deck-skills), and
 // this one pins the set they make together, the door, and who starts each.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,9 +12,9 @@ import { area, routeBasics } from "./area-routes.mjs";
 const AREA = area("docs");
 const DOCS = ["audit", "init", "readme", "shots", "sync"];
 
-test("docs routes: the area ships its eleven, in three kinds, and a bare call syncs the docs", () => {
-  assert.deepEqual(AREA.routes.map((r) => r.name), ["audit", "browser-setup", "figure", "init", "map-init", "map-sync", "miro", "readme", "shots", "stills", "sync"]);
-  assert.deepEqual(Object.keys(AREA.door.routes), ["sync", "audit", "shots", "readme", "init", "map-sync", "miro", "map-init", "browser-setup", "figure", "stills"]);
+test("docs routes: the area ships its twelve, and a bare call syncs the docs", () => {
+  assert.deepEqual(AREA.routes.map((r) => r.name), ["audit", "browser-setup", "figure", "init", "map-init", "map-sync", "miro", "present", "readme", "shots", "stills", "sync"]);
+  assert.deepEqual(Object.keys(AREA.door.routes), ["sync", "audit", "shots", "readme", "init", "map-sync", "miro", "map-init", "browser-setup", "figure", "stills", "present"]);
   assert.equal(AREA.door.default, "sync");
 });
 

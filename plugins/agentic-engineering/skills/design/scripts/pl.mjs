@@ -24,6 +24,9 @@ const COMMANDS = {
   sweep: ["sweep", "run", "is a sequence smooth: jumps, flicker, direction, and judder over time"],
   flow: ["flow", "run", "which way and how fast the pixels move between frames, per region, with what is unknown"],
   audio: ["audio", "run", "a sound: loudness, silence and clipping, pitch, onsets, sound against sound, a spectrogram"],
+  camera: ["camera", "run", "a camera move: keep and pin recipes, resolve and sample a move, apply it in Blender or Unreal, render a shot"],
+  cut: ["cut", "run", "a film's cut: check it against the plan, assemble it with ffmpeg, draw its sheet, hand it to an editor"],
+  study: ["study", "run", "a reference clip's camera: its cuts, then each shot's move as a recipe that says what it could not recover"],
   semantic: ["extras", "semantic", "optional, needs Python and torch: how alike two pictures are when no pixel lines up (CLIP, LPIPS)"],
   keypoints: ["extras", "keypoints", "optional, needs Python and mediapipe: a character's joints, and whether two pictures agree about them"],
 };

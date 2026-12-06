@@ -1,15 +1,15 @@
 ---
 name: design
-description: "Use for work judged by eye or ear (a render, an image, an animation, a sound), and for a web front end held to the person's design system. Look work: what will prove it is said before the first change, each change is checked by measured shots, defects are fixed, and taste is left to the owner. A front end: one system for every repo, a pin, and a check that fails on anything off-system. Routes are its arguments, not skills: define-success (about to start, or nothing says what will prove it); iterate (a change is being made and checked: a few proving shots); judge (a difference needs a verdict, or taste waits for the owner); probe (a colour, shape, or timing differs and the cause is unknown); calibrate (a gate fails on something untouched, or numbers wobble); motion (what a still cannot show: animation, smoothness, a clip); audio (sound is produced or changed, or must stay in sync); shot-harness (no .agents/perceptual/ folder, or no shot renders on command); system (declare or see the one design system your front ends use); adopt (a web front end is not yet on the design system); check (front-end work in a pinned repo, or the design check fails)."
+description: "Use for work judged by eye or ear (a render, an image, an animation, a sound), and for a web front end held to the person's design system. Look work: what will prove it is said before the first change, each change is checked by measured shots, defects are fixed, and taste is left to the owner. A front end: one system for every repo, a pin, and a check that fails on anything off-system. Routes are its arguments, not skills: define-success (about to start, or nothing says what will prove it); iterate (a change is being made and checked: a few proving shots); judge (a difference needs a verdict, or taste waits for the owner); probe (a colour, shape, or timing differs and the cause is unknown); calibrate (a gate fails on something untouched, or numbers wobble); motion (what a still cannot show: animation, smoothness, a clip); audio (sound is produced or changed, or must stay in sync); video (a film or clip to plan, shoot, and cut, or a move to study); shot-harness (no .agents/perceptual/ folder, or no shot renders on command); system (declare or see the one design system your front ends use); adopt (a web front end is not yet on the design system); check (front-end work in a pinned repo, or the design check fails)."
 user-invocable: false
 argument-hint: "[route] [the route's arguments]"
 ---
 
 # design
 
-Two halves: work judged by eye or ear, and a web front end held to the person's design system. The first is below; the second is under **A design system**.
+Two halves: work judged by eye or ear, below, and a web front end held to the person's design system, under **A design system**.
 
-Work judged by looking or listening fails in one particular way with an agent: it cannot tell whether a change got closer, so it stops at the first plausible picture or asks a person after every change. This area closes that loop. The result becomes **reproducible** (a shot), **measured** (metrics against a reference), **gated** (a baseline with measured tolerances), **looked at** (the pictures, opened with your own vision), and **judged** by the right party (the agent for defects, the owner for taste, in batches).
+An agent cannot tell whether a change to a look or a sound got closer, so it stops at the first plausible picture or asks a person after every change. This area closes that loop. The result becomes **reproducible** (a shot), **measured** (metrics against a reference), **gated** (a baseline with measured tolerances), **looked at** (the pictures, opened with your own vision), and **judged** by the right party (the agent for defects, the owner for taste, in batches).
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/design/references/doctrine.md` once per session before any look work: nine short rules. The two broken most often:
 
@@ -24,7 +24,7 @@ The doctrine and the words are what every route shares. The steps, the commands,
 - **Look work handed to other sessions** carries `${CLAUDE_PLUGIN_ROOT}/skills/design/references/agent-brief.md` in every child's brief, and a render only one session may run at a time goes under `/agentic-engineering:agents locks`.
 - **An owed full run or a stale baseline** goes on the board, `/agentic-engineering:agents board`, where the next session finds it.
 
-Two optional measures see what pixels cannot: `pl.mjs semantic` (how alike two pictures are, or a picture and a description) and `pl.mjs keypoints` (a character's joints). Each needs Python with its packages, and `node "${CLAUDE_PLUGIN_ROOT}/skills/design/scripts/pl.mjs" semantic --help` says what it found on this machine. Both are models with blind spots: signals to gate a candidate against its own earlier run, never verdicts. Where neither is installed, say so in the report instead of claiming the check.
+Two optional measures see what pixels cannot: `pl.mjs semantic` (how alike two pictures are, or a picture and a description) and `pl.mjs keypoints` (a character's joints). Each needs Python with its packages, and `pl.mjs semantic --help` says what it found on this machine. Both are models with blind spots: signals to gate a candidate against its own earlier run, never verdicts. Where neither is installed, say so in the report.
 
 ## A design system
 
@@ -53,6 +53,7 @@ A route is a document to read, never a skill to call: no skill is named after on
 | `calibrate` | a gate fails on something untouched, or numbers wobble | Use when a perceptual gate fails on something untouched, numbers wobble between identical runs, or a baseline is about to be accepted. |  | agent |
 | `motion` | what a still cannot show: animation, smoothness, a clip | Use for animation, transitions, smoothness, latency, or any clip, where a still cannot show it. |  | agent |
 | `audio` | sound is produced or changed, or must stay in sync | Use when a task produces or changes sound, or sound must stay in sync with a picture. |  | agent |
+| `video` | a film or clip to plan, shoot, and cut, or a move to study | Use to make a video or a clip: shots and cuts tied to a plan's beats, camera moves, renders, and the edit. | `[<plan> \| study <clip>]` | agent |
 | `shot-harness` | no .agents/perceptual/ folder, or no shot renders on command | Use to set a project up for perceptual checks: the state folder, the render commands, shots, helper passes, groups, and the render budget. | `[what the project renders, and what the reference is]` | person |
 | `system` | declare or see the one design system your front ends use | Use when the person wants to declare, change, or see the one design system all their front ends follow: where it lives, at which tag, and what it bans. | `[<local folder or owner/repo> [--ref <tag>]]` | person |
 | `adopt` | a web front end is not yet on the design system | Use to put a repo's web front end on the person's design system: install the kit at the pinned tag, wire its entry CSS and root setup, commit a pin and the rules, and add the check. | `[--upgrade]` | agent |

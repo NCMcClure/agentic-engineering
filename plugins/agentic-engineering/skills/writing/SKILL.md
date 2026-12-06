@@ -1,6 +1,6 @@
 ---
 name: writing
-description: "Use every time you are about to write or rewrite prose a human will read (emails, docs, READMEs, reports, posts, summaries, chat replies), and whenever the person says draft, write up, humanize, de-AI, make it sound like me, or says text sounds like AI: writes in their own voice, free of AI tells. Routes are its arguments, not skills: audit (check existing text for AI tells, optionally rewrite it); calibrate (build or rebuild the voice profile from samples); review (show, prune, or undo what the learning loop changed)."
+description: "Use every time you are about to write or rewrite prose a human will read (emails, docs, READMEs, reports, posts, summaries, chat replies), and before a pitch, memo, talk, script, or story is drafted, to settle what it says and in what order, and whenever the person says draft, write up, humanize, de-AI, make it sound like me, or says text sounds like AI: writes in their own voice, free of AI tells, to a structure agreed first. Routes are its arguments, not skills: audit (check existing text for AI tells, optionally rewrite it); narrative (plan a pitch, talk, memo, or story before it is drafted); calibrate (build or rebuild the voice profile from samples); review (show, prune, or undo what the learning loop changed)."
 user-invocable: false
 argument-hint: "[route] [the route's arguments]"
 ---
@@ -9,7 +9,9 @@ argument-hint: "[route] [the route's arguments]"
 
 Prose an agent writes for a person reads as an agent's: uniform rhythm, hedged claims, triads, an empty closing line. This area makes it sound like the person wrote it on a good day. A calibrated profile of their **voice** is loaded into every session, the drafting moves below fill the space it leaves open, and hooks learn from the style feedback they give. Prose only: code, commit messages, and pull request descriptions are out of scope.
 
-Two jobs come here. Writing or rewriting prose a human will read is this area's own, done from the moves below; it is not a route. Checking a text that already exists, building the profile, and curating what the hooks learned are routes: read your route's file before you act or ask.
+Voice is half of it. A piece can sound like the person and still bury its point, open on background nobody asked for, or hold its answer to the last line, and no rewrite of the sentences fixes an argument told in the wrong order. So this area covers **structure** as well: the `narrative` route agrees who a piece is for, what it says, and in what order, before any of it is drafted.
+
+Three jobs come here. Writing or rewriting prose a human will read is this area's own, done from the moves below; it is not a route. Working out what a piece says is the `narrative` route: take it first for a pitch, a memo, a talk, a data story, a launch page, a script, or fiction, and when a deck or a video needs a plan to cite. A reply, a summary, or a short note needs no plan: write it. Checking a text that already exists, building the profile, and curating what the hooks learned are routes too: read your route's file before you act or ask.
 
 The data directory for this area is `${CLAUDE_PLUGIN_DATA}/writing`. The routes keep the changelog of learned revisions, the writing samples, and the pause flag there.
 
@@ -19,7 +21,7 @@ The person's voice profile lives at `~/.claude/rules/write-like-me.md` (or `$WLM
 
 ## Drafting moves
 
-Apply these while writing, in the person's voice:
+Apply these while writing, in the person's voice. A piece with a narrative plan is written from its beats, each section from its beat's `telling`, and keeps its beat markers until the checker cleans a copy:
 
 1. **Vary the rhythm on purpose.** Mix long and short sentences; let paragraph size follow the weight of the point. Uniform rhythm is the single most machine-flagged trait, and the fix is free.
 2. **Anchor every paragraph in something concrete.** A name, number, date, quote, or specific consequence. A paragraph true of anything is about nothing.
@@ -45,6 +47,7 @@ A route is a document to read, never a skill to call: no skill is named after on
 | Route | In short | Use when | Arguments | Starts it |
 | --- | --- | --- | --- | --- |
 | `audit` | check existing text for AI tells, optionally rewrite it | Use when the person asks for a text to be audited, asks whether it sounds AI-written, or wants a draft checked for AI tells. |  | agent |
+| `narrative` | plan a pitch, talk, memo, or story before it is drafted | Use when a pitch, memo, talk, data story, launch page, script, storyboard, or piece of fiction needs its argument or arc worked out, or when a deck or a video needs a plan to cite. | `[the piece and who it is for, or a plan name]` | agent |
 | `calibrate` | build or rebuild the voice profile from samples | Use when the person asks to calibrate their voice: the one-time setup, and the full rebuild when the profile has drifted. |  | person |
 | `review` | show, prune, or undo what the learning loop changed | Use when the person asks to see what the learning loop changed, to undo a revision, or to pause learning. |  | person |
 

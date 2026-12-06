@@ -17,7 +17,7 @@ Records where this repo keeps its figures, in ${CONFIG_FILE}:
 
 Run again to change one of them; the others are kept. Exit codes: 0 written, 2 usage.`;
 
-const KIT_HELP = `usage: node pt.mjs kit status|install [--three] [--dry-run] [--repo <dir>] [--json]
+const KIT_HELP = `usage: node pt.mjs kit status|install [--three] [--deck] [--dry-run] [--repo <dir>] [--json]
 
   status    is the kit in this repo, and is it the plugin's version?
   install   copy the kit into the repo's figures folder, or bring it up to date.
@@ -25,6 +25,9 @@ const KIT_HELP = `usage: node pt.mjs kit status|install [--three] [--dry-run] [-
   --three   also copy the 3D tier (kit/three/). Its figures need ${THREE_PACKAGES.join(", ")}
             in the site that shows them, so it is copied only when asked for; a
             kit that has it is kept up to date without the flag.
+  --deck    also copy the deck tier (kit/deck/), the components a web deck is
+            drawn with. It needs React alone; like the 3D tier, it is copied
+            only when asked for and kept up to date afterwards without the flag.
 
 Exit codes: 0 the kit is current (status) or was installed, 1 it is missing or older (status), 2 usage.`;
 
@@ -74,18 +77,24 @@ function report(p, verb) {
   ];
 }
 
+/** The opt-in tiers a copy has, as the status line says them. */
+const tiers = (p) => {
+  const named = [p.three ? "3D" : null, p.deck ? "deck" : null].filter(Boolean);
+  return named.length ? `, with the ${named.join(" and ")} tier${named.length > 1 ? "s" : ""}` : "";
+};
+
 /** Put the kit in a folder, or bring it up to date. Returns the plan that was carried out. */
-export function installKit(target, pluginRoot = PLUGIN_ROOT, { dryRun = false, three } = {}) {
+export function installKit(target, pluginRoot = PLUGIN_ROOT, { dryRun = false, three, deck } = {}) {
   const source = path.join(pluginRoot, "kit");
-  // Asked for, the 3D tier goes in; not asked for, a copy keeps what it has.
-  const p = plan(source, target, { three: three || undefined });
+  // Asked for, a tier goes in; not asked for, a copy keeps what it has.
+  const p = plan(source, target, { three: three || undefined, deck: deck || undefined });
   if (!dryRun) apply(source, target, p);
   return p;
 }
 
 export async function kit(argv, deps = {}) {
   const { cwd = process.cwd(), pluginRoot = PLUGIN_ROOT } = deps;
-  const opts = parseArgs(argv, { "dry-run": "bool", three: "bool", repo: "string" });
+  const opts = parseArgs(argv, { "dry-run": "bool", three: "bool", deck: "bool", repo: "string" });
   if (opts.help) { process.stdout.write(KIT_HELP + "\n"); return 0; }
   const [sub, ...extra] = opts._;
   if (!["status", "install"].includes(sub) || extra.length) throw new PtError(KIT_HELP);
@@ -93,18 +102,18 @@ export async function kit(argv, deps = {}) {
   const where = posix(path.relative(at.repo, at.kit));
 
   if (sub === "status") {
-    if (opts.three) throw new PtError(KIT_HELP);
+    if (opts.three || opts.deck) throw new PtError(KIT_HELP);
     const p = plan(path.join(pluginRoot, "kit"), at.kit);
     const ok = current(p);
     const head = !p.installed && !fs.existsSync(at.kit)
       ? `the kit is not in this repo: \`kit install\` puts it in ${where}/`
-      : ok ? `ok: the kit in ${where}/ is current (${p.version}${p.three ? ", with the 3D tier" : ""})`
+      : ok ? `ok: the kit in ${where}/ is current (${p.version}${tiers(p)})`
         : `the kit in ${where}/ is ${p.installed ?? "an unmarked copy"}; the plugin ships ${p.version}`;
     emit({ ok, dir: at.kit, ...p }, opts.json, [head, ...(ok ? [] : report(p, { add: "missing", update: "older", gone: "no longer shipped" }))].join("\n"));
     return ok ? 0 : 1;
   }
 
-  const p = installKit(at.kit, pluginRoot, { dryRun: opts.dryRun, three: opts.three });
+  const p = installKit(at.kit, pluginRoot, { dryRun: opts.dryRun, three: opts.three, deck: opts.deck });
   const changed = p.files.filter((f) => f.action === "add" || f.action === "update").length + p.gone.length;
   const kept = p.files.filter((f) => f.action === "kept").length;
   const arrived = p.files.some((f) => isThree(f.rel) && f.action === "add");

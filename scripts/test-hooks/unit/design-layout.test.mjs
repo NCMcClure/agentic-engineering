@@ -191,17 +191,19 @@ test("on Windows a batch file that would not start is answered with the argv tha
   assert.equal(startFailure("candidate", ["npm"], error, "linux"), "the render of 'candidate' could not start: spawn npm ENOENT");
 });
 
-// ---- the two Python extras ------------------------------------------------------------------
+// ---- the Python that ships: two extras, and the two scripts a tool runs inside itself ----------
 
-test("exactly two Python files ship, and nothing else in the engine is Python", () => {
+test("exactly four Python files ship: the two optional extras and the two camera scripts Blender and Unreal run, and nothing else in the engine is Python", () => {
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
   const python = walk(PLUGIN).filter((f) => f.endsWith(".py")).map((f) => path.relative(PLUGIN, f).split(path.sep).join("/")).sort();
-  assert.deepEqual(python, ["scripts/keypoints.py", "scripts/semantic.py"]);
+  // the camera scripts run in a tool's embedded interpreter, which Node cannot stand in for; the extras are optional measures
+  const DCC = ["scripts/dcc/camera_blender.py", "scripts/dcc/camera_unreal.py"], EXTRAS = ["scripts/keypoints.py", "scripts/semantic.py"];
+  assert.deepEqual(python, [...DCC, ...EXTRAS]);
   // each stands alone: it imports no module of the plugin's own
   for (const rel of python) {
     const text = fs.readFileSync(path.join(PLUGIN, rel), "utf8");
     assert.doesNotMatch(text, /^\s*(?:import|from)\s+(?:pl_common|video|compare|groups|sheet|baseline)\b/m, rel);
-    assert.match(text, /^DIR_NAME = "\.agents\/perceptual"$/m, rel);
+    if (EXTRAS.includes(rel)) assert.match(text, /^DIR_NAME = "\.agents\/perceptual"$/m, rel);
   }
 });
 

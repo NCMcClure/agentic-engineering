@@ -3,6 +3,7 @@
 //   /frame   one figure and nothing else, for capture
 //   /sheet   one figure's beats side by side, as stills
 //   /strip   the beats in one row and one frame, for a README
+//   /deck    a deck from .agents/narrative/<name>/deck.json (see deck.tsx)
 // A figure is imported from where it lives (a repo's figures folder, a draft
 // round, a fixture) and given its props from the query string.
 import "@fontsource-variable/inter";
@@ -11,10 +12,14 @@ import "./studio.css";
 import { Component, StrictMode, Suspense, lazy, useEffect, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { DeckPage } from "./deck";
 
 type Model = { title?: string; claim?: string; beats?: { id: string; title?: string; plain?: string; technical?: string; rest?: boolean }[]; hero?: { beat: string; at?: number } };
 type View = { view?: string; base?: string; drawn?: string; moves?: string; means?: string };
 type Entry = { id: string; kind: "figure" | "draft" | "fixture"; dir: string; url: string; model: Model | null; problem: string | null; view?: View | null };
+/** A deck the studio found: a folder of .agents/narrative holding deck.json. */
+type DeckEntry = { name: string; url: string; problem: string | null };
+type Listed = { repo: string; figures: Entry[]; decks?: DeckEntry[] };
 type FigureProps = {
   theme?: "light" | "dark";
   beat?: string;
@@ -31,8 +36,8 @@ const theme = query.get("theme") === "dark" ? "dark" : "light";
 document.documentElement.dataset.ptTheme = theme;
 document.documentElement.dataset.ptPage = location.pathname.replace(/^\/+|\/+$/g, "") || "gallery";
 
-function useFigures(): { repo: string; figures: Entry[] } | null {
-  const [state, setState] = useState<{ repo: string; figures: Entry[] } | null>(null);
+function useFigures(): Listed | null {
+  const [state, setState] = useState<Listed | null>(null);
   useEffect(() => {
     let live = true;
     const load = () => fetch("/api/figures").then((r) => r.json()).then((body) => { if (live) setState(body); });
@@ -76,7 +81,7 @@ function Figure({ entry, ...props }: { entry: Entry } & FigureProps) {
 
 const link = (page: string, id: string, more = "") => `/${page}?figure=${encodeURIComponent(id)}${more}`;
 
-function Gallery({ repo, figures }: { repo: string; figures: Entry[] }) {
+function Gallery({ repo, figures, decks = [] }: Listed) {
   const groups: [Entry["kind"], string][] = [["figure", "Figures"], ["draft", "Drafts"], ["fixture", "Fixtures"]];
   return (
     <main className="studio-gallery">
@@ -105,7 +110,22 @@ function Gallery({ repo, figures }: { repo: string; figures: Entry[] }) {
           </section>
         );
       })}
-      {figures.length ? null : <p>No figures yet.</p>}
+      {decks.length ? (
+        <section className="studio-decks">
+          <h2>Decks</h2>
+          {decks.map((deck) => (
+            <article key={deck.name}>
+              <h3>
+                <span>{deck.name}</span>
+                <a href={`${deck.url}&theme=${theme}`}>present</a>
+                <a href={`${deck.url}&view=notes&theme=${theme}`}>notes</a>
+              </h3>
+              {deck.problem ? <pre className="studio-error">{deck.problem}</pre> : null}
+            </article>
+          ))}
+        </section>
+      ) : null}
+      {figures.length || decks.length ? null : <p>No figures yet.</p>}
     </main>
   );
 }
@@ -203,6 +223,7 @@ function App() {
   if (!state) return <div className="studio-wait">loading</div>;
   const page = document.documentElement.dataset.ptPage;
   if (page === "gallery") return <Gallery {...state} />;
+  if (page === "deck") return <DeckPage figures={state.figures} />;
   const id = query.get("figure") ?? "";
   const entry = state.figures.find((f) => f.id === id);
   if (!entry) return <pre className="studio-error" data-pt-error={id}>no figure '{id}'</pre>;

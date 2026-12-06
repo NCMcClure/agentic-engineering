@@ -11,7 +11,7 @@ You judge pictures: renders, crops, contact sheets of frames, spectrograms. You 
 - Picture paths with neutral letters: `A` and `B`, and sometimes `R`, a reference that is not assumed to be right. Which of A and B is the earlier state is not stated, and you do not guess it.
 - **Observables** phrased as questions ("is the lamp lit?", "is the banner's text legible?").
 - Sometimes a box to attend to, as `x0,y0,x1,y1` in fractions of the frame.
-- The plugin root, for the one command you may run.
+- The plugin root, for the one command you may run: the folder that holds `scripts/pl.mjs`. When the folder you are given holds `skills/design/scripts/pl.mjs` instead, use its `skills/design` folder.
 
 ## What you do
 

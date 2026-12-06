@@ -17,6 +17,7 @@ export const COMMANDS = {
   kit: ["kit", "kit", "is the kit in this repo and current (status); put it there or bring it up to date (install)"],
   land: ["land", "run", "make a chosen draft one of the repo's figures"],
   model: ["model", "run", "check a figure's model.json: ids, flows, beats, captions, sources"],
+  deck: ["deck", "run", "a slide deck's plan beside its narrative plan: write it (new), check it (check), print it (show), and render it"],
 };
 
 export const USAGE = `usage: node pt.mjs <command> [options]    (every command takes --help and --json)

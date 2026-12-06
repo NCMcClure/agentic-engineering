@@ -245,7 +245,7 @@ test("the plugin's hook map runs the guard on both shells, and the area has no s
 
 test("every route names no script that is gone, and reaches the one CLI through the plugin root by the area's path", () => {
   const routes = fs.readdirSync(path.join(PLUGIN, "routes")).sort();
-  assert.deepEqual(routes, ["adopt", "audio", "calibrate", "check", "define-success", "iterate", "judge", "motion", "probe", "shot-harness", "system"]);
+  assert.deepEqual(routes, ["adopt", "audio", "calibrate", "check", "define-success", "iterate", "judge", "motion", "probe", "shot-harness", "system", "video"]);
   for (const name of routes) {
     const text = fs.readFileSync(path.join(PLUGIN, "routes", name, "ROUTE.md"), "utf8");
     assert.match(text, new RegExp(`^name: ${name}$`, "m"), name);

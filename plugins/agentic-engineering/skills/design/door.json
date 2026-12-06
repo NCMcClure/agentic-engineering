@@ -23,6 +23,9 @@
     "audio": {
       "cue": "sound is produced or changed, or must stay in sync"
     },
+    "video": {
+      "cue": "a film or clip to plan, shoot, and cut, or a move to study"
+    },
     "shot-harness": {
       "cue": "no .agents/perceptual/ folder, or no shot renders on command",
       "starts": "person"
