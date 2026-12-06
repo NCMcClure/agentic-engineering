@@ -20,14 +20,42 @@ export type DeckLook = {
   scale?: number;
   /** Corners: "square", "soft" (the default) or "round". */
   shape?: string;
-  /** How the title slide is set: "center" (the default), "left" or "band". */
+  /** How the title slide is set when the family's own is not wanted: "center", "left" or "band". */
   titleSlide?: string;
   /** "none" holds every slide still on arrival. */
   motion?: string;
   /** Drawn dark unless the page or the deck says otherwise. */
   dark?: boolean;
+  /** The set of layouts every slide is drawn with: "house" (the default), "leaderboard" or "galley". */
+  family?: string;
+  /** What the slides sit on: "grid" (column rules), "plain", or "bands" (row rules). */
+  ground?: string;
+  /** How a content slide's title is set: "display" (the title is the type on the slide) or "small" (the body carries it). */
+  titling?: string;
+  /** What the one accent draws: "point", "rule" or "bar". */
+  mark?: string;
   pick?: unknown;
 };
+
+/** What a look sets in kind, each resolved to a name the layouts know. */
+export type Kind = { family: "house" | "leaderboard" | "galley"; ground: "grid" | "plain" | "bands"; titling: "display" | "small"; mark: "point" | "rule" | "bar" };
+/** Each family, and what it is drawn on and marked with when the look does not say. The first is the deck's when the look names none. */
+export const KINDS: Record<Kind["family"], Omit<Kind, "family">> = {
+  house: { ground: "grid", titling: "display", mark: "point" },
+  leaderboard: { ground: "bands", titling: "display", mark: "rule" },
+  galley: { ground: "plain", titling: "display", mark: "bar" },
+};
+const GROUNDS: readonly string[] = ["grid", "plain", "bands"];
+const TITLINGS: readonly string[] = ["display", "small"];
+const MARKS: readonly string[] = ["point", "rule", "bar"];
+
+/** A look's kind: the family it names (an own key of KINDS, or the house), and that family's ground, titling and mark unless the look sets one the kit knows. */
+export function kindOf(look: DeckLook | undefined): Kind {
+  const family = typeof look?.family === "string" && Object.prototype.hasOwnProperty.call(KINDS, look.family) ? (look.family as Kind["family"]) : "house";
+  const base = KINDS[family];
+  const one = <T extends string>(value: unknown, list: readonly string[], fallback: T): T => (typeof value === "string" && list.includes(value) ? (value as T) : fallback);
+  return { family, ground: one(look?.ground, GROUNDS, base.ground), titling: one(look?.titling, TITLINGS, base.titling), mark: one(look?.mark, MARKS, base.mark) };
+}
 
 export type ChartSeries = { name: string; values: number[] };
 export type Block =
@@ -100,6 +128,8 @@ export type DeckState = {
   arriving: "slide" | "step";
   /** "light" or "dark" when the deck forces one; left out, the deck follows the page. */
   theme?: "light" | "dark";
+  /** The look's kind: its family of layouts, its ground, its titling and its mark. */
+  kind: Kind;
   width: number;
   height: number;
   figures?: FigureResolver;
@@ -163,14 +193,43 @@ export function arriveStyle(p: number): CSSProperties | undefined {
 }
 
 /**
+ * The one accent, drawn as the look's mark: a point, a rule or a bar. `at`
+ * says where it sits: "stop" ends a sentence set at display size, "lead"
+ * stands beside the thing the slide is about. One to a slide: it marks what
+ * the slide is about, and two would mark nothing.
+ */
+export function Mark({ at = "lead" }: { at?: "stop" | "lead" }) {
+  return <i className="pt-deck-mark" data-pt-mark-at={at} data-pt-chrome="" aria-hidden="true" />;
+}
+
+/**
+ * A neighbouring slide's title in the quiet ink, one line, run off the edge:
+ * the house's ghosted words beside the line in full ink. `from` counts slides
+ * from this one (-1 the one before, 1 the next), wrapping round the deck
+ * before its appendix. Never read or measured: it is the ground, not content.
+ */
+export function Ghost({ from, where }: { from: number; where: "before" | "after" }) {
+  const deck = useContext(DeckContext);
+  const slide = useContext(SlideContext);
+  if (!deck || !slide) return null;
+  const main = deck.plan.slides.filter((s) => !s.appendix);
+  const here = main.findIndex((s) => s.id === slide.slide.id);
+  if (here < 0 || main.length < 2) return null;
+  const text = main[(((here + from) % main.length) + main.length) % main.length]?.title;
+  return text ? <p className="pt-deck-ghost" data-pt-ghost={where} data-pt-chrome="" aria-hidden="true">{text}</p> : null;
+}
+
+/**
  * A slide's visible content: its heading (h1 on a title slide, h2 elsewhere)
  * and its body, each a region the measure checks. A bespoke slide returns one.
  */
-export function Slide({ title, kicker, level: asked, className, children }: {
+export function Slide({ title, kicker, level: asked, stop = false, className, children }: {
   title?: ReactNode;
   /** A short line over the heading: a section's number, a label. */
   kicker?: ReactNode;
   level?: 1 | 2;
+  /** End the heading on the look's mark: for a slide whose heading is what it is about. */
+  stop?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
@@ -184,7 +243,7 @@ export function Slide({ title, kicker, level: asked, className, children }: {
       {heading ? (
         <header className="pt-deck-head" data-pt-region="title">
           {kicker ? <p className="pt-deck-kicker">{kicker}</p> : null}
-          {createElement(level === 1 ? "h1" : "h2", { className: "pt-deck-title" }, heading)}
+          {createElement(level === 1 ? "h1" : "h2", { className: "pt-deck-title" }, heading, stop ? <Mark at="stop" /> : null)}
         </header>
       ) : null}
       {children}
@@ -198,7 +257,7 @@ export function Slide({ title, kicker, level: asked, className, children }: {
  */
 export function Step({ at, as = "div", className, children }: {
   at: number;
-  as?: "div" | "li" | "span" | "section";
+  as?: "div" | "li" | "span" | "section" | "g" | "tr";
   className?: string;
   children?: ReactNode;
 }) {

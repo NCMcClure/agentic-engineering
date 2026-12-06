@@ -9,9 +9,10 @@ import { pathToFileURL } from "node:url";
 import { PtError, parseArgs } from "../lib/args.mjs";
 import { DRAFTS_DIR, ensureDrafts, readConfig } from "../lib/config.mjs";
 import { PLUGIN_ROOT, repoRoot } from "../lib/home.mjs";
-import { ASPECTS, DELIVERIES, LIMITS, STAGES, TARGETS, boundOf, checkDeck, findingLine, ghostTitles, newDeck, planRows } from "../lib/deck.mjs";
+import { foldSuggestions, ASPECTS, DELIVERIES, LIMITS, STAGES, TARGETS, boundOf, checkDeck, findingLine, ghostTitles, newDeck, planRows } from "../lib/deck.mjs";
 import { checkPlan, planStates, readPlan } from "../../../../lib/narrative-plan.mjs";
 import { PIN } from "../../../../lib/design-check.mjs";
+import { fontFacesIn, systemLook, tokensIn } from "../lib/deck-look.mjs";
 
 /** Where a deck's plan lives, under the repo root. */
 export const NARRATIVE_DIR = ".agents/narrative";
@@ -198,6 +199,31 @@ export function readPin(repo) {
   } catch (e) { return { pin: null, pinProblem: `${PIN} is not JSON: ${e.message}` }; }
 }
 
+/** The text of each token file the pin names, by its path in the repo; a file outside the repo, or not there, is left out. */
+export function tokenFilesOf(repo, pin) {
+  const files = {};
+  for (const rel of Array.isArray(pin?.tokens) ? pin.tokens : []) {
+    if (typeof rel !== "string") continue;
+    const file = path.resolve(repo, rel);
+    if (!file.startsWith(path.resolve(repo) + path.sep)) continue;
+    try { files[rel] = fs.readFileSync(file, "utf8"); } catch { /* not there: its tokens are not read */ }
+  }
+  return files;
+}
+
+/**
+ * What the pinned design system gives the deck's look, in sentences: the
+ * roles its tokens name, the ones mixed from those, and the ones on a
+ * fallback. Nothing when the repo is not pinned or its pin cannot be read.
+ * `dark` reads the system's dark declarations.
+ */
+export function systemNotesOf(repo, { dark = false } = {}) {
+  const { pin } = readPin(repo);
+  if (!pin) return [];
+  const files = tokenFilesOf(repo, pin);
+  return systemLook(tokensIn(files, { dark }), { system: typeof pin.system === "string" && pin.system ? pin.system : "the design system", faces: fontFacesIn(files) }).notes;
+}
+
 /** The folder the studio serves a deck's media from, from the repo's root with forward slashes; null when the repo's config cannot be read. */
 export function mediaDirOf(at) {
   try { return `${readConfig(at.repo).figuresDir.split(path.sep).join("/").replace(/\/+$/, "")}/decks/${at.name}/media`; } catch { return null; }
@@ -251,6 +277,12 @@ export async function newCommand(argv, ctx) {
   const notes = opts.light && n > LIMITS.light
     ? [`a light deck holds at most ${LIMITS.light} slides and this one starts with ${n} (a title and one per beat): put two beats on one slide, leave a beat out in omits with a why, or take the full path. deck check says light-over until it holds ${LIMITS.light}`]
     : [];
+  // The contract's own slide limit: the stubs are one per beat, so a plan of more beats than slides starts over it.
+  const cap = plan.contract?.limits?.slides;
+  if (typeof cap === "number" && Number.isFinite(cap) && n > cap) {
+    const folds = foldSuggestions(plan, cap).map(([a, b]) => `'${a}' with '${b}'`);
+    notes.push(`the plan's contract allows ${cap} slide${cap === 1 ? "" : "s"} and this deck starts with ${n} (a title and one per beat): put two beats on one slide${folds.length ? `, for a start ${folds.join(", and ")}` : ""}, or leave a beat out in omits with a why. deck check says plan-limit until it holds ${cap}`);
+  }
   if (opts.json) json(ctx, { ok: true, file: rel, slides: n, notes });
   else ctx.out([`wrote ${rel}: ${n} slides (a title and one per beat, the last beat's as the close). Write each title as its point and what is seen with it, then deck check ${name} --stage plan`, ...notes.map((line) => `note: ${line}`)].join("\n") + "\n");
   return 0;
@@ -282,7 +314,7 @@ export async function checkCommand(argv, ctx) {
     writeJson(at.deckFile, deck);
     said.push(`rebound ${rel} to ${Object.keys(bound).length} beats as they are now`);
   }
-  const result = checkDeck(deck, plan, { stage, dir: name, ...readPin(at.repo), mediaDir: mediaDirOf(at), exists: (p) => { try { return fs.statSync(path.join(at.repo, p)).isFile(); } catch { return false; } } });
+  const result = checkDeck(deck, plan, { stage, dir: name, ...readPin(at.repo), systemNotes: systemNotesOf(at.repo, { dark: deck?.look?.dark === true }), mediaDir: mediaDirOf(at), exists: (p) => { try { return fs.statSync(path.join(at.repo, p)).isFile(); } catch { return false; } } });
   if (opts.json) json(ctx, { ...result, file: rel, rebound: opts.rebind });
   else {
     const lines = [

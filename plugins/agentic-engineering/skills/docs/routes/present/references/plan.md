@@ -200,7 +200,7 @@ strength.
 - The plan: `plan-not-accepted`, `beat-proposed`, `plan-limit`
 - Drift since the deck was bound: `bound-changed`, `bound-gone`, `bound-new`, `unbound`
 - Judgment calls: `tier-mix`, `beats-many`, `treatment-fit`, `said-long`, `lead-missing`, `section-blocks`, `code-long`
-- Sources, media and the pin: `claim-needs-source`, `media-unserved`, `pin-unread`
+- Sources, media and the pin: `claim-needs-source`, `media-unserved`, `pin-unread`, `system-look`
 
 A drift note means a beat changed under the slides: read those slides against
 the beat again, and only then run `P deck check <name> --rebind`. Rebinding

@@ -89,7 +89,11 @@ test("docs present route: the three stops, the download and the unrun render are
   assert.match(route.text, /Never write that a deck was looked at when the render did not run/);
   assert.match(route.text, /Never mark a plan accepted by hand/);
   assert.match(route.text, /Two rounds at most/);
-  assert.match(route.text, /differing on ONE real variable/);
+  // Step 4 is a gate too: the default first, candidates that differ in kind, and no candidate without its answer to the swap test.
+  assert.match(route.text, /The first candidate is the default: the house look, or in a repo pinned to a design system the system's own/);
+  assert.match(route.text, /differs in kind \(`family`, `ground`, `titling`\), never by a tint, and in a pinned repo never in the system's colours or type/);
+  assert.match(route.text, /a candidate with no answer is not shown/);
+  assert.doesNotMatch(route.text, /ONE real variable/);
   // Every numbered step says when it is done.
   const steps = route.text.split(/^## /m).filter((s) => /^\d\. /.test(s));
   assert.equal(steps.length, 9, "steps 0 to 8");
@@ -243,7 +247,7 @@ test("docs present route: LibreOffice missing is found at step 3, and a .pptx al
   assert.match(look, /`looks\/<id>\.pptx`, never the deliverable/);
   assert.match(look, /With LibreOffice missing no picture can be made\. Then say so in those\s+words, describe each look by its roles/);
   assert.match(look, /stating that nobody has seen either one/);
-  assert.match(look, /`shape` is not one of them when a \.pptx is a target/);
+  assert.match(look, /A \.pptx draws no family, so candidates for a \.pptx\s+alone differ in roles and `titleSlide`/);
 });
 
 test("docs present route: the example deck in plan.md is the stubs deck new writes for its plan, filled in", () => {

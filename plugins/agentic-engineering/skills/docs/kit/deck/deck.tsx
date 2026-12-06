@@ -15,13 +15,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, CSSProperties, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import "../kit.css";
 import "./deck.css";
-import { LAYOUTS } from "./layouts";
+import { GALLEY } from "./galley";
+import { HOUSE, LAYOUTS } from "./layouts";
+import type { Family } from "./layouts";
+import { LEADERBOARD } from "./leaderboard";
 import { Presenter } from "./presenter";
-import type { DeckLook, DeckPlan, DeckState, DeckView, FigureResolver, SlidePlan, SlideProps } from "./slide";
-import { DeckContext, SlideContext, stepsOf } from "./slide";
+import type { DeckLook, DeckPlan, DeckState, DeckView, FigureResolver, Kind, SlidePlan, SlideProps } from "./slide";
+import { DeckContext, SlideContext, kindOf, stepsOf } from "./slide";
 
-export { Notes, Slide, Step, useDeck, useSlide } from "./slide";
-export type { Block, DeckLook, DeckPlan, DeckState, DeckView, FigureResolver, SlidePlan, SlideProps, SlideState, Treatment } from "./slide";
+export { Ghost, Mark, Notes, Slide, Step, kindOf, useDeck, useSlide } from "./slide";
+export type { Block, DeckLook, DeckPlan, DeckState, DeckView, FigureResolver, Kind, SlidePlan, SlideProps, SlideState, Treatment } from "./slide";
+
+/** The families of layouts a look may name. A family draws its own chrome, and a treatment it has no layout for is the house's. */
+export const FAMILIES: Record<Kind["family"], Family> = { house: HOUSE, leaderboard: LEADERBOARD, galley: GALLEY };
 
 /** Text smaller than this, in stage pixels, is reported by measure(). */
 export const MIN_TEXT_PX = 16;
@@ -46,6 +52,21 @@ export const figuresMounted = (el: Element): boolean => [...el.querySelectorAll(
 const same = (src: string) => src;
 const easeOut = (p: number) => 1 - (1 - p) ** 3;
 const round = (v: number) => Math.round(v * 100) / 100;
+
+/**
+ * How far content may run past its box before it counts as clipped, in
+ * pixels: a quarter of a line. A heading set tight overhangs its own line box
+ * by a few pixels of ascender and descender with nothing cut off; a line that
+ * is really lost overhangs by most of a line.
+ */
+export function clipSlack(lineHeight: number): number {
+  return Math.max(1, Math.ceil((lineHeight > 0 ? lineHeight : 0) / 4));
+}
+
+/** Of the elements found clipped, those that hold no other: a heading is reported, not the header round it as well. */
+export function innermost(found: Element[]): Element[] {
+  return found.filter((el) => !found.some((other) => other !== el && el.contains(other)));
+}
 
 export type DeckProps = {
   /** The parsed deck.json. */
@@ -191,13 +212,18 @@ function measureSlide(root: HTMLElement, id: string, width: number, height: numb
   }
 
   const regions = [...section.querySelectorAll<HTMLElement>("[data-pt-region]")].filter((el) => !skip(el) && visible(el));
-  const clipped: Measure["clipped"] = [];
+  const lineOf = (el: Element) => { const style = getComputedStyle(el); return parseFloat(style.lineHeight) || (parseFloat(style.fontSize) || 0) * 1.2; };
+  const over: Element[] = [];
   for (const el of new Set<Element>([...regions, ...holders])) {
     if (!(el instanceof HTMLElement) || (!el.clientWidth && !el.clientHeight)) continue;
-    if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) {
-      clipped.push({ ...describe(el), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight });
-    }
+    // A box is judged by the tallest line set in it: a region's own line height is the body's, and its heading's is not.
+    const line = Math.max(lineOf(el), ...[...holders].filter((h) => el.contains(h)).map(lineOf));
+    if (el.scrollHeight > el.clientHeight + clipSlack(line) || el.scrollWidth > el.clientWidth + 1) over.push(el);
   }
+  const clipped: Measure["clipped"] = innermost(over).map((el) => {
+    const h = el as HTMLElement;
+    return { ...describe(h), scrollWidth: h.scrollWidth, clientWidth: h.clientWidth, scrollHeight: h.scrollHeight, clientHeight: h.clientHeight };
+  });
 
   const media = [...section.querySelectorAll("img, svg, video, canvas")].filter((el) => !skip(el) && visible(el) && !(el.parentElement?.closest("svg")));
   const outside: Found[] = [];
@@ -221,9 +247,10 @@ function measureSlide(root: HTMLElement, id: string, width: number, height: numb
 }
 
 /** One slide, with its context: the section a reader and the measure find it by. */
-function SlideView({ plan, bespoke, index, step, current }: {
+function SlideView({ plan, bespoke, family, index, step, current }: {
   plan: DeckPlan;
   bespoke?: Record<string, ComponentType<SlideProps>>;
+  family: Family;
   index: number;
   step: number;
   current: boolean;
@@ -234,7 +261,9 @@ function SlideView({ plan, bespoke, index, step, current }: {
   const value = useMemo(() => ({ slide, index, step: shown, steps, current }), [slide, index, shown, steps, current]);
   // An own key only: "constructor" is a name every object answers to, and it is no slide's layout.
   const Bespoke = bespoke && Object.prototype.hasOwnProperty.call(bespoke, slide.id) ? bespoke[slide.id] : undefined;
-  const Layout = Object.prototype.hasOwnProperty.call(LAYOUTS, slide.treatment) ? LAYOUTS[slide.treatment] : undefined;
+  // The family's own layout for the treatment, and the house's where it has none.
+  const Layout = Object.prototype.hasOwnProperty.call(LAYOUTS, slide.treatment) ? family.layouts[slide.treatment] ?? LAYOUTS[slide.treatment] : undefined;
+  const Chrome = family.Chrome;
   return (
     <SlideContext.Provider value={value}>
       <section
@@ -245,19 +274,20 @@ function SlideView({ plan, bespoke, index, step, current }: {
         aria-roledescription="slide"
         aria-label={slide.title}
       >
+        <Chrome index={index} />
         {Bespoke ? <Bespoke slide={slide} index={index} />
           : Layout ? <Layout slide={slide} />
             : <p className="pt-deck-missing" data-pt-error="">{`no layout for the treatment '${String(slide.treatment)}'`}</p>}
-        {slide.treatment === "title" ? null : <p className="pt-deck-folio" data-pt-chrome="" aria-hidden="true">{index + 1}</p>}
       </section>
     </SlideContext.Provider>
   );
 }
 
 /** A slide on its stage, the stage scaled as a whole. */
-function Frame({ plan, bespoke, index, step, current, scale, width, height }: {
+function Frame({ plan, bespoke, family, index, step, current, scale, width, height }: {
   plan: DeckPlan;
   bespoke?: Record<string, ComponentType<SlideProps>>;
+  family: Family;
   index: number;
   step: number;
   current: boolean;
@@ -275,7 +305,7 @@ function Frame({ plan, bespoke, index, step, current, scale, width, height }: {
         aria-label={`Slide ${index + 1} of ${plan.slides.length}: ${slide.title}`}
         style={{ width, height, transform: scale === 1 ? undefined : `scale(${scale})` }}
       >
-        <SlideView plan={plan} bespoke={bespoke} index={index} step={step} current={current} />
+        <SlideView plan={plan} bespoke={bespoke} family={family} index={index} step={step} current={current} />
       </div>
     </div>
   );
@@ -320,6 +350,8 @@ export function Deck({ plan, slides: bespoke, figures, asset = same, view: viewP
   const still = !live || reduced || plan.look?.motion === "none";
   const enter = still ? 1 : enterState;
   const theme = themeProp ?? query.theme ?? (plan.look?.dark ? "dark" : undefined);
+  const kind = useMemo(() => kindOf(plan.look), [plan.look]);
+  const family = FAMILIES[kind.family];
   const key = readyKey(whole ? "*" : currentId, whole ? "*" : String(pos.step), view);
 
   // A slide or step named by the props, when they change.
@@ -511,8 +543,8 @@ export function Deck({ plan, slides: bespoke, figures, asset = same, view: viewP
   }, [ids, currentId, pos.step, view, key, W, H, plan]);
 
   const state: DeckState = useMemo(() => ({
-    plan, view, live, slides: ids, index: pos.index, step: pos.step, enter, arriving, theme, width: W, height: H, figures, asset,
-  }), [plan, view, live, ids, pos.index, pos.step, enter, arriving, theme, W, H, figures, asset]);
+    plan, view, live, slides: ids, index: pos.index, step: pos.step, enter, arriving, theme, kind, width: W, height: H, figures, asset,
+  }), [plan, view, live, ids, pos.index, pos.step, enter, arriving, theme, kind, W, H, figures, asset]);
 
   // A click on the right half of the slide moves on, on the left half goes back.
   const onStageClick = (e: ReactMouseEvent<HTMLDivElement>) => {
@@ -522,7 +554,7 @@ export function Deck({ plan, slides: bespoke, figures, asset = same, view: viewP
   };
 
   const frame = (index: number, step: number, isCurrent: boolean, scale: number) => (
-    <Frame plan={plan} bespoke={bespoke} index={index} step={step} current={isCurrent} scale={scale} width={W} height={H} />
+    <Frame plan={plan} bespoke={bespoke} family={family} index={index} step={step} current={isCurrent} scale={scale} width={W} height={H} />
   );
   const said = (s: SlidePlan | undefined) => (s ? s.notes?.said || heard[s.id] || "" : "");
   const all = plan.slides.map((_, i) => i);
@@ -586,7 +618,8 @@ export function Deck({ plan, slides: bespoke, figures, asset = same, view: viewP
     <DeckContext.Provider value={state}>
       <div
         ref={root}
-        className={["pt-deck", className].filter(Boolean).join(" ")}
+        className={["pt-deck", theme === "dark" ? "dark" : null, className].filter(Boolean).join(" ")}
+        data-theme={theme}
         data-pt-deck=""
         data-pt-deck-view={view}
         data-pt-deck-slide={whole ? undefined : currentId}
@@ -595,6 +628,10 @@ export function Deck({ plan, slides: bespoke, figures, asset = same, view: viewP
         data-pt-theme={theme}
         data-pt-shape={plan.look?.shape}
         data-pt-title-slide={plan.look?.titleSlide}
+        data-pt-family={kind.family}
+        data-pt-ground={kind.ground}
+        data-pt-titling={kind.titling}
+        data-pt-mark={kind.mark}
         style={roleStyle(plan.look)}
         role="region"
         aria-label={plan.name ? `Deck: ${plan.name}` : "Deck"}

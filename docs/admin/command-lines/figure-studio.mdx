@@ -93,8 +93,8 @@ Each folder must sit inside the repo; a path that leaves it is refused. Drafts a
 
 | Command | What it does | Where it writes |
 |---|---|---|
-| `pt deck new <name>` | A title slide and one stub slide per beat, the last beat's as the close; never over a deck that is there. A live deck with no `--minutes` and none in the plan exits 1 and says to ask for the slot | `deck.json` in the plan folder |
-| `pt deck check <name>` | Shape and beat coverage both ways; `--stage plan` checks only the words-only stop, `--rebind` first rebinds to the plan's beats | Nothing, or `bound` in `deck.json` with `--rebind` |
+| `pt deck new <name>` | A title slide and one stub slide per beat, only the last beat's as the close; never over a deck that is there. A live deck with no `--minutes` and none in the plan exits 1 and says to ask for the slot. Past the contract's slide limit it names beats to put on one slide | `deck.json` in the plan folder |
+| `pt deck check <name>` | Shape and beat coverage both ways; `--stage plan` checks only the words-only stop, `--rebind` first rebinds to the plan's beats. In a repo pinned to a design system, `system-look` notes say which roles its tokens gave the look and which fell back | Nothing, or `bound` in `deck.json` with `--rebind` |
 | `pt deck show <name>` | The words-only plan as a table; `--titles` writes the numbered titles alone | `titles.txt` in scratch, with `--titles` |
 | `pt deck shots <name>` | Each slide photographed in the studio and measured; `--url` shoots a deck mounted in your own app, on a local host only, and stops after the first slide when no deck answers | `web/NN.png`, `shots.json` and `checks.web.json` in scratch |
 | `pt deck sheet <name>` | Contact sheets, 12 to a page; `--target pptx` lays out the render instead of the shots | `sheets/<target>/contact-N.png` in scratch |
@@ -102,7 +102,7 @@ Each folder must sit inside the repo; a path that leaves it is refused. Drafts a
 | `pt deck pptx <name>` | A .pptx with native tables and charts, then its text read back and checked | `out/<name>.pptx`; `text.md` and `checks.pptx.json` in scratch |
 | `pt deck render <name>` | The .pptx through LibreOffice, then a picture a page through `pdftoppm`; the outcome joins that build's checks | `render/<name>.pdf` and `render/NN.png` in scratch |
 
-`shots`, `sheet`, `pptx` and `render` take `--look <id>` and `--no-titles`, and each variant has names of its own, so a candidate look or a titles-off run never replaces the deck's own pictures or checks:
+`shots`, `sheet`, `pptx` and `render` take `--look <id>` and `--no-titles`, and each variant has names of its own, so a candidate look or a titles-off run never replaces the deck's own pictures or checks. A look whose `dark` is true is photographed dark:
 
 | Variant | Folders | Files |
 |---|---|---|

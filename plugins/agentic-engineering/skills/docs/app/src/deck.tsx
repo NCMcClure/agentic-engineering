@@ -7,7 +7,9 @@
 //     `figures` exports join them (an entry with only a default export is
 //     drawn itself, handed the same props Deck would be)
 //   - media from <figures>/decks/<name>/media/, through the studio's API
-//   - the design pin's token CSS, loaded before the first slide is drawn
+//   - the design pin's token CSS, loaded before the first slide is drawn, and
+//     the deck's roles read off it (system-look.mjs), laid under the deck's
+//     own look: in a pinned repo a deck starts as the system's, not the kit's
 // The query parameters this page reads itself (Deck reads view, slide, step
 // and theme from the same query):
 //   name      the deck: a folder of .agents/narrative
@@ -15,6 +17,7 @@
 //   titles=0  every slide's title left off, for a reader who must not be told
 import { Component, Suspense, lazy, useEffect, useMemo, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
+import { fontFacesIn, systemRoles, tokensIn } from "./system-look.mjs";
 
 type Entry = { id: string; kind: string; url: string };
 type Look = { roles?: Record<string, unknown>; [key: string]: unknown };
@@ -32,7 +35,7 @@ type Served = {
   notes: string[];
 };
 type DeckModule = { Deck: ComponentType<Record<string, unknown>> };
-type Loaded = { Deck: ComponentType<Record<string, unknown>>; Drawn: ComponentType<Record<string, unknown>> | null; slides: Record<string, ComponentType<unknown>>; figures: Record<string, ComponentType<unknown>> };
+type Loaded = { Deck: ComponentType<Record<string, unknown>>; Drawn: ComponentType<Record<string, unknown>> | null; slides: Record<string, ComponentType<unknown>>; figures: Record<string, ComponentType<unknown>>; tokenText: Record<string, string> };
 
 const query = new URLSearchParams(location.search);
 
@@ -42,9 +45,23 @@ export function mergeLook(base: Look | undefined, over: Look | null): Look | und
   return { ...(base ?? {}), ...over, roles: { ...(base?.roles ?? {}), ...(over.roles ?? {}) } };
 }
 
-/** The plan as Deck is given it: the look merged, and the titles left off when asked. */
-export function planFor(deck: Plan, look: Look | null, titles: boolean): Plan {
-  const out: Plan = { ...deck, look: mergeLook(deck.look, look) };
+/**
+ * The look a deck is drawn with: the pinned design system's roles (read off
+ * its token files, nobody mapping them by hand), then the deck's own look
+ * over those, then the candidate's. A repo with no pin has no token text, so
+ * its deck starts from the kit's own look.
+ */
+export function lookFor(deck: Plan, look: Look | null, tokenText: Record<string, string>, dark: boolean): Look | undefined {
+  const merged = mergeLook(deck.look, look);
+  if (!Object.keys(tokenText).length) return merged;
+  const isDark = dark || merged?.dark === true;
+  const system = systemRoles(tokensIn(tokenText, { dark: isDark }), { faces: fontFacesIn(tokenText) }) as Record<string, unknown>;
+  return { ...(merged ?? {}), roles: { ...system, ...(merged?.roles ?? {}) } };
+}
+
+/** The plan as Deck is given it: the look merged over the design system's, and the titles left off when asked. */
+export function planFor(deck: Plan, look: Look | null, titles: boolean, tokenText: Record<string, string> = {}, dark = false): Plan {
+  const out: Plan = { ...deck, look: lookFor(deck, look, tokenText, dark) };
   if (!titles) out.slides = (deck.slides ?? []).map((s) => ({ ...s, title: "" }));
   return out;
 }
@@ -103,7 +120,12 @@ export function DeckPage({ figures }: { figures: Entry[] }) {
     if (!served?.deck) return;
     let live = true;
     (async () => {
-      for (const css of served.tokens) await import(/* @vite-ignore */ css);
+      // The pin's token files, twice: as styles on the page, and as text the system's roles are read from.
+      const tokenText: Record<string, string> = {};
+      for (const css of served.tokens) {
+        await import(/* @vite-ignore */ css);
+        tokenText[css] = String(((await import(/* @vite-ignore */ `${css}?raw`)) as { default?: unknown }).default ?? "");
+      }
       const kit = (await import(/* @vite-ignore */ served.kit)) as DeckModule;
       const slides: Record<string, ComponentType<unknown>> = {};
       for (const [id, url] of Object.entries(served.slides)) slides[id] = defaultOf(await import(/* @vite-ignore */ url));
@@ -115,12 +137,12 @@ export function DeckPage({ figures }: { figures: Entry[] }) {
         if (mod.figures && typeof mod.figures === "object") extra = mod.figures as Record<string, ComponentType<unknown>>;
         if (!mod.slides && !mod.figures && typeof mod.default === "function") Drawn = mod.default as Loaded["Drawn"];
       }
-      if (live) setLoaded({ Deck: kit.Deck, Drawn, slides, figures: extra });
+      if (live) setLoaded({ Deck: kit.Deck, Drawn, slides, figures: extra, tokenText });
     })().catch((e) => { if (live) setFailed(`the deck could not be loaded: ${String(e?.message ?? e)}`); });
     return () => { live = false; };
   }, [served]);
 
-  const plan = useMemo(() => (served?.deck ? planFor(served.deck, served.look, titles) : null), [served, titles]);
+  const plan = useMemo(() => (served?.deck && loaded ? planFor(served.deck, served.look, titles, loaded.tokenText, query.get("theme") === "dark") : null), [served, titles, loaded]);
   // An own key only: "constructor" and "toString" are names every object answers to, and neither is a figure of the deck's.
   const resolve = useMemo(() => (figureName: string) => (loaded && Object.hasOwn(loaded.figures, figureName) ? (loaded.figures[figureName] as ComponentType<Record<string, unknown>>) : null) ?? figureNamed(figures, figureName), [loaded, figures]);
   const asset = useMemo(() => (src: string) => (/^(https?:|data:|blob:)/.test(src) ? src : `/api/deck-media?name=${encodeURIComponent(name)}&src=${encodeURIComponent(src)}`), [name]);

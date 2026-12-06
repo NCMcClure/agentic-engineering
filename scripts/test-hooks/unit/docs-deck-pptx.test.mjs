@@ -15,7 +15,7 @@ import { REPO, tempDir, tempRepo } from "./helpers.mjs";
 const DOCS = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
 const lib = (f) => path.join(DOCS, "scripts", "lib", f);
 const { planPptx, dumpPptx, dumpMarkdown, checkDump, pptxPass, estimateLines, containIn, BLOCKING, FINDINGS, MASTERS, PLACEHOLDER } = await import(lib("deck-pptx.mjs"));
-const { resolveLook, mergeLook, tokensIn, hexOf, familyOf, KIT_COLOURS, KIT_FONTS } = await import(lib("deck-look.mjs"));
+const { resolveLook, mergeLook, tokensIn, hexOf, familyOf, KIT_COLOURS, KIT_FONTS, COLOUR_ROLES } = await import(lib("deck-look.mjs"));
 const { readZip, ZipError } = await import(lib("zip.mjs"));
 const { findSoffice, sofficeArgs, pdfPages, runTool } = await import(lib("office.mjs"));
 const { lockHash } = await import(lib("studio.mjs"));
@@ -230,7 +230,9 @@ test("the look: a token role resolves from the pin, and falls back to the kit wi
   assert.equal(unpinned.colours.accent, KIT_COLOURS.dark.accent);
   assert.ok(unpinned.notes.some((n) => /names the token --brand, and the repo is not pinned to a design system: the kit's default is used/.test(n)));
   assert.equal(hexOf("#FF5A1F80"), "FF5A1F");
-  assert.equal(hexOf("hsl(1 2% 3%)"), null);
+  assert.equal(hexOf("hsl(1 2% 3%)"), "080807", "hsl is read: design systems write it");
+  assert.equal(hexOf("hsl(210 100% 50%)"), "0080FF");
+  assert.equal(hexOf("oklch(0.62 0.17 255)"), null, "a colour space this cannot convert is not guessed at");
   assert.equal(familyOf("system-ui, sans-serif"), null);
 });
 
@@ -247,14 +249,24 @@ test("the look merge: a candidate's keys win and its roles join the deck's, with
   assert.deepEqual(mergeLook({ roles: "nope" }, { roles: null }), { roles: {} });
 });
 
-test("the title slide is set the same in both targets when the look says nothing: centred, as the kit's stylesheet has it", () => {
+test("a .pptx centres a title slide when the look says nothing, and both targets honour a titleSlide that is set", () => {
   assert.equal(resolveLook({}).titleSlide, "center");
+  // The web deck's title slide is its family's own composition until the look sets one; then the stylesheet sets it as asked.
   const css = fs.readFileSync(path.join(DOCS, "kit", "deck", "deck.css"), "utf8");
-  assert.match(css, /\.pt-deck \.pt-deck-layout-title \{[^}]*align-items: center; text-align: center;/, "the kit's default, which the .pptx is held to");
+  for (const set of ["center", "left", "band"]) assert.match(css, new RegExp(`\\[data-pt-title-slide="${set}"\\]`), `the stylesheet sets a ${set} title slide`);
   const title = (look) => planPptx({ aspect: "16:9", slides: [{ id: "t", treatment: "title", title: "Pricing moves to usage this quarter" }] }, null, resolveLook(look)).masters[0].objects.find((o) => o.placeholder).placeholder.options;
   assert.deepEqual([title({}).align, title({}).valign], ["center", "middle"]);
   assert.deepEqual([title({ titleSlide: "left" }).align, title({ titleSlide: "left" }).valign], ["left", "bottom"]);
   assert.equal(title({ titleSlide: "band" }).align, "left");
+});
+
+test("what a look sets in kind is the web deck's: a .pptx build says which keys it does not draw, and what its fonts are", () => {
+  const notes = resolveLook({ family: "leaderboard", ground: "bands", titling: "small", mark: "bar" }).notes;
+  assert.ok(notes.some((n) => /look\.family, look\.ground, look\.titling and look\.mark are drawn by the web deck only: a \.pptx keeps its own layouts, in the look's colours and fonts/.test(n)), notes.join("\n"));
+  assert.ok(!resolveLook({}).notes.some((n) => /drawn by the web deck only: a \.pptx keeps its own layouts/.test(n)), "said only when a look sets one");
+  assert.ok(resolveLook({ mark: "rule" }).notes.some((n) => /^look\.mark is drawn by the web deck only/.test(n)), "one key is named alone");
+  assert.ok(resolveLook({}).notes.some((n) => /the kit's own faces \(Manrope, DM Mono\) are the web deck's: a file cannot carry them/.test(n)), "the default fonts are said, since the web deck's are not what the file names");
+  assert.ok(!resolveLook({ roles: { display: "Georgia, serif", body: "Georgia, serif", mono: "Menlo, monospace" } }).notes.some((n) => /the kit's own faces/.test(n)));
 });
 
 test("look.shape is the web deck's: a .pptx build says so, and says nothing of the default", () => {
@@ -847,4 +859,95 @@ test("the builder's sources hold no process.exit", () => {
     path.join(DOCS, "scripts", "commands", "setup.mjs"),
   ];
   for (const f of files) assert.doesNotMatch(fs.readFileSync(f, "utf8"), /\bprocess\.exit\(/, f);
+});
+
+// A pinned design system gives the deck its look. The fixture is a small system that is visibly not the kit's.
+const TIDE = {
+  "src/styles/tokens.css": `/* tidewater */
+:root {
+  --tide-paper: #e9f1ee;
+  --tide-ink: #0f2a3d;
+  --tide-accent: #0a7d6c;
+  --tide-border: #b9cdc8;
+  --tide-font-sans: "Avenir Next", "Avenir", sans-serif;
+  --tide-font-mono: "Menlo", monospace;
+  --tide-radius: 0px;
+}
+[data-theme="dark"] { --tide-paper: #0b1d2a; --tide-ink: #e3efeb; }`,
+};
+const TIDE_PIN = { schema: 1, system: "tidewater", tokens: ["src/styles/tokens.css"] };
+
+test("a pinned system's tokens become the deck's roles by their names, with nobody mapping them", async () => {
+  const { systemLook, systemRoles, tokensIn, fontFacesIn, cssOf } = await import("../../../plugins/agentic-engineering/skills/docs/app/src/system-look.mjs");
+  const look = systemLook(tokensIn(TIDE), { system: "tidewater", faces: fontFacesIn(TIDE) });
+  assert.deepEqual(look.named, { bg: "--tide-paper", ink: "--tide-ink", rule: "--tide-border", accent: "--tide-accent", body: "--tide-font-sans", mono: "--tide-font-mono", radius: "--tide-radius" });
+  assert.deepEqual(look.mixed, ["surface", "ink-2", "ink-3", "line", "accent-ink", "accent-soft"]);
+  assert.deepEqual(look.plain, ["display"]);
+  assert.deepEqual(look.missing, []);
+  assert.deepEqual(look.roles.ink, { token: "--tide-ink" });
+  assert.deepEqual(look.roles["ink-2"], { mix: ["ink", 0.66, "bg"] });
+  assert.deepEqual(look.roles.display, { role: "body" }, "a system with one face sets its headings in it");
+  assert.equal(cssOf(look.roles["ink-2"]), "color-mix(in oklab, var(--pt-deck-ink) 66%, var(--pt-deck-bg))");
+  // Said, role by role, so nothing is on a fallback unseen.
+  assert.match(look.notes[0], /^the deck's look is tidewater's: bg from --tide-paper, ink from --tide-ink, rule from --tide-border, accent from --tide-accent, body from --tide-font-sans, mono from --tide-font-mono, radius from --tide-radius$/);
+  assert.match(look.notes[1], /^tidewater's tokens name no surface, ink-2, ink-3, line, accent-ink, accent-soft: each is mixed from the roles they do name \(bg, ink, accent\)\. Name a token in look\.roles to set one$/);
+  assert.match(look.notes[2], /^tidewater's tokens name no display: display is the body role, not the kit's own\./);
+  assert.match(look.notes[3], /^Avenir Next, Menlo: the pin's token files declare no @font-face for them, so the studio draws them only where this machine has the font/);
+  // The house fixture of the design area: three tokens and a radius, an accent in a colour space a .pptx cannot hold.
+  const house = { "styles/tokens.css": fs.readFileSync(path.join(REPO, "scripts", "test-hooks", "fixtures", "design-system", "house-ui", "styles", "tokens.css"), "utf8") };
+  const ui = systemLook(tokensIn(house), { system: "house-ui" });
+  assert.deepEqual(ui.named, { bg: "--house-paper", ink: "--house-ink", accent: "--house-accent", radius: "--house-radius" });
+  assert.deepEqual(ui.plain, ["body", "mono", "display"]);
+  assert.match(ui.notes.find((n) => /name no body/.test(n)), /body is system-ui, sans-serif, mono is ui-monospace, .*, display is the body role, not the kit's own/);
+
+  // No house colour and no house face is reachable in what the web deck is handed.
+  const roles = systemRoles(tokensIn(TIDE), { faces: fontFacesIn(TIDE) });
+  for (const [role, value] of Object.entries(roles)) {
+    const text = typeof value === "string" ? value : `var(${value.token})`;
+    assert.doesNotMatch(text, /PT Deck|Manrope|DM Mono|#[0-9a-f]{3,8}|var\(--pt-(?!deck-)/i, `${role}: ${text}`);
+  }
+  for (const role of ["bg", "surface", "ink", "ink-2", "ink-3", "rule", "line", "accent", "accent-ink", "accent-soft", "display", "body", "mono"]) assert.ok(Object.hasOwn(roles, role), `the system settles ${role}`);
+});
+
+test("role names are read with the system's prefix and its category words off, and a value that is not the role's kind is not taken", async () => {
+  const { systemLook } = await import("../../../plugins/agentic-engineering/skills/docs/app/src/system-look.mjs");
+  // The shadcn shape: bare names, hsl parts, a muted background beside a muted foreground.
+  const shadcn = systemLook({ "--background": "0 0% 100%", "--foreground": "240 10% 4%", "--muted": "240 5% 96%", "--muted-foreground": "240 4% 46%", "--primary": "262 83% 58%", "--border": "240 6% 90%", "--card": "0 0% 100%", "--radius": "0.5rem", "--font-sans": "Geist, sans-serif" });
+  assert.deepEqual(shadcn.named, { bg: "--background", surface: "--card", ink: "--foreground", "ink-2": "--muted-foreground", rule: "--border", accent: "--primary", body: "--font-sans", radius: "--radius" });
+  assert.equal(shadcn.roles.ink, "hsl(var(--foreground))", "three hsl parts are a colour only inside hsl()");
+  assert.equal(shadcn.roles["ink-2"], "hsl(var(--muted-foreground))", "the muted foreground, never the muted background");
+  const prefixed = systemLook({ "--ds-color-bg": "#fff", "--ds-color-text": "#111", "--ds-color-brand": "#06c", "--ds-font-heading": "Sohne, sans-serif", "--ds-font-body": "16px" });
+  assert.deepEqual(prefixed.named, { bg: "--ds-color-bg", ink: "--ds-color-text", accent: "--ds-color-brand", display: "--ds-font-heading" }, "a length is not a font: --ds-font-body is a size here");
+  // A system that names no page or no ink leaves the colours to the kit, and says so; an accent it lacks is the ink, never the kit's orange.
+  const bare = systemLook({ "--x-text": "#111", "--x-gap": "8px" });
+  assert.deepEqual(bare.missing, ["bg", "surface", "ink-2", "ink-3", "rule", "line", "accent-soft"]);
+  assert.ok(!Object.hasOwn(bare.roles, "bg"));
+  assert.deepEqual(bare.roles.accent, { role: "ink" });
+  assert.match(bare.notes.find((n) => /can be made from/.test(n)), /the kit's own values are used for them\. Name a token in look\.roles to set each/);
+  assert.match(systemLook({}, { system: "empty" }).notes[0], /empty's token files declare no custom property: the deck is drawn in the kit's own look/);
+});
+
+test("a .pptx in a pinned repo is written in the system's colours and names its faces, with no kit colour where the system gives one", () => {
+  const look = resolveLook({}, { pin: TIDE_PIN, tokenFiles: TIDE });
+  assert.deepEqual([look.colours.bg, look.colours.ink, look.colours.accent, look.colours.rule], ["E9F1EE", "0F2A3D", "0A7D6C", "B9CDC8"]);
+  assert.equal(look.colours.surface, "E9F1EE", "a surface the system does not name is its page");
+  assert.equal(look.colours["accent-ink"], "0A7D6C");
+  for (const role of COLOUR_ROLES) assert.notEqual(look.colours[role], KIT_COLOURS.light[role], `${role} is not the kit's`);
+  // A mix is computed, between the two colours it is made from.
+  const part = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
+  for (const i of [0, 2, 4]) assert.ok(part(look.colours["ink-2"], i) > part(look.colours.ink, i) && part(look.colours["ink-2"], i) < part(look.colours.bg, i), "ink-2 lies between the ink and the page");
+  assert.deepEqual(look.fonts, { display: "Avenir Next", body: "Avenir Next", mono: "Menlo" });
+  assert.ok(look.notes.some((n) => /^the deck's look is tidewater's: bg from --tide-paper/.test(n)));
+  assert.ok(look.notes.some((n) => /Avenir Next, Menlo: a \.pptx names a font and cannot embed one, so the system's face is drawn only where the machine that opens the file has it/.test(n)));
+  assert.ok(!look.notes.some((n) => /the kit's own faces \(Manrope, DM Mono\)/.test(n)), "the kit's faces are not the default here");
+  // Dark takes the system's dark declarations; the deck's own roles still win.
+  assert.deepEqual([resolveLook({ dark: true }, { pin: TIDE_PIN, tokenFiles: TIDE }).colours.bg, resolveLook({ dark: true }, { pin: TIDE_PIN, tokenFiles: TIDE }).colours.ink], ["0B1D2A", "E3EFEB"]);
+  const own = resolveLook({ roles: { accent: "#cc0000", display: "Georgia, serif" } }, { pin: TIDE_PIN, tokenFiles: TIDE });
+  assert.deepEqual([own.colours.accent, own.fonts.display, own.fonts.body], ["CC0000", "Georgia", "Avenir Next"]);
+  // A colour the file cannot hold falls back per role, with a note that names it.
+  const oklch = resolveLook({}, { pin: { system: "house-ui", tokens: ["t.css"] }, tokenFiles: { "t.css": ":root { --house-ink: #1d2433; --house-paper: #fbfaf7; --house-accent: oklch(0.62 0.17 255); }" } });
+  assert.equal(oklch.colours.accent, KIT_COLOURS.light.accent);
+  assert.ok(oklch.notes.some((n) => /look\.roles\.accent is "oklch\(0\.62 0\.17 255\)", not a colour a \.pptx can hold/.test(n)));
+  // An unpinned repo is the kit's, as before.
+  assert.equal(resolveLook({}).colours.accent, KIT_COLOURS.light.accent);
 });

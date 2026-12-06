@@ -15,7 +15,7 @@ const DECK = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs",
 const read = (rel) => fs.readFileSync(path.join(DECK, rel), "utf8");
 /** Source with comments removed, so a rule is matched against code only. */
 const bare = (source) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-const FILES = ["deck.tsx", "slide.tsx", "layouts.tsx", "blocks.tsx", "embed.tsx", "presenter.tsx", "deck.css", "README.md"];
+const FILES = ["deck.tsx", "slide.tsx", "layouts.tsx", "blocks.tsx", "embed.tsx", "presenter.tsx", "leaderboard.tsx", "galley.tsx", "deck.css", "leaderboard.css", "galley.css", "fonts/manrope.woff2", "fonts/dmmono-300.woff2", "fonts/OFL.txt", "README.md"];
 const CODE = FILES.filter((f) => f.endsWith(".tsx"));
 /** deck.json's treatments and block kinds (B1). */
 const TREATMENTS = ["title", "section", "statement", "number", "points", "steps", "compare", "table", "chart", "figure", "clip", "quote", "code", "close"];
@@ -33,8 +33,9 @@ function literalKeys(source, name) {
   return [...source.slice(open + 1, end).matchAll(/(?:^|,)\s*([a-z]+)\s*:/g)].map((m) => m[1]);
 }
 
-test("the deck tier has its eight files", () => {
+test("the deck tier has its files: the deck, the three families, the two house faces and their licence", () => {
   for (const rel of FILES) assert.ok(fs.existsSync(path.join(DECK, rel)), `deck/${rel}`);
+  assert.deepEqual(fs.readdirSync(DECK, { recursive: true }).map(String).filter((rel) => fs.statSync(path.join(DECK, rel)).isFile()).map((rel) => rel.split(path.sep).join("/")).sort(), [...FILES].sort(), "and no file this list does not name");
 });
 
 test("the root says it is a deck, never a stage, and says when it is ready", () => {
@@ -204,4 +205,100 @@ test("the README and the checker agree on steps: a whole number", () => {
   const readme = read("README.md");
   assert.match(readme, /A slide's `steps` is a whole number/);
   assert.doesNotMatch(readme, /a list with one entry per step/);
+});
+
+/** A function the deck exports, run: its text with the type annotations named here taken off. */
+function lifted(name, strip) {
+  const deck = bare(read("deck.tsx"));
+  const start = deck.indexOf(`export function ${name}(`);
+  assert.ok(start >= 0, `deck.tsx exports ${name}`);
+  let text = deck.slice(start, deck.indexOf("\n}\n", start) + 2).replace("export function", "return function");
+  for (const [from, to] of strip) { assert.ok(text.includes(from), `${name} is written with ${from}`); text = text.replace(from, to); }
+  return new Function(text)();
+}
+
+test("clipped has a tolerance tied to the line height: an unclipped title's line spacing is not a finding", () => {
+  const clipSlack = lifted("clipSlack", [["(lineHeight: number): number", "(lineHeight)"]]);
+  // Seen on a two-line title set tight: scrollHeight 142 against clientHeight 138, at a line height of 46.
+  assert.ok(142 - 138 <= clipSlack(46), "four pixels of line spacing are within a 46 pixel line's slack");
+  assert.ok(clipSlack(46) < 46 / 2, "and half a line cut off is still clipped");
+  assert.ok(clipSlack(20) >= 1 && clipSlack(0) >= 1 && clipSlack(Number.NaN) >= 1, "never under a pixel, whatever the line height reads as");
+  const deck = bare(read("deck.tsx"));
+  assert.match(deck, /el\.scrollHeight > el\.clientHeight \+ clipSlack\(/, "the height test uses it");
+});
+
+test("a clipped element is reported once: the innermost one, not its region as well", () => {
+  const innermost = lifted("innermost", [["(found: Element[]): Element[]", "(found)"]]);
+  const el = (name, inside = []) => ({ name, contains: (other) => other.name === name || inside.includes(other.name) });
+  const h1 = el("h1"), header = el("header", ["h1"]), body = el("body-region", ["p"]), aside = el("aside");
+  assert.deepEqual(innermost([header, h1]).map((e) => e.name), ["h1"], "the heading, not the header that holds it");
+  assert.deepEqual(innermost([header, body, aside]).map((e) => e.name), ["header", "body-region", "aside"], "a region whose own content is too tall is still reported");
+  assert.deepEqual(innermost([]), []);
+  assert.match(bare(read("deck.tsx")), /innermost\(/, "measure uses it");
+});
+
+const STYLES = ["deck.css", "leaderboard.css", "galley.css"];
+
+test("a look differs in kind: the root says its family, ground, titling and mark, and each family is the checker's", async () => {
+  const { FAMILIES, GROUNDS, TITLINGS, MARKS } = await import("../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs");
+  const deck = bare(read("deck.tsx")), slide = bare(read("slide.tsx"));
+  for (const attr of ["family", "ground", "titling", "mark"]) assert.match(deck, new RegExp(`data-pt-${attr}=\\{kind\\.${attr}\\}`), `the root carries data-pt-${attr}`);
+  assert.deepEqual(literalKeys(deck, "FAMILIES").sort(), [...FAMILIES].sort(), "a layout family for every family the checker takes");
+  for (const family of FAMILIES) assert.match(slide, new RegExp(`\\b${family}: \\{ ground: "[a-z]+", titling: "[a-z]+", mark: "[a-z]+" \\}`), `${family} has a ground, a titling and a mark of its own`);
+  assert.match(slide, /Object\.prototype\.hasOwnProperty\.call\(KINDS, look\.family\)/, "a family is an own key: 'constructor' names none");
+  for (const [name, list] of [["GROUNDS", GROUNDS], ["TITLINGS", TITLINGS], ["MARKS", MARKS]]) assert.match(slide, new RegExp(`const ${name}: readonly string\\[\\] = \\[${list.map((v) => `"${v}"`).join(", ")}\\];`), `${name} is the checker's list`);
+  // A family draws its own chrome and its own layouts, and a treatment it has none for is the house's.
+  assert.match(deck, /family\.layouts\[slide\.treatment\] \?\? LAYOUTS\[slide\.treatment\]/);
+  for (const rel of ["leaderboard.tsx", "galley.tsx"]) {
+    const source = bare(read(rel));
+    assert.match(source, /export const [A-Z]+: Family = \{\s*Chrome: \w+,\s*layouts: \{/, `${rel} exports a family`);
+    for (const treatment of TREATMENTS) assert.match(source, new RegExp(`\\b${treatment}: `), `${rel} lays out ${treatment}`);
+    assert.match(source, /data-pt-chrome=""/, `${rel}: its chrome is never measured`);
+  }
+  // The stylesheet honours each value of each key.
+  const css = STYLES.map((rel) => bare(read(rel))).join("\n");
+  for (const ground of ["grid", "bands"]) assert.match(css, new RegExp(`data-pt-rules="${ground}"`));
+  assert.match(css, /\[data-pt-titling="small"\]/);
+  for (const mark of ["rule", "bar"]) assert.match(css, new RegExp(`\\[data-pt-mark="${mark}"\\]`));
+  for (const family of ["leaderboard", "galley"]) assert.match(css, new RegExp(`\\[data-pt-family="${family}"\\]`));
+});
+
+test("every colour and face a deck is drawn in is a role: the house palette and faces are default role values and nothing else", () => {
+  for (const rel of [...STYLES, ...CODE]) {
+    const source = bare(read(rel));
+    assert.doesNotMatch(source, /#[0-9a-fA-F]{3,8}\b(?![^\n]*format)/, `${rel}: no colour is written as a value`);
+    assert.doesNotMatch(source, /\b(?:rgb|hsl|oklch)a?\(/, `${rel}: no colour is written as a value`);
+  }
+  for (const rel of STYLES) {
+    const css = bare(read(rel));
+    // A kit token (--pt-ink, --pt-font-sans) is read in one place: the default of the role that stands for it.
+    for (const m of css.matchAll(/var\((--pt-(?!deck-)[a-z0-9-]+)/g)) {
+      const line = css.slice(css.lastIndexOf("\n", m.index) + 1, css.indexOf("\n", m.index));
+      assert.match(line, /^\s*--pt-deck-[a-z0-9-]+:/, `${rel}: ${m[1]} is read outside a role's default: ${line.trim().slice(0, 90)}`);
+    }
+    // The shipped faces are named by @font-face and by the three type roles' defaults.
+    for (const m of css.matchAll(/"PT Deck [^"]+"/g)) {
+      const line = css.slice(css.lastIndexOf("\n", m.index) + 1, css.indexOf("\n", m.index));
+      assert.match(line, /^\s*(?:font-family: "PT Deck [^"]+";|--pt-deck-(?:display|body|mono):)/, `${rel}: ${m[0]} is named outside @font-face and a type role's default`);
+    }
+    assert.doesNotMatch(css, /font-family:\s*(?!\s|var\(--pt-deck-(?:display|body|mono)\)|"PT Deck)/, `${rel}: every font-family is a type role`);
+    assert.doesNotMatch(css, /gradient\(|box-shadow|text-shadow|filter:/, `${rel}: no gradient, shadow or glow`);
+  }
+  // A chart draws with the kit's flat shapes, which read kit tokens: on a deck those are the roles.
+  assert.match(bare(read("deck.css")), /\.pt-deck-chart \{[^}]*--pt-ink: var\(--pt-deck-ink\);[^}]*--pt-accent: var\(--pt-deck-accent\);/);
+});
+
+test("the house faces ship with the deck tier, small and licensed, and are fetched only when a role still names them", () => {
+  const bytes = ["fonts/manrope.woff2", "fonts/dmmono-300.woff2", "fonts/OFL.txt"].reduce((sum, rel) => sum + fs.statSync(path.join(DECK, rel)).size, 0);
+  assert.ok(bytes < 300 * 1024, `${bytes} bytes of fonts and licence`);
+  for (const rel of ["fonts/manrope.woff2", "fonts/dmmono-300.woff2"]) assert.equal(fs.readFileSync(path.join(DECK, rel)).subarray(0, 4).toString("latin1"), "wOF2", `${rel} is a WOFF2 file`);
+  const licence = read("fonts/OFL.txt");
+  assert.match(licence, /SIL OPEN FONT LICENSE Version 1\.1/);
+  assert.match(licence, /The Manrope Project Authors/);
+  assert.match(licence, /The DM Mono Project Authors/);
+  assert.doesNotMatch(licence, /\r/, "LF endings");
+  const css = bare(read("deck.css"));
+  assert.equal([...css.matchAll(/@font-face\s*\{[^}]*url\("\.\/fonts\/[a-z0-9-]+\.woff2"\)[^}]*\}/g)].length, 2, "two faces, each from a file beside the stylesheet");
+  // A browser fetches an @font-face file when text is set in that family, so a look or a design system that names its own faces loads neither.
+  assert.match(read("README.md"), /fetched\s+only when a role still names/);
 });

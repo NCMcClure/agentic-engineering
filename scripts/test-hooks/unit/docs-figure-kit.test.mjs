@@ -156,6 +156,8 @@ test("the deck tier is copied only when asked for, adds exactly its own files, a
   const asked = await quiet(() => kit(["install", "--deck"], { cwd: repo, pluginRoot: plugin }));
   assert.equal(asked.status, 0);
   for (const rel of DECK) assert.equal(read(dir, rel), read(KIT, rel), rel);
+  for (const rel of DECK.filter((f) => f.endsWith(".woff2"))) assert.ok(fs.readFileSync(path.join(dir, rel)).equals(fs.readFileSync(path.join(KIT, rel))), `${rel}: a font is copied byte for byte`);
+  assert.ok(DECK.includes("deck/fonts/manrope.woff2") && DECK.includes("deck/fonts/OFL.txt"), "the house faces and their licence travel with the deck tier");
   const added = [...asked.out.matchAll(/^ {2}(\S+): added$/gm)].map((m) => m[1]).sort();
   assert.deepEqual(added, DECK, "the flag adds the deck tier and nothing else");
   assert.equal(hasThree(dir), false, "and not the 3D tier");

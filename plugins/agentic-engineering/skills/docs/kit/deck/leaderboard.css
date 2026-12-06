@@ -1,0 +1,69 @@
+/* The leaderboard family: structure and composition only. Every colour and
+   face is a role of deck.css, so a look or a pinned design system dresses it
+   as it dresses the house. Three quarters of the stage is the chart, banded
+   and ranked; the last quarter is the margin the chart cannot see. */
+
+.pt-deck[data-pt-family="leaderboard"] { --pt-deck-lb-chart: 75%; --pt-deck-size-title: calc(40px * var(--pt-deck-scale)); --pt-deck-size-hero: calc(76px * var(--pt-deck-scale)); --pt-deck-size-statement: calc(60px * var(--pt-deck-scale)); }
+.pt-deck[data-pt-family="leaderboard"] .pt-deck-rules { right: calc(100% - var(--pt-deck-lb-chart)); }
+.pt-deck .pt-deck-lb-head { position: absolute; top: 0; left: 0; right: 0; height: var(--pt-deck-strip); display: grid; grid-template-columns: var(--pt-deck-col) 1fr calc(100% - var(--pt-deck-lb-chart)); align-items: center; font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-chrome); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink-2); white-space: nowrap; }
+.pt-deck .pt-deck-lb-head::after { content: ""; position: absolute; left: 0; bottom: 0; width: var(--pt-deck-lb-chart); height: 2px; background: var(--pt-deck-ink); }
+.pt-deck .pt-deck-lb-head span { padding: 0 var(--pt-deck-inset); overflow: hidden; text-overflow: ellipsis; }
+.pt-deck .pt-deck-lb-head span:first-child { padding-left: 28px; }
+.pt-deck .pt-deck-lb-head span:last-child { padding-left: 28px; color: var(--pt-deck-ink-3); font-variant-numeric: tabular-nums; }
+.pt-deck .pt-deck-lb-edge { position: absolute; top: 0; bottom: 0; left: var(--pt-deck-lb-chart); border-left: 1px dashed var(--pt-deck-line); }
+.pt-deck .pt-deck-lb-rank { position: absolute; top: calc(var(--pt-deck-strip) + 22px); left: 22px; width: calc(var(--pt-deck-col) - 28px); font-family: var(--pt-deck-display); font-weight: 800; font-size: calc(92px * var(--pt-deck-scale)); line-height: 1; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; color: var(--pt-deck-ghost); }
+
+/* The row: the heading, heavy, beside its rank. */
+.pt-deck .pt-deck-content.pt-deck-lb { right: calc(100% - var(--pt-deck-lb-chart)); padding: 30px 40px var(--pt-deck-band) var(--pt-deck-inset); gap: 28px; }
+.pt-deck .pt-deck-lb .pt-deck-title { font-weight: 800; letter-spacing: -0.045em; line-height: 1.04; }
+.pt-deck[data-pt-family="leaderboard"][data-pt-titling="small"] .pt-deck-lb h2.pt-deck-title { font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.pt-deck .pt-deck-lb-title { justify-content: flex-start; gap: 20px; }
+.pt-deck .pt-deck-lb-sentence { justify-content: flex-start; }
+.pt-deck .pt-deck-lb-sentence .pt-deck-title { font-size: var(--pt-deck-size-statement); }
+.pt-deck .pt-deck-lb-title .pt-deck-subtitle { white-space: normal; }
+
+/* The margin: outside the chart, level with the row's foot. */
+.pt-deck .pt-deck-lb-margin { position: absolute; left: var(--pt-deck-lb-chart); right: 0; bottom: var(--pt-deck-band); padding: 0 32px 0 28px; display: grid; gap: 14px; justify-items: start; }
+.pt-deck .pt-deck-lb-margin .pt-deck-text { font-size: var(--pt-deck-size-small); line-height: 1.4; color: var(--pt-deck-ink); }
+.pt-deck .pt-deck-lb-margin .pt-deck-rest, .pt-deck .pt-deck-lb-margin .pt-deck-block { display: grid; gap: 12px; }
+
+/* A score: the numeral fills the chart, flush to its edge as scores are. */
+.pt-deck .pt-deck-lb-number { justify-content: space-between; }
+.pt-deck .pt-deck-lb-number [data-pt-region="number"] { overflow: visible; }
+.pt-deck .pt-deck-lb-number .pt-deck-number { justify-items: end; }
+.pt-deck .pt-deck-lb-number .pt-deck-figure-value { font-weight: 800; letter-spacing: -0.07em; }
+.pt-deck .pt-deck-lb-number .pt-deck-number-label .pt-deck-mark, .pt-deck .pt-deck-lb-number .pt-deck-number-label .pt-deck-leader { display: none; }
+.pt-deck .pt-deck-lb-number .pt-deck-number-label { color: var(--pt-deck-ink-2); }
+
+/* Two lists: the first ranked in the chart, the second off it. Their rows are level. */
+.pt-deck .pt-deck-lb-compare { justify-content: space-between; }
+.pt-deck .pt-deck-lb-list ol, .pt-deck .pt-deck-lb-list ul { list-style: none; }
+.pt-deck .pt-deck-lb-list-head { display: flex; align-items: center; height: 44px; font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink-2); white-space: nowrap; }
+.pt-deck .pt-deck-lb-list li { display: flex; align-items: center; gap: 14px; height: var(--pt-deck-band); white-space: nowrap; }
+.pt-deck .pt-deck-lb-compare .pt-deck-lb-list li { font-size: calc(34px * var(--pt-deck-scale)); font-weight: 700; letter-spacing: -0.035em; color: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-lb-compare .pt-deck-lb-list li[data-pt-shared] { color: var(--pt-deck-ink); }
+.pt-deck .pt-deck-lb-list li b, .pt-deck .pt-deck-lb-rows li b { flex: none; width: 1.3em; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; color: var(--pt-deck-ink-3); }
+.pt-deck .pt-deck-lb-off { justify-items: stretch; }
+.pt-deck .pt-deck-lb-off .pt-deck-lb-list li { font-size: calc(24px * var(--pt-deck-scale)); font-weight: 500; letter-spacing: -0.02em; color: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-lb-off .pt-deck-lb-list li[data-pt-shared] { color: var(--pt-deck-ink); font-weight: 700; margin-left: -28px; }
+.pt-deck .pt-deck-lb-off .pt-deck-lb-list li[data-pt-shared] .pt-deck-mark { width: 14px; margin-right: 0; }
+
+/* A sequence: ranked rows, the one the talk is on in full ink under the mark. */
+.pt-deck .pt-deck-lb-steps { justify-content: space-between; }
+.pt-deck .pt-deck-lb-rows { list-style: none; }
+.pt-deck .pt-deck-content.pt-deck-lb-steps, .pt-deck .pt-deck-lb-steps [data-pt-region="steps"] { overflow: visible; }
+.pt-deck .pt-deck-lb-rows li { position: relative; display: flex; align-items: center; gap: 16px; height: var(--pt-deck-band); font-size: calc(34px * var(--pt-deck-scale)); letter-spacing: -0.035em; white-space: nowrap; }
+.pt-deck .pt-deck-lb-rows li span { font-weight: 700; color: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-lb-rows li span[data-pt-now] { color: var(--pt-deck-ink); }
+.pt-deck .pt-deck-lb-rows li em { font-style: normal; font-size: var(--pt-deck-size-small); letter-spacing: -0.01em; color: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-lb-rows li > .pt-deck-mark { position: absolute; left: calc(-1 * var(--pt-deck-inset) - 40px); top: 50%; margin-top: -1.5px; width: 28px; }
+.pt-deck .pt-deck-lb-rows li em { padding-top: 0.5em; }
+
+/* A table is the chart's own form: a heavy head rule and level rows. */
+.pt-deck .pt-deck-lb .pt-deck-table { table-layout: auto; font-size: calc(19px * var(--pt-deck-scale)); white-space: nowrap; }
+.pt-deck .pt-deck-lb .pt-deck-table th, .pt-deck .pt-deck-lb .pt-deck-table td { height: var(--pt-deck-band); }
+.pt-deck .pt-deck-lb .pt-deck-table tbody th { font-size: calc(26px * var(--pt-deck-scale)); }
+.pt-deck .pt-deck-lb .pt-deck-table thead th { border-bottom: 2px solid var(--pt-deck-ink); color: var(--pt-deck-ink); }
+.pt-deck .pt-deck-lb .pt-deck-table tbody th { font-weight: 800; letter-spacing: -0.035em; }
+.pt-deck .pt-deck-lb-table, .pt-deck .pt-deck-lb-points, .pt-deck .pt-deck-lb-chart, .pt-deck .pt-deck-lb-code, .pt-deck .pt-deck-lb-quote { justify-content: space-between; }
+.pt-deck .pt-deck-lb .pt-deck-points > li { font-weight: 700; }

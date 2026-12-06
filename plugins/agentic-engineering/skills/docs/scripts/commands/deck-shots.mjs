@@ -11,9 +11,10 @@ import path from "node:path";
 import { PtError, parseArgs } from "../lib/args.mjs";
 import { layout } from "../lib/config.mjs";
 import { ASPECTS } from "../lib/deck.mjs";
+import { mergeLook } from "../lib/deck-look.mjs";
 import { dataHome } from "../lib/home.mjs";
 import { capture, ensureServer, installState } from "../lib/studio.mjs";
-import { deckAt, ensureScratch, loadDeck, lookName, readLook, readPin, scratchOf, variantFlags, variantOf } from "./deck.mjs";
+import { deckAt, ensureScratch, loadDeck, lookName, readLook, readPin, scratchOf, systemNotesOf, variantFlags, variantOf } from "./deck.mjs";
 import { requireStudio } from "./studio.mjs";
 
 /** The folder of a deck's scratch each target's pictures are in (scratchOf adds the variant): the studio's photographs, and the .pptx's rendered pages. */
@@ -202,15 +203,17 @@ export async function shots(argv, ctx) {
   const { slides, width, height } = deckShape(at, deck);
   const remote = opts.url ? localUrl(opts.url) : null;
   const indexes = wanted.length ? [...new Set(wanted.map((t) => slideIndex(slides, t)))].sort((a, b) => a - b) : slides.map((_, i) => i);
-  if (opts.look !== undefined) readLook(at, opts.look);
+  // The look the slides are drawn with: the candidate over the deck's own, as the studio's page merges them. Its `dark` is the theme.
+  const drawn = opts.look === undefined ? deck.look : mergeLook(deck.look, readLook(at, opts.look));
   const cam = camera(ctx);
   ensureScratch(at);
   const titles = !opts.noTitles, look = opts.look ?? null;
   const variant = variantOf({ look, titles });
   const where = scratchOf(at, variant);
   const folder = path.basename(where.web);
-  const theme = opts.dark ? "dark" : deck.look?.dark ? "dark" : "light";
-  const notes = remote ? [] : pinNotes(at.repo);
+  const theme = opts.dark ? "dark" : drawn?.dark === true ? "dark" : "light";
+  // What the pin cannot give, then what the system gives the look: the roles its tokens name and the ones that fell back.
+  const notes = remote ? [] : [...pinNotes(at.repo), ...systemNotesOf(at.repo, { dark: theme === "dark" })];
   // The studio's page applies a look and takes titles off. A mounted page is the person's: nothing here can see whether it did.
   if (remote && (look || !titles)) notes.push(`--look and --no-titles are honoured by the studio's page: the page at ${remote.href} has to read look and titles=0 from its query itself, so shots.json records them as asked, and a blind read of slides that still show their titles is not blind`);
 

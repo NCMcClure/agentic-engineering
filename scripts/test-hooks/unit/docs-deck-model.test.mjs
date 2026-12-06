@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { accept, sealOf, skeleton, STRUCTURES } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
-import { ERRORS, LIMITS, NOTES, SUGGESTED, boundOf, checkDeck, ghostTitles, newDeck, passSentence, planRows } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
+import { ERRORS, FAMILIES, GROUNDS, LIMITS, MARKS, NOTES, SUGGESTED, TITLINGS, boundOf, checkDeck, foldSuggestions, ghostTitles, newDeck, passSentence, planRows } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
 import { SUBCOMMANDS, run } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/deck.mjs";
 import { COMMANDS } from "../../../plugins/agentic-engineering/skills/docs/scripts/pt.mjs";
 import { REPO, runNode, tempDir, write } from "./helpers.mjs";
@@ -703,4 +703,69 @@ test("planRows and ghostTitles: the words-only rows, and the numbered titles bef
   assert.equal(ghost[0], "1. Why the team tier needs a new price");
   assert.equal(ghost[6], "7. Approve the new price at Thursday's review");
   assert.doesNotMatch(ghostTitles(d), /in full/);
+});
+
+test("a look may differ in kind: family, ground, titling and mark, each off a closed list", () => {
+  assert.deepEqual([FAMILIES[0], GROUNDS[0], TITLINGS[0], MARKS[0]], ["house", "grid", "display", "point"], "the first of each is what a deck gets when nobody chooses");
+  for (const family of FAMILIES) for (const ground of GROUNDS) assert.equal(broken((d) => { Object.assign(d.look, { family, ground, titling: TITLINGS.at(-1), mark: MARKS.at(-1) }); }).ok, true, `${family} on ${ground}`);
+  for (const [key, list] of [["family", FAMILIES], ["ground", GROUNDS], ["titling", TITLINGS], ["mark", MARKS]]) {
+    const off = broken((d) => { d.look[key] = "constructor"; });
+    has(off, ERRORS.SHAPE);
+    assert.ok(off.errors.some((e) => e.message.includes(`look.${key}`) && e.message.includes(list.join(", "))), `look.${key}: a name every object answers to is not on the list, and the message names the list`);
+    has(broken((d) => { d.look[key] = 3; }), ERRORS.SHAPE);
+  }
+  has(broken((d) => { d.look.layout = "wide"; }), ERRORS.SHAPE);
+});
+
+/** The worked plan ending as a contrast piece does: a call, then a reward. Read by newDeck and foldSuggestions, which take any plan's beats. */
+function callThenReward() {
+  const plan = acceptedPlan();
+  return { ...plan, beats: [...plan.beats.slice(0, -1), { ...plan.beats.at(-1), function: "call" }, { id: "the-reward", function: "reward", summary: "A price that pays for its support keeps the team tier alive.", telling: "Close on the tier a year on.", state: "accepted" }] };
+}
+
+test("newDeck: only the last slide is a close, so a call beat before the end takes its next suggestion", () => {
+  const plan = callThenReward();
+  const made = newDeck(plan, { name: NAME, minutes: 20 });
+  assert.deepEqual(made.slides.slice(-2).map((s) => [s.id, s.treatment]), [["the-ask", "statement"], ["the-reward", "close"]]);
+  assert.equal(made.slides.filter((s) => s.treatment === "close").length, 1, "one close, the last");
+  assert.equal(SUGGESTED.call[0], "close", "the table still suggests a close for a call: it is the stub that knows it is not the last");
+});
+
+test("foldSuggestions: which beats to put on one slide when the stubs pass the contract's slide limit", () => {
+  const plan = callThenReward();
+  // Seven beats and a title is eight slides. A limit of seven wants one fold: the two that land the close.
+  assert.deepEqual(foldSuggestions(plan, 7), [["the-ask", "the-reward"]]);
+  // A limit of six wants two: the close, then two neighbours that do the same work.
+  const two = foldSuggestions(plan, 6);
+  assert.equal(two.length, 2);
+  assert.deepEqual(two[0], ["the-ask", "the-reward"]);
+  assert.ok(two[1].every((id) => plan.beats.some((b) => b.id === id)) && !two[1].some((id) => two[0].includes(id)), "no beat is folded twice");
+  assert.deepEqual(foldSuggestions(plan, 8), [], "within the limit, nothing to fold");
+  assert.deepEqual(foldSuggestions(acceptedPlan(), 6), [["the-risk", "the-ask"]], "no close pair and no two neighbours alike: the last two beats");
+  assert.equal(foldSuggestions(plan, 1).length, 3, "never more pairs than the beats can make");
+  assert.deepEqual(foldSuggestions(plan, undefined), []);
+  assert.deepEqual(foldSuggestions({ beats: "nope" }, 1), []);
+});
+
+test("new says when the stubs pass the contract's slide limit, and which beats to fold", async (t) => {
+  const plan = acceptedPlan((p) => { p.contract.limits.slides = 6; });
+  const dir = repoWith(t, { plan, deck: null });
+  const made = await deck(dir, ["new", NAME]);
+  assert.equal(made.code, 0, made.err);
+  assert.match(made.out, /note: the plan's contract allows 6 slides and this deck starts with 7 \(a title and one per beat\): put two beats on one slide/);
+  assert.match(made.out, /for a start 'the-risk' with 'the-ask'/, "it names a pair to fold: with no two beats doing the same work, the close and the beat before it");
+  assert.match(made.out, /deck check says plan-limit until it holds 6/);
+  const within = repoWith(t, { plan: acceptedPlan((p) => { p.contract.limits.slides = 7; }), deck: null });
+  assert.doesNotMatch((await deck(within, ["new", NAME])).out, /contract allows/);
+});
+
+test("what a pinned system gives the look is printed by deck check as notes, and never fails it", () => {
+  const plan = acceptedPlan();
+  const lines = ["the deck's look is tidewater's: bg from --tide-paper", "tidewater's tokens name no mono: mono is ui-monospace, monospace, not the kit's own. Name a token in look.roles to set one"];
+  const result = checkDeck(goodDeck(plan), plan, { systemNotes: lines });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.notes.filter((n) => n.code === NOTES.SYSTEM).map((n) => n.message), lines);
+  assert.equal(NOTES.SYSTEM, "system-look");
+  assert.deepEqual(checkDeck(goodDeck(plan), plan, { systemNotes: "nope" }).notes, []);
+  assert.deepEqual(checkDeck(goodDeck(plan), plan, { stage: "plan", systemNotes: lines }).notes.filter((n) => n.code === NOTES.SYSTEM), [], "the words-only stage reads no look");
 });

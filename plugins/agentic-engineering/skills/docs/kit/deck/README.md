@@ -29,11 +29,14 @@ export default function Q3Review() {
 |---|---|
 | `deck.tsx` | `Deck` and `useDeck`: the fixed stage scaled whole, where the deck is, the keys, the presenter sync, the ready protocol, and the measure handle. The only file in the tier that asks for frames |
 | `slide.tsx` | The shape of `deck.json` as the deck reads it, and `Slide`, `Step` and `Notes` for bespoke slides |
-| `layouts.tsx` | `LAYOUTS`, one per treatment: `title`, `section`, `statement`, `number`, `points`, `steps`, `compare`, `table`, `chart`, `figure`, `clip`, `quote`, `code`, `close`. Each box it lays out carries `data-pt-region` |
+| `layouts.tsx` | The house family: `LAYOUTS`, one per treatment (`title`, `section`, `statement`, `number`, `points`, `steps`, `compare`, `table`, `chart`, `figure`, `clip`, `quote`, `code`, `close`), and its chrome. Each box it lays out carries `data-pt-region` |
+| `leaderboard.tsx`, `leaderboard.css` | The leaderboard family: the deck as a ranking chart, with a margin the chart stops short of |
+| `galley.tsx`, `galley.css` | The galley family: the deck as a manuscript sheet under an editor's pencil |
 | `blocks.tsx` | `BLOCKS`, one renderer per block kind: `text`, `points`, `number`, `table`, `chart` (bar, line, pie, with the kit's `Bar` and `Axis`), `quote`, `code`, `image`, `compare`, and `figure` and `clip` through `embed` |
 | `embed.tsx` | `Embed`, a picture-this figure on a slide, and `Clip`, a finished film |
 | `presenter.tsx` | The speaker's window: this slide, the next, what to say, the time spent against the time there is, and what can be cut |
-| `deck.css` | The roles as `--pt-deck-*` properties, the layouts, and the `@page` rules for print |
+| `deck.css` | The roles as `--pt-deck-*` properties, the house layouts, the mark, and the `@page` rules for print |
+| `fonts/` | Manrope and DM Mono Light (Latin, WOFF2), the house faces, and `OFL.txt`, the licence both are under |
 
 ## The props
 
@@ -127,7 +130,11 @@ type Found = { region: string | null; tag: string; text: string; box: { x: numbe
 
 `measure()` reads the page as it is when called, so call it once the ready
 key is set. Every length is in stage pixels. Clipped means a region or an element holding
-text whose scroll size is past its client size by more than a pixel. Overlap
+text whose scroll width is past its client width by more than a pixel, or
+whose scroll height is past its client height by more than a quarter of the
+tallest line set in it: a heading set tight overhangs its own line box by a
+few pixels with nothing cut off. Each is reported once, as the innermost
+element: the heading, not the region round it as well. Overlap
 is read from bounding boxes, since scroll sizes miss it. Small text is under
 `MIN_TEXT_PX` (16 stage pixels, exported from `deck.tsx`); text in a chart is
 sized by how wide the chart is drawn. Words count the slide's visible text,
@@ -151,15 +158,40 @@ presenter's clock is read off the same frame timestamps.
 
 ## The look
 
+A look is roles and a kind. Every colour and face a deck is drawn in is a
+role, and every layout is structure only, so a look or a design system
+dresses any family.
+
 `look.roles` is written on the root as custom properties: a role `ink` with
 a literal value becomes `--pt-deck-ink: <value>`, and one written
 `{ "token": "--color-fg" }` becomes `--pt-deck-ink: var(--color-fg)`. The
-roles `deck.css` reads, each the house token until a role says otherwise:
-`bg`, `surface`, `ink`, `ink-2`, `ink-3`, `rule`, `line`, `accent`,
+roles: `bg`, `surface`, `ink`, `ink-2`, `ink-3`, `rule`, `line`, `accent`,
 `accent-ink`, `accent-soft`, `display`, `body`, `mono`, and `radius`,
-`gutter` and `gap`. `look.scale` multiplies every type size, `look.shape` is
-`square`, `soft` or `round`, `look.titleSlide` is `center`, `left` or `band`,
-and `look.dark` draws the deck dark unless the page or the `theme` says
-otherwise. A deck inherits the kit's tokens in light and dark (`.pt-deck`
-sits beside `.pt-stage` in `kit.css`), and a figure on a slide is drawn in
-the deck's theme.
+`gutter` and `gap`. Each is the house value until a role says otherwise: the
+kit's tokens in light and dark (`.pt-deck` sits beside `.pt-stage` in
+`kit.css`), and Manrope and DM Mono from `fonts/`. A font file is fetched
+only when a role still names its face, so a look that sets `display`, `body`
+and `mono` loads neither.
+
+The kind is four keys, each an attribute on the root:
+
+| Key | Values | What it chooses |
+|---|---|---|
+| `family` | `house`, `leaderboard`, `galley` | The whole set of layouts and their chrome. A treatment a family has no layout for is the house's |
+| `ground` | `grid`, `plain`, `bands` | Column rules, nothing, or row rules under the slides |
+| `titling` | `display`, `small` | A content slide's title as the type on the slide, or small with the body carrying it |
+| `mark` | `point`, `rule`, `bar` | What the one accent draws. It ends a slide that is only its sentence, and stands beside the thing a content slide is about |
+
+Left out, the family is the house, and the rest are the family's own (the
+house is `grid`, `display`, `point`). `look.scale` multiplies every type
+size, `look.shape` is `square`, `soft` or `round`, `look.titleSlide`
+(`center`, `left` or `band`) replaces the family's title slide, and
+`look.dark` draws the deck dark unless the page or the `theme` says
+otherwise. A dark deck's root also carries `data-theme="dark"` and the class
+`dark`, so a design system's dark tokens apply to it. A figure on a slide is
+drawn in the deck's theme.
+
+In a repo pinned to a design system, the studio's deck page reads the roles
+off the pin's token files and lays them under the deck's own look, so the
+deck is the system's with nobody mapping it. A deck mounted in your own app
+is given its roles by you: name the system's tokens in `look.roles`.

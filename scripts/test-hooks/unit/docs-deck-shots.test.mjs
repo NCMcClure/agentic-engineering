@@ -447,3 +447,40 @@ test("a deck whose aspect is a name every object inherits is photographed at 16:
   assert.equal(await shots([NAME, "--slide", "1"], w.ctx), 0);
   assert.deepEqual(w.jobs[0].shots[0].viewport, { width: 1280, height: 720 });
 });
+
+test("a candidate look's dark is the theme it is photographed in: the look is merged before the theme is chosen", async (t) => {
+  const w = world(t);
+  write(w.repo, `${SCRATCH}/looks/night.json`, JSON.stringify({ dark: true }));
+  assert.equal(await shots([NAME, "--look", "night"], w.ctx), 0, w.out);
+  assert.ok(w.jobs[0].shots.every((s) => query(s.url).theme === "dark" && s.colorScheme === "dark"), "a dark candidate over a light deck is taken dark");
+  assert.ok(w.json("shots.night.json").shots.every((s) => s.theme === "dark"));
+  const v = world(t, { deck: deckJson((d) => { d.look.dark = true; }) });
+  write(v.repo, `${SCRATCH}/looks/day.json`, JSON.stringify({ dark: false }));
+  write(v.repo, `${SCRATCH}/looks/warm.json`, JSON.stringify({ roles: { accent: "#c60" } }));
+  await shots([NAME, "--look", "day"], v.ctx);
+  assert.ok(v.jobs[0].shots.every((s) => query(s.url).theme === "light"), "a light candidate over a dark deck is taken light");
+  await shots([NAME, "--look", "warm"], v.ctx);
+  assert.ok(v.jobs[1].shots.every((s) => query(s.url).theme === "dark"), "a candidate that says nothing keeps the deck's own");
+  await shots([NAME, "--look", "day", "--dark"], v.ctx);
+  assert.ok(v.jobs[2].shots.every((s) => query(s.url).theme === "dark"), "--dark still wins");
+});
+
+test("in a pinned repo deck shots says what the system gives the look and what fell back, and the studio page lays the system under the deck's own look", async (t) => {
+  const w = world(t);
+  write(w.repo, ".agents/design.json", JSON.stringify({ schema: 1, system: "tidewater", tokens: ["src/styles/tokens.css"] }));
+  write(w.repo, "src/styles/tokens.css", ":root { --tide-paper: #e9f1ee; --tide-ink: #0f2a3d; --tide-accent: #0a7d6c; --tide-font-sans: \"Avenir Next\", sans-serif; }\n");
+  assert.equal(await shots([NAME, "--slide", "1"], w.ctx), 0, w.out);
+  assert.match(w.out, /^note: the deck's look is tidewater's: bg from --tide-paper, ink from --tide-ink, accent from --tide-accent, body from --tide-font-sans$/m);
+  assert.match(w.out, /^note: tidewater's tokens name no surface, ink-2, ink-3, rule, line, accent-ink, accent-soft: each is mixed from the roles they do name/m);
+  assert.match(w.out, /^note: tidewater's tokens name no mono, display: mono is ui-monospace, .*display is the body role, not the kit's own/m);
+  assert.ok(w.json("shots.json").notes.some((n) => /the deck's look is tidewater's/.test(n)), "and shots.json keeps the notes");
+  const unpinned = world(t);
+  await shots([NAME, "--slide", "1"], unpinned.ctx);
+  assert.doesNotMatch(unpinned.out, /the deck's look is/);
+  // The page: the system's roles first, the deck's own look over them, the candidate over that.
+  const page = fs.readFileSync(path.join(APP, "src", "deck.tsx"), "utf8");
+  assert.match(page, /import \{ fontFacesIn, systemRoles, tokensIn \} from "\.\/system-look\.mjs";/);
+  assert.match(page, /roles: \{ \.\.\.system, \.\.\.\(merged\?\.roles \?\? \{\}\) \}/);
+  assert.match(page, /if \(!Object\.keys\(tokenText\)\.length\) return merged;/, "no pin, no system: the kit's own look");
+  assert.match(page, /import\(\/\* @vite-ignore \*\/ `\$\{css\}\?raw`\)/, "the roles are read from the same token files the page loads");
+});

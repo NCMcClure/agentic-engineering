@@ -48,6 +48,18 @@ export const CHART_TYPES = freeze(["bar", "line", "pie"]);
 export const SHAPES = freeze(["square", "soft", "round"]);
 export const TITLE_SLIDES = freeze(["center", "left", "band"]);
 export const MOTIONS = freeze(["arrive", "none"]);
+/**
+ * What a look sets in kind, each a closed list whose first is what a deck gets
+ * when nobody chooses. `family` is a whole set of layouts: the house (the
+ * kit's figures and banner as slides), the deck as a ranking chart, the deck
+ * as a manuscript page under an editor's pencil. `ground` is what the slides
+ * sit on, `titling` how a content slide's title is set, and `mark` what the
+ * one accent draws.
+ */
+export const FAMILIES = freeze(["house", "leaderboard", "galley"]);
+export const GROUNDS = freeze(["grid", "plain", "bands"]);
+export const TITLINGS = freeze(["display", "small"]);
+export const MARKS = freeze(["point", "rule", "bar"]);
 /** The roles the kit's deck.css reads. */
 export const ROLES = freeze(["bg", "surface", "ink", "ink-2", "ink-3", "rule", "line", "accent", "accent-ink", "accent-soft", "display", "body", "mono", "radius", "gutter", "gap"]);
 /** Each block kind and the keys it takes beside `kind`, `claim` and `step`; the first list is what it needs. */
@@ -179,6 +191,7 @@ export const NOTES = freeze({
   LEAD: "lead-missing",             // a slide without the block its treatment leads with
   PLAN_LIMIT: "plan-limit",         // the slides' seconds or count past the plan's contract
   PIN: "pin-unread",                // the design pin could not be read, so the colour rule did not run
+  SYSTEM: "system-look",            // what the pinned design system gives the deck's look, and what it does not
   SECTION_BLOCKS: "section-blocks", // a section slide that carries blocks, so it is held to the content rules
   CODE_LONG: "code-long",           // a code block of more than LIMITS.codeLines lines
   MEDIA_UNSERVED: "media-unserved", // a web deck's media outside the folder the studio serves it from
@@ -188,7 +201,7 @@ const KEYS = freeze({
   deck: ["schema", "plan", "medium", "name", "path", "status", "targets", "delivery", "aspect", "minutes", "look", "omits", "bound", "slides"],
   slide: ["id", "beats", "frame", "title", "treatment", "tier", "seconds", "cuttable", "appendix", "notes", "blocks", "claims", "steps", "state"],
   notes: ["seen", "said"],
-  look: ["roles", "scale", "shape", "titleSlide", "motion", "dark", "pick"],
+  look: ["roles", "scale", "shape", "titleSlide", "motion", "dark", "family", "ground", "titling", "mark", "pick"],
   side: ["title", "items", "text"],
   series: ["name", "values"],
 });
@@ -240,10 +253,12 @@ function visible(block) {
  *   `pinProblem` why a pin that is there could not be read; `exists` says
  *   whether a repo-relative media path is a file (left out, existence is not checked);
  *   `mediaDir` is the folder the studio serves this deck's media from, from the
- *   repo's root (left out, where a web deck's media sits is not read).
+ *   repo's root (left out, where a web deck's media sits is not read);
+ *   `systemNotes` is what the pinned design system gives the deck's look and
+ *   what it does not, in sentences (systemLook's), each printed as a note.
  * @returns {{ ok: boolean, stage: string, errors: object[], notes: object[], slides: number, pass: string | null }}
  */
-export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null, pinProblem = null, exists = null, mediaDir = null } = {}) {
+export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null, pinProblem = null, exists = null, mediaDir = null, systemNotes = [] } = {}) {
   const errors = [], notes = [];
   const bad = (code, message, slide) => errors.push(slide ? { code, message: `slide '${slide}': ${message}`, slide } : { code, message });
   const note = (code, message, slide) => notes.push(slide ? { code, message: `slide '${slide}': ${message}`, slide } : { code, message });
@@ -468,6 +483,10 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
       if (look.shape !== undefined) oneOf(look.shape, "look.shape", SHAPES);
       if (look.titleSlide !== undefined) oneOf(look.titleSlide, "look.titleSlide", TITLE_SLIDES);
       if (look.motion !== undefined) oneOf(look.motion, "look.motion", MOTIONS);
+      if (look.family !== undefined) oneOf(look.family, "look.family", FAMILIES);
+      if (look.ground !== undefined) oneOf(look.ground, "look.ground", GROUNDS);
+      if (look.titling !== undefined) oneOf(look.titling, "look.titling", TITLINGS);
+      if (look.mark !== undefined) oneOf(look.mark, "look.mark", MARKS);
       bool(look.dark, "look.dark");
       const roles = look.roles;
       if (roles !== undefined && !isObject(roles)) shape("look.roles is not an object of role names");
@@ -487,6 +506,9 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
       }
     }
   }
+
+  // ---- a pinned repo: what the system gives the look, said so no role is on a fallback unseen ----
+  if (final) for (const line of list(systemNotes)) if (text(line)) note(NOTES.SYSTEM, line);
 
   // ---- coverage both ways, through the shared checker ----
   if (planOk) {
@@ -558,8 +580,10 @@ export const findingLine = (kind, f) => `${kind}: ${f.code}: ${f.message}`;
 /**
  * A new deck over a plan: a title slide and one stub slide per beat, the last
  * beat's being the close (a deck ends on its ask or its point, so no beat is
- * cited by two stubs). That is beats + 1 slides. Titles start as the beat's
- * summary; the rest is left for the words-only stop.
+ * cited by two stubs). That is beats + 1 slides. Only the last is a close: a
+ * beat before it whose function suggests a close first (a call that a reward
+ * follows) takes its next suggestion. Titles start as the beat's summary; the
+ * rest is left for the words-only stop.
  * @param {object} plan The parsed plan.
  * @param {{ name: string, light?: boolean, targets?: string[], delivery?: string, minutes?: number | null, aspect?: string }} options
  */
@@ -572,7 +596,7 @@ export function newDeck(plan, { name, light = false, targets = ["web"], delivery
     slide({ id: free("title"), beats: [], frame: "title", title: text(plan.title) ? plan.title : name, treatment: "title" }),
     ...beats.map((b, i) => slide({
       id: b.id, beats: [b.id], title: typeof b.summary === "string" ? b.summary.replace(/\.$/, "") : "",
-      treatment: i === beats.length - 1 ? "close" : list(own(SUGGESTED, b.function))[0] ?? "statement",
+      treatment: i === beats.length - 1 ? "close" : list(own(SUGGESTED, b.function)).find((t) => t !== "close") ?? "statement",
     })),
   ];
   // An even share of the room the clock leaves, in whole seconds; a minute a slide when there is no clock.
@@ -581,6 +605,37 @@ export function newDeck(plan, { name, light = false, targets = ["web"], delivery
   const deck = { schema: 1, plan: plan.name, medium: "deck", name, path: light ? "light" : "full", status: "outline", targets, delivery, aspect };
   if (isNumber(minutes)) deck.minutes = minutes;
   return Object.assign(deck, { omits: [], bound: boundOf(plan), slides });
+}
+
+/**
+ * Which beats to put on one slide when a title and a stub per beat would pass
+ * the slide limit of the plan's contract: pairs of neighbouring beat ids, as
+ * many as the deck is over by, no beat in two. The pair that lands the close
+ * comes first (the last two beats, when both could close a deck), then
+ * neighbours that do the same work, from the end, then whatever neighbours
+ * are left, from the end. Fewer pairs than asked when the beats run out; none
+ * within the limit.
+ * @param {object} plan The parsed plan.
+ * @param {number | undefined} limit contract.limits.slides
+ * @returns {string[][]}
+ */
+export function foldSuggestions(plan, limit) {
+  const beats = list(plan?.beats).filter((b) => isObject(b) && typeof b.id === "string");
+  if (!isNumber(limit)) return [];
+  const over = beats.length + 1 - limit;
+  if (over <= 0) return [];
+  const closes = (b) => list(own(SUGGESTED, b.function)).includes("close");
+  const pairs = [], used = new Set();
+  const take = (i) => {
+    if (pairs.length >= over || i < 0 || i + 1 >= beats.length || used.has(i) || used.has(i + 1)) return;
+    used.add(i); used.add(i + 1);
+    pairs.push([beats[i].id, beats[i + 1].id]);
+  };
+  const end = beats.length - 2;
+  if (end >= 0 && closes(beats[end]) && closes(beats[end + 1])) take(end);
+  for (let i = end; i >= 0; i--) if (typeof beats[i].function === "string" && beats[i].function === beats[i + 1].function) take(i);
+  for (let i = end; i >= 0; i--) take(i);
+  return pairs;
 }
 
 /** The words-only plan, one row per slide: number, title, treatment, tier, seconds, seen, said. */
