@@ -120,7 +120,8 @@ function ArtMark({ x, y, mark }: { x: number; y: number; mark: string }) {
 /**
  * Two lists as two columns on the grid, with no card round either. What the
  * lists share is set in full ink and joined across the gutter by hairlines
- * that meet at one tie, and the tie carries the slide's one accent. The
+ * that meet at one tie, and the tie carries the slide's one accent. Two
+ * lists that share nothing are both set in full ink: nothing is quieter. The
  * second side, and the wires with it, arrive on the first step when the
  * slide has one.
  */
@@ -138,7 +139,7 @@ export function CompareBlock({ block }: { block: Of<"compare"> }) {
   const ys = pairs.flatMap(([l, r]) => [y(l), y(r)]);
   const lo = Math.min(...ys), hi = Math.max(...ys);
   return (
-    <div className="pt-deck-compare">
+    <div className="pt-deck-compare" data-pt-unpaired={pairs.length ? undefined : ""}>
       <Side side={left} at={0} shared={pairs.map((p) => p[0])} />
       <Step at={at} className="pt-deck-compare-gutter">
         {pairs.length ? (

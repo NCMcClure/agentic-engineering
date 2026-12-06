@@ -176,6 +176,7 @@
 .pt-deck .pt-deck-side-items { list-style: none; }
 .pt-deck .pt-deck-side-items > li { display: flex; align-items: center; height: 76px; border-bottom: 1px solid var(--pt-deck-rule); font-size: calc(34px * var(--pt-deck-scale)); letter-spacing: -0.03em; color: var(--pt-deck-ink-3); white-space: nowrap; overflow: hidden; }
 .pt-deck .pt-deck-side-items > li[data-pt-shared] { color: var(--pt-deck-ink); font-weight: 600; }
+.pt-deck .pt-deck-compare[data-pt-unpaired] .pt-deck-side-items > li { color: var(--pt-deck-ink); }
 .pt-deck .pt-deck-side .pt-deck-text { padding-top: 14px; }
 .pt-deck .pt-deck-compare-gutter { min-width: 0; }
 

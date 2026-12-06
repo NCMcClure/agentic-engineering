@@ -18,7 +18,7 @@ import { findLag, resamplePoly } from "../lib/dsp.mjs";
 import { encodePng } from "../lib/png.mjs";
 import { findRoot, loadConfig, runsDir, shotsDir, writeJson } from "../lib/project.mjs";
 import { stack } from "../lib/raster.mjs";
-import { clipOf, collect, frameCaption, lumaPlane, openSequence } from "../lib/sequence.mjs";
+import { clipOf, collect, lumaPlane, openSequence } from "../lib/sequence.mjs";
 import { cellWidth, gridSheet, IMAGE_SUFFIXES, MAX_WIDTH, saveSheet } from "../lib/sheets.mjs";
 import { mono, parseWav, readSound, soundOf } from "../lib/wav.mjs";
 import { signature } from "./video.mjs";
@@ -342,10 +342,11 @@ async function cmdSheet(edit, opts) {
   const dims = [cell, Math.max(2, Math.round((seq.height * cell) / seq.width))];
   const want = [...new Set([...mids.map((m) => m.n), ...joins.flatMap((j) => [Math.max(0, j.before), j.after])])].sort((a, b) => a - b);
   const frames = new Map((await collect(seq, { at: want, dims })).map((f) => [f.index, f]));
-  const tile = (n, label) => ({ img: frames.get(n)?.img, label: `${label}  ${frames.get(n) ? frameCaption(frames.get(n)) : `#${n}`}` });
+  // a label is cut to its tile's width, so the time comes first after the name and the frame number last
+  const tile = (n, label) => ({ img: frames.get(n)?.img, label: `${label} ${(n / fps).toFixed(1)}s #${n}` });
   const parts = [gridSheet(mids.map(({ c, n }) => tile(n, `${c.id} ${c.shot}`)).filter((t) => t.img), { cols, header: `${edit.film}: one tile per clip, its middle frame`, maxWidth: opts.maxWidth })];
   if (joins.length) {
-    const pairs = joins.flatMap(({ j, before, after }) => [tile(Math.max(0, before), `before ${j.to} (${j.type})`), tile(after, `after ${j.to}`)]).filter((t) => t.img);
+    const pairs = joins.flatMap(({ j, before, after }) => [tile(Math.max(0, before), `${j.type} to ${j.to}`), tile(after, `in ${j.to}`)]).filter((t) => t.img);
     parts.push(gridSheet(pairs, { cols: pairCols, header: "every cut: the frame before it and the frame after", maxWidth: opts.maxWidth }));
   }
   const file = saveSheet(stack(parts, false), path.resolve(opts.out ?? path.join(edit.runDir, "sheet.png")));

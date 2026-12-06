@@ -80,20 +80,29 @@ function sourceOf(seq, dims) {
 
 // ---- the sheet ---------------------------------------------------------------------------------
 
-/** The fitted motion as arrows over a dimmed frame: what the model says each place does into the next analysed frame. */
-function motionTile({ img, model }) {
+/** Where a tile draws its arrows, and what the model says each of those places does: [x, y, dx, dy]. */
+function motionGrid({ img, model }) {
+  const { width: w, height: h } = img, step = Math.max(10, Math.floor(w / 9)), cx = (w - 1) / 2, cy = (h - 1) / 2, at = [];
+  if (model) for (let y = step >> 1; y < h; y += step) for (let x = step >> 1; x < w; x += step) {
+    const X = x - cx, Y = y - cy;
+    at.push([x, y, model.a * X - model.b * Y + model.tx, model.b * X + model.a * Y + model.ty]);
+  }
+  return { step, at, top: Math.max(0, ...at.map((p) => Math.hypot(p[2], p[3]))) };
+}
+
+/**
+ * The fitted motion as arrows over a dimmed frame: what the model says each place does into the next analysed
+ * frame. `reach` is the longest arrow among the shot's tiles, so one scale holds across them: a frame where the
+ * camera has barely started shows short arrows, not its own noise drawn full length.
+ */
+function motionTile({ img, model }, reach) {
   const { width: w, height: h } = img, k = Math.max(1, Math.round(480 / w)), out = canvas(w * k, h * k);
   for (let y = 0; y < h * k; y++) for (let x = 0; x < w * k; x++) {
     const i = (Math.floor(y / k) * w + Math.floor(x / k)) * 3, o = (y * w * k + x) * 3;
     out.data[o] = out.data[o + 1] = out.data[o + 2] = Math.round((img.data[i] * 0.2126 + img.data[i + 1] * 0.7152 + img.data[i + 2] * 0.0722) * 0.55);
   }
   if (!model) return out;
-  const step = Math.max(10, Math.floor(w / 9)), cx = (w - 1) / 2, cy = (h - 1) / 2, at = [];
-  for (let y = step >> 1; y < h; y += step) for (let x = step >> 1; x < w; x += step) {
-    const X = x - cx, Y = y - cy;
-    at.push([x, y, model.a * X - model.b * Y + model.tx, model.b * X + model.a * Y + model.ty]);
-  }
-  const top = Math.max(...at.map((p) => Math.hypot(p[2], p[3])));
+  const { step, at, top: own } = motionGrid({ img, model }), top = Math.max(own, reach ?? 0);
   const gain = top > 0.05 ? (0.8 * step) / top : 0;
   for (const [x, y, dx, dy] of at) {
     if (Math.hypot(dx, dy) * gain < 1.5) drawLine(out, x * k - 1, y * k, x * k + 1, y * k, DIM, 3);
@@ -126,7 +135,8 @@ function curveTile(seg, width, height) {
 function studySheet(result, { name, maxWidth }) {
   const items = [];
   for (const seg of result.segments) {
-    const tiles = seg.shown.slice(0, 3).map((s) => ({ img: motionTile(s), label: `shot ${seg.n}  #${s.index}  ${s.model ? "fitted motion" : "not measured"}` }));
+    const shown = seg.shown.slice(0, 3), reach = Math.max(0, ...shown.map((s) => motionGrid(s).top));
+    const tiles = shown.map((s) => ({ img: motionTile(s, reach), label: `shot ${seg.n}  #${s.index}  ${s.model ? "fitted motion" : "not measured"}` }));
     while (tiles.length < 3) tiles.push({ img: canvas(8, 8) });
     const size = tiles[0].img;
     const plot = seg.status === "measured" ? { img: curveTile(seg, Math.max(360, size.width), Math.max(240, size.height)), label: `shot ${seg.n}  ${seg.kind}`, colour: HUE.yellow }
@@ -134,7 +144,7 @@ function studySheet(result, { name, maxWidth }) {
     items.push(...tiles, plot);
   }
   const header = `study  ${name}  ${result.shots.length} shot${result.shots.length === 1 ? "" : "s"}, ${result.cuts.length} cut${result.cuts.length === 1 ? "" : "s"}`;
-  return gridSheet(items, { cols: 4, header, maxWidth, footer: ["arrows: the fitted camera motion into the next analysed frame, longest drawn one grid step. curves: measured in ink, fitted in yellow"] });
+  return gridSheet(items, { cols: 4, header, maxWidth, footer: ["arrows: the fitted camera motion into the next analysed frame, to one scale across a shot, its longest drawn one grid step. curves: measured in ink, fitted in yellow"] });
 }
 
 // ---- the command -------------------------------------------------------------------------------
