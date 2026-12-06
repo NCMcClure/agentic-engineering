@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { accept, sealOf, skeleton, STRUCTURES } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
-import { ERRORS, FAMILIES, GROUNDS, LIMITS, MARKS, NOTES, SUGGESTED, TITLINGS, boundOf, checkDeck, foldSuggestions, ghostTitles, newDeck, passSentence, planRows } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
+import { ERRORS, FAMILIES, GROUNDS, LIMITS, MARKS, MECHANISM, NOTES, SUGGESTED, TITLINGS, boundOf, checkDeck, foldSuggestions, ghostTitles, newDeck, passSentence, planRows } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
 import { SUBCOMMANDS, run } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/deck.mjs";
 import { COMMANDS } from "../../../plugins/agentic-engineering/skills/docs/scripts/pt.mjs";
 import { REPO, runNode, tempDir, write } from "./helpers.mjs";
@@ -309,6 +309,98 @@ test("notes are printed and never fail: each one on a deck that passes", () => {
   assert.equal(open.ok, true, "a deck over a drafted plan still passes its own check");
   notes(open, NOTES.PLAN_OPEN);
   notes(open, NOTES.PROPOSED);
+});
+
+/** The worked example retold as an explainer: the same six beats, two of them a mechanism (a build and its aha). */
+function explainerPlan() {
+  return acceptedPlan((raw) => {
+    raw.structure = "explainer";
+    raw.storylines[0].structure = "explainer";
+    ["hook", "misconception", "build", "aha", "apply", "recap"].forEach((fn, i) => { raw.beats[i].function = fn; });
+  });
+}
+/** A figure stepped through three beats on the slide that serves the build beat. */
+const stepped = (d, steps) => {
+  const s = slide(d, "last-increase");
+  Object.assign(s, { treatment: "figure", blocks: [{ kind: "figure", name: "seat-cost", beats: ["whole", "cost", "gap"] }] });
+  if (steps === undefined) delete s.steps; else s.steps = steps;
+};
+
+test("a deck of five content slides or more with a mechanism beat and nothing that moves is a note, never a failure", () => {
+  // The functions that count are ones the treatment table gives a figure to.
+  assert.ok(MECHANISM.length >= 4);
+  for (const fn of MECHANISM) assert.ok(SUGGESTED[fn].includes("figure"), `${fn} is suggested a figure`);
+  for (const fn of ["answer", "support", "evidence", "risk", "ask", "call", "recap"]) assert.ok(!MECHANISM.includes(fn), `${fn} states, and is not asked`);
+  assert.equal(LIMITS.figureFrom, 5);
+
+  const plan = explainerPlan();
+  for (const stage of ["plan", "final"]) {
+    const result = checkDeck(goodDeck(plan), plan, { stage });
+    notes(result, NOTES.FIGURE_NONE);
+    assert.deepEqual(result.errors, [], "a note, so the check still passes");
+    assert.equal(result.pass, PASS);
+    const found = result.notes.find((f) => f.code === NOTES.FIGURE_NONE);
+    assert.match(found.message, /and last-increase, who-stays serve build, aha beats/, "it names the slides whose beats are a mechanism");
+    assert.doesNotMatch(found.message, FORBIDDEN);
+  }
+  const absent = (result, why) => assert.ok(!codes(result.notes).includes(NOTES.FIGURE_NONE), why);
+  // Absent: an answer-first deck has no mechanism beat to ask about.
+  absent(checkDeck(goodDeck(), acceptedPlan()), "no beat of the plan is a mechanism");
+  // Absent: one slide is a figure, or a clip, by its treatment at the plan stage and by a block at the final one.
+  for (const treatment of ["figure", "clip"]) {
+    const deck = goodDeck(plan);
+    slide(deck, "who-stays").treatment = treatment;
+    absent(checkDeck(deck, plan, { stage: "plan" }), `a ${treatment} slide is planned`);
+  }
+  const drawn = goodDeck(plan);
+  stepped(drawn);
+  absent(checkDeck(drawn, plan), "a figure block is on a slide");
+  // Absent: under five content slides the deck is too short to be asked.
+  const short = goodDeck(plan);
+  short.slides = short.slides.filter((s) => !["the-answer", "the-risk"].includes(s.id));
+  short.omits = [{ beat: "the-answer", why: "Said on the title slide." }, { beat: "the-risk", why: "Taken in questions." }];
+  absent(checkDeck(short, plan), "four content slides");
+});
+
+test("a figure slide's steps that are not one per beat after the first are a note", () => {
+  const plan = explainerPlan();
+  const at = (steps, options) => { const deck = goodDeck(plan); stepped(deck, steps); return checkDeck(deck, plan, options); };
+  for (const steps of [3, 0, 5]) {
+    const result = at(steps);
+    notes(result, NOTES.FIGURE_STEPS);
+    assert.deepEqual(result.errors, [], "a note, so the check still passes");
+    assert.equal(result.pass, PASS);
+    const found = result.notes.find((f) => f.code === NOTES.FIGURE_STEPS);
+    assert.equal(found.slide, "last-increase");
+    assert.match(found.message, new RegExp(`steps is ${steps}\\b.*3 beats.*2 steps`));
+  }
+  const absent = (result, why) => assert.ok(!codes(result.notes).includes(NOTES.FIGURE_STEPS), why);
+  absent(at(2), "three beats take two steps: the first beat is the slide as it arrives");
+  absent(at(undefined), "with no steps the deck counts them from the beats itself");
+  absent(at(3, { stage: "plan" }), "blocks are not read at the plan stage");
+  // A figure held at one beat, or left to play, has no reveals to count.
+  const held = goodDeck(plan);
+  stepped(held, 0);
+  slide(held, "last-increase").blocks = [{ kind: "figure", name: "seat-cost", beat: "cost" }];
+  absent(checkDeck(held, plan), "one beat held");
+});
+
+test("check prints the two figure notes and still exits 0", async (t) => {
+  const plan = explainerPlan();
+  const none = repoWith(t, { plan, deck: goodDeck(plan) });
+  const asked = await deck(none, ["check", NAME]);
+  assert.equal(asked.code, 0);
+  assert.match(asked.out, /^note: figure-none: no slide is a figure or a clip/m);
+  assert.equal(asked.out.trim().split("\n").at(-1), PASS);
+
+  const off = goodDeck(plan);
+  stepped(off, 3);
+  const dir = repoWith(t, { plan, deck: off });
+  const counted = await deck(dir, ["check", NAME]);
+  assert.equal(counted.code, 0);
+  assert.match(counted.out, /^note: figure-steps: slide 'last-increase': steps is 3/m);
+  assert.doesNotMatch(counted.out, /figure-none/);
+  assert.equal(counted.out.trim().split("\n").at(-1), PASS);
 });
 
 test("every beat function the shared checker knows has suggested treatments", () => {

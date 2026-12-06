@@ -11,7 +11,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { parseFrontmatter } from "../../lib.mjs";
 import { STRUCTURES, checkPlan, planStates } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
-import { ERRORS, LIMITS, NOTES, SUGGESTED, TREATMENTS, checkDeck, newDeck, passSentence } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
+import { ERRORS, LIMITS, MECHANISM, NOTES, SUGGESTED, TREATMENTS, checkDeck, newDeck, passSentence } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
 import { FINDINGS } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck-pptx.mjs";
 import { SUBCOMMANDS } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/deck.mjs";
 import { COMMANDS } from "../../../plugins/agentic-engineering/skills/docs/scripts/pt.mjs";
@@ -208,6 +208,34 @@ test("docs present route: the example in plan.md is a plan and a deck that pass 
   assert.match(pptx, /\| PDF only \| 0 \|/);
   assert.match(pptx, /\| Page pictures \| 0 \|/);
   assert.match(pptx, /Never turn "not run" into "passed"/);
+});
+
+test("docs present route: a figure is planned with the words, built by the figure route, and shot at every reveal", () => {
+  const address = "`/agentic-engineering:docs figure`";
+  const step = (n) => route.text.slice(route.text.indexOf(`## ${n}. `), route.text.indexOf(`## ${n + 1}. `));
+  assert.ok(step(2).includes(address), "the plan the person says yes to names the figures");
+  assert.match(step(2), /so the yes below covers it/);
+  assert.ok(step(5).includes(address), "step 5 builds each through the figure route");
+  assert.match(step(5), /stops with the person are neither skipped nor repeated here/);
+  assert.match(step(5), /a `figure` block whose `beats` are the slide's reveals/);
+  assert.match(step(5), /`P still <figure>` first, and a stepped figure's last beat copied in by hand \(`references\/pptx\.md`\)/);
+  assert.match(step(6), /Shoot a figure slide at every reveal \(`--steps`\)/);
+  const outline = ref("outline.md");
+  assert.match(outline, /^## What should move$/m);
+  const section = outline.slice(outline.indexOf("## What should move"), outline.indexOf("## Tiers"));
+  assert.match(section, /`\/agentic-engineering:docs\s+figure`/, "the test is the figure route's, named by address");
+  assert.ok(fs.existsSync(path.join(REFS, "..", "..", "figure", "references", "lenses.md")), "the lens questions it points at");
+  assert.match(section, /`\.\.\/\.\.\/figure\/references\/lenses\.md`/);
+  for (const word of ["mechanism", "process", "change over time", "flow", "structure"]) assert.match(section, new RegExp(`\\*\\*${word}\\*\\*`), word);
+  for (const field of ["notes.seen", "steps", "tier", "claim"]) assert.match(section, new RegExp(`^\\| [^|]*\`${field.replace(".", "\\.")}\` \\|`, "m"), field);
+  // The note the section quotes is the checker's, with the functions it reads.
+  assert.ok(section.includes(`\`${NOTES.FIGURE_NONE}\``) && section.includes(`\`${NOTES.FIGURE_STEPS}\``));
+  for (const fn of MECHANISM) assert.ok(section.includes(`\`${fn}\``), `the section names ${fn}`);
+  // What the .pptx reference says about a beat's still is what the builder and the stills command do.
+  const pptx = ref("pptx.md");
+  assert.match(pptx, /^## A figure held at a beat$/m);
+  assert.match(pptx, /^P still <figure> --beat <id> --out \S+$/m);
+  assert.match(pptx, /`<figure>\.<id>\.light\.png`/);
 });
 
 test("docs present route: no em-dash and no emoji in the route, its references, or the agents it touches", () => {

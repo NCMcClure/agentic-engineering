@@ -200,6 +200,7 @@ strength.
 - The plan: `plan-not-accepted`, `beat-proposed`, `plan-limit`
 - Drift since the deck was bound: `bound-changed`, `bound-gone`, `bound-new`, `unbound`
 - Judgment calls: `tier-mix`, `beats-many`, `treatment-fit`, `said-long`, `lead-missing`, `section-blocks`, `code-long`
+- Figures: `figure-none` (five content slides or more, a beat that is a mechanism, and nothing that moves: `outline.md` has the question), `figure-steps` (a slide's `steps` are not one fewer than the beats its `figure` block holds)
 - Sources, media and the pin: `claim-needs-source`, `media-unserved`, `pin-unread`, `system-look`
 
 A drift note means a beat changed under the slides: read those slides against

@@ -51,7 +51,7 @@ so neither replaces the deliverable's.
 | `table` | a native table |
 | `chart` | a native chart: bar, line or pie |
 | `image` | a picture, with `alt` (or the slide's `seen`) as its description |
-| `figure` | the figure's still, light or dark as the look is. One held at a beat takes `<figure>.<beat>.light.png` from the stills folder when it is there (`P still <figure> --beat <id> --out <dir>` takes the frame; save it under that name), and the hero still with a note (`figure-beat-still`) when it is not |
+| `figure` | the figure's still, light or dark as the look is. One held at a beat, or stepped through `beats` (the file is written fully built, so the last of them), takes `<figure>.<beat>.light.png` from the stills folder when it is there, and the hero still with a note (`figure-beat-still`) when it is not: "A figure held at a beat", below, has the two steps that put it there |
 | `clip` | its poster frame |
 | `notes.said` | the slide's speaker notes |
 | `steps` | nothing: every slide is written fully built |
@@ -62,6 +62,24 @@ still, a missing image or poster, a chart type the builder does not write,
 or a chart value below 0 stops the build with nothing written
 (`figure-still-missing`, `image-missing`, `chart-type`, `chart-negative`): a
 file with a hole where its evidence should be is worse than no file.
+
+## A figure held at a beat
+
+A slide that steps a figure through `beats` ends on the last of them, and a
+.pptx shows every slide as it ends. So the file needs a still of that one
+beat (of `beat`, on a slide held at one), and `P still` cannot name it: with
+`--beat` it writes `<figure>.light.png` and `<figure>.dark.png`, the hero
+still's own names. Take the frame somewhere else, then copy it in by hand:
+
+```
+P still <figure> --beat <id> --out .agents/picture-this/drafts/decks/<name>/beat
+```
+
+Copy `<figure>.light.png` from that folder to the repo's stills folder as
+`<figure>.<id>.light.png`, and the dark file likewise. Without `--out` the
+command would replace the hero still, which the README shows. A still is
+taken with the figure's captions on, so the picture in the file carries a
+caption the web slide does not: check that it does not repeat the title.
 
 A table or a chart always goes in as the real object, since the person
 cannot correct a number in a picture of one. The file check fails a

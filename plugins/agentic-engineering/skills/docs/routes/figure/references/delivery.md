@@ -1,7 +1,8 @@
 # Delivery
 
 A figure ends up in three places: live in a page, held for a reader who asked
-for less motion, and as a picture in a README. One component serves all three.
+for less motion, and as a picture in a README. One component serves all three,
+and a slide as well.
 
 `P` below is `../../..` from the directory this file is in: the picture-this
 area. This file is read by path, so nothing fills a plugin variable in for it.
@@ -64,6 +65,36 @@ Things to know:
   `--pt-font-mono` on the page to the site's mono face.
 - **Width**: a figure fills its column, up to its drawn size. Below about
   520 px it scrolls sideways and does not shrink its words.
+
+## On a slide
+
+A figure made for a deck is the same component and the same model. Three
+things differ, and each is cheaper to plan in the model than to fix after
+the pick, so settle them at step 1.
+
+- **Its beats are the speaker's reveals.** The slide holds one beat per
+  reveal and moves on when the speaker does, so nobody watches the motion
+  between two beats: each beat has to stand as a held frame. Write the
+  beats so that the middle of each, where a beat is read, shows what the
+  speaker is saying at that moment. A beat that only makes sense in motion
+  is wrong for a talk.
+- **Its text is sized for a room.** The deck scales its stage whole and lets
+  nothing under 16 stage pixels, and the slide's layout gives the figure
+  less than the full stage. Use fewer labels, set larger, and check them
+  in the deck's own pictures, not in the figure's sheet.
+- **It is placed, not exported.** The deck route,
+  `/agentic-engineering:docs present`, puts a landed figure on a slide by
+  name, with a `figure` block that lists the beats in the order they are
+  revealed. No GIF is made for it: a GIF loops under the speaker and cannot
+  be held.
+
+The slide draws the figure with captions and controls off, because its
+title and the speaker carry the words. So the claim is the slide's title,
+and no caption may hold a fact the picture does not show.
+
+A deck sent as a .pptx shows a still. `still <name>` takes the hero frame
+for it, and a figure stepped through beats needs a still of its last beat
+too; the deck route's .pptx reference says where that file goes.
 
 ## A figure drawn in 3D
 

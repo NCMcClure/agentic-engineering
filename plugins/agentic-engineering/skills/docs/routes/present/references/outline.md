@@ -106,6 +106,67 @@ A `table` or `chart` is for comparing values the audience will read, a
 which moves. A list is `points` only when the items are parallel; steps in an
 order are `steps`.
 
+## What should move
+
+Ask this of every slide while the plan is still words, because a figure
+nobody planned is never built: the stub's treatment stands, and a mechanism
+ends up as a numbered list.
+
+A slide earns a figure of its own when its beat is one of five things, and
+seeing it move would do what a sentence cannot:
+
+- a **mechanism**: how a thing works, part acting on part;
+- a **process**: what a piece of work passes through, in order;
+- a **change over time**: a level that rises, a queue that drains;
+- a **flow** between parts: what travels, and where it goes;
+- a **structure** the audience must hold in their head for the slides after.
+
+It does not earn one when the beat is a fact, a number, an ask, or a list of
+parallel points. Those are read faster than they are watched, and a figure
+there is decoration with a build time.
+
+The test belongs to the route that will build it, `/agentic-engineering:docs
+figure`. Answer the four questions that open its
+`../../figure/references/lenses.md` (from this file's folder) for the beat.
+If "what happens?" has a verb and "why can the reader not already see it?"
+has an answer, the slide is a figure. If neither comes, it is not.
+
+Plan the figure in words here, so the person's yes covers it:
+
+| Field | What to write | Why |
+|---|---|---|
+| its `treatment` | `figure` | the plan names which slides move before anything is built |
+| its `notes.seen` | what the figure shows, and what moves in it | it is the figure route's brief |
+| its `steps` | one fewer than the figure's beats: it arrives on its first beat and each reveal holds the next | the speaker drives it, and `figure-steps` notes a count that does not match |
+| its `tier` | `showcase`, so at most three in a deck, spent on the beats the next section names | a bespoke figure is the most designed slide a deck has |
+| the model's `claim` | the slide's title, or its beat's `summary` | the figure and the slide then argue one point |
+
+A fourth mechanism is a `steps` slide, or a figure already in the repo held
+at one beat, which is `enhanced`.
+
+A figure for a live talk differs from one for a README in three ways. Say
+each in `seen`, because the figure route plans for them from its model on:
+
+- **The speaker drives it.** Each beat is held until the next reveal, so
+  each has to stand as a frame. A loop running under a speaker pulls the
+  room's eyes off what is being said.
+- **Its labels are read from the back of a room.** They clear the deck's
+  type floor (`look.md`) at the size the layout gives the figure, which
+  means fewer and larger labels than a page takes.
+- **Captions and controls are off.** The slide's title and the speaker carry
+  the words, and a caption under them says it a third time.
+
+A pre-read has nobody talking, so it wants the opposite: the loop, and the
+figure's captions. Leave `beats` off and the figure plays while its slide is
+open. A `figure` block draws no captions, so put what each beat says on the
+slide as prose, or make the slide a bespoke one that passes `captions` to
+`Embed`. In a PDF or a .pptx nothing moves: there the page shows one still.
+
+`P deck check` notes a deck of five content slides or more that serves a
+`what-could-be`, `build`, `aha`, `explore`, `reveal` or `new-model` beat
+and holds no figure and no clip (`figure-none`). It is a question, never a
+quota: a deck with no mechanism in it needs no figure.
+
 ## Tiers
 
 Design effort is not spread evenly, because attention is not. A tier says how

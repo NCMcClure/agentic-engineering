@@ -46,6 +46,18 @@ for (const skill of skills) {
   });
 }
 
+test("docs figure routes: a figure for a slide is planned from the model on and placed by the present route", () => {
+  const address = "`/agentic-engineering:docs present`";
+  assert.ok(fs.existsSync(path.join(PLUGIN, "routes", "present", "ROUTE.md")));
+  const deliver = visualize.text.slice(visualize.text.indexOf("## 7. Deliver"), visualize.text.indexOf("## Changing a figure"));
+  assert.ok(deliver.includes(address), "the route names the present route where delivery is decided");
+  assert.match(deliver, /its beats are the speaker's reveals, so each must stand as a\s+held frame; its text is sized for a room/);
+  const delivery = read("routes/figure/references/delivery.md");
+  assert.match(delivery, /^## On a slide$/m);
+  assert.ok(delivery.includes(address));
+  assert.match(delivery, /a `figure` block that lists the beats/);
+});
+
 test("docs figure routes: every plugin-root path named in a document exists", () => {
   for (const file of markdown) {
     for (const p of read(file).split("\n").flatMap((line) => pluginRootPaths(line)).filter((p) => !p.placeholder)) {

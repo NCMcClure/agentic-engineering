@@ -118,6 +118,16 @@ export const SUGGESTED = freeze({
   signpost: ["statement", "quote", "figure", "clip", "points"],
 });
 
+/**
+ * Beat functions whose slide shows how something works or how it changes: a
+ * piece added to a model, the pieces clicking, the same thing changed, the
+ * ground walked, what the walk found, the other way to see it. Each is
+ * SUGGESTED a figure. The functions that state a fact, give a reason or ask
+ * (answer, support, evidence, ask and the rest) are left out although some
+ * may take a figure: asked of every deck, the question would be noise.
+ */
+export const MECHANISM = freeze(["what-could-be", "build", "aha", "explore", "reveal", "new-model"]);
+
 export const LIMITS = freeze({
   name: 40, id: 32,
   /** A content slide's title: at least this many words, at most this many characters. */
@@ -138,6 +148,8 @@ export const LIMITS = freeze({
   beatsPerSlide: 2, wordsPerMinute: 150,
   /** Notes: the tier mix a deck aims at, how far a share may drift, and the fewest content slides it is read on. */
   tierMix: { standard: 0.6, enhanced: 0.3, showcase: 0.1 }, tierSlack: 0.2, tierFrom: 5,
+  /** A note: the fewest content slides a deck with nothing that moves is asked about its MECHANISM beats on. */
+  figureFrom: 5,
 });
 
 /** Codes of findings that fail the check. */
@@ -195,6 +207,8 @@ export const NOTES = freeze({
   SECTION_BLOCKS: "section-blocks", // a section slide that carries blocks, so it is held to the content rules
   CODE_LONG: "code-long",           // a code block of more than LIMITS.codeLines lines
   MEDIA_UNSERVED: "media-unserved", // a web deck's media outside the folder the studio serves it from
+  FIGURE_NONE: "figure-none",       // LIMITS.figureFrom content slides or more, a MECHANISM beat served, and no figure or clip anywhere
+  FIGURE_STEPS: "figure-steps",     // a slide's steps are not one per beat, after the first, of the figure block it holds
 });
 
 const KEYS = freeze({
@@ -412,6 +426,12 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
       for (const key of block.kind === "image" ? ["src"] : block.kind === "clip" ? ["src", "poster"] : []) media(block[key], `${label}: ${key}`, id);
     }
     if (total > limits.total) bad(ERRORS.WORDS, `${total} words on the slide: a ${deck.delivery} slide takes ${limits.total}`, id);
+    // A figure stepped through beats: step 0 holds the first, so the reveals are the beats after it.
+    const held = blocks.find((block) => isObject(block) && block.kind === "figure" && Array.isArray(block.beats) && block.beats.length);
+    if (held && Number.isInteger(slide.steps) && slide.steps >= 0 && slide.steps !== held.beats.length - 1) {
+      const needs = held.beats.length - 1;
+      note(NOTES.FIGURE_STEPS, `steps is ${slide.steps} and its figure block holds ${count(held.beats.length, "beat")}: the first beat is the slide as it arrives, so ${count(held.beats.length, "beat")} take ${count(needs, "step")} (${slide.steps < needs ? "the beats past the last step are never shown" : "the last beat is held through the reveals left over"})`, id);
+    }
     const lead = own(LEADS, slide.treatment);
     if (lead && !blocks.some((block) => isObject(block) && lead.includes(block.kind))) note(NOTES.LEAD, `a ${slide.treatment} slide with no ${lead.join(" or ")} block: its layout leads with one`, id);
   }
@@ -555,6 +575,14 @@ export function checkDeck(deck, plan, { stage = "final", dir = null, pin = null,
   if (content.length >= LIMITS.tierFrom) {
     const off = Object.entries(LIMITS.tierMix).filter(([tier, share]) => Math.abs(content.filter((s) => s.tier === tier).length / content.length - share) > LIMITS.tierSlack);
     if (off.length) note(NOTES.TIER_MIX, `the tiers run ${TIERS.map((t) => `${content.filter((s) => s.tier === t).length} ${t}`).join(", ")}: a deck aims at about ${Object.entries(LIMITS.tierMix).map(([t, s]) => `${Math.round(s * 100)} percent ${t}`).join(", ")}`);
+  }
+
+  // ---- nothing moves: a deck with a mechanism to show and no figure or clip to show it ----
+  const moves = (s) => ["figure", "clip"].includes(s.treatment) || (final && list(s.blocks).some((block) => isObject(block) && ["figure", "clip"].includes(block.kind)));
+  if (main.filter(isContent).length >= LIMITS.figureFrom && !slides.some(moves)) {
+    const fnsOf = (s) => list(s.beats).map((b) => beatsById.get(b)?.function).filter((fn) => MECHANISM.includes(fn));
+    const asked = main.filter((s) => isContent(s) && fnsOf(s).length);
+    if (asked.length) note(NOTES.FIGURE_NONE, `no slide is a figure or a clip, and ${asked.map((s) => s.id).join(", ")} ${asked.length === 1 ? "serves" : "serve"} ${[...new Set(asked.flatMap(fnsOf))].join(", ")} beats: where a beat is a mechanism, a process or a change, ask whether a figure the speaker steps through would show what its words cannot`);
   }
 
   // ---- drift: the beats the deck was bound to ----
