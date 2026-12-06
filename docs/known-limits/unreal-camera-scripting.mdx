@@ -1,0 +1,55 @@
+---
+title: Unreal camera scripting
+description: What Unreal 5.8.3 Sequencer scripting does and refuses, as measured.
+tags: [known-limits, unreal, sequencer, camera, video]
+---
+
+The video route drives Unreal's Sequencer from Python, so what that scripting does was measured first: on 2026-12-05, on Unreal Engine 5.8.3 under Windows 11, in a scratch map and content folder of a real project. An agent drove the editor through its MCP server and through the command-line editor, applied one acceptance move (four seconds at 24 frames a second, with three bezier segments, a yaw, a focal-length change and a focus pull), read every channel back on all 97 frames, and rendered it. The plugin's own script has not run in the editor yet.
+
+## How it was measured
+
+Two probes ran on the same day, on the same workstation and build. Each finding below names the probe it came from.
+
+| Probe | What it used | What it covered |
+|---|---|---|
+| 1 | The open editor, through its MCP server and a tool of the project's own that runs an editor Python file; the command-line editor for renders | Every Sequencer call the route uses, tangents and weights, the axis conventions, the acceptance move, previews, finals, and determinism |
+| 2 | Stock engine Python and stock toolsets only, never the project's tool; the editor closed for build, verify, and render | The closed-editor path end to end, argument quoting, yaw past a full turn, roll checked by a rendered frame, what the stock toolsets reach, and the render queue |
+
+## What holds
+
+| Finding | What was measured | Probe |
+|---|---|---|
+| A bezier segment is exact through weighted tangents | Every segment of the acceptance move was reproduced in exact form. Largest error over 97 frames: 1.39e-7 m in position, 2.21e-6 mm in focal length, 3.01e-7 m in focus. A tangent is in value per tick; a weight's time part is seconds times the tick resolution over 60000. With weights in plain seconds the first attempt was off by 0.098 m and 4.76 mm. | 1 |
+| Yaw stays unwrapped past a full turn | A neutral yaw of 0 to 540 degrees was stored as -540 after save and reload, linear and eased alike. The linear camera turned -5.625 degrees every frame, summing to -540, with no flip. Only the actor's rotator wraps when read back (90, -45, 180 at 2, 3, 4 s), so the read-back samples the channel. | 2 |
+| `Rotation.X = -roll` | Neutral roll +10 gave world up (0, -0.173648, 0.984808) with the camera's right side raised. In a rendered frame the horizon sat higher on the left, which is what the neutral convention asks of positive roll. | 2 |
+| The editor can stay closed throughout | Build 9.9 s, verify in a second process 9.9 s, render 13.4 to 15.4 s with exit 0 and 97 frames, for a possessable and a spawnable camera. The render matched probe 1's in-editor render to a mean of 0.10 to 0.12 of 255. A spawnable's lens is keyable only by spawning it through a sequence player and binding the spawned component; four other ways failed. | 2 |
+| A render can leave the person's queue alone | A queue object of the script's own rendered its job; a job already in the editor's queue stayed enabled, unconsumed, and unrendered before, during, and after. | 2 |
+| A preview takes a few seconds | 97 frames at 640 by 360 and one sample from the open editor: 2.0 s to JPEG, 2.3 s to PNG, 3.7 s to MP4 (5.5 s the first time in a session). From the command line the same preview took 14.4 s, and 20.3 s with the editor open beside it. | 1 |
+| A command-line render's exit code is usable | Exit 0 when it rendered, 3 for a sequence that does not exist. | 1 |
+
+## What refuses or misleads
+
+| Finding | What was measured | Probe |
+|---|---|---|
+| The Python commandlet's exit code is not usable | It returned 1 on success in this project (two unrelated load errors were counted) and -1 both on an exception and on the script's own `sys.exit(3)`. `-ExecutePythonScript` returned 0 even when the script raised. The result file is the only truth. | 1, 2 |
+| An argument may not contain a space | The engine finds the script file, then splits the rest of `-script=` on spaces with no quote handling. None of the nine quoting forms tried carried a space; percent-encoding the paths and decoding them in the script did, and so did environment variables. The script's own path may hold a space. | 2 |
+| Git Bash breaks a render line | It rewrites an argument that starts `/Game/` into a file path; the engine exits 0 after about 3 s and writes nothing. | 1 |
+| No stock MCP tool runs a Python file or sets tangents | Of 871 tools in 60 toolsets, none runs a console command or a Python file, and the sandboxed scripting toolset refuses to import `unreal`. The stock keyframing tool takes an interpolation name only: no tangent, weight, or sub-frame, and it accepted the made-up name `bogus` as success. With the editor open, Python is reached only through the console box by UI automation, or through remote execution, which is off by default. | 1, 2 |
+| Camera-cut blends are not reachable from Python | Setting `can_blend` fails and `bCanBlend` is protected. Overlapping two cut sections with eases succeeded as calls, but the view held the first camera, then jumped. | 1 |
+| Baking a rig writes zeros | Baking the rail camera returned true and wrote 97 keys of zeros: the bake steps time inside one call, and a rig moves its mount only on the editor's tick. | 1 |
+| Re-creating a possessed actor breaks earlier sequences silently | After a second build re-created the camera actor of the same label, the first sequence's render exited 0 with 97 frames of the default view. Deleting a spawnable's spawn track does the same. | 1, 2 |
+| Lumen makes repeat renders differ | The same job rendered twice differed by up to 5 of 255 in 1 to 17 percent of pixels. Lumen was the only cause found: with `r.Lumen.DiffuseIndirect.Allow 0` and `r.Lumen.Reflections.Allow 0` the renders were identical bit for bit. Auto exposure, motion blur, depth of field, and virtual shadow maps added nothing; warm-up changed the picture itself, by up to 127 of 255 at frame 0. | 1 |
+| Shake is in the view, not the transform | A Perlin shake left the actor and component transforms unchanged at every frame and showed only through the camera's view, so it cannot be keyed as a move. | 1 |
+
+## What was not measured
+
+| Not measured | Why, or what is known instead |
+|---|---|
+| The plugin's own script | The probes proved the calls; `camera_unreal.py` is new code and has not run in the editor, closed or open. A live run on the workstation is owed. |
+| A USD round trip | No USD plugin was enabled in the project, and enabling one would have edited it. |
+| Movie Render Graph | Its classes are present; nothing was rendered through it. |
+| Tracking focus as the renderer used it | Tracking was set up and read back, but the camera's current focus distance read 0 at every time, so the focus the renderer used is unknown. |
+| Quaternion interpolation on a transform section | Off by default, and not switched on. |
+| Remote execution set in Project Settings | It was switched on for one editor run from the command line only. |
+| Determinism in a heavier scene | The scratch scene had no Niagara, texture streaming, moving lights, or translucency. |
+| macOS and Linux | Every measurement here is from Windows 11. |

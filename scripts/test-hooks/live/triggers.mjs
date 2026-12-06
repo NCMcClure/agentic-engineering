@@ -98,6 +98,10 @@ export const TRIGGERS = [
   row("docs", "miro", "Our team Miro board needs a frame showing how this repo's modules fit together. Draw it."),
   // A known miss, 0 of 6 in the baseline: every session called the host's own bundled workflow-authoring skill.
   row("harness", "workflow", "Write me a workflow script for Claude Code that reviews a diff in three parallel passes and then merges what they found."),
+  // In no baseline before the one they were added with.
+  row("writing", "narrative", "I have to send our VP a memo arguing that we retire the legacy billing service. The facts are all here, but the argument is not. Work the storyline out with me first, and hold off on drafting."),
+  row("docs", "present", "Next week I give a ten minute talk to the platform team about why checkout failures dropped. Build me the slides for it."),
+  row("design", "video", "I want a thirty second clip of the new dashboard that opens on a slow camera push toward the screen. Plan the shots and cut it together."),
   row("writing", "calibrate", "Set up my writing voice from scratch: look at how I write and build the profile you will use from now on.", PERSON),
   row("writing", "review", "Show me what the style learning has altered in my profile lately, and take back the most recent alteration.", PERSON),
   // A known miss, 0 of 6 in the baseline: nearly every session answered from the quoted line with no tool call.

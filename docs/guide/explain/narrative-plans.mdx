@@ -1,0 +1,56 @@
+---
+title: Narrative plans
+description: Agree who a piece is for and what it argues before it is drafted.
+tags: [narrative, structure, pitches, talks, fiction]
+---
+
+Before Claude drafts a pitch, a memo, a talk, a script, or a story, the writing area can settle with you what it says: who it's for, what should change for them, the order it makes its case in, and the beats that carry it. You say yes at three stops, and nothing is drafted at length before the last one, so a later rewrite fixes sentences instead of moving the argument. Ask in plain words ("plan this pitch before you write it", "work out the story for my talk"), or type `/agentic-engineering:start-here`.
+
+## What you're asked
+
+Each stop is one thing to agree to, read back to you in plain lines rather than as a file:
+
+| Stop | What you're asked | What a yes does |
+|------|-------------------|-----------------|
+| Who it's for and what should change | One question at a time, each with Claude's suggested answer: the reader, what they should think or do afterward, where the piece ends up, its message in one sentence, and its limits | The agreement is locked, and every fact the piece will state gets listed with where it came from |
+| Which storyline | Two or three storylines that differ in a real way (the structure, what leads, where the ask sits), with the one Claude would pick and why | The structure is set, and the beats are written in it |
+| The plan of beats | The numbered beats, each with what it establishes in one sentence | Drafting, slides, or shots can start, and each part says which beats it serves |
+
+A locked stop stays locked. If something you agreed to changes later, the change is caught and comes back to you as a question, rather than slipping into the piece.
+
+## The structures it offers
+
+Claude first strikes the structures your piece can't support, says why, and offers storylines from what's left:
+
+| Structure | Fits | Doesn't fit |
+|-----------|------|-------------|
+| Answer first | A memo, an update, a recommendation: a reader who decides or acts, and whose time is short | A reader who has to be moved before they'll listen |
+| Contrast | A pitch, a keynote, a launch page: the world as it is against the world as it could be, then a call to cross | A reader who already wants the change, or a present with no facts to show it |
+| Explainer | A tutorial, a technical talk, a data story: a common misreading, built past one step at a time to the moment it clicks | A reader who only needs the result |
+| Two lines | A conference talk or long essay that changes what the reader knows and how they see themselves, side by side | Anything short, since one line starves |
+| Four points of view | Fiction that argues a point through its characters | Non-fiction, or fiction that's a mood rather than an argument |
+
+A reader who decides wants the answer first and the bad news early. A reveal held to the end reads to them as hiding something, so it's the wrong shape for them however well it's written.
+
+## What it won't do
+
+- **Invent tension.** A made-up crisis is a false claim, however much more gripping the piece would be with it.
+- **State an unsourced fact unmarked.** A fact with no source yet is marked as needing one, and listed back to you before the piece goes anywhere.
+- **Call the story good.** Its checks say the plan holds together and every beat is served; whether the piece works is your call.
+
+## From the plan to the piece
+
+- **Prose:** a draft written section by section from the beats, in your own voice.
+- **A deck:** slides built from the same beats, each slide saying which beat it serves.
+- **A film:** shots agreed in words first, each tied to a beat, before anything renders.
+- **A figure:** a beat that's a mechanism to show becomes an animated picture, covered in [Figures](figures.mdx).
+
+## Small asks
+
+A piece that fits one screen, five slides, or half a minute, whose message is already clear and that nothing outside the team rides on, takes the light path. Claude sends one message with the agreement in a sentence and one to six beats, each with its suggestion, and one yes covers it all. Then it drafts straight away and rereads a skim of the result itself.
+
+## Testing it on a reader
+
+When a full draft is done, Claude writes three to five questions your audience would ask and hands a fresh reader the cleaned draft and those questions, never the plan or what the piece is for. What that reader says the piece argues is compared with the message you agreed to. A missed message sends the beats back to you; an unclear passage gets its sentences rewritten and leaves the plan alone. It runs two rounds at most. The reader is a simulation, a model reading text and not your audience, so where the stakes are real, have someone from that audience read it too.
+
+The plan's files and the checker that holds them are in [The narrative plan checker](../../admin/command-lines/narrative-plan-checker.mdx), and the voice every sentence is written in is [Writing](writing.mdx).

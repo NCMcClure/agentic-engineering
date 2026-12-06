@@ -1,7 +1,7 @@
 ---
 title: The figure studio
-description: Open the figure studio, export stills and GIFs, and run pt by hand.
-tags: [figures, studio, pt, export, gif]
+description: Open the figure studio, export stills, GIFs and decks, and run pt by hand.
+tags: [figures, studio, pt, export, gif, decks]
 ---
 
 The figure studio is where the docs area renders its animated figures: a Vite app and a headless browser, installed once into the plugin's data folder and never into your project. `pt` is its command line. It opens the studio, checks a figure's model, and exports the pictures a README takes. Every command takes `--help` and `--json`, and exits 0 when done or passed, 1 when a check found something, and 2 on a usage or environment error. The plain-language version is [Figures](../../guide/explain/figures.mdx).
@@ -86,3 +86,30 @@ The repo's settings live in `.agents/picture-this.json`, which `pt init` writes.
 | `mdxComponents` | The file that registers MDX components, when figures embed in docs | `null`: figures are imported where they are used |
 
 Each folder must sit inside the repo; a path that leaves it is refused. Drafts and the studio's lock live in `.agents/picture-this/drafts/`, which is created git-ignored.
+
+## Decks
+
+`pt deck` builds and checks a presentation, the plain-language side of which is [Decks](../../guide/explain/decks.mdx). Each subcommand takes the name of a folder under `.agents/narrative/` that holds `plan.json`, and the deck is `deck.json` beside it. Scratch goes to `.agents/picture-this/drafts/decks/<name>/`, and deliverables to the plan folder's `out/`:
+
+| Command | What it does | Where it writes |
+|---|---|---|
+| `pt deck new <name>` | A title slide, one stub slide per beat, and a close; never over a deck that is there | `deck.json` in the plan folder |
+| `pt deck check <name>` | Shape and beat coverage both ways; `--stage plan` checks only the words-only stop, `--rebind` first rebinds to the plan's beats | Nothing, or `bound` in `deck.json` with `--rebind` |
+| `pt deck show <name>` | The words-only plan as a table; `--titles` writes the numbered titles alone | `titles.txt` in scratch, with `--titles` |
+| `pt deck shots <name>` | Each slide photographed in the studio and measured; `--url` shoots a deck mounted in your own app, on a local host only | `web/NN.png`, `shots.json` and `checks.json` in scratch |
+| `pt deck sheet <name>` | Contact sheets, 12 to a page; `--target pptx` lays out the render instead of the shots | `sheets/<target>/contact-N.png` in scratch |
+| `pt deck pdf <name>` | One vector PDF, a page per slide; `--notes` sets each slide beside its notes | `out/<name>.pdf` or `out/<name>.notes.pdf` |
+| `pt deck pptx <name>` | A .pptx with native tables and charts, then its text read back and checked | `out/<name>.pptx`; `text.md` and `checks.json` in scratch |
+| `pt deck render <name>` | The .pptx through LibreOffice, then a picture a page through `pdftoppm` | `render/<name>.pdf` and `render/NN.png` in scratch |
+
+The .pptx builder is its own install, apart from the studio. `pt setup --pptx --check` reports `ready`, `stale` or `missing`, and bare `pt setup --pptx` prints what it would fetch and exits 1: pptxgenjs and its dependencies, 19 packages and about 8 MB, from `registry.npmjs.org`. Only `pt setup --pptx --yes` installs them, with `npm ci --ignore-scripts`, into `pptx/` in the plugin's data folder. The agent runs it only on your yes.
+
+The plugin installs neither LibreOffice nor `pdftoppm`. `pt deck render` looks for `soffice` in `PT_SOFFICE` first, then on PATH as `soffice` or `libreoffice`, then in the macOS application bundle and the Windows program folders. It ends one of three ways:
+
+| Outcome | Exit | What you get |
+|---|---|---|
+| Page images | 0 | `render/NN.png` and the PDF they were made from |
+| PDF only | 0 | `render/<name>.pdf` alone, when `pdftoppm` is not on PATH: read it page by page; no contact sheet is made |
+| Not run | 2 | Nothing, when LibreOffice is not found; it says the visual check was not run, and `--json` gives `visualCheck: "not run"` |
+
+Exit 1 is a failed check, not a skipped one: LibreOffice ran and wrote no PDF, or the page count is not the deck's slide count.

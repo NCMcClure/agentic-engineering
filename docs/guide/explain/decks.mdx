@@ -1,0 +1,71 @@
+---
+title: Decks
+description: Ask for a presentation and get a web deck or a PowerPoint file.
+tags: [decks, presentations, slides, pptx, narrative]
+---
+
+The docs area builds presentations: a web deck that runs in your browser, or a PowerPoint file you can open and edit. You ask in plain words ("make slides for my talk on the cache rewrite", "turn this plan into a pre-read"), or type `/agentic-engineering:start-here` and pick it. The words are agreed before anything is designed, every slide serves a step of an argument you've already approved, and nothing is called checked until someone has looked at the rendered slides. A deck of more than five slides starts from a narrative plan, and you're offered one first.
+
+## From an ask to a deck
+
+The agent stops three times for you, and nothing past a stop happens without your yes:
+
+<Steps>
+<Step>
+
+**The contract, read back.** Who it's for, what should change for them, the one message, and how it's delivered, plus what a deck needs settled: presented live or sent ahead to read, how many minutes the slot is, and which kind of deck. Live and read-alone are different decks, so this comes first.
+
+</Step>
+<Step>
+
+**The slides in words.** Each slide gets a title that states its point, what the audience sees, what the speaker says, and its seconds. A reader that's told nothing else reads the titles alone and says what the talk argues; if that isn't your message, the titles get fixed now, while a fix costs a sentence. Nothing is designed or installed before you agree the words.
+
+</Step>
+<Step>
+
+**The look, picked from real candidates.** Two or three looks that differ in one real way, each shown on this deck's own title slide and one content slide, never on filler text. You pick one. A project held to a design system often has only one real look, and you're told so.
+
+</Step>
+<Step>
+
+**The build.** Every slide gets its content. A mechanism worth showing becomes an animated figure, a finished video clip can sit on a slide, and every line of slide text and speaker notes is written in your voice.
+
+</Step>
+<Step>
+
+**The check.** Measured checks run first: text past the edge, text too small, too many words. Then the rendered slides go to a reader that never saw the plan, with the titles left off, to say what each slide shows. Fixes take two rounds at most, and what's left to taste comes to you as one page of questions.
+
+</Step>
+</Steps>
+
+## Two kinds of deck
+
+You can ask for either one, or both from the same plan:
+
+| | Web deck | PowerPoint file |
+|---|---|---|
+| Good for | Presenting from a browser, with a presenter window showing the next slide, your notes, the time and what can be cut; animated figures and clips that play | A file people open, edit and pass around: tables and charts are real PowerPoint objects, so a number can be corrected later |
+| Needs installed | The figure studio, a one-time download into the plugin's own folder, never your project | One small library, about 8 MB, in the plugin's own folder |
+| Asked first | Yes: you're told what it downloads, and nothing is fetched before your yes | Yes, the same way |
+| What it can't do | Your design system's colours and fonts apply, but components that need your own app's build need the deck mounted in your app | Charts are bar, line and pie; a figure goes in as a still and a clip as its poster frame; there are no slide transitions or build animations |
+
+A web deck also prints to a PDF, a page per slide, or a speaker's copy with the notes beside each slide.
+
+## Live or read alone
+
+The same argument makes two different decks, because in one a speaker carries it and in the other the slides have to:
+
+| | Presented live | Sent as a pre-read |
+|---|---|---|
+| Words on a slide | At most 40, title included, and at most four points of 12 words | At most 150, and at most six points of 28 words |
+| Speaker notes | Every content slide has what the speaker says | Optional: what would be said goes on the slide instead |
+| Time | The slides fill at most 90 percent of the slot, at about 150 spoken words a minute, and the ones you can drop are marked | No clock: the reader sets the pace |
+
+## A few rules worth knowing
+
+- **Every slide's title states its point.** "Results" names a topic; "The cache cut load time in half" says what to take away. A bare label like "Agenda" or "Thank you" doesn't pass.
+- **Every slide serves a step of the plan.** Apart from the title and section dividers, each slide names the step it serves, and every step is served by a slide or left out with a reason.
+- **A number names its source.** A figure, table, chart or quote on a slide points to where it came from in the plan, and one nobody has sourced yet is flagged.
+- **A deck is never called checked when nobody looked.** A PowerPoint file is turned into pictures by LibreOffice, which the plugin doesn't install. Without it, the file is still built and its text is checked, and you're told plainly that the visual check didn't run. With LibreOffice but without its picture tool, you get a PDF to read page by page.
+
+How the argument behind a deck is agreed is in [Narrative plans](./narrative-plans.mdx), a mechanism on a slide comes from [Figures](./figures.mdx), and the commands, files and installs are in [The figure studio](../../admin/command-lines/figure-studio.mdx).

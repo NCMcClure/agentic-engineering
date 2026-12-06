@@ -1,0 +1,73 @@
+---
+title: The narrative plan checker
+description: Check a narrative plan's shape, states, and beat coverage by hand.
+tags: [narrative, plan, checker, seals, coverage]
+---
+
+A narrative plan is a `plan.json` under `.agents/narrative/<name>/`: the writing area's `narrative` route writes it, and the deck and video routes cite its beats by id. `lib/narrative-plan.mjs` checks it: its shape, the states and seals that record what the person agreed to, and whether a draft or a medium file serves every beat. Every command takes `--help` and `--json`, and exits 0 when it passed or is done, 1 when a check found something, a file is not JSON, or an accept was refused, and 2 on a usage error or a path it cannot read. The plain-language version is [Narrative plans](../../guide/explain/narrative-plans.mdx).
+
+## The plan folder
+
+One folder per piece, named for the plan, in the repo the piece belongs to. Each file has one owner, and no route edits another's:
+
+| File | What it holds | Written by |
+|---|---|---|
+| `plan.json` | The contract, claims, storylines, beats, and seals | `narrative` |
+| `draft.md` | The prose draft, with one beat marker above each section | `narrative` |
+| `clean.md` | The draft without its markers, for the reader test | `narrative`, through `clean --out` |
+| `storyboard.json` | Frames for a script or a board, until a deck or video takes it over | `narrative` |
+| `scenes.json` | Scenes for fiction | `narrative` |
+| `deck.json` | The slides, each citing its beats | `present` |
+| `shots.json` | The shots of a film, each tied to a beat | `video` |
+| `cut.json` | The edit: clips and tracks in order | `video` |
+| `out/` | Built deliverables; the deck's land here by default | `present` |
+
+## The commands
+
+Each command is the first argument to the script:
+
+| Command | What it does | Exit code |
+|---|---|---|
+| `skeleton [--light] [--structure <id>]` | Prints an empty plan. A full one with no structure is a candidate with two storylines to write; `--light` alone is answer-first | 0 |
+| `check <plan> [--ready] [--require-sources] [--repo <dir>]` | Checks shape, states, and seals. `--ready` also fails a plan not yet accepted and names what is proposed; `--require-sources` makes a `needs-source` claim an error, not a note; `--repo` resolves each `path:line` source | 0 passed, 1 found something |
+| `cover <plan> <medium.json or draft.md> [--key <list>] [--cited-only]` | Runs `check`, then coverage both ways. `--key` names the list of units when more than one could be it; `--cited-only` makes an unserved beat a note while a citation of no beat still fails | 0 passed, 1 found something |
+| `accept <plan> <target>... [--on <YYYY-MM-DD>]` | Marks records accepted and seals them, in order: `contract`, `storyline:<id>`, `beat:<id>`, `beats`, `plan`. `--on` sets the date stamped | 0 done, 1 refused |
+| `clean <draft.md> [--skim] [--out <file>]` | Prints the draft without its beat markers; `--skim` keeps only headings and each paragraph's first sentence; `--out` writes a file and never the draft itself | 0, or 2 when `--out` names the draft |
+
+`<plan>` is the plan's folder or its `plan.json`. The agent runs the checker by path during the routes, and the plugin ships no launcher for it, so to run it yourself, set the installed plugin's folder once per shell and work from the repo root. A run on a light plan:
+
+```bash
+PLUGIN=~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>
+node "$PLUGIN/lib/narrative-plan.mjs" check .agents/narrative/staging-freeze
+node "$PLUGIN/lib/narrative-plan.mjs" accept .agents/narrative/staging-freeze contract plan
+node "$PLUGIN/lib/narrative-plan.mjs" cover .agents/narrative/staging-freeze .agents/narrative/staging-freeze/draft.md
+node "$PLUGIN/lib/narrative-plan.mjs" clean .agents/narrative/staging-freeze/draft.md --out .agents/narrative/staging-freeze/clean.md
+```
+
+`<version>` is the folder name under that path, which changes with every update. Output is `error:`, `warning:` and `note:` lines, then the pass sentence or `<file>: N error(s)`; with `--json` it is one object with `ok`, `pass`, `errors`, `warnings`, `notes`, and `states`.
+
+## What a pass means
+
+A passing `check` ends on `Narrative plan shape check passed.` and a passing `cover` on `Narrative plan shape and beat coverage checks passed.` Nothing else. A pass says the file has the right shape, its seals hold, and every beat is served. It never says the story works, the claims are true, or a reader will follow: those are the person's call and the reader test's. Coverage fails a beat no unit cites, a unit that cites no beat and carries no `frame`, and a citation of an id the plan never had or retired; an `omits` entry leaves a beat out on purpose, and one with no `why` fails.
+
+## States and seals
+
+A plan's `status` is `candidate`, `draft`, or `accepted`, and the contract and each beat are `proposed` or `accepted`. A model writes only the first ones. Only `accept` writes `accepted`, in the turn after the person's yes, and it stamps a seal: the date and a hash of the record's structure fields. `telling`, `setting`, a claim's `source`, and a beat's `share` sit outside the seal and change freely.
+
+`check` fails an accepted record with no seal, since it was marked by hand, and one whose hash no longer matches, with `changed since accepted on <date>`. Nothing sets it back for you: set it to `proposed` (and the plan to `draft`) so it returns through its stop, or run `accept` on it again after a fresh yes. `accept plan` is refused while the contract is proposed or the check finds an error, and a refusal writes nothing. A seal shows a change; it does not prove anyone said yes.
+
+## The fields
+
+Schema 1 is closed, so an unknown key is an error that lists the keys it takes. Lengths are characters:
+
+| Field | Holds |
+|---|---|
+| `name`, `title` | kebab-case at most 40, the same as the folder; at most 80 |
+| `scale`, `structure` | `light` or `full`; `answer-first`, `contrast`, `explainer`, `two-throughline`, or `four-throughline` |
+| `contract` | `audience`, `intent`, `change`, `afterlife` at most 240 each (light needs `audience` and `change`); `message`, one sentence at most 160; `context`; `limits` |
+| `storylines` | Two or three, each with a `premise`, a `spine` of 3 to 9 lines, and a `differs` unlike the others' |
+| `beats` | Light 1 to 6, full 3 to 32; each an `id` never reused, a `function` from the structure, a `summary` at most 140, a `telling` at most 400 |
+| `claims` | `id`, `text` at most 240, and a `source`: `path:line`, an `https:` URL, `stated: <who>, <when>`, or `needs-source` |
+| `retired` | Ids of cut beats, so no later beat or medium file reuses them |
+
+A medium file carries `"schema": 1`, `"plan"` set to the plan's name, and one top-level list of units, each with an `id` and `beats`; a unit's `seconds` are summed against `contract.limits`.

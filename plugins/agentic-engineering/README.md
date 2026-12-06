@@ -5,9 +5,9 @@ Eight fixes for problems that keep turning up when engineering with agents, behi
 Engineering with agents keeps hitting the same problems: code written before
 the spec was settled, a round of parallel work that dies with its
 conversation, docs that ship after the code, a picture nobody looked at. Each
-has a fix here. As twelve separate plugins those fixes listed about eighty
-skills, and a job does not say which one it needs. This is the twelve as one
-plugin: a person remembers one thing, and an agent sees nine names.
+has a fix here. As twelve plugins those fixes listed about eighty skills, and a job
+does not say which one it needs. This is one plugin: a person remembers one
+thing, and an agent sees nine names.
 
 ## Install
 
@@ -16,8 +16,8 @@ plugin: a person remembers one thing, and an agent sees nine names.
 /plugin install agentic-engineering@agentic-engineering
 ```
 
-The areas were plugins of their own once. If one is still installed, remove it
-with `/plugin uninstall <old-name>@agentic-engineering`.
+If an area is still installed as a plugin of its own, remove it with
+`/plugin uninstall <old-name>@agentic-engineering`.
 
 Version 1.x was named `agentcraft`: open one session with this one before
 `/plugin uninstall agentcraft@agentic-engineering`, which deletes the data each
@@ -35,13 +35,11 @@ nothing and hands the task to the area and route that fit. The
 
 - **One skill a person types.** `start-here` asks which areas they want,
   explains each one they chose, asks how they want to use it, and hands off.
-  It is the only entry in the slash menu.
 - **Eight areas an agent calls.** An area is a skill named for a body of
-  work. An agent calls it with a route as the first word of its arguments, or
-  with the task alone, and the area picks.
+  work. An agent calls it with a route, or with the task alone, and the
+  area picks.
 - **Routes read as documents.** What used to be a skill is a `ROUTE.md` under
-  its area. It is never listed and costs nothing until its area reads it, so
-  the listing holds nine names where it held about eighty.
+  its area. It is never listed and costs nothing until its area reads it.
 
 ## The areas
 
@@ -51,9 +49,9 @@ nothing and hands the task to the area and route that fit. The
 | [agents](https://www.nmcclure.com/docs/agentic-engineering/guide/build/agents) | run several tasks at once from a kanban board, and hold what only one session may use |
 | [delivery](https://www.nmcclure.com/docs/agentic-engineering/guide/build/delivery) | set a repo up on the team's git conventions, test across its lanes, ship a pull or merge request, and land it |
 | [code](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/code) | keep new code at the simplest rung that holds, cut what is not needed, and restructure a messy codebase in stages behind its tests |
-| [design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) | check work judged by eye or ear with shots and gates, and hold a front end to your design system |
-| [docs](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/docs) | keep user docs, the README, and a system map level with the code, and draw how something works as an animated figure |
-| [writing](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/writing) | write prose in your own voice, free of AI tells |
+| [design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) | check work judged by eye or ear with shots and gates, hold a front end to your design system, and make a video |
+| [docs](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/docs) | keep user docs, the README, and a system map level with the code, draw how something works as an animated figure, and build a slide deck |
+| [writing](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/writing) | plan a piece, then write it in your own voice, free of AI tells |
 | [harness](https://www.nmcclure.com/docs/agentic-engineering/guide/harness/harness) | make, score, and fix a plugin, read a session's transcript for what went wrong, build a Claude Code workflow, and keep a repo's agent-facing setup in one home each |
 
 ## What it runs
@@ -64,7 +62,7 @@ All of it is Node unless named, and none of it sends telemetry.
   UserPromptSubmit, PreToolUse, PostToolUse, Stop, SubagentStop and
   TaskCompleted. Each runs `node` on a file in the plugin, reads the payload,
   the repo's files and git config, and runs local `git`. A repo that has not
-  opted in hears one question per clone, and nothing else. No hook opens a
+  opted in hears one question per clone. No hook opens a
   network connection. Two run the repo's own commands once it turns them on:
   the Stop gate its tests, the TaskCompleted gate its plan verifier.
 - **A mod.** `hooks.json` loads the `/kanban` pane and six
@@ -80,8 +78,10 @@ Only when someone asks:
 - `gh` or `glab` under your own login: pull requests, issues, a design system
   kept on GitHub, and the board's remote sync, which an open kanban pane
   repeats every `syncIntervalSeconds` once sync is on.
-- `npm ci` for the two studio apps, into the plugin's data folder, and
-  Playwright's Chromium for the figure studio.
+- `npm ci` for the two studio apps and the .pptx builder (pptxgenjs), into
+  the plugin's data folder, and Playwright's Chromium for the figure studio.
+- Your own `ffmpeg`, Blender, Unreal editor, LibreOffice and `pdftoppm`,
+  where installed; a Python script drives a camera in Blender or Unreal.
 - Two optional Python scripts under `uv`, which download their packages and
   models: `keypoints.py` from storage.googleapis.com, `semantic.py` from
   huggingface.co and download.pytorch.org.
