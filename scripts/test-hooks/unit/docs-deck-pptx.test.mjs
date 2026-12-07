@@ -632,7 +632,7 @@ test("findSoffice looks in PT_SOFFICE, PATH, the macOS bundle, then the Windows 
   assert.deepEqual(none.looked.slice(0, 2), ["soffice on PATH", "libreoffice on PATH"]);
   assert.equal(findSoffice({ env: {}, platform: "linux", ...at(["/Applications/LibreOffice.app/Contents/MacOS/soffice"]) }).path, null, "the bundle is only looked for on macOS");
   const args = sofficeArgs("/d/x.pptx", "/d/render", "/tmp/p f");
-  assert.deepEqual(args, ["--headless", "--norestore", "--nolockcheck", "-env:UserInstallation=file:///tmp/p%20f", "--convert-to", "pdf", "--outdir", "/d/render", "/d/x.pptx"]);
+  assert.deepEqual(args, ["--headless", "--norestore", "--nolockcheck", `-env:UserInstallation=${pathToFileURL("/tmp/p f").href}`, // on Windows the path takes the drive it runs on "--convert-to", "pdf", "--outdir", "/d/render", "/d/x.pptx"]);
   assert.equal(pdfPages(Buffer.from("<< /Type /Pages /Count 2 >> << /Type /Page >> << /Type /Page>>")), 2);
 });
 
