@@ -83,7 +83,8 @@ export function loadEdit(cutFile) {
 }
 
 const inside = (root, abs) => { const rel = path.relative(root, abs); return rel && !rel.startsWith("..") && !path.isAbsolute(rel); };
-const shown = (root, abs) => (inside(root, abs) ? path.relative(root, abs) : abs);
+// a path inside the repo is written with forward slashes on every system: it is printed, recorded, and read back
+const shown = (root, abs) => (inside(root, abs) ? path.relative(root, abs).split(path.sep).join("/") : abs);
 
 /** A frames folder as ffmpeg reads it: %06d.png numbered from its first file, or null when it is not one. */
 function framesOf(dir) {

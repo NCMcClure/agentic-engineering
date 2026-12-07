@@ -177,15 +177,15 @@ export function ensureScratch(at) {
 
 /** The plan beside a deck, parsed. A file that is not JSON exits 1; one that cannot be read exits 2. */
 export function loadPlan(at) {
-  if (!fs.existsSync(at.planFile)) throw new PtError(`no plan at ${path.relative(at.repo, at.planFile)}: a deck cites a narrative plan, so write one first`);
+  if (!fs.existsSync(at.planFile)) throw new PtError(`no plan at ${path.relative(at.repo, at.planFile).split(path.sep).join("/")}: a deck cites a narrative plan, so write one first`);
   try { return readPlan(at.planFile).plan; } catch (e) { throw new PtError(e.message, typeof e.code === "number" ? e.code : 2); }
 }
 
 /** The deck, parsed. A file that is not JSON exits 1; one that is not there exits 2. */
 export function loadDeck(at) {
   let raw;
-  try { raw = fs.readFileSync(at.deckFile, "utf8"); } catch { throw new PtError(`no deck at ${path.relative(at.repo, at.deckFile)}: write one with deck new ${at.name}`); }
-  try { return JSON.parse(raw); } catch (e) { throw new PtError(`${path.relative(at.repo, at.deckFile)} is not JSON: ${e.message}`, 1); }
+  try { raw = fs.readFileSync(at.deckFile, "utf8"); } catch { throw new PtError(`no deck at ${path.relative(at.repo, at.deckFile).split(path.sep).join("/")}: write one with deck new ${at.name}`); }
+  try { return JSON.parse(raw); } catch (e) { throw new PtError(`${path.relative(at.repo, at.deckFile).split(path.sep).join("/")} is not JSON: ${e.message}`, 1); }
 }
 
 /** The repo's design pin: { pin } when it is pinned, { pin: null } when not, and { pinProblem } when the pin cannot be read. */
@@ -252,7 +252,7 @@ export async function newCommand(argv, ctx) {
 
   const at = deckAt(name, { repo: opts.repo, cwd: ctx.cwd });
   const plan = loadPlan(at);
-  const rel = path.relative(at.repo, at.deckFile);
+  const rel = path.relative(at.repo, at.deckFile).split(path.sep).join("/");
   if (fs.existsSync(at.deckFile)) { ctx.err(`${rel} is there already: nothing written. Change it, or check it with deck check ${name}\n`); return 1; }
   const { errors } = checkPlan(plan, { dir: at.dir });
   if (errors.length) {
@@ -299,7 +299,7 @@ export async function checkCommand(argv, ctx) {
   const at = deckAt(name, { repo: opts.repo, cwd: ctx.cwd });
   const plan = loadPlan(at);
   const deck = loadDeck(at);
-  const rel = path.relative(at.repo, at.deckFile);
+  const rel = path.relative(at.repo, at.deckFile).split(path.sep).join("/");
   const said = [];
   if (opts.rebind) {
     if (!deck || typeof deck !== "object" || Array.isArray(deck)) throw new PtError(`${rel} is not a JSON object: nothing to rebind`, 1);

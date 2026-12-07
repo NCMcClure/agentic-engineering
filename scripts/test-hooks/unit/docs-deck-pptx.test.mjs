@@ -10,19 +10,22 @@ import path from "node:path";
 import { test } from "node:test";
 import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { REPO, tempDir, tempRepo } from "./helpers.mjs";
 
 const DOCS = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
 const lib = (f) => path.join(DOCS, "scripts", "lib", f);
-const { planPptx, dumpPptx, dumpMarkdown, checkDump, pptxPass, estimateLines, containIn, BLOCKING, FINDINGS, MASTERS, PLACEHOLDER } = await import(lib("deck-pptx.mjs"));
-const { resolveLook, mergeLook, tokensIn, hexOf, familyOf, KIT_COLOURS, KIT_FONTS, COLOUR_ROLES } = await import(lib("deck-look.mjs"));
-const { readZip, ZipError } = await import(lib("zip.mjs"));
-const { findSoffice, sofficeArgs, pdfPages, runTool } = await import(lib("office.mjs"));
-const { lockHash } = await import(lib("studio.mjs"));
-const { pptxLayout, pptxDownload } = await import(lib("pptx-home.mjs"));
-const { applySpec, main: writeMain } = await import(path.join(DOCS, "pptx", "write.mjs"));
-const { pptx, render, RENDER_SAYS, VISUAL, imageSize } = await import(path.join(DOCS, "scripts", "commands", "deck-pptx.mjs"));
-const { makeContext } = await import(path.join(DOCS, "scripts", "commands", "deck.mjs"));
+// an absolute path is no import specifier on Windows: a file URL is
+const mod = (f) => pathToFileURL(lib(f)).href;
+const { planPptx, dumpPptx, dumpMarkdown, checkDump, pptxPass, estimateLines, containIn, BLOCKING, FINDINGS, MASTERS, PLACEHOLDER } = await import(mod("deck-pptx.mjs"));
+const { resolveLook, mergeLook, tokensIn, hexOf, familyOf, KIT_COLOURS, KIT_FONTS, COLOUR_ROLES } = await import(mod("deck-look.mjs"));
+const { readZip, ZipError } = await import(mod("zip.mjs"));
+const { findSoffice, sofficeArgs, pdfPages, runTool } = await import(mod("office.mjs"));
+const { lockHash } = await import(mod("studio.mjs"));
+const { pptxLayout, pptxDownload } = await import(mod("pptx-home.mjs"));
+const { applySpec, main: writeMain } = await import(pathToFileURL(path.join(DOCS, "pptx", "write.mjs")).href);
+const { pptx, render, RENDER_SAYS, VISUAL, imageSize } = await import(pathToFileURL(path.join(DOCS, "scripts", "commands", "deck-pptx.mjs")).href);
+const { makeContext } = await import(pathToFileURL(path.join(DOCS, "scripts", "commands", "deck.mjs")).href);
 
 const NAME = "q3-pricing";
 const PNG = (w, h) => { const b = Buffer.alloc(33); b.writeUInt32BE(0x89504e47, 0); b.writeUInt32BE(0x0d0a1a0a, 4); b.writeUInt32BE(13, 8); b.write("IHDR", 12, "latin1"); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };

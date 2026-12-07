@@ -307,7 +307,7 @@ export function pin(ids, { data = null, root, upgrade = false, force = false, ca
     const refuse = (reason) => results.push({ id, kind, action: "refused", reason });
     const keep = (reason) => results.push({ id, kind, action: "kept", reason });
     if (!entry) {
-      if (fs.existsSync(file) && !force) refuse(`${path.relative(root, file)} is there but pin.json does not record it; --force replaces it`);
+      if (fs.existsSync(file) && !force) refuse(`${path.relative(root, file).split(path.sep).join("/")} is there but pin.json does not record it; --force replaces it`);
       else take("wrote");
       continue;
     }

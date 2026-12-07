@@ -166,7 +166,7 @@ test("design routes: every camera and cut command the video route and its refere
   assert.equal(ran('P camera resolve push-in --root "R" --out <move.json>', setUp).status, 0);
   for (const [name, line] of commands) {
     const r = ran(line, tempDir("pl-video-data-")); // a library of its own, so a second save is not refused as a duplicate
-    const toolMissing = r.status === 2 && /no file is there|ffmpeg was not found/.test(r.stderr);
+    const toolMissing = r.status === 2 && /no file is there|ffmpeg(?:, which)? was not found/.test(r.stderr);
     const needsTool = /^P camera (?:apply|render) |^P cut (?:assemble|sheet) /.test(line);
     assert.ok(r.status === 0 || r.status === 1 || (needsTool && toolMissing) || (/^P cut sheet/.test(line) && /no assembled film/.test(r.stderr)),
       `${name}: \`${line}\` exits ${r.status}: ${r.stderr.trim().split("\n")[0]}`);
