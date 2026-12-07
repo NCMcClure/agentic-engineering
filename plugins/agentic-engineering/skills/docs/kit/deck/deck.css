@@ -105,7 +105,7 @@
 .pt-deck .pt-deck-rules i { position: absolute; background: var(--pt-deck-rule); }
 .pt-deck .pt-deck-rules[data-pt-rules="grid"] i { top: 0; bottom: 0; width: 1px; }
 .pt-deck .pt-deck-rules[data-pt-rules="bands"] i { left: 0; right: 0; height: 1px; }
-.pt-deck .pt-deck-strip { position: absolute; top: 0; left: 0; right: 0; height: var(--pt-deck-strip); display: grid; grid-template-columns: var(--pt-deck-col) 1fr auto; align-items: center; border-bottom: 1px solid var(--pt-deck-rule); font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-chrome); letter-spacing: 0.02em; color: var(--pt-deck-ink-3); white-space: nowrap; }
+.pt-deck .pt-deck-strip { position: absolute; top: 0; left: 0; right: 0; height: var(--pt-deck-strip); display: grid; grid-template-columns: var(--pt-deck-col) 1fr auto; align-items: center; border-bottom: 1px solid var(--pt-deck-rule); font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-chrome); letter-spacing: 0.02em; color: var(--pt-deck-ink-2); white-space: nowrap; }
 .pt-deck .pt-deck-strip span { overflow: hidden; text-overflow: ellipsis; }
 .pt-deck .pt-deck-strip-name { padding: 0 12px 0 28px; font-family: var(--pt-deck-display); font-weight: 500; font-size: 18px; letter-spacing: -0.03em; color: var(--pt-deck-ink); }
 .pt-deck .pt-deck-strip-run { padding: 0 var(--pt-deck-inset); text-transform: lowercase; }
@@ -160,7 +160,7 @@
 .pt-deck .pt-deck-table thead th { height: 44px; font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink-2); border-bottom: 1px solid var(--pt-deck-line); }
 .pt-deck .pt-deck-table tbody th { font-size: calc(28px * var(--pt-deck-scale)); font-weight: 500; letter-spacing: -0.025em; color: var(--pt-deck-ink); }
 .pt-deck .pt-deck-table td[data-pt-numeric] { text-align: right; }
-.pt-deck .pt-deck-table td[data-pt-empty]::after { content: ""; display: inline-block; width: 28px; vertical-align: middle; border-top: 1px dashed var(--pt-deck-line); }
+.pt-deck .pt-deck-table td[data-pt-empty]::after { content: ""; display: inline-block; width: 28px; vertical-align: middle; border-top: 1px dashed var(--pt-deck-ink-3); }
 .pt-deck .pt-deck-quote { display: grid; gap: 28px; }
 .pt-deck .pt-deck-quote blockquote { font-family: var(--pt-deck-display); font-weight: 500; font-size: calc(48px * var(--pt-deck-scale)); line-height: 1.14; letter-spacing: -0.035em; text-wrap: balance; }
 .pt-deck .pt-deck-quote figcaption { display: flex; align-items: center; gap: 12px; font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink); }
@@ -187,7 +187,7 @@
 .pt-deck .pt-deck-art-leader { fill: none; stroke: var(--pt-deck-ink-3); stroke-width: 1px; }
 .pt-deck .pt-deck-art-mark { fill: var(--pt-deck-accent); stroke: var(--pt-deck-bg); stroke-width: 3px; paint-order: stroke; }
 .pt-deck .pt-deck-art-label { font-family: var(--pt-deck-mono); font-weight: 300; font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; fill: var(--pt-deck-ink); }
-.pt-deck .pt-deck-art-index { fill: var(--pt-deck-ink-3); }
+.pt-deck .pt-deck-art-index { fill: var(--pt-deck-ink-2); }
 .pt-deck .pt-deck-art-note { font-family: var(--pt-deck-body); font-size: 20px; letter-spacing: -0.01em; fill: var(--pt-deck-ink-2); }
 .pt-deck .pt-deck-slab polygon { stroke: var(--pt-deck-ink); stroke-width: 1px; stroke-linejoin: round; }
 .pt-deck .pt-deck-slab-top { fill: var(--pt-deck-surface); }
@@ -205,7 +205,7 @@
 .pt-deck .pt-deck-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 28px; font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-chrome); color: var(--pt-deck-ink-2); }
 .pt-deck .pt-deck-legend li { display: inline-flex; align-items: center; gap: 10px; }
 .pt-deck .pt-deck-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 2px; }
-.pt-deck .pt-deck-legend-unit { color: var(--pt-deck-ink-3); }
+.pt-deck .pt-deck-legend-unit { color: var(--pt-deck-ink-2); }
 .pt-deck .pt-deck-pie { display: grid; grid-template-columns: minmax(0, 360px) 1fr; gap: 48px; align-items: center; }
 .pt-deck .pt-deck-legend-pie { flex-direction: column; font-size: var(--pt-deck-size-small); }
 .pt-deck .pt-deck-share { margin-left: auto; padding-left: 16px; font-variant-numeric: tabular-nums; color: var(--pt-deck-ink); }
@@ -267,19 +267,19 @@
 .pt-deck .pt-deck-presenter-now { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
 .pt-deck .pt-deck-presenter-current .pt-deck-frame { outline: 3px solid var(--pt-deck-accent); }
 .pt-deck .pt-deck-presenter-next .pt-deck-frame { outline: 1px solid var(--pt-deck-rule); }
-.pt-deck .pt-deck-presenter-label { font-family: var(--pt-deck-mono); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink-3); margin-bottom: 8px; }
+.pt-deck .pt-deck-presenter-label { font-family: var(--pt-deck-mono); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink-2); margin-bottom: 8px; }
 .pt-deck .pt-deck-said { white-space: pre-wrap; font-size: 22px; max-width: 70ch; }
 .pt-deck .pt-deck-presenter-strip ol { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .pt-deck .pt-deck-presenter-strip li { min-width: 32px; padding: 2px 6px; text-align: center; font-family: var(--pt-deck-mono); font-size: 14px; border: 1px solid var(--pt-deck-rule); border-radius: 4px; color: var(--pt-deck-ink-2); }
 .pt-deck .pt-deck-presenter-strip li[data-pt-cuttable] { border-style: dashed; border-color: var(--pt-deck-accent); }
 .pt-deck .pt-deck-presenter-strip li[data-pt-appendix] { opacity: 0.6; }
-.pt-deck .pt-deck-presenter-strip li[data-pt-current] { background: var(--pt-deck-accent); border-color: var(--pt-deck-accent); color: var(--pt-deck-bg); }
-.pt-deck .pt-deck-presenter-spare { margin-top: 8px; font-size: 14px; color: var(--pt-deck-ink-3); }
+.pt-deck .pt-deck-presenter-strip li[data-pt-current] { background: var(--pt-deck-accent-ink); border-color: var(--pt-deck-accent-ink); color: var(--pt-deck-bg); }
+.pt-deck .pt-deck-presenter-spare { margin-top: 8px; font-size: 14px; color: var(--pt-deck-ink-2); }
 
 /* The notes view: a slide and what is said with it, a page each. */
 .pt-deck .pt-deck-notes-page { display: grid; gap: 24px; padding: 32px; border-bottom: 1px solid var(--pt-deck-rule); }
 .pt-deck .pt-deck-notes-text h2 { font-family: var(--pt-deck-display); font-size: 22px; font-weight: 600; margin-bottom: 12px; }
-.pt-deck .pt-deck-notes-meta { margin-top: 12px; font-family: var(--pt-deck-mono); font-size: 14px; color: var(--pt-deck-ink-3); }
+.pt-deck .pt-deck-notes-meta { margin-top: 12px; font-family: var(--pt-deck-mono); font-size: 14px; color: var(--pt-deck-ink-2); }
 
 /* The print view: one slide per page, the page the stage's size. */
 .pt-deck .pt-deck-page { break-after: page; break-inside: avoid; }

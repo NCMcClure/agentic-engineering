@@ -35,7 +35,7 @@ export { follow, fontFacesIn, systemLook, tokensIn };
 
 /** The kit's colours (kit.css, light and dark), by deck role. */
 export const KIT_COLOURS = Object.freeze({
-  light: Object.freeze({ bg: "F5F5F3", surface: "FFFFFF", ink: "171716", "ink-2": "5C5C58", "ink-3": "8E8E89", rule: "DCDCD7", line: "B4B4AE", accent: "FF5A1F", "accent-ink": "C2410C", "accent-soft": "FFE9DF" }),
+  light: Object.freeze({ bg: "F5F5F3", surface: "FFFFFF", ink: "171716", "ink-2": "5C5C58", "ink-3": "8E8E89", rule: "DCDCD7", line: "B4B4AE", accent: "F6571E", "accent-ink": "BE400C", "accent-soft": "FFE9DF" }),
   dark: Object.freeze({ bg: "0E0E0F", surface: "1E1E20", ink: "F1F1EE", "ink-2": "A3A39D", "ink-3": "74746F", rule: "262628", line: "47474A", accent: "FF6B2C", "accent-ink": "FF8A57", "accent-soft": "3A1C10" }),
 });
 /**

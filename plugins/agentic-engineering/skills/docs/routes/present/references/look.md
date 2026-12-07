@@ -192,3 +192,8 @@ text and marks (titles and big numbers are large; points, labels and notes
 are body), and exits 1 when a pair fails 3 to 1 outright. Check the accent
 used as text, the second and third ink, and anything set on `surface` or
 `accent-soft`, in both themes.
+
+The house look holds itself to this already: its third ink and its accent pass
+3 to 1, so they are for marks and for text 24 stage pixels or larger, and the
+accent as text is `accent-ink`. A look that sets labels, chrome or notes in
+its third ink fails small text, so set them in the second.

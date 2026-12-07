@@ -9,7 +9,7 @@
 .pt-deck .pt-deck-lb-head::after { content: ""; position: absolute; left: 0; bottom: 0; width: var(--pt-deck-lb-chart); height: 2px; background: var(--pt-deck-ink); }
 .pt-deck .pt-deck-lb-head span { padding: 0 var(--pt-deck-inset); overflow: hidden; text-overflow: ellipsis; }
 .pt-deck .pt-deck-lb-head span:first-child { padding-left: 28px; }
-.pt-deck .pt-deck-lb-head span:last-child { padding-left: 28px; color: var(--pt-deck-ink-3); font-variant-numeric: tabular-nums; }
+.pt-deck .pt-deck-lb-head span:last-child { padding-left: 28px; color: var(--pt-deck-ink-2); font-variant-numeric: tabular-nums; }
 .pt-deck .pt-deck-lb-edge { position: absolute; top: 0; bottom: 0; left: var(--pt-deck-lb-chart); border-left: 1px dashed var(--pt-deck-line); }
 .pt-deck .pt-deck-lb-rank { position: absolute; top: calc(var(--pt-deck-strip) + 22px); left: 22px; width: calc(var(--pt-deck-col) - 28px); font-family: var(--pt-deck-display); font-weight: 800; font-size: calc(92px * var(--pt-deck-scale)); line-height: 1; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; color: var(--pt-deck-ghost); }
 
