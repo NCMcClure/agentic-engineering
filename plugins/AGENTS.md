@@ -71,12 +71,14 @@ Each is `agentic-engineering/skills/<name>/`.
   writer contract, a checker, what the map checks, how a board is built, the
   kit, the studio, or how a deck is checked and built.
 - `design` - checks for work judged by eye or ear: reproducible shots,
-  metrics, sheets, a blind critic, and a review queue for the person; and
+  metrics, sheets, a blind critic, and a review queue for the person; a
+  UI walked as a first-time visitor (journey, saliency, blind readers);
   video, by the `video` route: one camera-move format with a recipe catalog
   (`assets/camera/`), a library and pin, scripts that run inside Blender and
   the Unreal editor (`scripts/dcc/`), a cut list assembled by ffmpeg, and a
-  study of a reference clip. Descend to change what a number means, how the
-  gate decides, a camera recipe, or what a tool is asked to do.
+  study of a reference clip; and a front end held to the person's design
+  system. Descend to change what a number means, how the gate decides, a
+  camera recipe, or what a tool is asked to do.
 - `harness` - what shapes what an agent knows and may do: make, score and
   fix plugins against one rubric (`core/`); read a session's transcript for
   what entered the agent's context, from which area, and what a compaction

@@ -80,10 +80,10 @@ taken. `/agentic-engineering:start-here` is the only entry in the slash menu.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/routes-behind-names.dark.gif">
-  <img alt="How one plugin keeps 81 routes behind nine names. A session lists nine names, not 81 routes: a route is a document that takes no room in the context window until an area reads it." src="docs/assets/routes-behind-names.gif" width="720">
+  <img alt="How one plugin keeps 83 routes behind nine names. A session lists nine names, not 83 routes: a route is a document that takes no room in the context window until an area reads it." src="docs/assets/routes-behind-names.gif" width="720">
 </picture>
 
-<sub>Nine names are listed. The 81 routes behind them stay on disk until an area reads one.</sub>
+<sub>Nine names are listed. The 83 routes behind them stay on disk until an area reads one.</sub>
 
 | Area | Use it to |
 |---|---|
@@ -91,8 +91,8 @@ taken. `/agentic-engineering:start-here` is the only entry in the slash menu.
 | [agents](https://www.nmcclure.com/docs/agentic-engineering/guide/build/agents) | run several tasks at once from a kanban board, and hold what only one session may use |
 | [delivery](https://www.nmcclure.com/docs/agentic-engineering/guide/build/delivery) | set a repo up on the team's git conventions, test across its lanes, ship a pull or merge request, and land it |
 | [code](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/code) | keep new code at the simplest rung that holds, cut what is not needed, and restructure a messy codebase in stages behind its tests |
-| [design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) | check work judged by eye or ear with shots and gates, hold a front end to your design system, and make a video |
-| [docs](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/docs) | keep user docs, the README, and a system map level with the code, draw how something works as an animated figure, and build a slide deck |
+| [design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) | check work judged by eye or ear, walk a UI as a first-time visitor, hold front ends to your design system, and make a video |
+| [docs](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/docs) | keep user docs, the README, and a system map level with the code, draw how something works as a figure, and build a slide deck |
 | [writing](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/writing) | plan a piece, then write it in your own voice, free of AI tells |
 | [harness](https://www.nmcclure.com/docs/agentic-engineering/guide/harness/harness) | make, score, and fix a plugin, read a session's transcript for what went wrong, build a Claude Code workflow, and keep a repo's agent-facing setup in one home each |
 

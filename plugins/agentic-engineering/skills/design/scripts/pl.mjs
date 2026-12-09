@@ -27,6 +27,9 @@ const COMMANDS = {
   camera: ["camera", "run", "a camera move: keep and pin recipes, resolve and sample a move, apply it in Blender or Unreal, render a shot"],
   cut: ["cut", "run", "a film's cut: check it against the plan, assemble it with ffmpeg, draw its sheet, hand it to an editor"],
   study: ["study", "run", "a reference clip's camera: its cuts, then each shot's move as a recipe that says what it could not recover"],
+  journey: ["journey", "run", "the path a first-time visitor should take: check its file, draw its strip, write its figure model"],
+  attention: ["attention", "run", "what pulls the eye on one screen: the order of looks, the target's pull and rank, how busy it is"],
+  "first-use": ["first-use", "run", "a journey walked cold: neutral copies for blind readers, then the scorecard, findings, and deltas"],
   semantic: ["extras", "semantic", "optional, needs Python and torch: how alike two pictures are when no pixel lines up (CLIP, LPIPS)"],
   keypoints: ["extras", "keypoints", "optional, needs Python and mediapipe: a character's joints, and whether two pictures agree about them"],
 };

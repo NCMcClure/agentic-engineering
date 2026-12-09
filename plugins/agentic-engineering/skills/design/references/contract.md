@@ -20,6 +20,11 @@ What every command and skill of this plugin agrees on: the words, the files on d
 - **pin**: a repo's committed copy of a recipe or style in `.agents/camera/recipes/` or `styles/`, recorded in `.agents/camera/pin.json`. A shot resolves only from its pin; the library is the person's own, at `camera/` in the area's data directory.
 - **shot list**: `shots.json` beside a film's narrative plan in `.agents/narrative/<name>/`: what each shot shows and which beats it serves.
 - **cut**: `cut.json` beside the shot list: which part of which shot plays when, with titles and sound. Its footage is the perceptual shot `<film>__<shot id>`.
+- **journey**: the path a first-time visitor should take through a UI, agreed with the person: who arrives, what they want, the moment they have the value, a budget of steps, and the steps. It is a file, and the `first-use` route scores against it.
+- **step**: one thing the visitor must do in a journey, on one screen (a shot, or a picture by path), with one thing. A scroll is a step.
+- **target**: the thing a step uses: a region of the step's shot, or a box in 0..1 of the frame.
+- **look**: one peak of the saliency model's order of attention on a screen, numbered from 1; a **strong** look is at or above a share of look 1's strength. What a look can and cannot claim is in `first-use.md`.
+- **reader**: a blind reader of one step's screen (the `agentic-engineering:first-timer` agent, or a person who has never seen the product), told only what the visitor wants and already knows.
 
 ## Files
 
@@ -33,6 +38,7 @@ The plugin's first layout kept the same files in `.perceptual-loop/`. The sessio
   groups.json            { "<group>": ["<glob>", "!<glob>", ...] } over shot names   tracked
   baseline.json          accepted values and tolerances (below)                     tracked
   success/<task>.md      a task's success definition (define-success)              tracked
+  journeys/<name>.json   a journey: the path a first-time visitor takes (below)    tracked
   decisions/             the owner's rulings, as files agents read                  tracked
     queue.json           the open look questions (pl.mjs review add)
     <date>-<id>.md       one ruling per answered question (pl.mjs review apply)
@@ -56,6 +62,12 @@ The plugin's first layout kept the same files in `.perceptual-loop/`. The sessio
   runs/camera/<name>/    a camera job and its result (pl.mjs camera); its render lands in the shot as <source>.mp4 or frames/<source>/
   runs/video/<film>/     an assembled cut, its cut.plan.json, sheet, and measured findings (pl.mjs cut)
   runs/study/<clip>/     study.json, study.png, segments/<n>.recipe.json (pl.mjs study)
+  runs/<run>/<step>/     attention.<source>.json and .png, one per journey step (first-use score)
+  runs/<run>/            first-use.<name>.json, the report, and journey.<name>.png, the strip (first-use score)
+  runs/first-use/        <name>.walk.json, the key of a cold walk: which neutral picture is which step
+  runs/journeys/         <name>.sheet.png (journey sheet) and <name>.model.json (journey model)
+  runs/attention/<shot>/ attention.<source>.json and .png (attention; --run names another run, and a
+                         picture given by --file gets a folder named after it)
   runs/timing.jsonl      one line per iterate run
   runs/budget.log        the large runs the guard allowed, tab-separated
 ```
@@ -127,7 +139,7 @@ One per shot and candidate, written by `compare` (and `iterate`) into the run's 
 - One entry point: `scripts/pl.mjs <command>` under the perceptual-loop area, run with `node` by the path each route names. Node 22 stdlib only; ffmpeg is the one external tool, for pictures that are not PNG, for video files, and for sounds that are not WAV. Without it, those exit 2 naming the remedies, and a folder of PNG frames or a PCM or float WAV still works.
 - Two commands are optional extras that hand over to a Python script beside the CLI, because they need trained models: `semantic` (`scripts/semantic.py`: CLIP and LPIPS, needs torch) and `keypoints` (`scripts/keypoints.py`: pose landmarks, needs mediapipe). They run through `PL_PYTHON` when it is set, else `uv run --no-project` (uv installs what the script lists), else `python3` or `python` as they are. Without the script or without Python they exit 2 and say what is missing; nothing else in the CLI needs either. In a project they write `semantic.<source>.json` and `keypoints.<source>.json` (with its `.png` sheet) into the run's shot folder.
 - Every command takes `--help`, and `--json` prints one JSON document on stdout and nothing else. Exit 0 is done (and, for a gate, passed), 1 a gate failed or a check found something, 2 a usage or environment error.
-- Everything rendered or measured lands under `.agents/perceptual/` or in an `--out` file it was given. Four kinds of file live elsewhere: `blind` puts its neutral copies in a new folder under the OS temp directory, away from the key; `camera save` and `camera pin` write the library in the area's data directory and the pins in `.agents/camera/`; the shot list and the cut, written by hand, sit beside the narrative plan in `.agents/narrative/<name>/` and are only read; and `camera apply` and `camera render` write into the person's own project: a .blend, which is saved, or in Unreal a Level Sequence, a render preset beside it, and for a possessable a camera actor and the saved map. Only `iterate` runs the project's render commands, and `camera` runs Blender or the Unreal editor, each as a program with its arguments and never through a shell.
+- Everything rendered or measured lands under `.agents/perceptual/` or in an `--out` file it was given. Four kinds of file live elsewhere: `blind` and `first-use walk` put their neutral copies in new folders under the OS temp directory, away from the key; `camera save` and `camera pin` write the library in the area's data directory and the pins in `.agents/camera/`; the shot list and the cut, written by hand, sit beside the narrative plan in `.agents/narrative/<name>/` and are only read; and `camera apply` and `camera render` write into the person's own project: a .blend, which is saved, or in Unreal a Level Sequence, a render preset beside it, and for a possessable a camera actor and the saved map. Only `iterate` runs the project's render commands, and `camera` runs Blender or the Unreal editor, each as a program with its arguments and never through a shell.
 - Environment: `PL_RUN` (the reason for a large run), `PL_DIR` (the state folder; `PERCEPTUAL_LOOP_DIR`, its first name, is still read), `PL_SHOTS_DIR` (the shots folder), `PL_FFMPEG` and `PL_FFPROBE` (the tools, when they are not on `PATH`), `PL_BLENDER` and `PL_UNREAL` (Blender and the Unreal command-line editor, likewise), `PL_PYTHON` (the interpreter for the two optional extras), `PL_CACHE_DIR` (where `keypoints` keeps its models).
 
 ## Sheets
@@ -163,3 +175,94 @@ A **sound** is a WAV file (PCM u8, s16, s24, s32, or float32 and float64, plain 
 ```
 
 Picture paths are relative to the project root, or absolute. Two pictures marked `compare` get the page's slider and blink. The page exports `{ "decidedAt": "<ISO time>", "items": [{ "id", "option" (an option id, or null when the note is the ruling), "note" }] }`, which `review apply` reads.
+
+## journeys/<name>.json
+
+Written with the person by the `journey` route, and tracked:
+
+```json
+{
+  "version": 1, "name": "send-a-file", "source": "candidate",
+  "arrives": "Someone with a large file and an email address, who has never used the site.",
+  "goal": "I want to send a big file to someone.",
+  "value": "A link to the file is on the screen, ready to copy.",
+  "budget": { "steps": 2 },
+  "steps": [
+    { "id": "add-file", "screen": "Home", "shot": "home__desktop", "target": "upload",
+      "label": "Add files", "action": "picks the file to send", "purpose": "start a transfer" },
+    { "id": "get-link", "screen": "Ready", "image": "docs/shots/ready.png", "target": [0.42, 0.61, 0.58, 0.67],
+      "label": "Get a link", "action": "asks for a link", "purpose": "share what was uploaded",
+      "knows": "My file is uploaded." }
+  ]
+}
+```
+
+- `arrives`, `goal`, `value`, a step's `purpose` and `knows`: one sentence each, at most 140 characters; `action` at most 80, `label` 60, `screen` 28. One to twelve steps; a step `id` is kebab-case and unique.
+- A step gives exactly one of `shot` (a shot's name) and `image` (a path from the project root). `target` is a region of the shot's `shot.json` or a box `[x0, y0, x1, y1]` in 0..1; a picture has no regions, so its target is a box. A shot's `meta.viewport`, `[width, height]` or `{ "width", "height" }` in CSS px, gives the target's size and catches a picture taller than the viewport.
+- `goal` is the whole of what a blind reader is told the visitor wants, with `knows` at later steps. Neither may hold a step's `label`: `journey check` warns.
+- `source` is optional: a call's `--source`, else the file's, else the config's first candidate.
+- `journey check` exits 1 on an error and 0 on warnings alone. Its files are named by the journey's `name`, as `walk` and `score` name theirs. `journey sheet` draws the strip to `runs/journeys/<name>.sheet.png`, `journey model` the picture-this model to `runs/journeys/<name>.model.json`, one screen per run of consecutive steps on the same screen, at most seven.
+
+## attention.<source>.json
+
+One per screen, from `attention` or from `first-use score`. Boxes and points are in 0..1 of the frame:
+
+```json
+{
+  "name": "home__desktop", "source": "candidate", "size": [1440, 900], "map": [128, 80],
+  "model": "ikn1998-lab-octave1/1", "flat": false, "strong": 2, "edgeDensity": 0.061,
+  "peaks": [{ "n": 1, "at": [0.52, 0.41], "strength": 1, "region": "upload" }],
+  "target": { "name": "upload", "box": [0.45, 0.38, 0.6, 0.44], "areaShare": 0.009, "share": 0.04, "pull": 4.4,
+              "rank": 1, "strength": 1, "competitors": [], "cssSize": [216, 54] },
+  "regions": { "upload": { "areaShare": 0.009, "share": 0.04, "pull": 4.4, "rank": 1, "strength": 1 } },
+  "notes": []
+}
+```
+
+`target` is null with no target, its `rank` null when no look reaches it, and `cssSize` absent without a viewport (a note says so). A flat screen has no peaks and every share 0. The formulas are in `first-use.md`.
+
+## The cold walk and the answers
+
+`first-use walk` copies each step's picture to `screen.png` in a new folder under the OS temp directory, as `blind` does, and keeps the key apart in `runs/first-use/<name>.walk.json`: `{ "journey", "made", "source", "steps": [{ "step", "image", "from" }] }`. A reader is given its picture's path and printed prompt, never the key.
+
+The answers file is written by the agent from the readers' JSON, anywhere outside the readers' folders, and read by `first-use score --answers`:
+
+```json
+{ "journey": "send-a-file", "by": "agentic-engineering:first-timer",
+  "answers": { "add-file": [{ "purpose": "a page to send files", "purposeMatch": "yes",
+    "act": { "what": "click the big button", "label": "Add files", "point": [0.52, 0.41], "sure": "yes" },
+    "alternatives": [], "unclear": [] }] } }
+```
+
+`by` is `agentic-engineering:first-timer` or `person`. Each step holds one answer per reader. `purposeMatch` (`yes`, `partly`, `no`) is the agent's call on the reader's `purpose` against the step's; `act.point` is `[x, y]` in 0..1 or null.
+
+## first-use.<name>.json
+
+The report of one scored run, at `runs/<run>/first-use.<name>.json`, beside `journey.<name>.png` and each step's `<step>/attention.<source>.json` and `.png`. The run is named by the clock unless `--run` or `--out` names it:
+
+```json
+{
+  "journey": "send-a-file", "journeyHash": "<sha256>", "source": "candidate", "run": "20261127-101500",
+  "made": "<ISO time>", "model": "ikn1998-lab-octave1/1", "thresholds": { "strongShare": 0.7, "strongMax": 3 },
+  "by": "agentic-engineering:first-timer",
+  "scorecard": { "steps": 2, "budget": 2, "readers": 1, "reach": 1, "looksToValue": 5, "weakest": "get-link",
+                 "findings": { "misled": 1, "outcompeted": 1 } },
+  "steps": [{ "id": "get-link", "screen": "Ready", "attention": "<path>", "sheet": "<path>",
+              "target": { "rank": 4, "pull": 0.8, "strength": 0.3, "areaShare": 0.01, "cssSize": null },
+              "strong": 3, "edgeDensity": 0.07, "flat": false, "looks": 6, "leader": "banner",
+              "readers": { "n": 1, "hits": 0, "hitRate": 0, "purposeShare": 1,
+                           "answers": [{ "where": "miss", "label": "Copy", "point": [0.2, 0.3], "on": "banner",
+                                         "purpose": "...", "purposeMatch": "yes", "sure": "somewhat", "unclear": [] }] },
+              "findings": ["misled", "outcompeted"] }],
+  "findings": [{ "rank": 1, "tier": 1, "step": "get-link", "kind": "misled", "evidence": "1 of 1 readers would use 'Copy' instead.",
+                 "look": "<sheet path>" }],
+  "against": "20261126-170200",
+  "deltas": { "scorecard": { "looksToValue": [7, 5] }, "steps": { "get-link": { "rank": [6, 4] } },
+              "findings": { "resolved": ["add-file:small"], "new": [], "still": ["get-link:misled"] }, "notes": [] },
+  "sheet": "<path of journey.<name>.png>", "notes": []
+}
+```
+
+- `thresholds` holds all nine in force (`first-use.md` has each with its provenance). A step's `readers` is null when no reader answered it; `where` is `hit`, `miss` or `none`. A finding's `step` is null for a `detour`, which belongs to the journey.
+- `against` is `--against`, else the newest other run holding a report for this journey, by the report's `made`; null with none, and `deltas` with it. A delta key is `<step>:<kind>`, or `journey:detour`. `deltas.notes` says when the journey's hash, the model, or the thresholds differ between the two runs.
+- Nothing gates: `score` exits 0 whenever it scored, findings or not, and 2 on a usage error, a journey with errors, a missing picture, or malformed answers.

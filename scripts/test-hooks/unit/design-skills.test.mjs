@@ -21,14 +21,14 @@ const SCRIPT = fs.readFileSync(path.join(AREA.dir, "scripts", "design.mjs"), "ut
 const COMMANDS = ["profile", "manifest", "rules", "catalog", "pin", "status"];
 
 test("design routes: the look routes and the three for a design system, and who starts each", () => {
-  assert.deepEqual(AREA.routes.map((r) => r.name), ["adopt", "audio", "calibrate", "check", "define-success", "iterate", "judge", "motion", "probe", "shot-harness", "system", "video"]);
+  assert.deepEqual(AREA.routes.map((r) => r.name), ["adopt", "audio", "calibrate", "check", "define-success", "first-use", "iterate", "journey", "judge", "motion", "probe", "shot-harness", "system", "video"]);
   assert.deepEqual(Object.keys(AREA.door.routes).slice(-3), ["system", "adopt", "check"]);
   assert.deepEqual(AREA.routes.map((r) => r.name).filter((name) => AREA.starts(name) === "person"), ["shot-harness", "system"], "the person picks their system and sets up shots; an agent adopts and checks");
   assert.equal(AREA.door.default, "define-success");
   assert.match(AREA.door.lead, /a web front end held to the person's design system/);
 });
 
-routeBasics(test, AREA, { only: SYSTEM, cap: 400 });
+routeBasics(test, AREA, { only: [...SYSTEM, "journey", "first-use"], cap: 400 });
 
 for (const name of SYSTEM) {
   const route = AREA.route(name);

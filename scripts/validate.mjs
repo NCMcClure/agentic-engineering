@@ -67,7 +67,7 @@ const ORIGIN_LITERAL = new RegExp(`@synced\\b|${AREA_PLUGIN}-synced\\b|(["'\`])s
 // area's lines stay under its own cap, all of them together under the
 // combined target, and each session command's worst case under the host's
 // limit on a hook's output, past which the model reads a preview.
-const CRITICAL_CAPS = { "delivery": 1500, "agents": 1850, "harness": 250, "code": 550, "docs": 1050, "planning": 750, "design": 1100 };
+const CRITICAL_CAPS = { "delivery": 1500, "agents": 1850, "harness": 250, "code": 550, "docs": 1050, "planning": 750, "design": 1275 };
 const CRITICAL_TOTAL = 7500;
 const HOOK_OUTPUT_CAP = 10000;
 // What the lines command can print beside the lines: the once-per-clone

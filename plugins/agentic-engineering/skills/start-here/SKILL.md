@@ -200,13 +200,13 @@ On any coding task the agent takes the simplest rung that works, checks what alr
 
 ### design
 
-The session writes down what will prove a change, renders a few reproducible shots before and after, gates the numbers against the last accepted run, and looks at the picture before calling it done. Questions of taste wait for the person on one review page. For a web front end, it holds every repo to the one design system you already have: you name it once, each repo pins it, and a check fails on anything off-system.
+The session writes down what will prove a change, renders reproducible shots before and after, gates the numbers against the last accepted run, and looks at the picture before calling it done; taste waits for you on one review page. For a UI, it agrees the path a first-time visitor should take, then has blind readers walk it to show where the path breaks. For a film, it agrees the shots in words, drives the camera in Blender or Unreal, and cuts with ffmpeg. For a web front end, it holds every repo to the one design system you already have: you name it once, each repo pins it, and a check fails on anything off-system.
 
 | They want to | Hand off to | Starts it |
 | --- | --- | --- |
 | start any change to how something looks, moves, or sounds | `/agentic-engineering:design` | agent |
 | set a project up so it can render a shot on command | `/agentic-engineering:design shot-harness` | person |
-| make a video: shots, camera moves, and the cut | `/agentic-engineering:design video` | agent |
+| see whether a first-time visitor finds their way through a UI | `/agentic-engineering:design first-use` | agent |
 | hold your front ends to the design system you already use | `/agentic-engineering:design system` | person |
 
 ### docs
