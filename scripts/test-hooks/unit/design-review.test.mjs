@@ -294,7 +294,7 @@ test("the critique workflow refuses picture names that tell which state they are
     await assert.rejects(result, /tell the critic which state they are.*pl\.mjs" blind --id/s, JSON.stringify(images));
     assert.equal(calls.length, 0, "no agent is dispatched");
   }
-  await assert.rejects(runWorkflow({ items: [{ id: "x", images: neutral(), aIs: "before" }] }, () => null).result, /pluginRoot is required/);
+  await assert.rejects(runWorkflow({ items: [{ id: "x", images: neutral(), aIs: "before" }] }, () => null).result, /pluginRoot is required: the absolute path of the design area's directory \(the folder that holds scripts\/pl\.mjs\)/);
   await assert.rejects(runWorkflow({ pluginRoot: "/p", items: [] }, () => null).result, /args must be/);
   await assert.rejects(runWorkflow({ pluginRoot: "/p", items: [{ id: "x", images: neutral() }] }, () => null).result, /no usable item/);
 });
@@ -320,7 +320,8 @@ test("the critique workflow keeps the key out of every prompt and translates let
       assert.equal(c.opts.agentType, "agentic-engineering:vision-critic");
       assert.ok(fs.existsSync(path.join(PLUGIN, "..", "..", "agents", "vision-critic.md")), "the plugin ships the critic");
       assert.doesNotMatch(c.prompt, /\b(before|after|aIs)\b/i, "no prompt names a state or carries the key");
-      assert.match(c.prompt, /The plugin root, for a crop, is \/plugins\/pl\./);
+      assert.match(c.prompt, /The design area's directory, for a crop, is \/plugins\/pl\./);
+      assert.doesNotMatch(c.prompt, /plugin root/, "the critic is handed the design area's directory, and it is called that");
     }
     assert.equal(calls.filter((c) => c.opts.phase === "Critique").length, 1);
     assert.equal(calls.filter((c) => c.opts.phase === "Refute").length, 3, "one skeptic per defect and per ranked difference");

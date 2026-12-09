@@ -33,10 +33,15 @@ node ~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/s
 | `timing` | Where the iteration time went, and whether the render budget is kept |
 | `video`, `sweep`, `flow` | Clips: probe, frames, contact sheets, clip against clip; jumps, flicker and judder; optical flow per region |
 | `audio` | `probe`, `silence`, `pitch`, `onsets`, `compare`, `spectrogram` |
+| `camera` | Keep and pin move recipes, resolve and sample a move, `apply`, `verify` and `render` it in Blender or Unreal; `doctor` says which tools are here |
+| `cut` | `check` a film's cut against its plan, `assemble` it with ffmpeg, draw its `sheet`, or `handoff` it to DaVinci Resolve |
+| `study` | A reference clip's cuts, then each shot's move as a recipe that says what it could not recover |
 | `journey` | `check` a journey file, draw its `sheet` of screens with each target boxed, write its picture-this `model` |
 | `attention` | What pulls the eye on a screen: the order of looks, a target's pull and rank, edge density, and a heat sheet |
 | `first-use` | `walk` makes neutral copies and prompts for blind readers; `score` writes the scorecard, ranked findings, and deltas |
 | `semantic`, `keypoints` | Optional extras, below |
+
+`camera`, `cut` and `study` serve the video route, whose plain-language version is [Making a video](../../guide/quality/making-a-video.mdx). Each `camera render` counts as one shot against `budget.free`; `cut` and `study` never count.
 
 `sheet diff` also exits 1 when the color difference passes `--max-delta-e`. `iterate` renders at most 3 shots without a reason, the config's `budget.free`; more need `PL_RUN` (below). `calibrate`, `iterate` and `baseline` together make the gate, which compares a candidate with its own accepted run rather than with the reference:
 
@@ -83,5 +88,7 @@ On Windows the MediaPipe models go under `%LOCALAPPDATA%\perceptual-loop\models`
 | `PL_PYTHON` | The interpreter the extras run under | Unset: uv, then `python3` or `python` |
 | `PL_CACHE_DIR` | Where `keypoints` keeps its models | The user cache in the table above |
 | `PL_FFMPEG`, `PL_FFPROBE` | The `ffmpeg` and `ffprobe` executables the clip and sound commands use | Found on PATH |
+| `PL_BLENDER` | The Blender executable `camera` runs for a Blender shot | `blender` on PATH |
+| `PL_UNREAL` | The command-line editor `camera` runs for an Unreal shot with the editor closed, in the engine's `Engine/Binaries/<platform>/` | `UnrealEditor-Cmd` on PATH |
 
 A folder of PNG frames needs no ffmpeg; a video file or a compressed sound does, and the command exits 2 with both remedies when it is missing.

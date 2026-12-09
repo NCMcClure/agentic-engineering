@@ -1,0 +1,306 @@
+/* picture-this: a web deck. Every look is a set of roles, --pt-deck-*, each
+   one the house token until the deck's look.roles says otherwise (the deck
+   writes those on its root), and a kind: a family of layouts, a ground, a
+   titling and a mark, each an attribute on the root. Sizes are stage pixels:
+   the stage is 1280x720 or 1024x768 and is scaled whole, so a slide is laid
+   out once. Nothing here moves on its own: an arrival is one number the deck
+   computes, written as an inline style.
+
+   The house faces are Manrope and DM Mono, the two the banner is set in,
+   shipped beside this file under the SIL Open Font License (fonts/OFL.txt),
+   so a deck is the same on any machine. */
+
+@font-face {
+  font-family: "PT Deck Manrope";
+  src: url("./fonts/manrope.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "PT Deck DM Mono";
+  src: url("./fonts/dmmono-300.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: block;
+}
+
+.pt-deck {
+  /* Colour: page, face, ink, quiet ink, hairline, accent. Each has one job. */
+  --pt-deck-bg: var(--pt-bg);
+  --pt-deck-surface: var(--pt-top);
+  --pt-deck-ink: var(--pt-ink);
+  --pt-deck-ink-2: var(--pt-ink-2);
+  --pt-deck-ink-3: var(--pt-ink-3);
+  --pt-deck-rule: var(--pt-rule);
+  --pt-deck-line: var(--pt-line-2);
+  --pt-deck-accent: var(--pt-accent);
+  --pt-deck-accent-ink: var(--pt-accent-ink);
+  --pt-deck-accent-soft: var(--pt-accent-soft);
+  /* The ghost: a neighbour's words, between the quiet ink and the hairline. */
+  --pt-deck-ghost: color-mix(in oklab, var(--pt-deck-ink-3) 42%, var(--pt-deck-rule));
+  /* The two side faces of a shape standing on the ground, made from the face and the hairline. */
+  --pt-deck-face-left: color-mix(in oklab, var(--pt-deck-surface) 45%, var(--pt-deck-rule));
+  --pt-deck-face-right: color-mix(in oklab, var(--pt-deck-surface) 12%, var(--pt-deck-rule));
+  /* Type: one face for display and body, one mono for what names a thing. */
+  --pt-deck-display: "PT Deck Manrope", var(--pt-font-sans, ui-sans-serif, system-ui, sans-serif);
+  --pt-deck-body: "PT Deck Manrope", var(--pt-font-sans, ui-sans-serif, system-ui, sans-serif);
+  --pt-deck-mono: "PT Deck DM Mono", var(--pt-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  --pt-deck-scale: 1;
+  --pt-deck-size-hero: calc(88px * var(--pt-deck-scale));
+  --pt-deck-size-statement: calc(64px * var(--pt-deck-scale));
+  --pt-deck-size-title: calc(44px * var(--pt-deck-scale));
+  --pt-deck-size-body: calc(26px * var(--pt-deck-scale));
+  --pt-deck-size-small: calc(20px * var(--pt-deck-scale));
+  --pt-deck-size-code: calc(20px * var(--pt-deck-scale));
+  --pt-deck-size-label: 16px;
+  --pt-deck-size-chrome: 16px;
+  /* Shape and space: the grid is eight columns, and the first is the margin. */
+  --pt-deck-radius: 6px;
+  --pt-deck-col: 160px;
+  --pt-deck-strip: 56px;
+  --pt-deck-inset: 16px;
+  --pt-deck-gutter: 80px;
+  --pt-deck-gap: 32px;
+  /* A band: one of the nine rows the stage under the strip is ruled into. */
+  --pt-deck-band: calc((720px - var(--pt-deck-strip)) / 9);
+
+  box-sizing: border-box;
+  display: block;
+  color: var(--pt-deck-ink);
+  background: var(--pt-deck-bg);
+  font-family: var(--pt-deck-body);
+  -webkit-font-smoothing: antialiased;
+}
+.pt-deck[data-pt-shape="square"] { --pt-deck-radius: 0px; }
+.pt-deck[data-pt-shape="round"] { --pt-deck-radius: 14px; }
+.pt-deck[data-pt-aspect="4:3"] { --pt-deck-col: 128px; --pt-deck-gutter: 64px; --pt-deck-band: calc((768px - var(--pt-deck-strip)) / 9); }
+
+/* A host's prose styles reach into a deck; these put it back. */
+.pt-deck *, .pt-deck *::before, .pt-deck *::after { box-sizing: border-box; }
+.pt-deck h1, .pt-deck h2, .pt-deck h3, .pt-deck p, .pt-deck ul, .pt-deck ol, .pt-deck li, .pt-deck figure, .pt-deck blockquote, .pt-deck pre, .pt-deck table {
+  margin: 0; padding: 0; max-width: none; color: inherit; font: inherit; letter-spacing: normal; text-align: inherit; border: 0; background: none;
+}
+.pt-deck button { margin: 0; padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.pt-deck i { font-style: normal; }
+
+/* The views */
+.pt-deck[data-pt-deck-view="present"] { width: 100%; height: 100%; min-height: 100vh; overflow: hidden; }
+.pt-deck[data-pt-deck-view="still"] { display: inline-block; }
+.pt-deck .pt-deck-viewport { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.pt-deck[data-pt-deck-view="present"] .pt-deck-viewport { height: 100vh; }
+.pt-deck[data-pt-deck-view="still"] .pt-deck-viewport { display: block; width: auto; height: auto; }
+
+/* The stage: fixed size, scaled whole from its top left corner inside a frame the scaled size. */
+.pt-deck .pt-deck-frame { position: relative; overflow: hidden; flex: none; }
+.pt-deck .pt-deck-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; overflow: hidden; background: var(--pt-deck-bg); }
+.pt-deck .pt-deck-slide { position: relative; width: 100%; height: 100%; overflow: hidden; font-size: var(--pt-deck-size-body); line-height: 1.35; }
+
+/* The ground and the chrome: column rules (or row rules, or none), the ruled
+   header strip, and the hairline instrument. Drawn under the content, never
+   read and never measured. */
+.pt-deck .pt-deck-chrome { position: absolute; inset: 0; pointer-events: none; }
+.pt-deck .pt-deck-rules { position: absolute; inset: var(--pt-deck-strip) 0 0 0; }
+.pt-deck .pt-deck-rules i { position: absolute; background: var(--pt-deck-rule); }
+.pt-deck .pt-deck-rules[data-pt-rules="grid"] i { top: 0; bottom: 0; width: 1px; }
+.pt-deck .pt-deck-rules[data-pt-rules="bands"] i { left: 0; right: 0; height: 1px; }
+.pt-deck .pt-deck-strip { position: absolute; top: 0; left: 0; right: 0; height: var(--pt-deck-strip); display: grid; grid-template-columns: var(--pt-deck-col) 1fr auto; align-items: center; border-bottom: 1px solid var(--pt-deck-rule); font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-chrome); letter-spacing: 0.02em; color: var(--pt-deck-ink-2); white-space: nowrap; }
+.pt-deck .pt-deck-strip span { overflow: hidden; text-overflow: ellipsis; }
+.pt-deck .pt-deck-strip-name { padding: 0 12px 0 28px; font-family: var(--pt-deck-display); font-weight: 500; font-size: 18px; letter-spacing: -0.03em; color: var(--pt-deck-ink); }
+.pt-deck .pt-deck-strip-run { padding: 0 var(--pt-deck-inset); text-transform: lowercase; }
+.pt-deck .pt-deck-strip-folio { padding: 0 28px 0 0; font-variant-numeric: tabular-nums; }
+.pt-deck .pt-deck-instrument { position: absolute; right: 40px; bottom: 30px; overflow: visible; }
+.pt-deck .pt-deck-instrument line, .pt-deck .pt-deck-instrument circle { fill: none; stroke: var(--pt-deck-line); stroke-width: 1px; }
+.pt-deck .pt-deck-instrument circle { fill: var(--pt-deck-bg); }
+
+/* A slide's content: it starts on the first column rule, under the strip. The heading, then the regions the layout lays out. */
+.pt-deck .pt-deck-content { position: absolute; top: var(--pt-deck-strip); left: var(--pt-deck-col); right: 0; bottom: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--pt-deck-gap); padding: 40px var(--pt-deck-gutter) 64px var(--pt-deck-inset); }
+.pt-deck .pt-deck-head { flex: none; }
+.pt-deck .pt-deck-kicker { font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-label); letter-spacing: 0.02em; text-transform: lowercase; color: var(--pt-deck-ink-2); margin-bottom: 14px; }
+.pt-deck .pt-deck-title { position: relative; font-family: var(--pt-deck-display); font-size: var(--pt-deck-size-title); font-weight: 500; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
+.pt-deck h1.pt-deck-title { font-size: var(--pt-deck-size-hero); line-height: 1.04; letter-spacing: -0.04em; }
+.pt-deck[data-pt-titling="small"] h2.pt-deck-title { font-size: calc(24px * var(--pt-deck-scale)); font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; color: var(--pt-deck-ink-2); text-wrap: pretty; max-width: 40em; }
+.pt-deck .pt-deck-region { min-height: 0; min-width: 0; overflow: hidden; }
+.pt-deck .pt-deck-rest { display: flex; flex-direction: column; gap: 16px; flex: none; }
+.pt-deck .pt-deck-block { min-width: 0; }
+
+/* The mark: the one accent, as a point, a rule or a bar. At a "stop" it ends a
+   sentence set at display size; as a "lead" it stands beside what the slide
+   is about. */
+.pt-deck .pt-deck-mark { display: inline-block; flex: none; background: var(--pt-deck-accent); }
+.pt-deck .pt-deck-mark[data-pt-mark-at="stop"] { width: 0.15em; height: 0.15em; margin-left: 0.05em; border-radius: 50%; }
+.pt-deck .pt-deck-mark[data-pt-mark-at="lead"] { width: 11px; height: 11px; border-radius: 50%; }
+.pt-deck[data-pt-mark="rule"] .pt-deck-mark[data-pt-mark-at="stop"] { display: block; width: 1.5em; height: 0.07em; margin: 0.22em 0 0; border-radius: 0; }
+.pt-deck[data-pt-mark="rule"] .pt-deck-mark[data-pt-mark-at="lead"] { width: 28px; height: 3px; border-radius: 0; }
+.pt-deck[data-pt-mark="bar"] .pt-deck-mark[data-pt-mark-at="stop"] { position: absolute; left: calc(-1 * var(--pt-deck-inset) - 3px); top: 0.12em; bottom: 0.12em; width: 6px; height: auto; margin: 0; border-radius: 0; }
+.pt-deck[data-pt-mark="bar"] .pt-deck-mark[data-pt-mark-at="lead"] { width: 5px; height: 1.1em; border-radius: 0; }
+
+/* A ghost: a neighbour's title on one line, run off the edge. */
+.pt-deck .pt-deck-ghost { flex: none; font-family: var(--pt-deck-display); font-weight: 500; white-space: nowrap; color: var(--pt-deck-ghost); }
+
+/* A hairline leader: from the mark to the words that name the thing. */
+.pt-deck .pt-deck-leader { display: inline-block; flex: none; width: 56px; height: 1px; background: var(--pt-deck-ink-3); }
+
+/* Blocks */
+.pt-deck .pt-deck-text { font-size: var(--pt-deck-size-body); color: var(--pt-deck-ink-2); text-wrap: pretty; max-width: 30em; }
+.pt-deck .pt-deck-subtitle { font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-label); letter-spacing: 0.02em; text-transform: lowercase; color: var(--pt-deck-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-deck .pt-deck-points { list-style: none; display: grid; }
+.pt-deck .pt-deck-points > li { position: relative; padding: 17px 0 18px; border-top: 1px solid var(--pt-deck-rule); font-size: calc(32px * var(--pt-deck-scale)); line-height: 1.2; letter-spacing: -0.025em; text-wrap: pretty; }
+.pt-deck .pt-deck-points > li:last-child { border-bottom: 1px solid var(--pt-deck-rule); }
+.pt-deck .pt-deck-points > li > .pt-deck-mark { position: absolute; left: calc(-1 * var(--pt-deck-inset) - 5.5px); top: 50%; margin-top: -5.5px; }
+.pt-deck[data-pt-mark="bar"] .pt-deck-points > li > .pt-deck-mark { left: calc(-1 * var(--pt-deck-inset) - 2.5px); top: 12px; bottom: 12px; height: auto; margin: 0; }
+.pt-deck[data-pt-mark="rule"] .pt-deck-points > li > .pt-deck-mark { left: calc(-1 * var(--pt-deck-inset) - 28px); margin-top: -1.5px; }
+.pt-deck .pt-deck-number { display: grid; justify-items: start; }
+.pt-deck .pt-deck-figure-value { margin: -0.2em 0 0 -0.045em; font-size: var(--pt-deck-numeral, 240px); font-family: var(--pt-deck-display); font-weight: 500; line-height: 1.37; letter-spacing: -0.065em; font-variant-numeric: tabular-nums; color: var(--pt-deck-ink); white-space: nowrap; }
+.pt-deck .pt-deck-unit { margin-left: 0.2em; font-size: 0.3em; letter-spacing: -0.03em; color: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-number-label { display: flex; align-items: center; gap: 12px; min-width: 0; margin-top: calc(var(--pt-deck-numeral, 240px) * -0.17); white-space: nowrap; font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink); }
+.pt-deck .pt-deck-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: calc(22px * var(--pt-deck-scale)); font-variant-numeric: tabular-nums; }
+.pt-deck .pt-deck-table th, .pt-deck .pt-deck-table td { height: 64px; padding: 0 16px 0 0; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--pt-deck-rule); color: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-table thead th { height: 44px; font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink-2); border-bottom: 1px solid var(--pt-deck-line); }
+.pt-deck .pt-deck-table tbody th { font-size: calc(28px * var(--pt-deck-scale)); font-weight: 500; letter-spacing: -0.025em; color: var(--pt-deck-ink); }
+.pt-deck .pt-deck-table td[data-pt-numeric] { text-align: right; }
+.pt-deck .pt-deck-table td[data-pt-empty]::after { content: ""; display: inline-block; width: 28px; vertical-align: middle; border-top: 1px dashed var(--pt-deck-ink-3); }
+.pt-deck .pt-deck-quote { display: grid; gap: 28px; }
+.pt-deck .pt-deck-quote blockquote { font-family: var(--pt-deck-display); font-weight: 500; font-size: calc(48px * var(--pt-deck-scale)); line-height: 1.14; letter-spacing: -0.035em; text-wrap: balance; }
+.pt-deck .pt-deck-quote figcaption { display: flex; align-items: center; gap: 12px; font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink); }
+.pt-deck .pt-deck-code { font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-code); line-height: 1.55; padding: 22px 26px; border-radius: var(--pt-deck-radius); background: var(--pt-deck-surface); border: 1px solid var(--pt-deck-line); white-space: pre; overflow: hidden; }
+.pt-deck .pt-deck-image { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--pt-deck-radius); }
+
+/* A comparison: two columns on the grid, no card round either, the gutter between them a column of its own. */
+.pt-deck .pt-deck-compare { display: grid; grid-template-columns: calc(3 * var(--pt-deck-col) - var(--pt-deck-inset)) var(--pt-deck-col) 1fr; }
+.pt-deck .pt-deck-side { display: grid; align-content: start; min-width: 0; }
+.pt-deck .pt-deck-side:last-child { padding-left: var(--pt-deck-inset); }
+.pt-deck .pt-deck-side .pt-deck-side-title, .pt-deck .pt-deck-side li { margin-left: calc(-1 * var(--pt-deck-inset)); padding-left: var(--pt-deck-inset); }
+.pt-deck .pt-deck-side-title { display: flex; align-items: center; height: 44px; font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink-2); border-bottom: 1px solid var(--pt-deck-line); white-space: nowrap; overflow: hidden; }
+.pt-deck .pt-deck-side-items { list-style: none; }
+.pt-deck .pt-deck-side-items > li { display: flex; align-items: center; height: 76px; border-bottom: 1px solid var(--pt-deck-rule); font-size: calc(34px * var(--pt-deck-scale)); letter-spacing: -0.03em; color: var(--pt-deck-ink-3); white-space: nowrap; overflow: hidden; }
+.pt-deck .pt-deck-side-items > li[data-pt-shared] { color: var(--pt-deck-ink); font-weight: 600; }
+.pt-deck .pt-deck-compare[data-pt-unpaired] .pt-deck-side-items > li { color: var(--pt-deck-ink); }
+.pt-deck .pt-deck-side .pt-deck-text { padding-top: 14px; }
+.pt-deck .pt-deck-compare-gutter { min-width: 0; }
+
+/* Drawings set in stage pixels: wires, leaders, labels, the mark, and the slabs a sequence is drawn as. */
+.pt-deck .pt-deck-art { display: block; max-width: none; overflow: visible; }
+.pt-deck .pt-deck-art-wire { fill: none; stroke: var(--pt-deck-line); stroke-width: 1px; stroke-linejoin: round; stroke-linecap: round; }
+.pt-deck .pt-deck-compare .pt-deck-art-wire { stroke: var(--pt-deck-ink); }
+.pt-deck .pt-deck-art-leader { fill: none; stroke: var(--pt-deck-ink-3); stroke-width: 1px; }
+.pt-deck .pt-deck-art-mark { fill: var(--pt-deck-accent); stroke: var(--pt-deck-bg); stroke-width: 3px; paint-order: stroke; }
+.pt-deck .pt-deck-art-label { font-family: var(--pt-deck-mono); font-weight: 300; font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; fill: var(--pt-deck-ink); }
+.pt-deck .pt-deck-art-index { fill: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-art-note { font-family: var(--pt-deck-body); font-size: 20px; letter-spacing: -0.01em; fill: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-slab polygon { stroke: var(--pt-deck-ink); stroke-width: 1px; stroke-linejoin: round; }
+.pt-deck .pt-deck-slab-top { fill: var(--pt-deck-surface); }
+.pt-deck .pt-deck-slab-left { fill: var(--pt-deck-face-left); }
+.pt-deck .pt-deck-slab-right { fill: var(--pt-deck-face-right); }
+.pt-deck .pt-deck-slab[data-pt-lit] polygon { stroke: var(--pt-deck-accent); }
+.pt-deck .pt-deck-slab[data-pt-lit] .pt-deck-slab-top { fill: var(--pt-deck-accent-soft); }
+
+/* Charts: drawn in 1000x420 units and scaled to the region, words sized in those units. */
+/* A chart is drawn with the kit's flat shapes, which read the kit's tokens: here those are the deck's roles, so a chart wears the look. */
+.pt-deck .pt-deck-chart { display: grid; gap: 16px; --pt-halo: var(--pt-deck-bg); --pt-bg: var(--pt-deck-bg); --pt-top: var(--pt-deck-surface); --pt-ink: var(--pt-deck-ink); --pt-ink-2: var(--pt-deck-ink-2); --pt-ink-3: var(--pt-deck-ink-3); --pt-line: var(--pt-deck-ink); --pt-line-2: var(--pt-deck-line); --pt-rule: var(--pt-deck-rule); --pt-accent: var(--pt-deck-accent); --pt-accent-ink: var(--pt-deck-accent-ink); --pt-accent-soft: var(--pt-deck-accent-soft); --pt-font-mono: var(--pt-deck-mono); --pt-font-sans: var(--pt-deck-body); }
+.pt-deck .pt-deck-chart-art { display: block; width: 100%; height: auto; overflow: visible; }
+.pt-deck .pt-deck-chart-art .pt-label { font-family: var(--pt-deck-mono); font-weight: 300; font-size: 17px; letter-spacing: 0.02em; text-transform: none; fill: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-chart-value { font-family: var(--pt-deck-body); font-size: 17px; font-weight: 600; fill: var(--pt-deck-ink); font-variant-numeric: tabular-nums; }
+.pt-deck .pt-deck-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 28px; font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-chrome); color: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-legend li { display: inline-flex; align-items: center; gap: 10px; }
+.pt-deck .pt-deck-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 2px; }
+.pt-deck .pt-deck-legend-unit { color: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-pie { display: grid; grid-template-columns: minmax(0, 360px) 1fr; gap: 48px; align-items: center; }
+.pt-deck .pt-deck-legend-pie { flex-direction: column; font-size: var(--pt-deck-size-small); }
+.pt-deck .pt-deck-share { margin-left: auto; padding-left: 16px; font-variant-numeric: tabular-nums; color: var(--pt-deck-ink); }
+
+/* Figures and clips: a figure's stage keeps its own look, without the card around it. */
+.pt-deck .pt-deck-media { flex: 1; display: grid; place-items: center; }
+.pt-deck .pt-deck-figure { width: 100%; }
+.pt-deck .pt-deck-figure .pt-stage { border: 0; border-radius: var(--pt-deck-radius); background: transparent; }
+.pt-deck .pt-deck-clip { display: block; max-width: 100%; max-height: 100%; border-radius: var(--pt-deck-radius); background: var(--pt-deck-surface); }
+.pt-deck .pt-deck-missing { padding: 16px 20px; border: 1px dashed var(--pt-deck-accent); border-radius: var(--pt-deck-radius); font-family: var(--pt-deck-mono); font-size: var(--pt-deck-size-chrome); color: var(--pt-deck-accent-ink); }
+
+/* The house layouts. A slide that is only its sentence (title, section,
+   statement, close) sets it at display size between its neighbours' ghosts;
+   a slide with something to show gives that the stage. */
+.pt-deck .pt-deck-strip-sub { position: absolute; top: 0; left: var(--pt-deck-col); right: 200px; height: var(--pt-deck-strip); display: flex; align-items: center; padding: 0 var(--pt-deck-inset); }
+.pt-deck .pt-deck-layout-title { justify-content: center; gap: 22px; padding-top: 0; padding-bottom: 0; }
+.pt-deck .pt-deck-layout-title .pt-deck-ghost { font-size: var(--pt-deck-size-hero); line-height: 1.04; letter-spacing: -0.04em; }
+.pt-deck .pt-deck-ghost[data-pt-ghost="before"] { order: -1; }
+.pt-deck .pt-deck-ghost[data-pt-ghost="after"] { order: 1; }
+.pt-deck .pt-deck-rest { order: 2; }
+.pt-deck[data-pt-title-slide] .pt-deck-layout-title .pt-deck-ghost { display: none; }
+.pt-deck[data-pt-title-slide="center"] .pt-deck-layout-title { align-items: center; text-align: center; padding-left: var(--pt-deck-gutter); left: 0; }
+.pt-deck[data-pt-title-slide="left"] .pt-deck-layout-title { justify-content: flex-end; padding-bottom: 96px; }
+.pt-deck[data-pt-title-slide="band"] .pt-deck-layout-title { justify-content: flex-end; padding-bottom: 72px; border-bottom: 8px solid var(--pt-deck-accent); }
+.pt-deck .pt-deck-layout-section { justify-content: flex-end; gap: 22px; padding-bottom: 0; }
+.pt-deck .pt-deck-layout-section .pt-deck-title, .pt-deck .pt-deck-layout-section .pt-deck-ghost { font-size: var(--pt-deck-size-hero); line-height: 1.04; letter-spacing: -0.04em; }
+.pt-deck .pt-deck-layout-statement, .pt-deck .pt-deck-layout-close { justify-content: center; gap: 20px; padding-top: 0; padding-bottom: 0; }
+.pt-deck .pt-deck-layout-statement .pt-deck-title, .pt-deck .pt-deck-layout-statement .pt-deck-ghost,
+.pt-deck .pt-deck-layout-close .pt-deck-title, .pt-deck .pt-deck-layout-close .pt-deck-ghost { font-size: var(--pt-deck-size-statement); line-height: 1.06; letter-spacing: -0.04em; }
+.pt-deck .pt-deck-layout-statement .pt-deck-title, .pt-deck .pt-deck-layout-close .pt-deck-title { max-width: 18em; }
+.pt-deck .pt-deck-layout-statement .pt-deck-rest, .pt-deck .pt-deck-layout-close .pt-deck-rest, .pt-deck .pt-deck-layout-close [data-pt-region="points"] { order: 2; margin-top: 12px; }
+.pt-deck .pt-deck-layout-number { justify-content: space-between; }
+.pt-deck .pt-deck-layout-number [data-pt-region="number"] { flex: none; overflow: visible; margin-top: auto; }
+.pt-deck .pt-deck-layout-number [data-pt-region="caption"] { margin-left: calc(3 * var(--pt-deck-col)); }
+.pt-deck .pt-deck-layout-number { gap: 20px; }
+.pt-deck .pt-deck-layout-points [data-pt-region="points"] { flex: none; }
+.pt-deck .pt-deck-layout-steps [data-pt-region="steps"] { flex: 1; display: flex; align-items: flex-end; }
+.pt-deck .pt-deck-layout-compare [data-pt-region="compare"] { flex: none; margin-top: auto; overflow: visible; }
+.pt-deck .pt-deck-layout-table [data-pt-region="table"] { flex: none; margin-top: auto; }
+.pt-deck .pt-deck-layout-chart [data-pt-region="chart"] { flex: 1; }
+.pt-deck .pt-deck-layout-quote { justify-content: center; }
+.pt-deck .pt-deck-layout-quote .pt-deck-head { display: none; }
+
+/* The overview and the notes panel, over the presented slide. */
+.pt-deck .pt-deck-overview { position: absolute; inset: 0; z-index: 2; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 16px; padding: 24px; overflow: auto; background: var(--pt-deck-bg); }
+.pt-deck .pt-deck-thumb { border: 1px solid var(--pt-deck-rule); border-radius: 6px; overflow: hidden; }
+.pt-deck .pt-deck-thumb[aria-current="true"] { outline: 3px solid var(--pt-deck-accent); outline-offset: 2px; }
+.pt-deck .pt-deck-thumb:focus-visible { outline: 3px solid var(--pt-deck-accent); outline-offset: 2px; }
+.pt-deck .pt-deck-notes-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; max-height: 30%; overflow: auto; padding: 16px 24px; font-size: 18px; line-height: 1.5; color: var(--pt-deck-ink); background: var(--pt-deck-surface); border-top: 1px solid var(--pt-deck-rule); }
+
+/* The presenter's window */
+.pt-deck[data-pt-deck-view="presenter"] { min-height: 100vh; padding: 20px 24px; }
+.pt-deck .pt-deck-presenter { display: grid; gap: 20px; font-size: 18px; line-height: 1.45; }
+.pt-deck .pt-deck-presenter-bar { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; font-family: var(--pt-deck-mono); font-size: 16px; color: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-presenter-clock { font-variant-numeric: tabular-nums; }
+.pt-deck .pt-deck-elapsed { font-size: 32px; color: var(--pt-deck-ink); }
+.pt-deck .pt-deck-drift[data-pt-late] { color: var(--pt-deck-accent-ink); }
+.pt-deck .pt-deck-cut-mark { margin-left: 12px; padding: 2px 8px; border-radius: 4px; background: var(--pt-deck-accent-soft); color: var(--pt-deck-accent-ink); }
+.pt-deck .pt-deck-presenter-now { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.pt-deck .pt-deck-presenter-current .pt-deck-frame { outline: 3px solid var(--pt-deck-accent); }
+.pt-deck .pt-deck-presenter-next .pt-deck-frame { outline: 1px solid var(--pt-deck-rule); }
+.pt-deck .pt-deck-presenter-label { font-family: var(--pt-deck-mono); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink-2); margin-bottom: 8px; }
+.pt-deck .pt-deck-said { white-space: pre-wrap; font-size: 22px; max-width: 70ch; }
+.pt-deck .pt-deck-presenter-strip ol { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.pt-deck .pt-deck-presenter-strip li { min-width: 32px; padding: 2px 6px; text-align: center; font-family: var(--pt-deck-mono); font-size: 14px; border: 1px solid var(--pt-deck-rule); border-radius: 4px; color: var(--pt-deck-ink-2); }
+.pt-deck .pt-deck-presenter-strip li[data-pt-cuttable] { border-style: dashed; border-color: var(--pt-deck-accent); }
+.pt-deck .pt-deck-presenter-strip li[data-pt-appendix] { opacity: 0.6; }
+.pt-deck .pt-deck-presenter-strip li[data-pt-current] { background: var(--pt-deck-accent-ink); border-color: var(--pt-deck-accent-ink); color: var(--pt-deck-bg); }
+.pt-deck .pt-deck-presenter-spare { margin-top: 8px; font-size: 14px; color: var(--pt-deck-ink-2); }
+
+/* The notes view: a slide and what is said with it, a page each. */
+.pt-deck .pt-deck-notes-page { display: grid; gap: 24px; padding: 32px; border-bottom: 1px solid var(--pt-deck-rule); }
+.pt-deck .pt-deck-notes-text h2 { font-family: var(--pt-deck-display); font-size: 22px; font-weight: 600; margin-bottom: 12px; }
+.pt-deck .pt-deck-notes-meta { margin-top: 12px; font-family: var(--pt-deck-mono); font-size: 14px; color: var(--pt-deck-ink-2); }
+
+/* The print view: one slide per page, the page the stage's size. */
+.pt-deck .pt-deck-page { break-after: page; break-inside: avoid; }
+.pt-deck .pt-deck-page:last-child { break-after: auto; }
+.pt-deck[data-pt-aspect="16:9"] .pt-deck-page { page: pt-deck-wide; }
+.pt-deck[data-pt-aspect="4:3"] .pt-deck-page { page: pt-deck-square; }
+.pt-deck .pt-deck-notes-page { page: pt-deck-notes; break-after: page; break-inside: avoid; }
+
+@page pt-deck-wide { size: 1280px 720px; margin: 0; }
+@page pt-deck-square { size: 1024px 768px; margin: 0; }
+@page pt-deck-notes { size: portrait; margin: 16mm; }
+
+@media print {
+  .pt-deck { background: var(--pt-deck-bg); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pt-deck[data-pt-deck-view="present"] { min-height: 0; height: auto; }
+  .pt-deck .pt-deck-overview, .pt-deck .pt-deck-notes-panel { display: none; }
+  .pt-deck .pt-deck-notes-page { border-bottom: 0; padding: 0; }
+}
+
+/* A reader who asked for less motion gets none: the deck holds its arrival
+   at 1 for them, and this holds anything a host added. */
+@media (prefers-reduced-motion: reduce) {
+  .pt-deck [data-pt-step], .pt-deck .pt-deck-content { opacity: 1; transform: none; }
+}

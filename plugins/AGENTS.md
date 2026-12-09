@@ -31,7 +31,9 @@ cached copies, so `../` paths out of it break.
   - `lib/` - the one copy of what several areas use: `provider.mjs` (GitHub
     and GitLab through `gh` and `glab`), `shell-words.mjs` (the command lexer
     the guards read a Bash call with), `verify-hubs.mjs`, `data-home.mjs`
-    (an area's folder in the plugin's data directory).
+    (an area's folder in the plugin's data directory), `narrative-plan.mjs`
+    (the plan a draft, a deck and a film cite: its shape, sealed states and
+    beat coverage).
   - `agents/`, `.mcp.json`, `bin/` - the subagents, the MCP server, and the
     `aw` launcher, each the plugin's own and named with no area.
 
@@ -63,13 +65,20 @@ Each is `agentic-engineering/skills/<name>/`.
   `miro` route's generators, lint, live check, pull); and animated figures:
   a kit of shapes copied into the repo (`kit/`, `blank/`), studies
   (`studies/`), a studio that renders drafts and stills (`app/`), and the
-  `pt` CLI (`scripts/pt.mjs`). Descend to change the writer contract, a
-  checker, what the map checks, how a board is built, the kit, or the studio.
+  `pt` CLI (`scripts/pt.mjs`); and decks, by the `present` route: a
+  `deck.json` beside a narrative plan, a deck tier of the kit (`kit/deck/`),
+  and a .pptx builder installed on consent (`pptx/`). Descend to change the
+  writer contract, a checker, what the map checks, how a board is built, the
+  kit, the studio, or how a deck is checked and built.
 - `design` - checks for work judged by eye or ear: reproducible shots,
   metrics, sheets, a blind critic, and a review queue for the person; a
-  UI walked as a first-time visitor (journey, saliency, blind readers); and
-  a front end held to the person's design system. Descend to change what a
-  number means or how the gate decides.
+  UI walked as a first-time visitor (journey, saliency, blind readers);
+  video, by the `video` route: one camera-move format with a recipe catalog
+  (`assets/camera/`), a library and pin, scripts that run inside Blender and
+  the Unreal editor (`scripts/dcc/`), a cut list assembled by ffmpeg, and a
+  study of a reference clip; and a front end held to the person's design
+  system. Descend to change what a number means, how the gate decides, a
+  camera recipe, or what a tool is asked to do.
 - `harness` - what shapes what an agent knows and may do: make, score and
   fix plugins against one rubric (`core/`); read a session's transcript for
   what entered the agent's context, from which area, and what a compaction
@@ -79,7 +88,10 @@ Each is `agentic-engineering/skills/<name>/`.
   guard, the doctor), whose routes run on the `aw` CLI in `agents/`.
   Descend to change a grade, a finding or threshold, the app, or a route.
 - `writing` - a calibrated voice profile, AI-tell auditing, and hooks
-  that learn from style feedback. Descend to change the profile or the hooks.
+  that learn from style feedback; and, by the `narrative` route, what a
+  piece says before it is drafted: a plan of audience, structure and beats,
+  checked by `lib/narrative-plan.mjs`. Descend to change the profile, the
+  hooks, a structure, or the route's stops.
 
 ## The harness area: the vendored studio
 

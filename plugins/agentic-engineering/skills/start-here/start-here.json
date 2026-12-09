@@ -120,8 +120,8 @@
       ]
     },
     "docs": {
-      "cue": "keep docs, diagrams, and figures level with the code",
-      "how": "Pages, screenshots, the README, and a system map drawn on Miro move in the same change as the code they describe, with a Stop check and CI to say when they did not; a figure of how something works is drawn from a model of it and captured for a README.",
+      "cue": "keep docs level with the code; make figures and decks",
+      "how": "Pages, screenshots, the README, and a system map drawn on Miro move in the same change as the code they describe, with a Stop check and CI to say when they did not; a figure of how something works is drawn from a model of it and captured for a README; a deck is built from a plan its slides cite, as a web deck or a .pptx.",
       "uses": [
         {
           "want": "bring the docs level with a change before it is committed",
@@ -132,8 +132,8 @@
           "to": "readme"
         },
         {
-          "want": "bring the system map and its board level with a code change",
-          "to": "map-sync"
+          "want": "make a presentation: a web deck or a PowerPoint file",
+          "to": "present"
         },
         {
           "want": "turn a system, a mechanism, or an idea into a figure",
@@ -143,7 +143,7 @@
     },
     "design": {
       "cue": "check work judged by eye or ear, or by a design system",
-      "how": "The session writes down what will prove a change, renders a few reproducible shots before and after, gates the numbers against the last accepted run, and looks at the picture before calling it done. Questions of taste wait for the person on one review page. For a UI, it agrees with you the path a first-time visitor should take, then measures each screen's pull on the eye and has blind readers walk it, so you see where the path breaks. For a web front end, it holds every repo to the one design system you already have: you name it once, each repo pins it, and a check fails on anything off-system.",
+      "how": "The session writes down what will prove a change, renders reproducible shots before and after, gates the numbers against the last accepted run, and looks at the picture before calling it done; taste waits for you on one review page. For a UI, it agrees the path a first-time visitor should take, then has blind readers walk it to show where the path breaks. For a film, it agrees the shots in words, drives the camera in Blender or Unreal, and cuts with ffmpeg. For a web front end, it holds every repo to the one design system you already have: you name it once, each repo pins it, and a check fails on anything off-system.",
       "uses": [
         {
           "want": "start any change to how something looks, moves, or sounds",
@@ -166,13 +166,12 @@
       ]
     },
     "writing": {
-      "cue": "write in your own voice, and catch AI tells",
-      "how": "A calibrated profile of how the person writes, applied to prose a human will read, with hooks that learn from style feedback.",
+      "cue": "plan what a piece says, then write it in your own voice",
+      "how": "A calibrated profile of how the person writes, applied to prose a human will read, with hooks that learn from style feedback; a longer piece first gets its audience, structure, and beats agreed in a plan that the draft, a deck, or a film then cites.",
       "uses": [
         {
-          "want": "build or rebuild the voice profile",
-          "to": "calibrate",
-          "starts": "person"
+          "want": "plan a pitch, a talk, or a story before it is drafted",
+          "to": "narrative"
         },
         {
           "want": "draft something in their voice",
@@ -183,8 +182,8 @@
           "to": "audit"
         },
         {
-          "want": "see or undo what the learning loop changed",
-          "to": "review",
+          "want": "build or rebuild the voice profile",
+          "to": "calibrate",
           "starts": "person"
         }
       ]

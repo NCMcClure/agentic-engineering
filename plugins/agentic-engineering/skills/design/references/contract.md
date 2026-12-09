@@ -14,6 +14,12 @@ What every command and skill of this plugin agrees on: the words, the files on d
 - **verdict**: a judgement about a difference, made by looking and by going to the source; a metric never gives one. The six verdicts are in `doctrine.md` rule 2, and only there.
 - **group**: a named set of shots chosen by name patterns (`smoke`, a topic, a content pair).
 - **probe**: a small tool that reads the truth out of a system (a value read back, a log line, a file's numbers), so a rule is measured instead of fitted to pictures.
+- **move**: a camera's channels over time in the neutral format (`kind: "move"`), what Blender and Unreal are given. A file wherever the run puts it.
+- **recipe**: a parametric camera move (`kind: "recipe"`) that resolves to a move. Shipped in the catalog, kept in the library, or pinned.
+- **style**: a shooting style (`kind: "style"`): the recipes it reaches for and its composition habits. It lives where recipes do.
+- **pin**: a repo's committed copy of a recipe or style in `.agents/camera/recipes/` or `styles/`, recorded in `.agents/camera/pin.json`. A shot resolves only from its pin; the library is the person's own, at `camera/` in the area's data directory.
+- **shot list**: `shots.json` beside a film's narrative plan in `.agents/narrative/<name>/`: what each shot shows and which beats it serves.
+- **cut**: `cut.json` beside the shot list: which part of which shot plays when, with titles and sound. Its footage is the perceptual shot `<film>__<shot id>`.
 - **journey**: the path a first-time visitor should take through a UI, agreed with the person: who arrives, what they want, the moment they have the value, a budget of steps, and the steps. It is a file, and the `first-use` route scores against it.
 - **step**: one thing the visitor must do in a journey, on one screen (a shot, or a picture by path), with one thing. A scroll is a step.
 - **target**: the thing a step uses: a region of the step's shot, or a box in 0..1 of the frame.
@@ -53,6 +59,9 @@ The plugin's first layout kept the same files in `.perceptual-loop/`. The sessio
   runs/audio/sounds/     the same for a sound given by path, named after it
   runs/sheets/           sheets drawn on their own (pl.mjs sheet)
   runs/blind/<id>.json   the key of a blinded comparison: which letter is the before
+  runs/camera/<name>/    a camera job and its result (pl.mjs camera); its render lands in the shot as <source>.mp4 or frames/<source>/
+  runs/video/<film>/     an assembled cut, its cut.plan.json, sheet, and measured findings (pl.mjs cut)
+  runs/study/<clip>/     study.json, study.png, segments/<n>.recipe.json (pl.mjs study)
   runs/<run>/<step>/     attention.<source>.json and .png, one per journey step (first-use score)
   runs/<run>/            first-use.<name>.json, the report, and journey.<name>.png, the strip (first-use score)
   runs/first-use/        <name>.walk.json, the key of a cold walk: which neutral picture is which step
@@ -86,7 +95,7 @@ The plugin's first layout kept the same files in `.perceptual-loop/`. The sessio
 
 - `render.<source>` writes that source's passes into each shot's folder and exits non-zero on failure. It is started from the project root as a program with its arguments, never through a shell. A string is split into words as a shell would split them, quotes respected, and its leading `NAME=value` words become the program's environment; an array is taken as it is. `{shots}` as a whole argument becomes one argument per shot, and inside an argument the names separated by spaces; `{shotsDir}` is the shots folder, `{source}` the id. A string that needs a shell (a pipeline, a redirection, a `$VARIABLE`) is refused with the fix: a script, or an array that names the shell. Shot names must match `^[A-Za-z0-9][A-Za-z0-9_.-]*$` and are refused, never quoted. Rendering must be **deterministic**: the same shot gives the same picture.
 - `regionsFrom` names the source whose `id` or `mask` pass cuts the regions for every candidate, so baseline numbers are the same pixels from run to run.
-- `budget.free` is how many shots one command may render without a stated reason; `budget.match` holds regular expressions over command text that mark a command as a render. The reason is `PL_RUN="verify: <what already works, what this checks>"` or `PL_RUN="full: <what is finished>"`.
+- `budget.free` is how many shots one command may render without a stated reason; `budget.match` holds regular expressions over command text that mark a command as a render. `pl.mjs camera render` is always a render, one shot a call, whatever `match` says; `pl.mjs cut` and `pl.mjs study` never are. The reason is `PL_RUN="verify: <what already works, what this checks>"` or `PL_RUN="full: <what is finished>"`.
 
 ## metrics.<source>.json
 
@@ -130,8 +139,8 @@ One per shot and candidate, written by `compare` (and `iterate`) into the run's 
 - One entry point: `scripts/pl.mjs <command>` under the perceptual-loop area, run with `node` by the path each route names. Node 22 stdlib only; ffmpeg is the one external tool, for pictures that are not PNG, for video files, and for sounds that are not WAV. Without it, those exit 2 naming the remedies, and a folder of PNG frames or a PCM or float WAV still works.
 - Two commands are optional extras that hand over to a Python script beside the CLI, because they need trained models: `semantic` (`scripts/semantic.py`: CLIP and LPIPS, needs torch) and `keypoints` (`scripts/keypoints.py`: pose landmarks, needs mediapipe). They run through `PL_PYTHON` when it is set, else `uv run --no-project` (uv installs what the script lists), else `python3` or `python` as they are. Without the script or without Python they exit 2 and say what is missing; nothing else in the CLI needs either. In a project they write `semantic.<source>.json` and `keypoints.<source>.json` (with its `.png` sheet) into the run's shot folder.
 - Every command takes `--help`, and `--json` prints one JSON document on stdout and nothing else. Exit 0 is done (and, for a gate, passed), 1 a gate failed or a check found something, 2 a usage or environment error.
-- No command writes outside `.agents/perceptual/` or an `--out` file it was given, except `blind` and `first-use walk`, which put their neutral copies in new folders under the OS temp directory, away from the key. Only `iterate` runs the project's render commands, each as a program with its arguments and never through a shell.
-- Environment: `PL_RUN` (the reason for a large run), `PL_DIR` (the state folder; `PERCEPTUAL_LOOP_DIR`, its first name, is still read), `PL_SHOTS_DIR` (the shots folder), `PL_FFMPEG` and `PL_FFPROBE` (the tools, when they are not on `PATH`), `PL_PYTHON` (the interpreter for the two optional extras), `PL_CACHE_DIR` (where `keypoints` keeps its models).
+- Everything rendered or measured lands under `.agents/perceptual/` or in an `--out` file it was given. Four kinds of file live elsewhere: `blind` and `first-use walk` put their neutral copies in new folders under the OS temp directory, away from the key; `camera save` and `camera pin` write the library in the area's data directory and the pins in `.agents/camera/`; the shot list and the cut, written by hand, sit beside the narrative plan in `.agents/narrative/<name>/` and are only read; and `camera apply` and `camera render` write into the person's own project: a .blend, which is saved, or in Unreal a Level Sequence, a render preset beside it, and for a possessable a camera actor and the saved map. Only `iterate` runs the project's render commands, and `camera` runs Blender or the Unreal editor, each as a program with its arguments and never through a shell.
+- Environment: `PL_RUN` (the reason for a large run), `PL_DIR` (the state folder; `PERCEPTUAL_LOOP_DIR`, its first name, is still read), `PL_SHOTS_DIR` (the shots folder), `PL_FFMPEG` and `PL_FFPROBE` (the tools, when they are not on `PATH`), `PL_BLENDER` and `PL_UNREAL` (Blender and the Unreal command-line editor, likewise), `PL_PYTHON` (the interpreter for the two optional extras), `PL_CACHE_DIR` (where `keypoints` keeps its models).
 
 ## Sheets
 

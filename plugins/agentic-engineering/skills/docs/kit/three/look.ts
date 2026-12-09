@@ -32,7 +32,7 @@ export type Look = {
 
 /** A kit.css from before the 3D tier has none of its tokens: these stand in, taken from the light theme. */
 const FALLBACK: Look = {
-  bg: "#f5f5f3", ink: "#1c1c1b", clay: "#f3f2ee", matte: "#1f1f20", glass: "#cfd0d3", accent: "#ff5a1f", wire: "#9c9c96", floor: "#ffffff", room: "#bdbdbb",
+  bg: "#f5f5f3", ink: "#1c1c1b", clay: "#f3f2ee", matte: "#1f1f20", glass: "#cfd0d3", accent: "#f6571e", wire: "#9c9c96", floor: "#ffffff", room: "#bdbdbb",
   glassAlpha: 0.45, floorAlpha: 0.7,
   key: 2.08, rim: 1.45, fill: 0.23, env: 0.3, side: 1.2, back: 1,
   shadow: 0.2, contact: 0.42,

@@ -1,0 +1,314 @@
+{
+  "version": 2,
+  "easings": {
+    "hold": "hold",
+    "linear": "linear",
+    "ease-in": [0.42, 0, 1, 1],
+    "ease-out": [0, 0, 0.58, 1],
+    "ease-in-out": [0.42, 0, 0.58, 1],
+    "soft": [0.37, 0, 0.63, 1],
+    "s-curve": [0.7, 0, 0.3, 1],
+    "expo-in": [0.7, 0, 0.84, 0],
+    "expo-out": [0.16, 1, 0.3, 1],
+    "expo-in-out": [0.87, 0, 0.13, 1],
+    "overshoot": [0.34, 1.56, 0.64, 1],
+    "anticipate": [0.36, 0, 0.66, -0.56],
+    "whip": [0.9, 0, 0.1, 1]
+  },
+  "recipes": [
+    {
+      "schema": 1, "kind": "recipe", "id": "lock-off", "title": "Lock-off",
+      "expresses": "Plain observation: the frame stays put and the subject does the acting.",
+      "pairs": "A strong composition on the thirds with layers in depth, so the eye has somewhere to travel.",
+      "misuse": "Reaching for it on every shot because it is safe, until a whole film reads as surveillance footage.",
+      "params": {
+        "duration": { "default": 4, "min": 0.5, "max": 60, "unit": "s", "doc": "How long the frame holds." }
+      },
+      "layers": [{ "form": "static" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "drift", "title": "Drift",
+      "expresses": "A little life in a frame that would otherwise sit dead still.",
+      "pairs": "Long takes and product shots, where a lock-off would feel like a photograph.",
+      "misuse": "Moving fast enough that the audience notices the camera instead of the subject.",
+      "params": {
+        "distance": { "default": 0.25, "min": 0.1, "max": 0.4, "unit": "m", "doc": "How far the camera creeps over the whole shot." },
+        "axis": { "default": "right", "options": ["right", "forward", "up"], "unit": "", "doc": "Which of the camera's own axes it creeps along." },
+        "duration": { "default": 8, "min": 3, "max": 30, "unit": "s", "doc": "Length of the shot; a drift wants time." }
+      },
+      "layers": [{ "form": "translate", "axis": { "param": "axis" }, "distance": { "param": "distance" }, "ease": "linear" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "push-in", "title": "Push in",
+      "expresses": "Attention rising toward a realisation, as if the audience leans in.",
+      "pairs": "A medium that ends close, with focus getting shallower as the camera arrives.",
+      "misuse": "Pushing in on a subject that has nothing new to show when the camera gets there.",
+      "params": {
+        "distance": { "default": 1.2, "min": 0.2, "max": 3, "unit": "m", "doc": "How far the camera travels toward the subject." },
+        "duration": { "default": 4, "min": 1, "max": 15, "unit": "s", "doc": "Length of the move." }
+      },
+      "start": { "distance": 4, "azimuth": 0, "elevation": 0, "lookAt": "subject" },
+      "lens": { "focal": 35, "aperture": 2.8, "focus": "subject" },
+      "layers": [{ "form": "translate", "axis": "forward", "distance": { "param": "distance" }, "ease": "ease-in-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "pull-out", "title": "Pull out",
+      "expresses": "Context arriving around the subject, or the subject left alone in it, which often reads as an ending.",
+      "pairs": "Opening on a detail and letting layers of the scene come into frame as the camera backs away.",
+      "misuse": "Backing away from a subject when the wider frame reveals nothing new.",
+      "params": {
+        "distance": { "default": 2, "min": 0.3, "max": 8, "unit": "m", "doc": "How far the camera backs away from the subject." },
+        "duration": { "default": 5, "min": 1, "max": 20, "unit": "s", "doc": "Length of the move." }
+      },
+      "start": { "distance": 2, "azimuth": 0, "elevation": 0, "lookAt": "subject" },
+      "layers": [{ "form": "translate", "axis": "forward", "distance": { "param": "distance" }, "direction": -1, "ease": "ease-in-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "truck", "title": "Truck",
+      "expresses": "Travelling alongside the subject, or comparing two things by gliding from one to the other.",
+      "pairs": "Something in the foreground to give parallax, and lead room on the side the camera is heading.",
+      "misuse": "Trucking against the screen direction the cut has set up, which flips the geography.",
+      "params": {
+        "distance": { "default": 1.5, "min": 0.3, "max": 6, "unit": "m", "doc": "How far the camera slides sideways." },
+        "direction": { "default": 1, "min": -1, "max": 1, "unit": "", "doc": "1 slides to the camera's right, -1 to its left." },
+        "duration": { "default": 4, "min": 1, "max": 15, "unit": "s", "doc": "Length of the move." }
+      },
+      "layers": [{ "form": "translate", "axis": "right", "distance": { "param": "distance" }, "direction": { "param": "direction" }, "ease": "ease-in-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "pedestal", "title": "Pedestal",
+      "expresses": "Growth when the camera rises with the subject, or settling when it sinks to its level.",
+      "pairs": "A vertical subject, with headroom held the same at both ends of the move.",
+      "misuse": "Rising or sinking past the subject's eyeline for no reason, so the headroom drifts and the frame feels unsteady.",
+      "params": {
+        "distance": { "default": 0.8, "min": -2, "max": 2, "unit": "m", "doc": "How far the camera rises straight up; negative sinks it." },
+        "duration": { "default": 4, "min": 1, "max": 15, "unit": "s", "doc": "Length of the move." }
+      },
+      "layers": [{ "form": "translate", "axis": "world", "by": [0, 0, { "param": "distance" }], "ease": "ease-in-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "pan", "title": "Pan", "leavesSubject": true,
+      "expresses": "A connection between two things, or a survey of a space, made by turning the head.",
+      "pairs": "A composed frame at the start and another at the end, so the turn has somewhere to land.",
+      "misuse": "Panning with no destination, or so fast that a 24 fps picture judders through the turn.",
+      "params": {
+        "angle": { "default": 30, "min": -120, "max": 120, "unit": "deg", "doc": "How far the camera turns; positive turns to its left." },
+        "duration": { "default": 4, "min": 1, "max": 15, "unit": "s", "doc": "Length of the turn." }
+      },
+      "layers": [{ "form": "rotate", "yaw": { "param": "angle" }, "ease": "ease-in-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "tilt", "title": "Tilt", "leavesSubject": true,
+      "expresses": "Scale and power: looking up something tall, or down on something small.",
+      "pairs": "Strong vertical lines that carry the eye along the tilt.",
+      "misuse": "Tilting across a frame with nothing vertical in it, so the move has no line to follow and just looks like a correction.",
+      "params": {
+        "angle": { "default": 20, "min": -60, "max": 60, "unit": "deg", "doc": "How far the camera tilts; positive looks up." },
+        "duration": { "default": 4, "min": 1, "max": 15, "unit": "s", "doc": "Length of the tilt." }
+      },
+      "layers": [{ "form": "rotate", "pitch": { "param": "angle" }, "ease": "ease-in-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "roll", "title": "Roll",
+      "expresses": "Unease, or a transition where the world tips into something else.",
+      "pairs": "A moment in the story that motivates the world going off level.",
+      "misuse": "Rolling as decoration, which reads as a mistake rather than a feeling.",
+      "params": {
+        "angle": { "default": 8, "min": -30, "max": 30, "unit": "deg", "doc": "How far the camera rolls; positive raises its right side, so the horizon turns clockwise in the picture." },
+        "duration": { "default": 3, "min": 0.5, "max": 10, "unit": "s", "doc": "Length of the roll." }
+      },
+      "layers": [{ "form": "rotate", "roll": { "param": "angle" }, "ease": "s-curve" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "zoom", "title": "Zoom",
+      "expresses": "Optical emphasis with an observed, documentary feel, since nothing in the scene shifts.",
+      "pairs": "A camera that should feel fixed in place, like a watcher across the street.",
+      "misuse": "Expecting the depth and parallax of a dolly from a lens change, which only magnifies.",
+      "params": {
+        "from": { "default": 35, "min": 12, "max": 300, "unit": "mm", "doc": "Focal length at the start." },
+        "to": { "default": 70, "min": 12, "max": 300, "unit": "mm", "doc": "Focal length at the end." },
+        "duration": { "default": 4, "min": 0.5, "max": 15, "unit": "s", "doc": "Length of the zoom." }
+      },
+      "layers": [{ "form": "zoom", "from": { "param": "from" }, "to": { "param": "to" }, "ease": "ease-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "crash-zoom", "title": "Crash zoom",
+      "expresses": "Shock or a comic beat, slammed onto the subject in a fraction of a second.",
+      "pairs": "Used once in a film, where it lands as a punctuation mark.",
+      "misuse": "Using it in a serious scene without meaning to, where it reads as parody of seventies television.",
+      "params": {
+        "from": { "default": 35, "min": 12, "max": 300, "unit": "mm", "doc": "Focal length at the start." },
+        "to": { "default": 135, "min": 12, "max": 300, "unit": "mm", "doc": "Focal length it slams to." },
+        "duration": { "default": 0.3, "min": 0.15, "max": 0.6, "unit": "s", "doc": "Length of the slam." }
+      },
+      "layers": [{ "form": "zoom", "from": { "param": "from" }, "to": { "param": "to" }, "ease": "expo-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "dolly-zoom", "title": "Dolly zoom",
+      "expresses": "The world shifting around a subject that stays exactly the same size.",
+      "pairs": "A centred subject against a deep background, which is what visibly stretches or squeezes.",
+      "misuse": "Using it twice in one film, which turns a revelation into a trick.",
+      "params": {
+        "from": { "default": 6, "min": 1, "max": 20, "unit": "m", "doc": "Distance to the subject at the start." },
+        "to": { "default": 3, "min": 0.5, "max": 20, "unit": "m", "doc": "Distance to the subject at the end; the focal length follows so the subject keeps its width." },
+        "duration": { "default": 4, "min": 1, "max": 12, "unit": "s", "doc": "Length of the move." }
+      },
+      "lens": { "focal": 50, "aperture": 4, "focus": "subject" },
+      "layers": [{ "form": "dollyZoom", "from": { "param": "from" }, "to": { "param": "to" }, "ease": "ease-in-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "crane-up", "title": "Crane up",
+      "expresses": "Release: the camera rises away and the scene opens out below, with the subject held in frame all the way up.",
+      "pairs": "Wide shots, and a foreground element the rising camera crosses on the way up.",
+      "misuse": "Craning up when there is nothing worth seeing from above, so the move ends on an empty sky.",
+      "params": {
+        "arm": { "default": 3, "min": 1, "max": 8, "unit": "m", "doc": "Length of the crane arm from column to camera." },
+        "from": { "default": -10, "min": -45, "max": 60, "unit": "deg", "doc": "Boom angle at the start; positive raises the arm." },
+        "to": { "default": 35, "min": -45, "max": 60, "unit": "deg", "doc": "Boom angle at the end." },
+        "duration": { "default": 6, "min": 2, "max": 20, "unit": "s", "doc": "Length of the move." }
+      },
+      "layers": [{ "form": "crane", "arm": { "param": "arm" }, "from": { "param": "from" }, "to": { "param": "to" }, "ease": "s-curve", "anchor": "start", "aim": "subject" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "crane-down", "title": "Crane down",
+      "expresses": "Arrival: the camera descends from above and settles into the scene, with the subject held in frame all the way down.",
+      "pairs": "Wide shots, and a foreground element the descending camera passes on its way to the subject.",
+      "misuse": "Ending the descent on a frame that is not composed, so the arrival has nowhere to land.",
+      "params": {
+        "arm": { "default": 3, "min": 1, "max": 8, "unit": "m", "doc": "Length of the crane arm from column to camera." },
+        "from": { "default": 35, "min": -45, "max": 60, "unit": "deg", "doc": "Boom angle at the start." },
+        "to": { "default": -10, "min": -45, "max": 60, "unit": "deg", "doc": "Boom angle at the end, where the camera sits at its composed start placement." },
+        "duration": { "default": 6, "min": 2, "max": 20, "unit": "s", "doc": "Length of the move." }
+      },
+      "layers": [{ "form": "crane", "arm": { "param": "arm" }, "from": { "param": "from" }, "to": { "param": "to" }, "ease": "s-curve", "anchor": "end", "aim": "subject" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "arc", "title": "Arc",
+      "expresses": "Examining the subject from a new side, or shifting the audience's allegiance within a scene.",
+      "pairs": "A centred subject with a background that slides behind it to show the parallax.",
+      "misuse": "Letting the radius change during the arc, so the subject's size drifts and the move feels unplanned.",
+      "params": {
+        "sweep": { "default": 45, "min": -90, "max": 90, "unit": "deg", "doc": "How far round the subject the camera travels; positive is counter-clockwise from above." },
+        "radius": { "default": 4, "min": 1, "max": 15, "unit": "m", "doc": "Distance from the subject, held for the whole arc." },
+        "height": { "default": 0, "min": -2, "max": 4, "unit": "m", "doc": "Camera height above the subject's centre." },
+        "duration": { "default": 5, "min": 1, "max": 15, "unit": "s", "doc": "Length of the move." }
+      },
+      "layers": [{ "form": "orbit", "target": "subject", "radius": { "param": "radius" }, "height": { "param": "height" }, "sweep": { "param": "sweep" }, "ease": "ease-in-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "orbit", "title": "Orbit",
+      "expresses": "A hero moment, or tension tightening as the camera circles.",
+      "pairs": "A subject whose size stays constant in frame while the world turns behind it.",
+      "misuse": "Circling without a motive, which turns the shot into a turntable demo.",
+      "params": {
+        "sweep": { "default": 360, "min": -720, "max": 720, "unit": "deg", "doc": "How far round the subject the camera travels; positive is counter-clockwise from above." },
+        "radius": { "default": 4, "min": 1, "max": 20, "unit": "m", "doc": "Distance from the subject." },
+        "height": { "default": 0.5, "min": -2, "max": 6, "unit": "m", "doc": "Camera height above the subject's centre." },
+        "duration": { "default": 12, "min": 2, "max": 60, "unit": "s", "doc": "Length of the move." }
+      },
+      "layers": [{ "form": "orbit", "target": "subject", "radius": { "param": "radius" }, "height": { "param": "height" }, "sweep": { "param": "sweep" }, "ease": "linear" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "follow", "title": "Follow",
+      "expresses": "Going on the journey with the subject, a step behind them.",
+      "pairs": "Lead room ahead of the subject and their size held constant in frame.",
+      "misuse": "Following so tightly that the audience never sees where the subject is going.",
+      "params": {
+        "distance": { "default": 3, "min": 1, "max": 10, "unit": "m", "doc": "How far behind the subject the camera travels." },
+        "lag": { "default": 0.3, "min": 0, "max": 2, "unit": "s", "doc": "How far the camera trails the subject in time, which softens its starts and stops." },
+        "speed": { "default": 1.4, "min": 0, "max": 8, "unit": "m/s", "doc": "Walking speed of the subject along +Y when the caller gives no subject track." },
+        "duration": { "default": 6, "min": 1, "max": 30, "unit": "s", "doc": "Length of the shot." }
+      },
+      "layers": [{ "form": "follow", "distance": { "param": "distance" }, "height": 0.3, "side": "behind", "lag": { "param": "lag" }, "speed": { "param": "speed" }, "aim": "subject" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "lead", "title": "Lead",
+      "expresses": "Going on the journey with the subject while watching their face as they walk.",
+      "pairs": "Lead room behind the camera's line of travel and the subject's size held constant.",
+      "misuse": "Leading for so long that the audience wants to see what the subject is looking at.",
+      "params": {
+        "distance": { "default": 3, "min": 1, "max": 10, "unit": "m", "doc": "How far ahead of the subject the camera travels, facing back." },
+        "lag": { "default": 0, "min": 0, "max": 1, "unit": "s", "doc": "How far the camera trails the subject in time." },
+        "speed": { "default": 1.4, "min": 0, "max": 8, "unit": "m/s", "doc": "Walking speed of the subject along +Y when the caller gives no subject track." },
+        "duration": { "default": 6, "min": 1, "max": 30, "unit": "s", "doc": "Length of the shot." }
+      },
+      "layers": [{ "form": "follow", "distance": { "param": "distance" }, "height": 0.3, "side": "ahead", "lag": { "param": "lag" }, "speed": { "param": "speed" }, "aim": "subject" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "whip-pan", "title": "Whip pan", "leavesSubject": true,
+      "expresses": "Energy, and a place to hide a cut inside the blur.",
+      "pairs": "A cut made in the middle of the blur, joining this shot to the next whip.",
+      "misuse": "Judging it from a preview without motion blur, where it looks like a stutter.",
+      "params": {
+        "angle": { "default": 90, "min": -180, "max": 180, "unit": "deg", "doc": "How far the camera whips; positive turns to its left." },
+        "duration": { "default": 0.3, "min": 0.25, "max": 0.4, "unit": "s", "doc": "Length of the whip." }
+      },
+      "layers": [{ "form": "rotate", "yaw": { "param": "angle" }, "ease": "whip" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "handheld", "title": "Handheld", "layer": true,
+      "expresses": "Presence and urgency, as if someone is standing in the room holding the camera.",
+      "pairs": "Close shots and over-the-shoulder coverage, where a person would plausibly be.",
+      "misuse": "Shaking a frame that holds text or a screen the audience has to read.",
+      "params": {
+        "seed": { "default": 1, "min": 0, "max": 1000000, "unit": "", "doc": "Which shake; the same seed always gives the same motion." },
+        "amplitude": { "default": 0.6, "min": 0.05, "max": 3, "unit": "deg", "doc": "Size of the shake in yaw and pitch; roll gets half." },
+        "frequency": { "default": 1.2, "min": 0.2, "max": 5, "unit": "Hz", "doc": "Speed of the slowest sway." },
+        "duration": { "default": 6, "min": 0.5, "max": 60, "unit": "s", "doc": "Length of the shot when the shake is not laid onto another move." }
+      },
+      "layers": [{ "form": "handheld", "seed": { "param": "seed" }, "amplitude": { "param": "amplitude" }, "frequency": { "param": "frequency" }, "octaves": 3 }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "rack-focus", "title": "Rack focus",
+      "expresses": "Attention redirected from one layer of depth to another without moving the camera.",
+      "pairs": "A long lens at a wide aperture, so the layer out of focus is truly soft.",
+      "misuse": "Racking with deep focus, where both layers stay sharp and nothing seems to change.",
+      "params": {
+        "from": { "default": 2, "min": 0.3, "max": 50, "unit": "m", "doc": "Focus distance at the start." },
+        "to": { "default": 8, "min": 0.3, "max": 100, "unit": "m", "doc": "Focus distance at the end." },
+        "duration": { "default": 3, "min": 0.5, "max": 10, "unit": "s", "doc": "Length of the shot." }
+      },
+      "start": { "distance": 8, "azimuth": 0, "elevation": 0, "lookAt": "subject" },
+      "lens": { "focal": 85, "aperture": 1.8 },
+      "layers": [{ "form": "focus", "from": { "param": "from" }, "to": { "param": "to" }, "ease": "ease-in-out", "span": [0.5, { "param": "duration" }] }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "reveal-slide", "title": "Reveal slide",
+      "expresses": "Discovery, as the camera slides out from behind something that was hiding the subject.",
+      "pairs": "A foreground edge to slide past and a subject that lands on a third when the move ends.",
+      "misuse": "Sliding past an occluder that hides nothing the audience was waiting to see.",
+      "params": {
+        "distance": { "default": 1.2, "min": 0.3, "max": 4, "unit": "m", "doc": "How far the camera slides sideways." },
+        "direction": { "default": 1, "min": -1, "max": 1, "unit": "", "doc": "1 slides to the camera's right, -1 to its left." },
+        "duration": { "default": 4, "min": 1, "max": 12, "unit": "s", "doc": "Length of the move." }
+      },
+      "layers": [{ "form": "translate", "axis": "right", "distance": { "param": "distance" }, "direction": { "param": "direction" }, "ease": "ease-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "reveal-tilt", "title": "Reveal tilt", "leavesSubject": true,
+      "expresses": "Going from a detail to the whole thing it belongs to.",
+      "pairs": "A telling detail at the bottom of the frame and something tall above it to arrive on.",
+      "misuse": "Tilting up from a detail that the whole does not explain, so the reveal answers no question.",
+      "params": {
+        "angle": { "default": 25, "min": 5, "max": 60, "unit": "deg", "doc": "How far the camera tilts up from the detail." },
+        "duration": { "default": 4, "min": 1, "max": 12, "unit": "s", "doc": "Length of the tilt." }
+      },
+      "layers": [{ "form": "rotate", "pitch": { "param": "angle" }, "ease": "ease-out" }]
+    },
+    {
+      "schema": 1, "kind": "recipe", "id": "settle", "title": "Settle", "layer": true,
+      "expresses": "Weight on arrival, as the camera runs a touch past its mark and eases back.",
+      "pairs": "The end of a move that should feel like a real rig with mass stopping.",
+      "misuse": "Settling at the end of every move, which makes a whole film feel rubbery.",
+      "params": {
+        "amount": { "default": 0.56, "min": 0, "max": 1, "unit": "", "doc": "Overshoot as a fraction of the last segment's change; 0.56 is the overshoot easing." },
+        "distance": { "default": 0.3, "min": 0.05, "max": 1, "unit": "m", "doc": "Length of the short push the settle rides on when it is not laid onto another move." },
+        "duration": { "default": 1.5, "min": 0.5, "max": 4, "unit": "s", "doc": "Length of the shot when the settle is not laid onto another move." }
+      },
+      "layers": [
+        { "form": "translate", "axis": "forward", "distance": { "param": "distance" }, "ease": "linear", "when": "alone" },
+        { "form": "settle", "amount": { "param": "amount" } }
+      ]
+    }
+  ]
+}

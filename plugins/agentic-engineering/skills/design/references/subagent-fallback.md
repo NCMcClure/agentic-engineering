@@ -4,12 +4,12 @@
 
 ## With a subagent tool (the Agent tool in Claude Code)
 
-1. **Blind each comparison.** `node "<plugin root>/scripts/pl.mjs" blind --id <shot> --before <file> --after <file> [--reference <file>] --json`. Keep the printed `aIs` to yourself.
+1. **Blind each comparison.** `node "<design area>/scripts/pl.mjs" blind --id <shot> --before <file> --after <file> [--reference <file>] --json`. Keep the printed `aIs` to yourself.
 2. **One critic per comparison.** Dispatch the `agentic-engineering:vision-critic` agent with a prompt that holds only:
    - the picture paths, labelled `A`, `B`, and `R`;
    - the observables from the success file, as questions;
    - the box to attend to, if any;
-   - the plugin root, for its one crop command.
+   - the design area's directory, for its one crop command.
 
    Ask for the observables table, the defects, the differences with the more plausible side, and what it could not judge. Never put the key, your verdicts, or the change in the prompt. Several comparisons may go out at once.
 3. **One skeptic per finding.** For each defect, and each difference the critic ranked, dispatch the same agent again: "A critic claims this about a picture. Try to refute it by looking yourself: answer refuted unless you can clearly see it", then the claim and the picture paths. Drop what it refutes. Keep a finding whose skeptic failed, marked not verified.

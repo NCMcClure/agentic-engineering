@@ -1,18 +1,19 @@
 ---
 title: "Writing routes"
-description: "The writing area's three routes, who starts each, and what each is for."
+description: "The writing area's four routes, who starts each, and what each is for."
 tags: [routes, writing, arguments, reference]
 ---
 
-You reach for writing to write in your own voice, and catch AI tells. An agent calls one of its routes as `/agentic-engineering:writing <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `audit` when none plainly does.
+You reach for writing to plan what a piece says, then write it in your own voice. An agent calls one of its routes as `/agentic-engineering:writing <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `audit` when none plainly does.
 
-A calibrated profile of how the person writes, applied to prose a human will read, with hooks that learn from style feedback.
+A calibrated profile of how the person writes, applied to prose a human will read, with hooks that learn from style feedback; a longer piece first gets its audience, structure, and beats agreed in a plan that the draft, a deck, or a film then cites.
 
 ## The routes
 
 | Route | What it is for | Who starts it | Arguments |
 |---|---|---|---|
 | `audit` | check existing text for AI tells, optionally rewrite it | The agent | None |
+| `narrative` | plan a pitch, talk, memo, or story before it is drafted | The agent | `[the piece and who it is for, or a plan name]` |
 | `calibrate` | build or rebuild the voice profile from samples | You | None |
 | `review` | show, prune, or undo what the learning loop changed | You | None |
 

@@ -4,7 +4,7 @@ description: Host behaviors the plugin leans on, each measured on a named build.
 tags: [known-limits, claude-code, host-behavior, measurements, maintainers]
 ---
 
-Known limits is for the plugin's maintainers. Each page records a host behavior the plugin leans on, with the Claude Code build it was measured on, because a host behavior is true of a build, not forever. The one-plugin cutover and the plan gate hold numbered findings from real runs; a directory install lists what is still to be measured. The cutover ran against a scripted stand-in for the model and the plan gate on a real one, so read the test setup before relying on a finding.
+Known limits is for the plugin's maintainers. Each page records a host behavior the plugin leans on, with the Claude Code build it was measured on, because a host behavior is true of a build, not forever. The one-plugin cutover and the plan gate hold numbered findings from real runs; a directory install lists what is still to be measured. Two more pages record what the Unreal editor and Blender do under a script, each on the build it was measured on. The cutover ran against a scripted stand-in for the model and the plan gate on a real one, so read the test setup before relying on a finding.
 
 ## The map
 
@@ -12,6 +12,8 @@ Known limits is for the plugin's maintainers. Each page records a host behavior 
   <Card title="The one-plugin cutover" description="Findings 1 to 7: what the host does with a plugin's bin/, its variables, its areas, its data, and a stub." href="./one-plugin-cutover.mdx" />
   <Card title="The plan gate" description="Findings 8 to 13: what the host hands a hook while a session plans." href="./plan-gate.mdx" />
   <Card title="A directory install" description="Not yet measured: what to check once the plugin is listed in Anthropic's plugin directory." href="./directory-install.mdx" />
+  <Card title="Unreal camera scripting" description="What Unreal 5.8.3 Sequencer scripting does and refuses, on the build it was measured on." href="./unreal-camera-scripting.mdx" />
+  <Card title="Blender camera scripting" description="What Blender 5.2.2 camera scripting does in background mode, on the build it was measured on." href="./blender-camera-scripting.mdx" />
 </Cards>
 
 ## The test setup

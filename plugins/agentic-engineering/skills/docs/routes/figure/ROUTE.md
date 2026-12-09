@@ -29,7 +29,7 @@ takes `--help`. Exit codes: 0 done, 1 a check found something, 2 usage or
 environment.
 
 The method is six steps: model, message, form, grammar, time, deliver. Read
-`references/framework.md` first; it is short, and it says why the model comes
+`references/framework.md` first: it is short, and says why the model comes
 before any drawing.
 
 ## 0. The studio
@@ -90,15 +90,13 @@ figure is a page's centrepiece: "When to draw in 3D" in
 `references/archetypes.md`. Drafting in 3D adds nothing to the repo.
 
 ```
-P draft new --model <file> --views <a>,<b>,<c>
 P draft new --model <file> --views sawn-lock,five-gaps,pins-apart
 P draft new --model <file> --views <a>,<b>,layers=layer-stack
 ```
 
 This makes a round in `.agents/picture-this/drafts/round-N/`: one folder per
-draft (`a`, `b`, `c`), each with the model, a `figure.tsx` to draw in and a
-`view.json` to state the view in, and the kit they share. The folder is
-ignored by git.
+draft (`a`, `b`, `c`), each with the model, a `figure.tsx` to draw in, a
+`view.json` to state the view in, and the kit they share, all ignored by git.
 
 *Done when* the round exists and you can say in a sentence how the three
 differ.
@@ -156,15 +154,15 @@ words of its statement, and what the cold reader understood and missed. Say
 which you would pick and why, in a sentence. Then ask.
 
 They may pick one, or ask for parts of two: start from the nearer draft and
-bring the other's idea into it. They may also want to watch them move: start
-the studio in the background and give them the URL it prints.
+bring the other's idea into it. To watch them move, start the studio in the
+background:
 
 ```
 P studio
 ```
 
-Read the URL from its `Local:` line. Do not guess the port. Stop the studio
-by stopping the command.
+Give them the URL from its `Local:` line; never guess the port. Stopping the
+command stops the studio.
 
 ## 6. Refine
 
@@ -178,10 +176,10 @@ Take the chosen draft to full quality, in its draft folder:
 - **Legibility**: `references/legibility.md`, including contrast for any
   colour pair you introduced.
 
-Captions and the claim live in the model. Changing them after the round is
-fine for the chosen draft: it is no longer being compared.
+Captions and the claim live in the model, and the chosen draft's may change
+now: it is no longer being compared.
 
-Take the sheet again and run the checklist again.
+Retake the sheet and run the checklist again.
 
 ## 7. Deliver
 
@@ -193,12 +191,17 @@ P land <round>/<id> --as <name>
 P still <name>
 ```
 
-`land` copies the figure and its model into the repo's figures folder and
-adds the kit beside them the first time. `still` writes the light and dark
-PNGs and prints the Markdown that shows them. When the README should show
-the steps or the motion as well, `still --strip` writes a beat strip and
-`still --gif` a looping GIF; `references/delivery.md` says which to reach
-for and what a GIF costs.
+`land` copies the figure and its model into the repo's figures folder, with
+the kit the first time. `still` writes the light and dark PNGs and prints
+the Markdown that shows them; `still --strip` adds a beat strip and
+`still --gif` a looping GIF, and `references/delivery.md` says which to
+reach for and what a GIF costs.
+
+**For a slide** it is the same figure, with three differences to plan from
+the model on: its beats are the speaker's reveals, so each must stand as a
+held frame; its text is sized for a room; and
+`/agentic-engineering:docs present` places it with a `figure` block, never as
+a GIF. "On a slide" in that reference has each.
 
 **A 3D figure, shown live, needs three packages** in the site that shows it:
 `three`, `@react-three/fiber` and `@react-three/drei`. Before the site's
@@ -207,7 +210,7 @@ this figure, and about how big they are (165 MB installed, with what they
 depend on), and ask. Do not add them without that yes. On a no, offer the figure as stills only, which
 need nothing, or the round's 2D twin. `references/delivery.md` has the rest.
 
-Tell the person where the figure is, how to embed it in a page, and give them
+Tell the person where the figure is and how to embed it, and give them
 the README snippet. Add it to a README or a page yourself only if they asked.
 
 *Done when* the figure renders in its page and its stills are written.
@@ -244,13 +247,13 @@ is a new round from its model: `P draft new --model <figures>/<name>/model.json 
 ```
 references/
 ├── framework.md      the six steps, and why the model comes first
-├── lenses.md         finding the picture: four questions, eight lenses, two lenses in one picture, how to step through a mechanism
+├── lenses.md         finding the picture: four questions, eight lenses, two in one picture, stepping through a mechanism
 ├── model.md          model.json: the fields, the limits, more than things and flows, from a description, from code
-├── archetypes.md     views and studies: designing a view, stating it, choosing three, the blank stage, when to draw in 3D
+├── archetypes.md     views and studies: designing a view, stating it, choosing three, the blank stage, 3D
 ├── house-style.md    colour, line, shape, 3D, words, density
 ├── motion.md         one clock, in 3D, what each motion means, pacing, stills
 ├── legibility.md     the squint test, overlap, contrast, reading order
 ├── accessibility.md  reduced motion, text alternatives, the strip
-├── delivery.md       where figures live, MDX, a figure drawn in 3D, README stills, strip and GIF
-└── review.md         the checklist, the swap test for a template with new labels, and the cold read
+├── delivery.md       where figures live, MDX, a slide, 3D, README stills, strip and GIF
+└── review.md         the checklist, the swap test, and the cold read
 ```

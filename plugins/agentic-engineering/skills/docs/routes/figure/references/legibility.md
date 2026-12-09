@@ -37,12 +37,25 @@ Never judge contrast by eye. When a figure or a repo's `kit.css` introduces a
 colour pair, compute it:
 
 ```
-node "P/scripts/contrast-check.mjs" '#5c5c58:#f5f5f3' '#c2410c:#f5f5f3'
+node "P/scripts/contrast-check.mjs" '#5c5c58:#f5f5f3' '#be400c:#f5f5f3'
 ```
 
 Each argument is `foreground:background`, as hex or `h,s%,l%`. Text needs
 4.5:1; large text and the lines of a diagram need 3:1. The command exits
 non-zero when a pair fails 3:1. The quiet text is where it usually fails.
+
+The kit's own roles are held to their use by a test, in both themes:
+
+| Role | Use it for | Holds |
+|---|---|---|
+| `--pt-ink`, `--pt-ink-2` | any text, labels and notes included | 4.5:1 |
+| `--pt-ink-3` | marks (guides, leaders, ticks) and text 24px or over | 3:1 |
+| `--pt-accent` | the one mark: a line, a fill, a bar | 3:1 |
+| `--pt-accent-ink` | the accent as text, and the fill under text | 4.5:1 |
+| `--pt-line-2` | a quiet line that repeats what something stronger says | none |
+
+Never let `--pt-line-2` be the only thing that carries a meaning: what a
+reader must see is drawn in `--pt-line`, an ink, or the accent.
 
 ## Order
 

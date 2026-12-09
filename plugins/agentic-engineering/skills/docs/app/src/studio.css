@@ -61,3 +61,11 @@ a { color: inherit; }
 .studio-view dt { font: 500 10.5px/1.4 var(--pt-font-mono); letter-spacing: 0.09em; text-transform: uppercase; opacity: 0.6; }
 .studio-view dd { margin: 0; font-size: 13px; line-height: 1.45; max-width: 86ch; }
 .studio-view p { margin: 0; font-size: 13px; opacity: 0.6; }
+
+/* /deck: the deck tier draws the page; the studio only clears its margins.
+   In the still and print views the stage sits at the page's top left at
+   scale 1, so the camera's viewport is the slide. */
+.studio-deck { margin: 0; padding: 0; }
+.studio-deck .pt-deck[data-pt-deck-view="still"], .studio-deck .pt-deck[data-pt-deck-view="print"] { width: max-content; }
+.studio-note { margin: 0; padding: 8px 16px; font: 12px/1.5 var(--pt-font-mono); color: var(--studio-muted); border-bottom: 1px solid var(--studio-line); }
+@media print { .studio-note { display: none; } }

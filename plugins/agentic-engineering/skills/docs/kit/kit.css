@@ -1,10 +1,11 @@
 /* picture-this: the house style. Monochrome clay, one orange accent, a hue
    only where an entity needs telling apart. Hairlines, flat upright labels.
-   Every name carries the pt- prefix and every token lives on .pt-stage, so a
-   host page and the kit cannot collide. Nothing here moves on its own: a
+   Every name carries the pt- prefix and every token lives on .pt-stage (and
+   on .pt-deck, the root of a web deck), so a host page and the kit cannot
+   collide. Nothing here moves on its own: a
    figure is drawn from its clock. */
 
-.pt-stage, .pt-term {
+.pt-stage, .pt-term, .pt-deck {
   /* Clay */
   --pt-bg: #f5f5f3;
   --pt-top: #ffffff;
@@ -17,8 +18,8 @@
   --pt-line-2: #b4b4ae;
   --pt-rule: #dcdcd7;
   /* The accent: where the story is now */
-  --pt-accent: #ff5a1f;
-  --pt-accent-ink: #c2410c;
+  --pt-accent: #f6571e;
+  --pt-accent-ink: #be400c;
   --pt-accent-soft: #ffe9df;
   /* Entity hues, for telling things apart and nothing else */
   --pt-hue-blue: #2563eb;
@@ -73,7 +74,10 @@
 .pt-stage[data-pt-theme="dark"],
 .dark .pt-term,
 [data-theme="dark"] .pt-term,
-[data-pt-theme="dark"] .pt-term {
+[data-pt-theme="dark"] .pt-term,
+.dark .pt-deck:not([data-pt-theme="light"]),
+[data-theme="dark"] .pt-deck:not([data-pt-theme="light"]),
+.pt-deck[data-pt-theme="dark"] {
   --pt-bg: #0e0e0f;
   --pt-top: #1e1e20;
   --pt-left: #161617;

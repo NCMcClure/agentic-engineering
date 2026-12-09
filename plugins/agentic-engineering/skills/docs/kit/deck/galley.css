@@ -1,0 +1,64 @@
+/* The galley family: structure and composition only. Every colour and face
+   is a role of deck.css. The sheet is the face colour on the page colour;
+   the typescript is the mono role, the editor's hand the body role, and the
+   pencil the accent. A sheet runs off the foot of the stage: a manuscript
+   goes on. */
+
+.pt-deck[data-pt-family="galley"] { --pt-deck-gl-left: 88px; --pt-deck-gl-right: 88px; --pt-deck-gl-margin: 104px; --pt-deck-gl-pitch: 34px; --pt-deck-size-title: calc(34px * var(--pt-deck-scale)); --pt-deck-size-hero: calc(50px * var(--pt-deck-scale)); --pt-deck-size-statement: calc(42px * var(--pt-deck-scale)); }
+.pt-deck[data-pt-aspect="4:3"][data-pt-family="galley"] { --pt-deck-gl-left: 56px; --pt-deck-gl-right: 56px; --pt-deck-gl-margin: 80px; }
+.pt-deck .pt-deck-gl-sheet { position: absolute; top: 34px; left: var(--pt-deck-gl-left); right: var(--pt-deck-gl-right); bottom: -2px; background: var(--pt-deck-surface); border: 1px solid var(--pt-deck-line); }
+.pt-deck .pt-deck-gl-sheet .pt-deck-rules { inset: 84px 0 0 0; }
+.pt-deck .pt-deck-gl-margin { position: absolute; top: 0; bottom: 0; left: var(--pt-deck-gl-margin); border-left: 1px solid var(--pt-deck-rule); }
+.pt-deck .pt-deck-gl-head { position: absolute; top: 0; left: 0; right: 0; height: 52px; display: flex; justify-content: space-between; align-items: center; padding: 0 28px 0 calc(var(--pt-deck-gl-margin) + 28px); border-bottom: 1px solid var(--pt-deck-rule); font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-chrome); letter-spacing: 0.02em; color: var(--pt-deck-ink-2); white-space: nowrap; }
+.pt-deck .pt-deck-gl-stamp { position: absolute; right: 56px; bottom: 64px; display: grid; gap: 2px; padding: 10px 18px; border: 1px solid var(--pt-deck-ink-2); outline: 1px solid var(--pt-deck-ink-2); outline-offset: 3px; transform: rotate(-4deg); font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-small); letter-spacing: 0.12em; text-transform: uppercase; text-align: center; color: var(--pt-deck-ink-2); }
+
+/* The words on the sheet: typed, double spaced, from the margin rule. */
+.pt-deck .pt-deck-content.pt-deck-gl { top: 86px; left: calc(var(--pt-deck-gl-left) + var(--pt-deck-gl-margin)); right: var(--pt-deck-gl-right); padding: 32px 64px 48px 28px; gap: var(--pt-deck-gl-pitch); overflow: visible; }
+.pt-deck .pt-deck-gl .pt-deck-title { font-family: var(--pt-deck-mono); font-weight: 300; line-height: 1.5; letter-spacing: -0.035em; text-wrap: pretty; }
+.pt-deck .pt-deck-gl h1.pt-deck-title { line-height: 1.36; letter-spacing: -0.045em; }
+.pt-deck .pt-deck-gl .pt-deck-text, .pt-deck .pt-deck-gl .pt-deck-points > li { font-family: var(--pt-deck-mono); font-weight: 300; font-size: calc(22px * var(--pt-deck-scale)); line-height: var(--pt-deck-gl-pitch); letter-spacing: -0.02em; color: var(--pt-deck-ink); max-width: 36em; }
+.pt-deck .pt-deck-gl-title { justify-content: center; padding-bottom: 120px; }
+.pt-deck .pt-deck-gl-title [data-pt-region="subtitle"] { order: -1; }
+.pt-deck .pt-deck-gl-title .pt-deck-subtitle { white-space: normal; }
+.pt-deck .pt-deck-gl-sentence { justify-content: center; padding-bottom: 96px; }
+.pt-deck .pt-deck-gl-sentence .pt-deck-title { font-size: var(--pt-deck-size-statement); }
+
+/* The pencil. In the margin it is a stroke beside the passage; a point or a rule when the look asks. */
+.pt-deck[data-pt-family="galley"] .pt-deck-gl .pt-deck-mark[data-pt-mark-at="stop"] { position: absolute; left: -56px; top: 0.34em; bottom: 0.34em; width: 3px; height: auto; margin: 0; border-radius: 2px; background: var(--pt-deck-accent); }
+.pt-deck[data-pt-family="galley"][data-pt-mark="point"] .pt-deck-gl .pt-deck-mark[data-pt-mark-at="stop"] { top: 0.62em; bottom: auto; left: -60px; width: 12px; height: 12px; border-radius: 50%; }
+.pt-deck[data-pt-family="galley"][data-pt-mark="rule"] .pt-deck-gl .pt-deck-mark[data-pt-mark-at="stop"] { top: 0.72em; bottom: auto; left: -72px; width: 36px; height: 3px; }
+.pt-deck .pt-deck-gl-hand { font-family: var(--pt-deck-body); font-weight: 600; font-size: var(--pt-deck-size-small); letter-spacing: -0.01em; color: var(--pt-deck-accent-ink); }
+
+/* A figure, typed large and ringed. */
+.pt-deck .pt-deck-gl-number [data-pt-region="number"] { display: flex; align-items: center; gap: 44px; overflow: visible; padding: 0 0 0 12px; margin: -28px 0; }
+.pt-deck .pt-deck-gl-figure { font-family: var(--pt-deck-mono); font-weight: 300; font-size: calc(184px * var(--pt-deck-scale)); line-height: 1.42; letter-spacing: -0.07em; color: var(--pt-deck-ink); white-space: nowrap; }
+.pt-deck .pt-deck-gl-figure small { font-size: 0.3em; letter-spacing: -0.03em; margin-left: 0.2em; }
+.pt-deck .pt-deck-gl-ringed { position: relative; display: inline-block; padding: 0 0.12em 0 0.06em; }
+.pt-deck .pt-deck-gl-ring { position: absolute; left: -5%; top: 4%; width: 110%; height: 92%; overflow: visible; transform: rotate(-3deg); }
+.pt-deck .pt-deck-gl-ring path { fill: none; stroke: var(--pt-deck-accent); stroke-width: 3px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.pt-deck .pt-deck-gl-number .pt-deck-gl-hand { max-width: 11em; line-height: 1.3; transform: rotate(-3deg); }
+
+/* Two typed columns; what both hold is underlined in pencil. */
+.pt-deck .pt-deck-gl-compare [data-pt-region="compare"] { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; overflow: visible; }
+.pt-deck .pt-deck-gl-column h3 { font-family: var(--pt-deck-mono); font-weight: 300; font-size: var(--pt-deck-size-label); line-height: var(--pt-deck-gl-pitch); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pt-deck-ink-2); border-bottom: 1px solid var(--pt-deck-line); margin-bottom: 17px; }
+.pt-deck .pt-deck-gl-column ul { list-style: none; }
+.pt-deck .pt-deck-gl-column li { font-family: var(--pt-deck-mono); font-weight: 300; font-size: calc(26px * var(--pt-deck-scale)); line-height: calc(2 * var(--pt-deck-gl-pitch)); letter-spacing: -0.04em; color: var(--pt-deck-ink-2); white-space: nowrap; }
+.pt-deck .pt-deck-gl-column li[data-pt-shared] { color: var(--pt-deck-ink); }
+.pt-deck .pt-deck-gl-column ul { position: relative; }
+.pt-deck .pt-deck-gl-column li.pt-deck-gl-run { position: absolute; left: -56px; top: calc(var(--pt-deck-gl-from) * 2 * var(--pt-deck-gl-pitch) + 14px); height: calc(var(--pt-deck-gl-rows) * 2 * var(--pt-deck-gl-pitch) - 28px); }
+.pt-deck[data-pt-family="galley"] .pt-deck-gl-run .pt-deck-mark { display: block; width: 3px; height: 100%; border-radius: 2px; }
+
+/* A sequence, typed and numbered; the pencil stands in the margin beside the one the talk is on. */
+.pt-deck .pt-deck-gl-steps ol { list-style: none; }
+.pt-deck .pt-deck-gl-steps [data-pt-region="steps"] { overflow: visible; }
+.pt-deck .pt-deck-gl-steps li { position: relative; display: flex; align-items: baseline; gap: 0.6em; font-family: var(--pt-deck-mono); font-weight: 300; font-size: calc(28px * var(--pt-deck-scale)); line-height: calc(2 * var(--pt-deck-gl-pitch)); letter-spacing: -0.04em; white-space: nowrap; }
+.pt-deck .pt-deck-gl-steps li b { font-weight: 300; color: var(--pt-deck-ink-3); }
+.pt-deck .pt-deck-gl-steps li em { font-style: normal; font-size: var(--pt-deck-size-small); letter-spacing: -0.02em; color: var(--pt-deck-ink-2); }
+.pt-deck[data-pt-family="galley"] .pt-deck-gl-steps li > .pt-deck-mark { position: absolute; left: -56px; top: 16px; bottom: 16px; width: 3px; height: auto; border-radius: 2px; }
+
+/* A table, typed. */
+.pt-deck .pt-deck-gl .pt-deck-table, .pt-deck .pt-deck-gl .pt-deck-table tbody th { font-family: var(--pt-deck-mono); font-weight: 300; font-size: calc(19px * var(--pt-deck-scale)); letter-spacing: -0.04em; white-space: nowrap; }
+.pt-deck .pt-deck-gl .pt-deck-table { table-layout: auto; }
+.pt-deck .pt-deck-gl .pt-deck-table th, .pt-deck .pt-deck-gl .pt-deck-table td { height: calc(2 * var(--pt-deck-gl-pitch)); border-bottom: 1px dotted var(--pt-deck-line); }
+.pt-deck .pt-deck-gl .pt-deck-table thead th { height: var(--pt-deck-gl-pitch); border-bottom: 1px solid var(--pt-deck-line); }
+.pt-deck .pt-deck-gl .pt-deck-quote blockquote { font-family: var(--pt-deck-mono); font-weight: 300; font-size: calc(32px * var(--pt-deck-scale)); line-height: 1.5; letter-spacing: -0.04em; }

@@ -17,7 +17,9 @@ Claude Code gives the plugin one data directory, named for the plugin and where 
 | `writing/samples/` | The writing samples you calibrated from | The writing area's `calibrate` route |
 | `writing/state/` | Cooldown timestamps and session flags | The writing area's hooks |
 | `design/profile.json` | The design system you picked: its source and the tag or branch | The design area's `system` route |
+| `design/camera/` | Your library of camera recipes and shooting styles, kept across repos | `pl camera save` |
 | `docs/app/`, `docs/browsers/` | The figure studio's install and the headless browser that takes stills | The figure studio's setup |
+| `docs/pptx/` | The .pptx builder's install: pptxgenjs and what it needs | `pt setup --pptx --yes` |
 | `harness/app/` | The workflow studio's install, with its `node_modules` | The workflow studio's launcher |
 
 The writing and design folders are irreplaceable and small, so they are copied from an older or other install at session start. The docs and harness folders are app installs, installed afresh when missing, so they are copied only on first use. A copy never overwrites: it runs only into an empty folder.
@@ -39,6 +41,8 @@ The Chrome profile sits in your home rather than the data directory because Clau
 | Path | What it holds | Who writes it |
 |---|---|---|
 | `.agents/kanban/` | The board's cards, in the main checkout and shared by every worktree; committed only when `kanban.tracked` is `true` | `aw board`, the agents, and the kanban pane |
+| `.agents/narrative/<name>/` | A piece's narrative plan and the files that cite it: the draft, the storyboard, the deck, the shot list and the cut, with deliverables in `out/` | The writing area's `narrative` route, the docs area's `present` route, and the design area's `video` route |
+| `.agents/camera/` | The camera recipes and styles this repo pins, with their hashes in `pin.json` | `pl camera pin` |
 | `.agents/perceptual/` | The shot harness: config, groups, the baseline, `success/` and `decisions/`; `shots/` and `runs/` are git-ignored | The design area's `shot-harness` route and the `pl` command line |
 | `.claude/workflow-studio/` | Workflow studio projects: each graph's `diagram.json` and `compiled.js`, and a `.studio.lock` while it runs | The workflow studio |
 | `.claude/workflows/` | Published workflows, which Claude Code runs | The workflow studio's **Publish** |

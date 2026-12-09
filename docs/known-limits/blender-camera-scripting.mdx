@@ -1,0 +1,57 @@
+---
+title: Blender camera scripting
+description: What Blender 5.2.2 camera scripting does in background mode, measured.
+tags: [known-limits, blender, camera, background-mode, video]
+---
+
+The video route drives a Blender camera from a Python script run in background mode, so what that scripting does was measured first: on 2026-12-05, on Blender 5.2.2 LTS under Windows 11, in a scratch file. An agent launched Blender from the command line through a plain Python driver standing in for Node, applied the route's acceptance move (four seconds at 24 frames a second, with three bezier segments, a yaw, a focal-length change and a focus pull), read it back through the evaluated scene every twentieth of a frame, and rendered it with each engine. The plugin's own script has not run in Blender yet.
+
+## How it was measured
+
+| Part | How it was set |
+|---|---|
+| Build | Blender 5.2.2 LTS, the 5.2 release branch, with its bundled Python 3.13. A 5.0.0 install on the same machine was not probed. |
+| Launch | `blender --background --factory-startup <file> --python-exit-code 1 --python <script> -- <args>`, from an argument list with no shell. |
+| Read-back | Each channel through the evaluated camera's world matrix, converted to the neutral convention and compared with the move solved in double precision. |
+| Renders | 640 by 360, 97 frames, while another process held the GPU at 30 to 50 percent, so the timings are upper bounds. |
+
+## What holds
+
+| Finding | What was measured |
+|---|---|
+| The acceptance move is reproduced to floating-point error | Every curve was reproduced and none needed a substitute form. Largest error at every twentieth of a frame: 8.7e-7 m in position, 1.0e-6 degrees of yaw, 4.3e-6 degrees of pitch (the rounding of 88 degrees in radians), 8.7e-7 m of focus, and 2.1e-4 mm of focal length, from the zero-length handle below. |
+| The slotted-action API builds the move directly | One action holds an `OBJECT` slot for the camera and a `CAMERA` slot for its data, one layer, one keyframe strip, and a channel bag per slot. Built this way, nothing depends on the current frame or on the person's preferences. This build allows one layer per action and one strip per layer. |
+| An arbitrary bezier segment fits free handles | With both keys `BEZIER` and the facing handles `FREE`, written in frame and value units, the largest evaluation error was 8.7e-7 for an ease-in-out and 2.8e-6 for an overshoot. Value coordinates are free, so overshoot works. |
+| Yaw stays unwrapped | In the rotation form for a level camera, 720 degrees was stored and read back as 720. |
+| Workbench and EEVEE renders are bit-identical | Two separate processes gave identical frames for Workbench and EEVEE, with and without motion blur, and for Cycles on the CPU with a fixed seed at any thread count. Cycles on the GPU differed by 1 or 2 levels of 255 in a few pixels. |
+| The exit code is reliable with the flag first | With `--python-exit-code 1` before `--python`, a script that raises exits 1. Placed after `--python` the flag is too late and the run exits 0; with no flag a raising script also exits 0, its traceback on stderr only. The file must come before `--python` too, or the script runs on the empty start-up scene. |
+| Start-up is about a second and a half | Median of seven: 1.46 s with factory start-up, 1.51 s opening the scratch file. The camera work itself takes milliseconds. A Workbench preview of the 4-second move straight to H.264 took 4.3 s for the whole process. |
+
+## What refuses or misleads
+
+| Finding | What was measured |
+|---|---|
+| The older curve access is gone | `action.fcurves`, `action.groups` and `action.id_root` raise `AttributeError`: removed, not deprecated. Curves are reached through the channel bag of a slot. |
+| Viewport renders do not work in background mode | `bpy.ops.render.opengl`, still or animated, raises `Cannot use OpenGL render in background mode (no opengl context)`. A full render with Workbench or EEVEE works. |
+| Some operators need a context override | `graph.euler_filter` fails its context check unless run inside an area switched to the Graph Editor. `marker.camera_bind`, `constraint.followpath_path_animate` and `render.opengl` also fail in background mode; a marker's camera is assigned as a property instead. |
+| The frame rate must be an integer | Setting `fps` to 23.976 raises `TypeError`. A fractional rate is `fps` 24 with `fps_base` 1.001, which reads back as 23.976022856742713. |
+| A zero-length handle is stored a thousandth of a frame out | A handle written on its key at (49.0, 35) read back at (49.00100326538086, 35.0). On the acceptance move's ease-out that costs at most 2.1e-4 mm of focal length. |
+| A control point outside its segment in time changes the curve | The handle is stored as written, but evaluation corrects it so the curve stays a function of time: an error of 2.23 on the test segment. Time coordinates have to stay within 0 to 1. |
+| Workbench draws no depth of field or motion blur | Workbench showed no blur with the switch on, and no depth of field. EEVEE at one motion-blur step showed no blur at all on the first and last frames, though the camera was still turning there. |
+| The bundled camera rigs add-on is absent | Enabling `add_camera_rigs` reports no such module. `hasattr` on an operator name is true for any name; only `get_rna_type()` tells. |
+| Field of view cannot be keyed, only focal length | `angle`, `angle_x` and `angle_y` are not animatable; setting the angle writes the lens and stores no angle. `angle_x` is the picture's horizontal angle only with a horizontal sensor fit, or an automatic fit on a landscape picture. |
+| The single-object rotation form fails with roll | Keying `(90 degrees + pitch, 0, yaw)` with any roll gave matrix errors of 0.08 to 0.98. A delta rotation is no substitute for the aim-empty form, since it is applied on the outside (error 1.94). |
+| No export carries a bezier | FBX, USD and Alembic each wrote one sample per frame. FBX also lost the f-stop, and a round trip through Blender's importers at their defaults landed the move one frame late. |
+
+## What was not measured
+
+| Not measured | Why, or what is known instead |
+|---|---|
+| The plugin's own script | `camera_blender.py` is new code and has not run in Blender. The probe's scripts proved the calls it makes. |
+| The rotation form for roll with keyed curves | The aim-empty form matched the neutral rotation in seven static cases (matrix error 2.4e-7). The acceptance move has no roll, so the form was never keyed over time or rendered. |
+| Landing a camera in Unreal by FBX or USD | Each file was read back and re-imported in Blender only. Nothing was imported into Unreal, and the route does not need it. |
+| Blender 5.0 | Installed on the same machine, and not probed. |
+| Cycles on a GPU under macOS | The probe rendered with OptiX and CUDA. A macOS build has neither, so the script asks for Metal there, which nothing here has run. |
+| The live Blender MCP session | No Blender was running with the MCP server started, so its tools were not exercised. |
+| Determinism in a heavier scene, or on another GPU, driver, or build | The scratch scene had no volumes, reflections, or lights that need shadow jitter. |
+| macOS and Linux | Every measurement here is from Windows 11. |

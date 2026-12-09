@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "title": "How one plugin keeps 80 routes behind nine names",
-  "mechanism": "A person types start-here and an agent calls an area by name; either way the area reads one route document by path, and the other 77 stay unread.",
+  "title": "How one plugin keeps 83 routes behind nine names",
+  "mechanism": "A person types start-here and an agent calls an area by name; either way the area reads one route document by path, and the other 82 stay unread.",
   "lens": "path",
-  "claim": "A session lists nine names, not 80 routes: a route is a document that takes no room in the context window until an area reads it.",
+  "claim": "A session lists nine names, not 83 routes: a route is a document that takes no room in the context window until an area reads it.",
   "implication": "One thing to remember: /agentic-engineering:start-here. Or ask in plain words, and the agent picks the area.",
   "entities": [
     {
@@ -104,7 +104,7 @@
     {
       "id": "listed",
       "title": "Nine names",
-      "plain": "The agentic-engineering plugin lists nine skills by name: start-here and eight areas. Its 80 routes are not on the list.",
+      "plain": "The agentic-engineering plugin lists nine skills by name: start-here and eight areas. Its 83 routes are not on the list.",
       "technical": "At a 200k window the host lists a plugin's skills by name alone: agentic-engineering:start-here and eight areas. No route is a skill.",
       "focus": [
         "listing"
@@ -144,7 +144,7 @@
       "id": "index",
       "title": "A hook names the routes",
       "plain": "When a session starts, one hook prints every area's routes by name, so an agent knows what it can ask for.",
-      "technical": "hooks/session-start.mjs prints routeIndex() from each door.json on SessionStart, and again after a compaction: 1,113 characters.",
+      "technical": "hooks/session-start.mjs prints routeIndex() from each door.json on SessionStart, and again after a compaction: 1,140 characters.",
       "focus": [
         "index",
         "agent"
@@ -171,8 +171,8 @@
     {
       "id": "read",
       "title": "The area reads one route",
-      "plain": "The area is short. It reads one document by path, routes/ship/ROUTE.md, and the other 79 routes stay on disk.",
-      "technical": "SKILL.md: the first word is the route, read that route's ROUTE.md and follow it. 7,560 of the routes' 506,710 characters load.",
+      "plain": "The area is short. It reads one document by path, routes/ship/ROUTE.md, and the other 82 routes stay on disk.",
+      "technical": "SKILL.md: the first word is the route, read that route's ROUTE.md and follow it. 7,560 of the routes' 536,886 characters load.",
       "focus": [
         "area",
         "route"
@@ -196,7 +196,7 @@
       "label": "Routes read",
       "of": "route",
       "unit": "routes",
-      "max": 80,
+      "max": 83,
       "start": 0,
       "values": {
         "read": 1
@@ -217,7 +217,7 @@
         "label": "code",
         "of": "area",
         "routes": 8,
-        "chars": 49634
+        "chars": 49629
       },
       {
         "id": "delivery",
@@ -230,36 +230,36 @@
         "id": "design",
         "label": "design",
         "of": "area",
-        "routes": 13,
-        "chars": 71328
+        "routes": 14,
+        "chars": 81829
       },
       {
         "id": "docs",
         "label": "docs",
         "of": "area",
-        "routes": 11,
-        "chars": 61429
+        "routes": 12,
+        "chars": 71806
       },
       {
         "id": "harness",
         "label": "harness",
         "of": "area",
         "routes": 13,
-        "chars": 75910
+        "chars": 76059
       },
       {
         "id": "planning",
         "label": "planning",
         "of": "area",
         "routes": 18,
-        "chars": 156803
+        "chars": 156800
       },
       {
         "id": "writing",
         "label": "writing",
         "of": "area",
-        "routes": 3,
-        "chars": 7736
+        "routes": 4,
+        "chars": 16893
       }
     ],
     "routes": [
@@ -313,7 +313,7 @@
         "label": "route index",
         "of": "index",
         "at": "index",
-        "chars": 1113
+        "chars": 1140
       },
       {
         "id": "skill",

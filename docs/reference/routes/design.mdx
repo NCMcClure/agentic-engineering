@@ -1,12 +1,12 @@
 ---
 title: "Design routes"
-description: "The design area's 13 routes, who starts each, and what each is for."
+description: "The design area's 14 routes, who starts each, and what each is for."
 tags: [routes, design, arguments, reference]
 ---
 
 You reach for design to check work judged by eye or ear, or by a design system. An agent calls one of its routes as `/agentic-engineering:design <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `define-success` when none plainly does.
 
-The session writes down what will prove a change, renders a few reproducible shots before and after, gates the numbers against the last accepted run, and looks at the picture before calling it done. Questions of taste wait for the person on one review page. For a UI, it agrees with you the path a first-time visitor should take, then measures each screen's pull on the eye and has blind readers walk it, so you see where the path breaks. For a web front end, it holds every repo to the one design system you already have: you name it once, each repo pins it, and a check fails on anything off-system.
+The session writes down what will prove a change, renders reproducible shots before and after, gates the numbers against the last accepted run, and looks at the picture before calling it done; taste waits for you on one review page. For a UI, it agrees the path a first-time visitor should take, then has blind readers walk it to show where the path breaks. For a film, it agrees the shots in words, drives the camera in Blender or Unreal, and cuts with ffmpeg. For a web front end, it holds every repo to the one design system you already have: you name it once, each repo pins it, and a check fails on anything off-system.
 
 ## The routes
 
@@ -19,6 +19,7 @@ The session writes down what will prove a change, renders a few reproducible sho
 | `calibrate` | a gate fails on something untouched, or numbers wobble | The agent | None |
 | `motion` | what a still cannot show: animation, smoothness, a clip | The agent | None |
 | `audio` | sound is produced or changed, or must stay in sync | The agent | None |
+| `video` | a film or clip to plan, shoot, and cut, or a move to study | The agent | `[<plan> \| study <clip>]` |
 | `shot-harness` | no .agents/perceptual/ folder, or no shot renders on command | You | `[what the project renders, and what the reference is]` |
 | `journey` | no file says the path a first-time visitor should take | The agent | `[<name>] [what the visitor comes for]` |
 | `first-use` | a UI must work for a visitor who arrives knowing nothing | The agent | `<journey> [--against <run>]` |
