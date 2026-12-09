@@ -66,8 +66,10 @@ Each is `agentic-engineering/skills/<name>/`.
   `pt` CLI (`scripts/pt.mjs`). Descend to change the writer contract, a
   checker, what the map checks, how a board is built, the kit, or the studio.
 - `design` - checks for work judged by eye or ear: reproducible shots,
-  metrics, sheets, a blind critic, and a review queue for the person.
-  Descend to change what a number means or how the gate decides.
+  metrics, sheets, a blind critic, and a review queue for the person; a
+  UI walked as a first-time visitor (journey, saliency, blind readers); and
+  a front end held to the person's design system. Descend to change what a
+  number means or how the gate decides.
 - `harness` - what shapes what an agent knows and may do: make, score and
   fix plugins against one rubric (`core/`); read a session's transcript for
   what entered the agent's context, from which area, and what a compaction

@@ -1,0 +1,83 @@
+---
+title: First use
+description: Walk a UI as a visitor who knows nothing, and see where its path breaks.
+tags: [design, first-use, journey, saliency, usability]
+---
+
+First use checks a UI the way its builder can't: as a visitor who arrives blind, with no onboarding, no tour, and no one to ask. You agree with the agent the path that visitor should take, and the agent walks it screen by screen. It measures what pulls the eye on each screen, has a reader who has never seen the product say what each screen is for and where it would act, and reports where the path breaks. Nothing gates: findings are prompts to look.
+
+## The rule every UI is held to
+
+A UI hands a first-time visitor what they came for in the fewest steps, and is never loud, noisy, contradictory, or scattered. Each part of that rule is something the report can name:
+
+| When the screen is | The finding |
+|---|---|
+| Hiding the thing to use | `unnoticed`: no look reaches the target |
+| Louder somewhere else | `outcompeted`: other things outrank the target, or out-shout it |
+| Pointing the visitor elsewhere | `misled`: readers would act somewhere else |
+| Unclear about its job | `misread`: readers can't say what the screen is for |
+| Busy | `noisy`: edge density over the limit |
+| Overstimulating or scattered | `scattered`: too many things are equally strong |
+| Hard to hit | `small`: the target is under 24 CSS pixels |
+| A step too long | `detour`: the journey takes more steps than its budget |
+
+A finding where a reader went wrong and the pixels agree ranks first; one from pixels alone ranks last.
+
+## Agreeing the journey
+
+The builder already knows where to click, so the agent asks you instead, one question at a time, each with its own recommended answer: who arrives and knowing what, what they want in their own words, the moment they have it, each step and the thing used, and how many steps it should take. A step a visitor could skip is a candidate for removal.
+
+The answers become a journey file, `.agents/perceptual/journeys/<name>.json`, committed with the code. The agent draws a strip of the screens in order with each target boxed, checks every box sits on its thing, and reads the journey back for your yes. The same journey can become an animated figure through [Docs](../explain/docs.mdx).
+
+## Walking it
+
+<Steps>
+<Step>
+
+**Measure what pulls the eye.** A classical saliency model (Itti, Koch and Niebur, adapted for screens, in plain Node) orders the looks on each screen, so the report can say the button you need is look 5 of 8 and the banner is look 1.
+
+</Step>
+<Step>
+
+**Read it cold.** A reader agent, `first-timer`, is shown one screen and only what the visitor wants. It says what the screen is for, what it would use, and what it couldn't tell. It never learns the step's name, target, or purpose.
+
+</Step>
+<Step>
+
+**Score against the journey.** Both are held to each step's target: a scorecard (how many steps a reader got through, how many looks it took to reach the value, the weakest step), ranked findings, and what moved since the last run.
+
+</Step>
+<Step>
+
+**Sort and fix.** Defects are the agent's to fix. How loud something should be, what to remove, and which step to cut go to your review page with a recommendation, as every taste question in [Design](design.mdx) does.
+
+</Step>
+</Steps>
+
+## What the numbers can and can't claim
+
+The model measures low-level contrast: whether the target is among the strongest things on the screen, what out-shouts it, and how busy the screen is. It doesn't know what words mean, recognize faces, or know that a login usually sits top right, and it isn't eye tracking. The reader is a model that has read the internet, one sample, not a naive person.
+
+So a finding is a reason to open the picture, and the number to trust is how a screen moved between two runs. There is no single intuitiveness score, since its weights would be invented. The busy and scattered limits were set on this plugin's own screenshots; check them against yours before relying on them.
+
+## Setting it up
+
+<Steps>
+<Step>
+
+**Ask for the journey.** Say what a first-time visitor comes for, and the agent starts the interview. Screens can be pictures by path; a [shot harness](design.mdx) makes them reproducible.
+
+</Step>
+<Step>
+
+**Ask the agent to walk it.** It measures, dispatches the readers, scores, and shows you the strip and each flagged screen.
+
+</Step>
+<Step>
+
+**Change the UI and walk it again.** New pixels get new readers, and the report says which findings resolved, which are new, and which remain.
+
+</Step>
+</Steps>
+
+The commands are `pl journey`, `pl attention`, and `pl first-use` in [The pl command line](../../admin/command-lines/pl-command-line.mdx), and both routes are listed in [Design routes](../../reference/routes/design.mdx).

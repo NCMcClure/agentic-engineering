@@ -33,6 +33,9 @@ node ~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/s
 | `timing` | Where the iteration time went, and whether the render budget is kept |
 | `video`, `sweep`, `flow` | Clips: probe, frames, contact sheets, clip against clip; jumps, flicker and judder; optical flow per region |
 | `audio` | `probe`, `silence`, `pitch`, `onsets`, `compare`, `spectrogram` |
+| `journey` | `check` a journey file, draw its `sheet` of screens with each target boxed, write its picture-this `model` |
+| `attention` | What pulls the eye on a screen: the order of looks, a target's pull and rank, edge density, and a heat sheet |
+| `first-use` | `walk` makes neutral copies and prompts for blind readers; `score` writes the scorecard, ranked findings, and deltas |
 | `semantic`, `keypoints` | Optional extras, below |
 
 `sheet diff` also exits 1 when the color difference passes `--max-delta-e`. `iterate` renders at most 3 shots without a reason, the config's `budget.free`; more need `PL_RUN` (below). `calibrate`, `iterate` and `baseline` together make the gate, which compares a candidate with its own accepted run rather than with the reference:

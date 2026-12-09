@@ -1,5 +1,5 @@
 {
-  "lead": "Use for work judged by eye or ear (a render, an image, an animation, a sound), and for a web front end held to the person's design system. Look work: what will prove it is said before the first change, each change is checked by measured shots, defects are fixed, and taste is left to the owner. A front end: one system for every repo, a pin, and a check that fails on anything off-system.",
+  "lead": "Use for work judged by eye or ear (a render, an image, an animation, a sound), and for a web front end held to the person's design system. Look work: what will prove it is said before the first change, each change is checked by measured shots, defects are fixed, and taste is left to the owner. A UI: the path a first-time visitor should take, walked screen by screen. A front end: one system for every repo, a pin, and a check that fails on anything off-system.",
   "default": "define-success",
   "routes": {
     "define-success": {
@@ -26,6 +26,12 @@
     "shot-harness": {
       "cue": "no .agents/perceptual/ folder, or no shot renders on command",
       "starts": "person"
+    },
+    "journey": {
+      "cue": "no file says the path a first-time visitor should take"
+    },
+    "first-use": {
+      "cue": "a UI must work for a visitor who arrives knowing nothing"
     },
     "system": {
       "cue": "declare or see the one design system your front ends use",

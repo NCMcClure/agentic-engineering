@@ -26,10 +26,11 @@ export function drawArrow(img, x0, y0, x1, y1, colour, thick = 1) {
   for (const side of [-1, 1]) drawLine(img, x1, y1, x1 - head * Math.cos(a + side * 0.5), y1 - head * Math.sin(a + side * 0.5), colour, thick);
 }
 
-const strokeRect = (img, x0, y0, x1, y1, colour) => {
-  drawLine(img, x0, y0, x1, y0, colour); drawLine(img, x0, y1, x1, y1, colour);
-  drawLine(img, x0, y0, x0, y1, colour); drawLine(img, x1, y0, x1, y1, colour);
-};
+/** The outline of a box from (x0, y0) to (x1, y1), `thick` pixels across. */
+export function strokeRect(img, x0, y0, x1, y1, colour, thick = 1) {
+  drawLine(img, x0, y0, x1, y0, colour, thick); drawLine(img, x0, y1, x1, y1, colour, thick);
+  drawLine(img, x0, y0, x0, y1, colour, thick); drawLine(img, x1, y0, x1, y1, colour, thick);
+}
 
 const num = (v) => (Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(2) : Number(v.toPrecision(4)).toString());
 
