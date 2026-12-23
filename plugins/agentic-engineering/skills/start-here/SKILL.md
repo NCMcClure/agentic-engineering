@@ -212,11 +212,11 @@ The session writes down what will prove a change, renders reproducible shots bef
 
 ### modeling
 
-The numbers a model has to meet are worked out before it is built, a script builds it in Blender or Plasticity, and the exported file is measured against them, with pictures to look at. It is new: exact solids and STEP files need Plasticity open, and organic forms, scenes, retopology, UV layout, engine import, and slicing are not covered.
+The numbers a model has to meet are worked out before it is built, from the request or from photos, a video and caliper readings of a real object; a script builds it in Blender or Plasticity, and the exported file is measured against them, with pictures to look at. It is new: exact solids and STEP files need Plasticity open, and a scan needs a scanning program the person already has, and organic forms, scenes, retopology, UV layout, engine import, and slicing are not covered.
 
 | They want to | Hand off to | Starts it |
 | --- | --- | --- |
-| settle the sizes and the numbers before anything is built | `/agentic-engineering:modeling brief` | agent |
+| make a part that fits a real object, from photos, a video, or caliper readings of it | `/agentic-engineering:modeling scan` | agent |
 | make a part whose sizes or fit matter, such as a bracket or a box with a lid | `/agentic-engineering:modeling solid` | agent |
 | make a prop, a piece of furniture, or a kit piece in Blender | `/agentic-engineering:modeling hard-surface` | agent |
 | find out what is wrong with a 3D file, or have it repaired | `/agentic-engineering:modeling inspect` | agent |

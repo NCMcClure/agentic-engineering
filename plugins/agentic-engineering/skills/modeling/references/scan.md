@@ -66,6 +66,7 @@ Trust it when every step is within 0.1 mm of 10 and the lines miss by under 0.3 
 | --- | --- | --- |
 | The scale comes from one short reading, or from a guess at how much a scan swells. Every part was 2.9% too small, and looked right | A size that did not set it, cut with `--at` | The ruler above |
 | Huge flat sheets close what the camera never saw: 0.2% of the triangles, 75% of the surface | `scan` leaves them out and says so | Nothing. `--keep-fills` brings them back |
+| Down a deep hole the surface curls inward and ends, where no picture saw the bottom. `fit` takes it for something in the way | A cut through the hole | Trust the walls above it, and scan or measure the hole from its other side |
 | Gloss black and mirrors scan as lumps or holes. Bare metal and matt plastic come out well | The height map | Measure those by caliper. A person can dust them with something matt |
 | A plug hides part of an opening, so its outline is too small there | The outline is not as even as the opening in the photo | Take the clear side, or a convex hull |
 | Two sides scanned apart do not share a frame | Nothing: each is right on its own | Line them up by features seen in both, such as a bore through the part, and keep them apart in the report |

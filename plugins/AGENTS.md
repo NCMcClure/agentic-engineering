@@ -86,12 +86,14 @@ Each is `agentic-engineering/skills/<name>/`.
   and the exported file checked against both, by the `mdl` CLI
   (`scripts/mdl.mjs`). `scripts/lib/core/` is the checker, the readers and
   the contract an adapter meets, with no tool in it;
+  `scripts/lib/scan/` places a scan of a real object in millimetres and
+  holds a part against it (`mdl scan`, `mdl fit`);
   `scripts/lib/blender/` and `scripts/lib/plasticity/` are the adapters,
   the second with the guard on the person's open document (`guard.mjs`);
   `scripts/dcc/` runs inside Blender; `assets/profiles/` holds each limit
   with its source. Its before and after lane is
-  `scripts/test-hooks/live/modeling/`, never run yet. Descend to change a
-  check or a limit, an adapter, what a commit may touch, or a route's craft.
+  `scripts/test-hooks/live/modeling/`, never run in full yet. Descend to
+  change a check or a limit, how a scan is placed or compared, an adapter, what a commit may touch, or a route's craft.
 - `harness` - what shapes what an agent knows and may do: make, score and
   fix plugins against one rubric (`core/`); read a session's transcript for
   what entered the agent's context, from which area, and what a compaction

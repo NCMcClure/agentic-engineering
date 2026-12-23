@@ -115,6 +115,7 @@ test("a skill of the same name in another plugin, or in no plugin, is not this o
 test("once the plugins are areas a route is reached by its ROUTE.md under its own area, and an area reaches only the area", () => {
   const area = `${CHECKOUT}/${MERGED}/skills/agentic-teamwork`;
   assert.equal(reached(read(`${area}/routes/tdd/ROUTE.md`), TDD), "read");
+  assert.equal(reached(read(`C:${area}/routes/tdd/ROUTE.md`.replaceAll("/", "\\")), TDD), "read", "a path as Windows writes it");
   assert.equal(reached(read(`${area}/routes/tdd/references/lanes.md`), TDD), null);
   assert.equal(reached(read(`${CHECKOUT}/${MERGED}/skills/planning/routes/tdd/ROUTE.md`), TDD), null);
   assert.equal(reached(read(`${area}/SKILL.md`), TDD), null);
@@ -526,7 +527,7 @@ test("the prompt table covers every route the tree refers to five times or more,
   // The rows the bar is read on: every one but the entry skill's, which the first baseline does not hold.
   // Two of them are in no baseline from before the lens left plugin-workbench, and diagnose came after it.
   assert.ok(skills.has("start-here"));
-  assert.equal(TRIGGERS.filter((t) => t.skill !== "start-here").length, 36);
+  assert.equal(TRIGGERS.filter((t) => t.skill !== "start-here").length, 37);
 });
 
 test("the entry skill is reached by its own name in the one plugin, called or read", () => {

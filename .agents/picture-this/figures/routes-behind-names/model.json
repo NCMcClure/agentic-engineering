@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "title": "How one plugin keeps 87 routes behind ten names",
-  "mechanism": "A person types start-here and an agent calls an area by name; either way the area reads one route document by path, and the other 86 stay unread.",
+  "title": "How one plugin keeps 88 routes behind ten names",
+  "mechanism": "A person types start-here and an agent calls an area by name; either way the area reads one route document by path, and the other 87 stay unread.",
   "lens": "path",
-  "claim": "A session lists ten names, not 87 routes: a route is a document that takes no room in the context window until an area reads it.",
+  "claim": "A session lists ten names, not 88 routes: a route is a document that takes no room in the context window until an area reads it.",
   "implication": "One thing to remember: /agentic-engineering:start-here. Or ask in plain words, and the agent picks the area.",
   "entities": [
     {
@@ -104,7 +104,7 @@
     {
       "id": "listed",
       "title": "Ten names",
-      "plain": "The agentic-engineering plugin lists ten skills by name: start-here and nine areas. Its 87 routes are not on the list.",
+      "plain": "The agentic-engineering plugin lists ten skills by name: start-here and nine areas. Its 88 routes are not on the list.",
       "technical": "At a 200k window the host lists a plugin's skills by name alone: agentic-engineering:start-here and nine areas. No route is a skill.",
       "focus": [
         "listing"
@@ -144,7 +144,7 @@
       "id": "index",
       "title": "A hook names the routes",
       "plain": "When a session starts, one hook prints every area's routes by name, so an agent knows what it can ask for.",
-      "technical": "hooks/session-start.mjs prints routeIndex() from each door.json on SessionStart, and again after a compaction: 1,188 characters.",
+      "technical": "hooks/session-start.mjs prints routeIndex() from each door.json on SessionStart, and again after a compaction: 1,194 characters.",
       "focus": [
         "index",
         "agent"
@@ -171,8 +171,8 @@
     {
       "id": "read",
       "title": "The area reads one route",
-      "plain": "The area is short. It reads one document by path, routes/ship/ROUTE.md, and the other 86 routes stay on disk.",
-      "technical": "SKILL.md: the first word is the route, read that route's ROUTE.md and follow it. 7,560 of the routes' 552,092 characters load.",
+      "plain": "The area is short. It reads one document by path, routes/ship/ROUTE.md, and the other 87 routes stay on disk.",
+      "technical": "SKILL.md: the first word is the route, read that route's ROUTE.md and follow it. 7,560 of the routes' 559,751 characters load.",
       "focus": [
         "area",
         "route"
@@ -196,7 +196,7 @@
       "label": "Routes read",
       "of": "route",
       "unit": "routes",
-      "max": 87,
+      "max": 88,
       "start": 0,
       "values": {
         "read": 1
@@ -251,8 +251,8 @@
         "id": "modeling",
         "label": "modeling",
         "of": "area",
-        "routes": 4,
-        "chars": 15206
+        "routes": 5,
+        "chars": 22865
       },
       {
         "id": "planning",
@@ -320,7 +320,7 @@
         "label": "route index",
         "of": "index",
         "at": "index",
-        "chars": 1188
+        "chars": 1194
       },
       {
         "id": "skill",

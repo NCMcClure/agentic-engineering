@@ -57,7 +57,7 @@ Model the part in the scan's frame, so that nothing has to be moved. Then:
 node "W/scripts/mdl.mjs" fit out/01/10_part.glb --against scan.ply --frame plate/scan.json --out fit
 ```
 
-It lists where the scan runs into each part, deepest first, and draws a cut through each place. **Open the pictures before changing anything.** A line along the part's own edge is metal in the way: fix the part. A blob or a string through the middle of it is a cable: say it has to be moved, and name it with `--allow`, which keeps it in the report and out of the verdict. Look at the shallow ones too: a slot half a millimetre to one side is shallow, and binds.
+It lists where the scan runs into each part, deepest first, and draws a cut through each place. **Open the pictures before changing anything.** A line along the part's own edge is metal in the way: fix the part. A blob or a string through the middle of it is a cable: say it has to be moved, and name it with `--allow`, which keeps it in the report and out of the verdict. A ragged skirt that curls across a deep hole and stops is where the camera saw no further: check that hole from its other side, or by caliper. Look at the shallow ones too: a slot half a millimetre to one side is shallow, and binds.
 
 `fit` is as right as the scale and as fine as the noise. For whether the piece can get there at all, put `insertions` in the brief.
 

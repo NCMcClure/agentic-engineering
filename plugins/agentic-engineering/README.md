@@ -48,7 +48,7 @@ hands the task to the area and route that fit. The
 | [delivery](https://www.nmcclure.com/docs/agentic-engineering/guide/build/delivery) | set a repo up on the team's git conventions, test across its lanes, ship a pull or merge request, and land it |
 | [code](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/code) | keep new code at the simplest rung that holds, cut what is not needed, and restructure a messy codebase in stages behind its tests |
 | [design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) | check work judged by eye or ear, walk a UI as a first-time visitor, hold front ends to your design system, and make a video |
-| [modeling](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/modeling) | build a 3D model in Blender or Plasticity to numbers set first, and check or repair a model file |
+| [modeling](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/modeling) | build a 3D model to numbers set first, fit it to a scanned object, and check or repair a model file |
 | [docs](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/docs) | keep user docs, the README, and a system map level with the code, draw how something works as a figure, and build a slide deck |
 | [writing](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/writing) | plan a piece, then write it in your own voice, free of AI tells |
 | [harness](https://www.nmcclure.com/docs/agentic-engineering/guide/harness/harness) | make, score, and fix a plugin, read a session's transcript for what went wrong, build a Claude Code workflow, and keep a repo's agent-facing setup in one home each |
@@ -79,10 +79,10 @@ Only when someone asks:
   repeats every `syncIntervalSeconds` once sync is on.
 - `npm ci` for the two studio apps and the .pptx builder (pptxgenjs), into
   the plugin's data folder, and Playwright's Chromium for the figure studio.
-- Your own `ffmpeg`, Blender, Unreal editor, LibreOffice and `pdftoppm`,
-  where installed; a Python script drives a camera in Blender or Unreal.
-- For modeling, scripts in your own Blender, or sent to your open Plasticity,
-  on 127.0.0.1 alone.
+- Your own `ffmpeg`, Blender, Unreal editor, RealityScan, LibreOffice and
+  `pdftoppm`, where installed; a Python script drives a camera in Blender or Unreal.
+- For modeling, scripts in your own Blender or, on 127.0.0.1 alone, your open
+  Plasticity.
 - Two optional Python scripts under `uv`, which download their packages and
   models: `keypoints.py` from storage.googleapis.com, `semantic.py` from
   huggingface.co and download.pytorch.org.
