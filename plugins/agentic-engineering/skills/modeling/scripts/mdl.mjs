@@ -11,7 +11,9 @@ const COMMANDS = {
   stats: "facts from a tool's own document that an export loses",
   export: "write a tool's document to a file, and check the file",
   capture: "pictures of the model from named views",
-  check: "measure a GLB, glTF, STL or OBJ against a profile and a brief",
+  check: "measure a GLB, glTF, STL, OBJ or PLY against a profile and a brief",
+  scan: "place a scan of a real object in mm, Z up, and show what is in it",
+  fit: "compare a model with a placed scan: what is inside it, what is close",
   profiles: "what each target is held to, and where every limit comes from",
 };
 

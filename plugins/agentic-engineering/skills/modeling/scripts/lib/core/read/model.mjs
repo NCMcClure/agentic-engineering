@@ -17,18 +17,18 @@ import { MdlError } from "../args.mjs";
 import { frameOf, mmPer } from "../units.mjs";
 import { readGltf } from "./gltf.mjs";
 import { readObj } from "./obj.mjs";
+import { readPly } from "./ply.mjs";
 import { readStl } from "./stl.mjs";
 
 /** Past this a file is refused rather than read into memory. */
 export const BYTES_CAP = 1 << 30;
 /** What can be checked, by extension. */
-export const READABLE = Object.freeze([".glb", ".gltf", ".stl", ".obj"]);
+export const READABLE = Object.freeze([".glb", ".gltf", ".stl", ".obj", ".ply"]);
 
-/**
- * Read a model file. `unit` and `up` are what the caller says of a file that does not say itself; a GLB is metres and
- * +Y up by its specification, so naming another there is refused. `assume` is the profile's answer when nobody says.
- */
-export function readModel(file, { unit = null, up = null, assume = { unit: "mm", up: "+Z" } } = {}) {
+const READERS = { ".glb": readGltf, ".gltf": readGltf, ".stl": readStl, ".obj": readObj, ".ply": readPly };
+
+/** The bytes of a file one of the readers takes, and what its reader made of them: { ext, bytes, raw }, still in the file's own numbers. */
+export function readRaw(file, readers = READERS) {
   const ext = path.extname(file).toLowerCase();
   if (!READABLE.includes(ext)) throw new MdlError(`cannot read ${file}: this checker reads ${READABLE.join(", ")}${[".step", ".stp", ".fbx", ".blend", ".3mf"].includes(ext) ? "; export a GLB or an STL from the tool" : ""}`);
   let bytes;
@@ -41,15 +41,23 @@ export function readModel(file, { unit = null, up = null, assume = { unit: "mm",
     if (e instanceof MdlError) throw e;
     throw new MdlError(`cannot read ${file}: ${e.code === "ENOENT" ? "no such file" : e.message}`);
   }
-  let raw;
   try {
-    raw = ext === ".stl" ? readStl(bytes) : ext === ".obj" ? readObj(bytes) : readGltf(bytes, file);
+    return { ext, bytes, raw: (readers[ext] ?? READERS[ext])(bytes, file) };
   } catch (e) {
     if (e instanceof MdlError) throw new MdlError(`${file} is not a sound ${ext.slice(1).toUpperCase()} file: ${e.message}`);
     // A shape nobody thought of in a hostile file ends here: said plainly, never as a stack trace.
     if (e instanceof RangeError || e instanceof TypeError) throw new MdlError(`${file} is not a sound ${ext.slice(1).toUpperCase()} file: it could not be parsed (${e.message})`);
     throw e;
   }
+}
+
+/**
+ * Read a model file. `unit` and `up` are what the caller says of a file that does not say itself; a GLB is metres and
+ * +Y up by its specification, so naming another there is refused. `assume` is the profile's answer when nobody says.
+ */
+export function readModel(file, { unit = null, up = null, assume = { unit: "mm", up: "+Z" } } = {}) {
+  const { ext, bytes, raw } = readRaw(file);
+  if (raw.cloud) throw new MdlError(`${file} is a point cloud, ${raw.cloud} points and no faces, and this checker measures surfaces; mdl.mjs scan places one, and mdl.mjs fit takes it as --against`);
   if (raw.unit && unit && unit !== raw.unit) throw new MdlError(`--unit ${unit}: a ${ext.slice(1).toUpperCase()} file is in metres by its specification; scale the export instead`);
   if (raw.up && up && up !== raw.up) throw new MdlError(`--up ${up}: a ${ext.slice(1).toUpperCase()} file is +Y up by its specification; turn the export instead`);
   const model = { warnings: [], unreadable: [], ...raw, unit: raw.unit ?? unit ?? assume.unit, up: raw.up ?? up ?? assume.up, upDeclared: Boolean(raw.up), unitDeclared: Boolean(raw.unit ?? unit), bytes };

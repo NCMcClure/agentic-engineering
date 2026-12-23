@@ -8,11 +8,11 @@ import { loadProfile, profileNames } from "../lib/core/profile.mjs";
 import { clearResult, exitOf, makeResult, resultText, sha256, writeResult } from "../lib/core/result.mjs";
 import { mmPer, frameOf } from "../lib/core/units.mjs";
 
-const HELP = () => `usage: mdl.mjs check <file.glb|.gltf|.stl|.obj> --profile NAME [--brief FILE] [options]
+const HELP = () => `usage: mdl.mjs check <file.glb|.gltf|.stl|.obj|.ply> --profile NAME [--brief FILE] [options]
 
   --profile NAME         ${profileNames().join(" or ")} (mdl.mjs profiles shows their limits and where each comes from)
   --brief FILE           the numbers fixed before building; a miss on one of them always fails
-  --unit U, --up AXIS    what an STL or OBJ is in, since neither says (default: the profile's; AXIS is +Z, +Y, ...)
+  --unit U, --up AXIS    what an STL, OBJ or PLY is in, since none of them says (default: the profile's; AXIS is +Z, +Y, ...)
   --samples N            how many lines to measure walls with (default: the profile's)
   --weld MM              how close two points are the same one (default: a millionth of the diagonal)
   --result FILE          also write the result, as .json, last and whole

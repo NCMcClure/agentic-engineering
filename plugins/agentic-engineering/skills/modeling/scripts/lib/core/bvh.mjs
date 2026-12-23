@@ -143,7 +143,7 @@ function select(order, key, from, to, k) {
 }
 
 /** The point of triangle a, b, c (offsets into P) nearest to x, y, z, into `out`. */
-function closest(P, a, b, c, x, y, z, out) {
+export function closest(P, a, b, c, x, y, z, out) {
   const abx = P[b] - P[a], aby = P[b + 1] - P[a + 1], abz = P[b + 2] - P[a + 2], acx = P[c] - P[a], acy = P[c + 1] - P[a + 1], acz = P[c + 2] - P[a + 2];
   const set = (s, t) => { out[0] = P[a] + s * abx + t * acx; out[1] = P[a + 1] + s * aby + t * acy; out[2] = P[a + 2] + s * abz + t * acz; };
   let px = x - P[a], py = y - P[a + 1], pz = z - P[a + 2];

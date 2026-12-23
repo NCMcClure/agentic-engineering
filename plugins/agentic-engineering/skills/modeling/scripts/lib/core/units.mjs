@@ -24,6 +24,13 @@ export function frameOf(up, who = "the up axis") {
   return { up, h, w, d, sign: up[0] === "-" ? -1 : 1 };
 }
 
+const TO_Z_UP = {
+  "+Z": (x, y, z) => [x, y, z], "-Z": (x, y, z) => [x, -y, -z], "+Y": (x, y, z) => [x, -z, y],
+  "-Y": (x, y, z) => [x, z, -y], "+X": (x, y, z) => [y, z, x], "-X": (x, y, z) => [y, -z, -x],
+};
+/** The turn that brings a file's up axis to +Z, never a mirror: a GLB's (x, y, z) is a tool's (x, -z, y). */
+export const toZUp = (up) => TO_Z_UP[frameOf(up).up];
+
 /** A number for a report: six significant digits, no noise from the last bits, never -0. */
 export function round(v) {
   return typeof v === "number" && Number.isFinite(v) ? Number(v.toPrecision(6)) + 0 : v;
