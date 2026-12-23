@@ -46,6 +46,9 @@ HELPER = "mdl_helper"
 SURFACES = {'MESH', 'CURVE', 'SURFACE', 'FONT', 'META'}
 # Above this the pairs a BVH returns for one part no longer fit in memory with room to spare.
 MOST_TRIANGLES = 400000
+# Modifiers with a length among their settings. Blender works them out before the object's scale, so the scale
+# multiplies that length; a setting that is a share or a count, or is off, is ruled out in _sized.
+SIZED = {'BEVEL', 'SOLIDIFY', 'SCREW', 'DISPLACE', 'REMESH', 'WELD', 'WIREFRAME', 'SKIN', 'ARRAY', 'CAST', 'WAVE'}
 DEFAULT_NAME = re.compile(r"^(Cube|Cylinder|Sphere|Icosphere|Cone|Torus|Plane|Circle|Grid|Suzanne|Text|BezierCurve|BezierCircle|NurbsPath|Mball|Mesh|Object)(\.\d+)?$")
 
 
@@ -355,6 +358,38 @@ def _sources():
     return out
 
 
+def _sized(m):
+    if m.type not in SIZED or not m.show_viewport:
+        return False
+    return {'BEVEL': lambda: m.offset_type != 'PERCENT', 'REMESH': lambda: m.mode == 'VOXEL', 'SCREW': lambda: m.screw_offset != 0, 'CAST': lambda: m.radius != 0 or m.size != 0,
+            'ARRAY': lambda: m.use_constant_offset or m.use_merge_vertices, 'DISPLACE': lambda: m.space == 'LOCAL' or m.direction in {'NORMAL', 'CUSTOM_NORMAL'}}.get(m.type, lambda: True)()
+
+
+def _scaled():
+    """Objects whose scale, their own or a parent's, distorts what a modifier was told in lengths. A mirrored one is not."""
+    out = []
+    for ob in bpy.context.scene.objects:
+        scale = [_round(ob.matrix_world.col[i].to_3d().length) for i in range(3)]
+        found = [{"name": m.name, "type": m.type} for m in ob.modifiers if _sized(m)] if ob.type in SURFACES else []
+        if found and any(abs(v - 1) > 1e-4 for v in scale):
+            out.append({"name": ob.name, "scale": [float("%.4g" % v) for v in scale], "own": any(abs(abs(v) - 1) > 1e-4 for v in ob.scale), "modifiers": found})
+    return out
+
+
+def _operands():
+    """Every object a Boolean works with, by name, and which Booleans those are."""
+    out = {}
+    for ob in bpy.context.scene.objects:
+        for m in ob.modifiers:
+            if m.type != 'BOOLEAN' or not m.show_viewport:
+                continue
+            used = [m.object] if m.operand_type == 'OBJECT' else list(m.collection.all_objects) if m.collection else []
+            for other in used:
+                if other is not None and other is not ob:
+                    out.setdefault(other.name, []).append({"object": ob.name, "modifier": m.name, "operation": m.operation})
+    return out
+
+
 def _facts(baked, sources):
     low, high = _bounds(baked)
     total = {"vertices": 0, "triangles": 0, "polygons": {"tri": 0, "quad": 0, "ngon": 0}, "valence": {}, "creases": 0, "modifiers": []}
@@ -535,13 +570,17 @@ def _state():
 
 # ---- the jobs --------------------------------------------------------------------------------
 
+def _exported(rows, baked):
+    names = {o.name for o in baked}
+    return [r for r in rows if r["name"] in names]
+
+
 def _advise(result, baked, operands):
     unnamed = [o.name for o in baked if DEFAULT_NAME.match(o.name)]
     if unnamed:
         result["warnings"].append("still under Blender's own name: %s; mdl.part(name, obj) names a part" % ", ".join(unnamed[:8]))
-    for ob in baked:
-        if ob.name in operands:
-            result["warnings"].append("%s is what a Boolean on %s works with, and it was exported as a part of its own; mdl.helper(obj) leaves it out" % (ob.name, operands[ob.name]))
+    # The adapter words these: the sentence is tested where there is no Blender.
+    result["operands"] = _exported([{"name": k, "by": v} for k, v in operands.items()], baked)
 
 
 def _job_run(job, result):
@@ -566,8 +605,7 @@ def _job_run(job, result):
         raise JobError("the script reached its end and changed nothing in the input: no object's geometry, transform, modifiers, materials or visibility is different")
     if gone:
         result["warnings"].append("removed from the input: %s" % ", ".join(gone))
-    operands = {m.object.name: o.name for o in bpy.context.scene.objects for m in o.modifiers if m.type == 'BOOLEAN' and m.operation == 'DIFFERENCE' and m.object}
-    sources = _sources()
+    operands, scaled, sources = _operands(), _scaled(), _sources()
     result["metres"] = bpy.context.scene.unit_settings.scale_length
     bpy.context.preferences.filepaths.save_version = 0
     # Baking is this command's own step and comes after the save: the .blend keeps the script's modifiers.
@@ -576,6 +614,7 @@ def _job_run(job, result):
     # Lights and empties are in the .blend and no part of the model, so on a new file only what was exported counts.
     result["changed"] = changed if job["input"] else [o.name for o in baked]
     _advise(result, baked, operands)
+    result["scaled"] = _exported(scaled, baked)
     result["written"] = _export("glb", job["model"], baked)
 
 
@@ -593,7 +632,9 @@ NOTHING = "the file shows no mesh: every one is hidden, empty or left out of ren
 
 def _job_stats(job, result):
     _object_mode()
-    _measured(result, _sources(), NOTHING)
+    scaled = _scaled()
+    baked = _measured(result, _sources(), NOTHING)
+    result["scaled"] = _exported(scaled, baked)
 
 
 def _job_export(job, result):

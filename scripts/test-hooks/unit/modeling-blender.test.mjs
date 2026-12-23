@@ -139,6 +139,28 @@ test("the log keeps the traceback whole however much the script printed", async 
   assert.ok(log.length <= 4000 && log.includes("Traceback\n") && log.endsWith("X"));
 });
 
+// ---- traps that leave a sound file --------------------------------------------------------------
+
+test("an operand of any Boolean that is exported as its own part is named, with what keeps it out, and the run still passes", async (t) => {
+  const operands = [{ name: "Pin", by: [{ object: "Body", modifier: "Hole", operation: "UNION" }, { object: "Lid", modifier: "Slot", operation: "INTERSECT" }] }];
+  const got = await world(t, good({ operands })).run();
+  assert.equal(got.ran, true);
+  assert.deepEqual(got.warnings, ['Pin is exported as a part of its own, and is also what the Boolean "Hole" on Body (UNION) and the Boolean "Slot" on Lid (INTERSECT) work with; mdl.helper(obj) keeps it out, unless it is meant to be a part']);
+  assert.deepEqual((await world(t, good({ operands: [] })).run()).warnings, []);
+});
+
+test("a scale that distorts a modifier's sizes is named in run and in stats, with the scale and the modifier", async (t) => {
+  const scaled = [{ name: "Plate", scale: [0.2, 0.4, 1], own: true, modifiers: [{ name: "Edge", type: "BEVEL" }, { name: "Skin", type: "SOLIDIFY" }] }, { name: "Knob", scale: [10, 10, 10], own: false, modifiers: [{ name: "Edge", type: "BEVEL" }] }];
+  const texts = [
+    'Plate is scaled 0.2 x 0.4 x 1, and "Edge" (BEVEL) and "Skin" (SOLIDIFY) work before the scale does: sizes set there come out multiplied by it, differently along each axis; build it at its real size, or apply the scale to the mesh',
+    'Knob is scaled 10 x 10 x 10 by its parent, and "Edge" (BEVEL) works before the scale does: sizes set there come out 10 times as large; build it at its real size, or apply the scale to the mesh',
+  ];
+  assert.deepEqual((await world(t, good({ scaled })).run()).warnings, texts);
+  const w = world(t, () => ({ scaled, facts: { parts: [] }, intersections: CLEAN }));
+  const stats = await w.call("stats", { input: w.put("a.blend") });
+  assert.deepEqual([stats.ran, stats.warnings], [true, texts]);
+});
+
 // ---- the export, read back -------------------------------------------------------------------
 
 test("an export that lost a part, or its size, is a failed job and is removed", async (t) => {

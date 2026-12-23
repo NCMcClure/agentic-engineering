@@ -52,6 +52,17 @@ export function intersectionRow({ parts, big, most, tested }) {
     : { ...base, state: "warn", where, why: "separate pieces inside one part pass through each other: sound for a picture or a game, not for a print; join them with a Boolean" };
 }
 
+const and = (list) => (list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`);
+
+/** What a script can get wrong and still leave a sound file: a cutter that became a part, and sizes a scale distorts. */
+export function trapWarnings({ operands = [], scaled = [] }) {
+  return [
+    ...operands.map(({ name, by }) => `${name} is exported as a part of its own, and is also what ${and(by.map((b) => `the Boolean "${b.modifier}" on ${b.object} (${b.operation})`))} ${by.length > 1 ? "work" : "works"} with; mdl.helper(obj) keeps it out, unless it is meant to be a part`),
+    ...scaled.map(({ name, scale, own, modifiers }) => `${name} is scaled ${scale.join(" x ")}${own ? "" : " by its parent"}, and ${and(modifiers.map((m) => `"${m.name}" (${m.type})`))} ${modifiers.length > 1 ? "work" : "works"} before the scale does: sizes set there come out ${
+      new Set(scale).size === 1 ? `${scale[0]} times as large` : "multiplied by it, differently along each axis"}; build it at its real size, or apply the scale to the mesh`),
+  ];
+}
+
 /** Read an export back and hold it to what the scene held: { problems, warnings }. */
 export function readBack(file, { unit, up }, written) {
   let model;
@@ -83,6 +94,7 @@ export function makeAdapter(deps = {}) {
     const ret = { tool: { name: "blender", version: done.version, mode: "headless" }, ran: done.ok, log: done.log, warnings: [...done.warnings] };
     if (!done.ok) ret.error = done.error;
     if (done.ok && done.result.intersections) ret.checks = [intersectionRow(done.result.intersections)];
+    if (done.ok) ret.warnings.push(...trapWarnings(done.result));
     if (done.ok && done.result.facts) {
       ret.facts = done.result.facts;
       if (input && [".glb", ".gltf", ".stl"].includes(path.extname(input.path).toLowerCase())) {
