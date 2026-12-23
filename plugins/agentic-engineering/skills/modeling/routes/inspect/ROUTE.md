@@ -18,10 +18,10 @@ node "W/scripts/mdl.mjs" stats blender --input part.stl
 node "W/scripts/mdl.mjs" capture blender --input part.stl --out look
 ```
 
-- `check` reads GLB, glTF, STL, and OBJ. A `.blend` goes through `export blender` first. A STEP, FBX, or 3MF is not read by anything here: say so rather than judge it by its name.
+- `check` reads GLB, glTF, STL, OBJ, and a PLY that has faces. A `.blend` goes through `export blender` first. A STEP, FBX, or 3MF is not read by anything here: say so rather than judge it by its name.
 - `check` never tests a surface against itself. `stats` does; that is where `mesh.self-intersection` comes from.
 - Take `print` for a part to be printed and `gltf` for the rest.
-- **An STL or OBJ does not say its unit.** `check` takes it as the profile's: mm under `print`, metres under `gltf`. Judge the size it prints against the real object, and set `--unit` (`mm`, `cm`, `m`, `in`, `ft`) when it is absurd. If two are believable, ask; do not pick.
+- **An STL, OBJ, or PLY does not say its unit.** `check` takes it as the profile's: mm under `print`, metres under `gltf`. Judge the size it prints against the real object, and set `--unit` (`mm`, `cm`, `m`, `in`, `ft`) when it is absurd. If two are believable, ask; do not pick.
 - If anybody has stated a size, a part name, or a fit, write a small brief with it. Without one, nothing says that the file is the right object, only that it is a sound one.
 
 ## 2. Explain

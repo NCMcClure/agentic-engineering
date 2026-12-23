@@ -26,6 +26,8 @@ for ob in [o for o in bpy.context.scene.objects if o.type == 'MESH']:
 
 On a knob with 3,377 open edges the volume stayed within 0.06% of the solid's. It leaves slivers, so `faces.degenerate` warns: expected, and harmless in a slicer. Hard edges lose their stored normals, so use the result to print and the original to show. A hole that was meant to be there, or a large one over a curved surface, gets a flat lid: look before and after.
 
+**Any clean-up of your own can open a closed mesh.** Merging points and dropping thin faces both do. Check `mesh.closed` after it: a measurement of an open mesh comes back as not measured at best.
+
 ## Join shells that run into each other
 
 For `mesh.shell-overlap`, and for a `mesh.self-intersection` whose reason says "separate pieces". Close the shells first; the Boolean needs each to be a solid.

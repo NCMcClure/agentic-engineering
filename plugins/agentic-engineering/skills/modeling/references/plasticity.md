@@ -36,6 +36,7 @@ Its brief: size 60 x 40 x 27, volume 23,923 mm3 to 0.05% (worked out by hand; th
 - An operation returns a report. The next one wants ids: pass `report.results`.
 - Booleans take `enums.OperationType` (`Union`, `Difference`, `Intersection`). There is no `BooleanOperation`.
 - A profile: `op.makePolylines([x, y, z, ...])`, with the first point repeated at the end, gives a wire. `sketch(coordinateSystem, wire).results` makes a face of it. `op.extrude(face, [0, 1, 0], { distances: d })` and `op.revolve(face, origin, axis, 2 * Math.PI, 0)` make solids.
+- A closed curved outline: `op.makeSplines([x, y, z, ...], { closedFlags: 1 })`, then `sketch` as above. Unlike `makePolylines`, its first point must not be given again at the end.
 - Inside corners: `find.edgesByConvexity(ids, [enums.EdgeConvexity.Concave]).edges`.
 - `op.fillet(edges, radius, { continuities: enums.FilletContinuity.G2 })` for a curvature-continuous one.
 
@@ -49,4 +50,5 @@ Its brief: size 60 x 40 x 27, volume 23,923 mm3 to 0.05% (worked out by hand; th
 | "Can't fix blends in body": the radius does not fit. 8 mm was refused on a box 10 mm high | An error | Less than half the thinnest side, or fewer edges at once |
 | `mesh.closed` fails while `solid.faults` passes. The app meshes each face apart, and the adapter stitches the cracks between them; a sheet, or a face that is truly missing, stays open on purpose | The two checks side by side, and a warning with the place | Look for a face the script deleted, or a sheet where a solid was meant |
 | `stats`, `export`, and `capture` read the open document, where a preview left nothing | Somebody else's bodies in the result | `--capture` on `run`; for an STL, `export blender --input <the .glb> --format stl` |
+| A pocket or a key drawn from a traced outline has notches and thin fins, where the trace followed noise or something in the way | `wall`, or a cut picture | Straighten the outline first (a convex hull, or a few points by hand), then offset it by the gap |
 | The STEP holds no part names | A warning | One part per run where names matter |

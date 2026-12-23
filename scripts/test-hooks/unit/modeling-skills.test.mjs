@@ -1,4 +1,4 @@
-// The modeling area's text, read as an agent reads it: the four routes and who
+// The modeling area's text, read as an agent reads it: the five routes and who
 // starts them, and that every command, flag, profile, check, brief key, file
 // and `mdl` helper a page names is one the code has. What is known comes from
 // the code and its own --help, never from a list kept here.
@@ -37,8 +37,8 @@ function help(...words) {
 const flagsIn = (text) => new Set(text.match(/--[a-z][a-z-]*/g) ?? []);
 const commands = [...help().matchAll(/^ {2}([a-z]+) {2,}/gm)].map((m) => m[1]);
 
-test("modeling routes: the area ships its four, the brief first, and none waits for a person", () => {
-  assert.deepEqual(Object.keys(AREA.door.routes), ["brief", "solid", "hard-surface", "inspect"]);
+test("modeling routes: the area ships its five, the brief first, and none waits for a person", () => {
+  assert.deepEqual(Object.keys(AREA.door.routes), ["brief", "scan", "solid", "hard-surface", "inspect"]);
   assert.equal(AREA.door.default, "brief", "the numbers come before the build");
   assert.deepEqual(AREA.routes.filter((r) => AREA.starts(r.name) === "person").map((r) => r.name), [], "the gate is the document rule, not who starts a route");
 });
