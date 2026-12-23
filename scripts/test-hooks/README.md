@@ -119,6 +119,44 @@ area's `door.json` says `"starts": "person"`): the second kind were skills the
 host refused a call on, and are documents an agent may open now, so they moved
 for a reason that is not routing.
 
+## Modeling lane: `live/modeling/`
+
+Decides whether the `modeling` area is worth shipping. Eight frozen tasks
+(`tasks/`, whose README is the contract for the grader) run in three arms: A,
+the plugin with every trace of the area taken out; B, the area's tools under a
+bare page (`bare-page.md`); C, the plugin as it is. It spends real quota, so it is opt-in,
+needs a total (`--max-usd`), and is never in CI. `unit/modeling-eval.test.mjs`
+tests it with a stand-in `claude`, Plasticity, and grader.
+
+```bash
+cd scripts/test-hooks/live/modeling
+node run.mjs --dry-run                                     # the order and the commands; starts nothing
+node run.mjs --out <dir> --max-usd 5 --smoke               # one Blender run, arm C
+node run.mjs --out <dir2> --max-usd 40 --pilot --plasticity-document-is-disposable
+node run.mjs --out <dir3> --max-usd 600 --plasticity-document-is-disposable
+node run.mjs grade --out <dir3>                            # needs uv, and Plasticity for STEP files
+node report.mjs --out <dir3>                               # report.md and report.json
+```
+
+`<dir>` is a new folder outside this repo, one per schedule. The same command
+goes on where it stopped; `--only blender` runs half of a schedule now. A
+usage limit stops the lane and costs no run its score. A launch that fails is
+tried twice and then listed, never scored as zero.
+
+- **Plasticity.** The app has one document, so its runs go one at a time, and
+  nobody else may use it meanwhile. Open a new, untitled document that holds
+  only the startup cube. The lane refuses any other, undoes what each session
+  committed, and stops if the cube alone does not come back.
+- **The rule** is at the top of `report.mjs`, fixed before any run: ship if C
+  beats A with a 95% interval above zero and no task is clearly worse.
+- **The grader** (`grade.py`, Python with pinned packages through `uv`) sees a
+  file and a task, never an arm. It has no test in the unit lane, which runs
+  no Python: after a change to it, compare its answers on known good and known
+  wrong shapes before trusting a score.
+- **Isolation is by folder, not by sandbox.** A session has a shell on this
+  machine and could find the checkout. Each stream is searched for that, and
+  the report lists every hit under "Look at these runs".
+
 ## Layout
 
 - `fixtures.mjs` - the fixture repos both lanes use, written as static trees.
@@ -128,6 +166,9 @@ for a reason that is not routing.
   arithmetic, `checks/` one file per check, `triggers.mjs` the prompts, and
   `reach.mjs` what counts as reaching a route. The transcript reader is
   `plugins/agentic-engineering/skills/harness/scripts/`.
+- `live/modeling/` - the modeling lane: `run.mjs` the schedule and the lane,
+  `arms.mjs` the three copies, `child.mjs` one session, `plasticity.mjs` the
+  open document and STEP files, `grade.py`, `report.mjs`, and `tasks/`.
 - `fixtures/live-lane/` - recorded transcripts the reach tests read, cut down
   to the fields the detector uses. They are recordings, and keep the names
   they were made with.
