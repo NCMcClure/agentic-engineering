@@ -12,7 +12,8 @@
 //   incomplete  nothing failed, but a required check could not be measured, or
 //               nothing at all could be
 //   null        nothing was judged: the job did not finish, or no profile was
-//               named
+//               named. A tool's own rows can still fail such a run, and never
+//               pass it: they are a few facts and not a profile's worth
 // There is no score: one number hides which check failed. `skipped` lists the
 // checks nobody set a limit for, which is not the same as unmeasured.
 import crypto from "node:crypto";
@@ -38,22 +39,23 @@ export function judgeRows(checks, required = []) {
 }
 
 /** One sentence that always says how many checks were not measured. */
-export function summarize(checks, { ran = true, verdict = null, missing = [] } = {}) {
+export function summarize(checks, { ran = true, verdict = null, missing = [], profiled = true } = {}) {
   if (!ran) return "the job did not finish; nothing was judged";
-  if (verdict === null) return "the job finished; no profile was named, so nothing was judged";
+  if (verdict === null && !checks.length) return "the job finished; no profile was named, so nothing was judged";
   const n = (state) => checks.filter((c) => c.state === state).length;
   const names = (state) => checks.filter((c) => c.state === state).map((c) => c.id).join(", ");
   const parts = [`${n("fail")} failed${n("fail") ? ` (${names("fail")})` : ""}`, `${n("warn")} warned${n("warn") ? ` (${names("warn")})` : ""}`, `${n("pass")} passed`,
     `${n("unmeasured")} unmeasured${n("unmeasured") ? ` (${names("unmeasured")})` : ""}`];
-  return `${verdict}: ${parts.join(", ")}${missing.length ? `; required but not measured: ${missing.join(", ")}` : ""}`;
+  return `${profiled ? verdict : `${verdict ?? "not judged"}, no profile was named; the tool's own checks`}: ${parts.join(", ")}${missing.length ? `; required but not measured: ${missing.join(", ")}` : ""}`;
 }
 
 /** Put the result together; the verdict and the summary are worked out here and nowhere else. */
-export function makeResult({ tool, ran = true, source, files = [], checks = null, required = [], skipped = [], facts = {}, changed = [], warnings = [], ...more }) {
+export function makeResult({ tool, ran = true, source, files = [], checks = null, required = [], skipped = [], facts = {}, changed = [], warnings = [], profiled = true, ...more }) {
   const judged = ran && checks !== null;
-  const { verdict, missing } = judged ? judgeRows(checks, required) : { verdict: null, missing: [] };
+  const { verdict: found, missing } = judged ? judgeRows(checks, required) : { verdict: null, missing: [] };
+  const verdict = profiled || found === "fail" ? found : null;
   return {
-    schema: SCHEMA, tool, ran, verdict, summary: summarize(checks ?? [], { ran, verdict, missing }),
+    schema: SCHEMA, tool, ran, verdict, summary: summarize(checks ?? [], { ran, verdict, missing, profiled }),
     source: { script: null, sha256: null, params: {}, ...source }, files, checks: checks ?? [], required, skipped, facts, changed, warnings, ...more,
   };
 }
@@ -108,7 +110,11 @@ export function resultText(result) {
     if (state !== "unmeasured" && c.why) lines.push(`${" ".repeat(37)}${c.why}`);
   }
   for (const w of result.warnings) lines.push(`warning: ${w}`);
-  if (result.skipped.length) lines.push(`not judged, no limit set: ${result.skipped.map((s) => s.id).join(", ")}`);
+  const unset = result.skipped.filter((s) => s.id !== "tool");
+  if (unset.length) lines.push(`not judged, no limit set: ${unset.map((s) => s.id).join(", ")}`);
+  for (const s of result.skipped) if (s.id === "tool") lines.push(`not measured by the tool: ${s.why}`);
+  if (result.preview === true) lines.push("previewed only: the document open in the tool is unchanged");
+  if (result.preview === false) lines.push("committed: what was made is now in the document open in the tool");
   lines.push(result.summary);
   return lines.join("\n");
 }

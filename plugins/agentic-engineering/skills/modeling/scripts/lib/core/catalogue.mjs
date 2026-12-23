@@ -17,7 +17,7 @@ export const CHECKS = Object.freeze({
   "mesh.outward": { hold: "max", unit: "", what: "closed shells that are inside out" },
   "mesh.shells": { hold: "same", unit: "", brief: "shells", what: "separate pieces of surface" },
   "mesh.shell-overlap": { hold: "max", unit: "mm", what: "how deep two closed shells run into each other" },
-  "mesh.self-intersection": { hold: "none", unit: "", what: "triangles that pass through each other: only the Blender adapter measures it" },
+  "mesh.self-intersection": { hold: "none", unit: "", what: "triangles that pass through each other: a tool's adapter measures it, this checker does not" },
   "faces.count": { hold: "max", unit: "", brief: "triangles", what: "triangles, against the budget" },
   "faces.degenerate": { hold: "max", unit: "", what: "triangles with no area" },
   "faces.duplicate": { hold: "max", unit: "", what: "triangles on the same three points as another" },

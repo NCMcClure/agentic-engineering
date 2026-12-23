@@ -114,7 +114,7 @@ export async function runVerb(verb, argv, shape, { adapters = ADAPTERS } = {}) {
   }
   const script = own.script ? { script: path.basename(own.script.path), sha256: own.script.sha256, params: own.params } : {};
   const result = makeResult({ tool: ret.tool, ran: ret.ran, source: script, files, checks, required, skipped: [...skipped, ...ret.skipped.map((why) => ({ id: "tool", why }))], facts, changed: ret.changed, warnings,
-    ...(profile ? { profile: profile.name } : {}), ...(ret.preview ? { preview: true } : {}), ...(ret.ran ? {} : { error: ret.error, log: ret.log }) });
+    ...(profile ? { profile: profile.name } : {}), profiled: Boolean(profile), ...(ret.preview || (verb === "run" && ret.tool.mode === "live" && ret.ran) ? { preview: ret.preview } : {}), ...(ret.ran ? {} : { error: ret.error, log: ret.log }) });
   if (resultFile) writeResult(resultFile, result);
   emit(result, opts.json, resultText(result) + (resultFile ? `\nresult: ${resultFile}` : ""));
   return exitOf(result);

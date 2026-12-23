@@ -167,7 +167,7 @@ test("overlapping spheres are manifold, and the result says that proves little",
   assert.equal(r.row("volume").state, "unmeasured", "the shared part would be counted twice");
   assert.match(r.row("volume").why, /twice/);
   assert.equal(r.row("mesh.self-intersection").state, "unmeasured");
-  assert.match(r.row("mesh.self-intersection").why, /Blender adapter/);
+  assert.match(r.row("mesh.self-intersection").why, /a tool's adapter can/);
   const apart = merge("pair", ball("", 10, 24, [0, 0, 10]), ball("", 10, 24, [30, 0, 10]));
   assert.equal(measure(t, apart).row("mesh.shell-overlap").state, "pass");
   // Bars crossing like a plus: no corner of either is in the other.
@@ -579,4 +579,12 @@ test("the mesh writers scale, turn, and refuse what would make a broken file", (
 test("every check in the catalogue is exercised above by name", () => {
   const text = fs.readFileSync(import.meta.filename, "utf8");
   for (const id of Object.keys(CHECKS)) assert.ok(text.includes(`"${id}`), `${id} has no case`);
+});
+
+test("a tool's own rows fail a run and never pass one that no profile judged", () => {
+  const tool = { name: "x", version: null, mode: "live" }, row = (state) => checkRow({ id: "mesh.self-intersection", state, value: 1, method: "asked the tool" });
+  const [good, bad, held] = [["pass", false], ["fail", false], ["pass", true]].map(([state, profiled]) => makeResult({ tool, checks: [row(state)], profiled }));
+  assert.deepEqual([good.verdict, bad.verdict, held.verdict], [null, "fail", "pass"]);
+  assert.match(good.summary, /^not judged, no profile was named/);
+  assert.equal("profiled" in good, false, "it shapes the verdict and is not a field of the result");
 });

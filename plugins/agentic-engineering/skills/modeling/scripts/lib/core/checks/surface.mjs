@@ -29,7 +29,7 @@ export const surface = {
       why: found.depth > spec.limit ? "each shell can be closed and manifold and the whole still not be one sound solid: join them in the tool" : null,
     })];
   },
-  "mesh.self-intersection": (ctx) => [ctx.unmeasured("mesh.self-intersection", "this checker does not test triangles against each other; the Blender adapter does (mdl.mjs stats blender)")],
+  "mesh.self-intersection": (ctx) => [ctx.unmeasured("mesh.self-intersection", "this checker does not test triangles against each other; a tool's adapter can, on the document it came from (mdl.mjs run, export or stats)")],
   "faces.count": (ctx, spec) => [ctx.row("faces.count", ctx.mesh.count, spec, { method: "triangles as drawn, each instance counted" })],
   "faces.degenerate": (ctx, spec) => [ctx.row("faces.degenerate", ctx.mesh.degenerate.length, spec, { where: faceWhere(ctx, ctx.mesh.degenerate), method: `triangles no higher than the weld, ${ctx.mesh.weld.toPrecision(3)} mm` })],
   "faces.duplicate": (ctx, spec) => {

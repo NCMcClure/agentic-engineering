@@ -68,7 +68,7 @@
 //            altered), checks, preview (true when what was made was rolled
 //            back, so the tool's own document is unchanged)
 //   stats    + facts, checks, skipped ([string]: what was not measured, and why)
-//   export   + files
+//   export   + files, checks
 //   capture  + files
 //
 //   files    [{ path, unit, up, role, view?, name? }]
