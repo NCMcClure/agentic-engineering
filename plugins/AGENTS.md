@@ -31,7 +31,9 @@ cached copies, so `../` paths out of it break.
   - `lib/` - the one copy of what several areas use: `provider.mjs` (GitHub
     and GitLab through `gh` and `glab`), `shell-words.mjs` (the command lexer
     the guards read a Bash call with), `verify-hubs.mjs`, `data-home.mjs`
-    (an area's folder in the plugin's data directory), `narrative-plan.mjs`
+    (an area's folder in the plugin's data directory), `dcc-run.mjs` (find an
+    external 3D tool and run a job in it, judged by its result file),
+    `narrative-plan.mjs`
     (the plan a draft, a deck and a film cite: its shape, sealed states and
     beat coverage).
   - `agents/`, `.mcp.json`, `bin/` - the subagents, the MCP server, and the

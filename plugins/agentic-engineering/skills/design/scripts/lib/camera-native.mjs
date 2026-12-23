@@ -6,8 +6,12 @@
 // no I/O, no clock. The calls and formulas here were measured on Unreal 5.8.3
 // and Blender 5.2.2 LTS by two probes (routes/video/references/dcc-unreal.md
 // and dcc-blender.md are the reader's copies). The two shipped scripts
-// themselves have not yet run inside their tools.
+// themselves have not yet run inside their tools. The argument lists and the
+// judging that any job shares come from the plugin's lib/dcc-run.mjs.
+import { blenderArgv, judgeResult, parseMarker as parseMarked, percentEncode, unrealScriptArgv } from "../../../../lib/dcc-run.mjs";
 import { CHANNELS, basis, compileRigs, evaluate, expandEasing, frameCount, sample, validateMove } from "./camera.mjs";
+
+export { blenderArgv, percentEncode, unrealScriptArgv };
 
 export const JOB_SCHEMA = 1;
 /** The one stdout line each script prints: the marker, a space, the result as JSON. */
@@ -373,35 +377,6 @@ export function buildJob({ tool, actions, target, move, native = null, render = 
   };
 }
 
-/** A path with every character outside letters, digits and `-._~/:` percent-encoded as UTF-8, and `\` written `/`. */
-export function percentEncode(file) {
-  let out = "";
-  for (const byte of Buffer.from(String(file).replaceAll("\\", "/"), "utf8")) {
-    const ch = String.fromCharCode(byte);
-    out += /[A-Za-z0-9\-._~/:]/.test(ch) ? ch : `%${byte.toString(16).toUpperCase().padStart(2, "0")}`;
-  }
-  return out;
-}
-
-/**
- * Blender's arguments, for an argument array and no shell. The exit-code flag and the .blend both come before
- * --python: after it the flag is too late and the script runs on the empty start-up scene. `blend` is left out
- * for a file that does not exist yet (the script then saves the new scene there).
- */
-export function blenderArgv({ blend = null, script, job, result }) {
-  return ["--background", "--factory-startup", ...(blend ? [blend] : []), "--python-exit-code", "1", "--python", script, "--", "--job", job, "--result", result];
-}
-
-/**
- * The closed-editor arguments that run the Unreal script: one array element holds the script and its arguments.
- * The script's path may hold a space; an argument may not (the engine splits on spaces with no quote handling),
- * so both paths are percent-encoded and the script decodes them. No content path and no JSON goes on this line.
- */
-export function unrealScriptArgv({ uproject, script, job, result }) {
-  return [uproject, "-run=pythonscript", `-script=${String(script).replaceAll("\\", "/")} --job ${percentEncode(job)} --result ${percentEncode(result)}`,
-    "-unattended", "-nosplash", "-nullrdr", "-stdout", "-FullStdOutLogOutput"];
-}
-
 /** The command-line render of a sequence through a saved render preset: exit 0 is rendered, 3 a sequence that does not exist. */
 export function unrealRenderArgv({ uproject, map, sequence, preset, size }) {
   for (const [what, p] of [["map", map], ["sequence", sequence], ["preset", preset]]) {
@@ -417,37 +392,13 @@ export function mcpCall({ script, job, result }) {
   return { file_path: String(script).replaceAll("\\", "/"), args, args_json: JSON.stringify(args) };
 }
 
-/** The result a script printed on its marker line, or null. An engine prefixes the line with its log category. */
-export function parseMarker(stdout) {
-  for (const line of String(stdout ?? "").split(/\r?\n/)) {
-    const at = line.indexOf(`${MARKER} `);
-    if (at === -1) continue;
-    try { return JSON.parse(line.slice(at + MARKER.length + 1)); } catch { /* cut short: the file is the truth */ }
-  }
-  return null;
-}
+/** The result a script printed on its marker line, or null. */
+export const parseMarker = (stdout) => parseMarked(stdout, MARKER);
 
-/**
- * Whether a run did what it was asked, from the result file alone. No file is a failure whatever the exit code;
- * a file that says ok is a pass whatever the exit code (Unreal's commandlet returned 1 on success and does not
- * pass a script's own code on). `resultText` is the file's text, or null when there is none.
- */
-export function judgeRun({ tool, status, resultText, expect = null }) {
-  const warnings = [];
-  if (resultText === null || resultText === undefined) {
-    return { ok: false, result: null, warnings, problems: [`${tool} wrote no result file (exit ${status}), so nothing is known to have been done: the result file is the only proof a run finished`] };
-  }
-  let result;
-  try { result = JSON.parse(resultText); } catch (e) { return { ok: false, result: null, warnings, problems: [`${tool}'s result file is not JSON: ${e.message}`] }; }
-  if (!isObj(result)) return { ok: false, result: null, warnings, problems: [`${tool}'s result file does not hold an object`] };
-  const problems = [];
-  if (result.schema !== JOB_SCHEMA) problems.push(`the result is schema ${JSON.stringify(result.schema)}, and this command reads schema ${JOB_SCHEMA}`);
-  if (result.tool !== tool) problems.push(`the result is from ${JSON.stringify(result.tool)}, not ${tool}`);
-  if (expect && result.move?.sha256 !== expect.sha256) problems.push("the result was made from a different move than the one the job names");
-  if (result.ok !== true) problems.push(`${tool} reported a failure: ${result.error || "no error text"}`);
-  if (tool === "blender" && status !== 0 && result.ok === true) warnings.push(`Blender exited ${status} after writing a result that says ok`);
-  for (const w of Array.isArray(result.warnings) ? result.warnings : []) warnings.push(String(w));
-  return { ok: problems.length === 0, result, warnings, problems };
+/** Whether a camera run did what it was asked, from the result file alone (judgeResult): `expect` is the { id, sha256 } of the move the result must have been made from. */
+export function judgeRun({ expect = null, ...run }) {
+  const match = (result) => (expect && result.move?.sha256 !== expect.sha256 ? "the result was made from a different move than the one the job names" : null);
+  return judgeResult({ ...run, schema: JOB_SCHEMA, match });
 }
 
 const wrap180 = (d) => d - 360 * Math.round(d / 360);

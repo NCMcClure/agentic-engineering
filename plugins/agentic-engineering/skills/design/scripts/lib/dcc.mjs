@@ -1,18 +1,20 @@
-// Blender and the Unreal editor: where each is, what build it is, and one run
-// of either with a job. Each is started as a program with an argument array,
-// never through a shell, so a path with a space or a quote arrives whole. A
-// run is judged by the result file its script writes and by nothing else:
-// Unreal's commandlet returned 1 on success in the probe, and Blender exits 0
-// when a script raises unless told otherwise. The Python each tool runs is
-// scripts/dcc/camera_blender.py and camera_unreal.py, run from the plugin by
-// path and never copied into a repository. The calls those scripts make were
-// measured by two probes; the scripts themselves have not yet run in a tool.
+// Blender and the Unreal editor for a camera move: where each is, what build it
+// is, and one run of either with a job. Finding a program and running it, judged
+// by its result file alone, is lib/dcc-run.mjs at the plugin's root, shared with
+// the other areas; here are the camera's scripts, variables, measured builds and
+// sentences. The Python each tool runs is scripts/dcc/camera_blender.py and
+// camera_unreal.py, run from the plugin by path and never copied into a
+// repository. The calls those scripts make were measured by two probes; the
+// scripts themselves have not yet run in a tool.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { blenderVersion, findExe, runJob as runTool, tail, unrealVersion } from "../../../../lib/dcc-run.mjs";
 import { PlError } from "./args.mjs";
 import { MEASURED_ON, blenderArgv, judgeRun, unrealRenderArgv, unrealScriptArgv } from "./camera-native.mjs";
 import { ffmpegPath } from "./ffmpeg.mjs";
+
+export { blenderVersion, unrealVersion };
 
 const DCC_DIR = path.join(import.meta.dirname, "..", "dcc");
 /** The script each tool runs, by absolute path inside the plugin. */
@@ -42,19 +44,6 @@ export const UNREAL_STOCK_ONLY = "The editor is open and its MCP server lists no
   + "(2) on the person's yes, since it drives their window, type the `py` command into the editor's console box through the MCP server's UI automation; "
   + "(3) key through the stock tool with auto tangents, and say that the curve is then close and not exact.";
 
-function findExe(name, envVar, { env = process.env, platform = process.platform } = {}) {
-  const named = env[envVar];
-  if (named) return fs.existsSync(named) ? named : null;
-  const exts = platform === "win32" ? [".exe", ".cmd", ""] : [""];
-  for (const dir of (env.PATH ?? "").split(path.delimiter).filter(Boolean)) {
-    for (const ext of exts) {
-      const p = path.join(dir, name + ext);
-      try { if (fs.statSync(p).isFile()) return p; } catch { /* not here */ }
-    }
-  }
-  return null;
-}
-
 /** A tool's executable: the path its variable names (when that file exists), else the program on PATH, else null. */
 export const toolPath = (tool, opts) => findExe(PROGRAM[tool], ENV[tool], opts);
 
@@ -65,21 +54,6 @@ export function needTool(tool, neededFor, opts) {
   const named = (opts?.env ?? process.env)[ENV[tool]];
   throw new PlError(`${neededFor} needs ${tool === "blender" ? "Blender" : "the Unreal command-line editor"}. `
     + `${named ? `${ENV[tool]} names ${named}, and no file is there. ` : ""}${MISSING[tool]}`);
-}
-
-/** "5.2.2 LTS" from Blender's own --version line (a tenth of a second), or null. */
-export function blenderVersion(exe, { spawn = spawnSync } = {}) {
-  const r = spawn(exe, ["--version"], { encoding: "utf8", timeout: 20000 });
-  const m = /^Blender\s+(\d+\.\d+(?:\.\d+)?(?:\s+LTS)?)/m.exec(r?.stdout ?? "");
-  return m ? m[1].trim() : null;
-}
-
-/** The engine's version from the Build.version file two folders above its Binaries folder, or null: reading a file starts no engine. */
-export function unrealVersion(exe) {
-  try {
-    const v = JSON.parse(fs.readFileSync(path.join(path.dirname(exe), "..", "..", "Build", "Build.version"), "utf8"));
-    return [v.MajorVersion, v.MinorVersion, v.PatchVersion].every(Number.isInteger) ? `${v.MajorVersion}.${v.MinorVersion}.${v.PatchVersion}` : null;
-  } catch { return null; }
 }
 
 const numbers = (version) => (String(version ?? "").match(/\d+/g) ?? []).map(Number);
@@ -106,24 +80,8 @@ export function doctor(opts = {}) {
   return out;
 }
 
-const tail = (text, n = 12) => String(text ?? "").trim().split(/\r?\n/).slice(-n).join("\n");
-
-/**
- * One run of a tool with a job. The old result file is removed first, so a file found afterwards was written by
- * this run; then the outcome is read from that file alone (judgeRun). Returns { ok, result, problems, warnings,
- * status, seconds, log } and never throws for a failed run.
- */
-export function runJob({ tool, exe, args, resultFile, expect = null, timeout = 0, spawn = spawnSync, now = () => performance.now() }) {
-  fs.rmSync(resultFile, { force: true });
-  const t0 = now();
-  const r = spawn(exe, args, { encoding: "utf8", maxBuffer: 1 << 28, timeout: timeout || undefined, windowsHide: true });
-  const seconds = Number(((now() - t0) / 1000).toFixed(2));
-  let resultText = null;
-  try { resultText = fs.readFileSync(resultFile, "utf8"); } catch { /* no file: the run failed */ }
-  const judged = judgeRun({ tool, status: r?.status ?? null, resultText, expect });
-  if (r?.error) judged.problems.unshift(`${path.basename(exe)} could not be started: ${r.error.message}`);
-  return { ...judged, ok: judged.ok && !r?.error, status: r?.status ?? null, seconds, log: judged.ok ? "" : tail(`${r?.stdout ?? ""}\n${r?.stderr ?? ""}`) };
-}
+/** One run of a tool with a camera job, judged by judgeRun: `expect` is the move the result must have been made from. */
+export const runJob = ({ tool, expect = null, ...run }) => runTool({ ...run, judge: (outcome) => judgeRun({ tool, expect, ...outcome }) });
 
 /** Run the Blender script with a job: { ok, result, problems, warnings, status, seconds, log }. */
 export function runBlender({ exe, blend, job, result, ...rest }) {
