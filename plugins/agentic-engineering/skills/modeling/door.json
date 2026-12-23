@@ -1,0 +1,18 @@
+{
+  "lead": "Use on any task that makes, changes, or judges a 3D model file (GLB, glTF, STL, OBJ, STEP, .blend) in Blender or Plasticity: parts with dimensions or a fit, printed parts, hard-surface props, kit pieces, and meshes that need checking or repair. Numbers are fixed before the build, the model is built by a script that can run again, and the exported file is measured. Not covered yet: organic forms and characters, scenes, retopology, engine import, slicing.",
+  "default": "brief",
+  "routes": {
+    "brief": {
+      "cue": "before building: the numbers the file will be held to"
+    },
+    "solid": {
+      "cue": "a dimension or a fit decides: Plasticity, STEP"
+    },
+    "hard-surface": {
+      "cue": "bevels, booleans, normals, props, kit pieces: Blender"
+    },
+    "inspect": {
+      "cue": "a file to measure, explain, or repair"
+    }
+  }
+}
