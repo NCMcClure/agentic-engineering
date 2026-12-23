@@ -105,7 +105,9 @@ function makeA(dir) {
   dropArea(dir);
   editEntry(dir, (doc) => {
     delete doc.areas[AREA];
-    doc.groups = doc.groups.map((g) => ({ ...g, areas: g.areas.filter((a) => a !== AREA) })).filter((g) => g.areas.length);
+    // The group's title says models too, which no trace of the area's name would show.
+    doc.groups = doc.groups.map((g) => (g.areas.includes(AREA) ? { ...g, title: g.title.replace(", the look, and the models ", " and the look "), areas: g.areas.filter((a) => a !== AREA) } : g)).filter((g) => g.areas.length);
+    if (doc.groups.some((g) => /\bmodels?\b/i.test(g.title))) throw new Error("arm A's start-here still has a group whose title names models");
   });
   const plugin = path.join(dir, PLUGIN), count = fs.readdirSync(path.join(plugin, "skills"), { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(plugin, "skills", e.name, "routes"))).length;
   for (const [rel, bytes] of readPlugin(plugin)) {

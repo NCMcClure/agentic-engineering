@@ -124,8 +124,8 @@ test("modeling pages: every reference and every profile is linked from a page, a
   for (const f of files.filter((x) => /^(references|assets)\//.test(x))) assert.ok(linked.has(f), `${f} is linked from no page`);
 });
 
-test("modeling pages: the two flags that reach the person's document are named only with the person's yes", () => {
-  assert.match(AREA.skill.body, /`--allow-document` and `--accept-startup-cube` are passed only when the person has said yes in this session/);
-  for (const [rel, text] of pages.filter(([f]) => f !== "SKILL.md")) assert.doesNotMatch(text, /--allow-document|--accept-startup-cube/, rel);
+test("modeling pages: the flag that reaches the person's document is named only with the person's yes", () => {
+  assert.match(AREA.skill.body, /`--allow-document` is passed only when the person has said yes in this session/);
+  for (const [rel, text] of pages.filter(([f]) => f !== "SKILL.md")) assert.doesNotMatch(text, /--allow-document/, rel);
   for (const m of all.matchAll(/"(?:W\/scripts\/mdl\.mjs|M)" run plasticity[^`\n]*/g)) assert.match(m[0], /--preview-only/, m[0]);
 });

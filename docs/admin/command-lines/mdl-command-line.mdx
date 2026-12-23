@@ -70,12 +70,11 @@ The server runs any script it is sent, so `mdl` refuses an address that is not `
 
 ## The guard on your document
 
-Every run is a preview first, which Plasticity rolls back. `mdl` then commits only to a document it can prove is empty or holds only its own earlier commits; for anything else it keeps the files, leaves the document as it was, and says why.
+Every run is a preview first, which Plasticity rolls back. `mdl` then commits only to a document it can prove is empty, holds only the untouched cube a new window opens with, or holds only its own earlier commits; for anything else it keeps the files, leaves the document as it was, and says why.
 
 | Flag | What it changes |
 |---|---|
 | `--preview-only` | Never commits. The agent is told to pass it on every run |
-| `--accept-startup-cube` | Commits beside the untouched cube a new window opens with |
 | `--allow-document` | Commits to a saved document, or one that holds other work |
 
 No flag gets past these: a command is active in the app, the document changed during the preview, the script altered something already there, or the new solid has faults. If the connection breaks during a commit, `mdl` says the outcome is unknown and does not send it again.
@@ -86,7 +85,6 @@ No flag gets past these: a command is active in the app, the document changed du
 |---|---|---|
 | `PL_BLENDER` | The Blender program, shared with [The pl command line](./pl-command-line.mdx) | Found as above |
 | `MDL_PLASTICITY_URL` | Where Plasticity's server listens, on this machine | `http://127.0.0.1:8982` |
-| `MDL_PLASTICITY_STARTUP_CUBE` | `accept` does what `--accept-startup-cube` does, on every run | Unset, so the cube blocks a commit |
 
 Notes about its own Plasticity commits are kept in `agentic-engineering-modeling/plasticity` in the system's temporary folder, the newest 20. Losing them only turns a later commit into a preview.
 

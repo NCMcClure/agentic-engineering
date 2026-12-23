@@ -54,22 +54,20 @@ test("guard: what is the user's is preview only, says why, and names the flag", 
   }
 });
 
-test("guard: the startup cube holds a commit back until the user accepts it", () => {
+test("guard: a fresh window's untouched startup cube counts as nothing", () => {
   const d = guard({ bodies: [cube()] });
-  assert.equal(d.commit, false);
-  assert.match(d.why, /startup cube/);
-  assert.match(d.why, /--accept-startup-cube/);
-  assert.deepEqual([guard({ bodies: [cube()], acceptStartupCube: true }).commit, guard({ bodies: [cube()], acceptStartupCube: true }).reason], [true, "cube"]);
+  assert.deepEqual([d.commit, d.reason], [true, "cube"]);
+  assert.equal(guard({ bodies: [cube()], previewOnly: true }).commit, false);
 });
 
-test("guard: a cube anyone has touched is the user's, accepted or not", () => {
+test("guard: a cube anyone has touched is the user's", () => {
   const s = (more) => status(more);
   for (const [name, state] of Object.entries({
     renamed: { bodies: [cube({ name: "Block" })] }, moved: { bodies: [cube({ centroid: [1, 0, 0.5], box: [0.5, -0.5, 0, 1.5, 0.5, 1] })] }, filleted: { bodies: [cube({ faces: 7 })] },
     "grouped": { bodies: [cube({ parent: "g1" })] }, "with a second body": { bodies: [cube(), body()] }, "with an image": { bodies: [cube()], others: 1 },
     "after an edit": { bodies: [cube()], now: s({ revision: REV.replace(":1:", ":2:") }), before: s({ revision: REV.replace(":1:", ":2:") }) },
     dirty: { bodies: [cube()], now: s({ isDirty: true }), before: s({ isDirty: true }) },
-  })) assert.equal(guard({ ...state, acceptStartupCube: true }).commit, false, name);
+  })) assert.equal(guard(state).commit, false, name);
   assert.equal(pristineCube(status(), [cube()], 0), true);
 });
 
@@ -95,7 +93,7 @@ test("guard: no flag allows a moved revision, a busy app, a touched body or a fa
     ["touched", { touched: ["Bracket (moved)"] }, /Bracket \(moved\)/],
     ["faults", { faults: 1 }, /fault/],
   ]) {
-    const d = guard({ ...state, allowDocument: true, acceptStartupCube: true });
+    const d = guard({ ...state, allowDocument: true });
     assert.equal(d.commit, false, name);
     assert.match(d.why, says, name);
     assert.doesNotMatch(d.why, /--allow-document/, `${name}: no flag helps, so none is named`);
@@ -274,9 +272,9 @@ test("run: every commit carries the revision the preview saw", async (t) => {
   assert.deepEqual(app.calls.filter((c) => c.name === "execute").slice(0, 2).map((c) => c.expectedRevision), [`untitled:${UUID}:1:none`, `untitled:${UUID}:1:none`]);
 });
 
-test("run: a saved file, a dirty document, the user's body and the startup cube are previewed and left alone", async (t) => {
+test("run: a saved file, a dirty document, the user's body and an edited cube are previewed and left alone", async (t) => {
   for (const [name, doc, says] of [
-    ["saved", { file: "C:/work/part.plasticity" }, /saved file/], ["dirty", { dirty: true }, /unsaved/], ["theirs", { bodies: [structuredClone(THEIRS)] }, /not this adapter/], ["cube", { bodies: [structuredClone(CUBE)] }, /startup cube/],
+    ["saved", { file: "C:/work/part.plasticity" }, /saved file/], ["dirty", { dirty: true }, /unsaved/], ["theirs", { bodies: [structuredClone(THEIRS)] }, /not this adapter/], ["cube", { bodies: [{ ...structuredClone(CUBE), name: "Block" }] }, /not this adapter/],
   ]) {
     const app = await plasticity(t);
     Object.assign(app.doc, doc);
@@ -297,15 +295,13 @@ test("run: only its own bodies are measured, meshed and exported", async (t) => 
   assert.match(fs.readFileSync(path.join(r.outDir, "plate.step"), "utf8"), /bodies 1$/);
 });
 
-test("run: --accept-startup-cube and the variable commit beside the cube; --allow-document beside anything; --preview-only never", async (t) => {
+test("run: it commits beside the startup cube, and by --allow-document beside anything; --preview-only never", async (t) => {
   const one = async (bodies, flags) => { const app = await plasticity(t, { bodies }), r = await runScript(t, app, PLATE, { flags }); return [r.preview, app.doc.bodies.map((b) => b.name)]; };
-  assert.deepEqual(await one([CUBE], { acceptStartupCube: true }), [false, ["Solid 1", "plate"]]);
-  assert.deepEqual(await one([THEIRS], { acceptStartupCube: true }), [true, ["Housing"]]);
+  assert.deepEqual(await one([CUBE], {}), [false, ["Solid 1", "plate"]]);
+  assert.deepEqual(await one([THEIRS], {}), [true, ["Housing"]]);
   assert.deepEqual(await one([THEIRS], { allowDocument: true }), [false, ["Housing", "plate"]]);
   assert.deepEqual(await one([], { allowDocument: true, previewOnly: true }), [true, []]);
-  process.env.MDL_PLASTICITY_STARTUP_CUBE = "accept";
-  t.after(() => { delete process.env.MDL_PLASTICITY_STARTUP_CUBE; });
-  assert.deepEqual(await one([CUBE], {}), [false, ["Solid 1", "plate"]]);
+  assert.deepEqual(await one([CUBE], { previewOnly: true }), [true, ["Solid 1"]]);
 });
 
 test("run: a second run may add to its own work, until the user edits it or the note is gone", async (t) => {

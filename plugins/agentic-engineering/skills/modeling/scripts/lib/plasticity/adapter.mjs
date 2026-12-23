@@ -12,7 +12,7 @@ import { CONTRACT, DEFAULT_VIEWS, VIEWS } from "../core/contract.mjs";
 import { writeGlb, writeStl } from "../core/meshes.mjs";
 import { at, round } from "../core/units.mjs";
 import { connect, Lost, loopback } from "./client.mjs";
-import { decide, pristineCube, sameShape, STARTUP_CUBE_ACCEPTED } from "./guard.mjs";
+import { decide, pristineCube, sameShape } from "./guard.mjs";
 import { codeOf, LINES_ABOVE, STACK, UNREAD } from "./inside.mjs";
 import { readRecord, writeRecord } from "./record.mjs";
 import { stitch } from "./stitch.mjs";
@@ -20,8 +20,6 @@ import { addressOf, busy, howToStart, withTask } from "./task.mjs";
 
 const TOOL = Object.freeze({ name: "plasticity", version: null, mode: "live" });
 const NO_VERSION = "the app reports no version anywhere in its server, so none is given";
-/** Set to `accept` when the user has said that a commit beside the app's startup cube is fine. */
-export const CUBE_VARIABLE = "MDL_PLASTICITY_STARTUP_CUBE";
 const VIEW_MARK = "mdl-view ";
 /** Faults of the kernel's check that say surfaces run through each other; the rest are still in solid.faults. */
 const CROSSING = ["FaceSelfInt", "GeomSelfInt", "FaceBadFaceFace", "ShellBadShSh"];
@@ -35,7 +33,6 @@ const ONLY = { only: { type: "string", value: "BODY", multi: true, help: "only t
 const RUN = {
   "preview-only": { type: "bool", help: "never commit; write the files and leave the document as it is" },
   "allow-document": { type: "bool", help: "commit even when the open document holds other work" },
-  "accept-startup-cube": { type: "bool", help: `commit beside the app's startup cube (or set ${CUBE_VARIABLE}=accept)` },
   "no-step": { type: "bool", help: "leave out the STEP file" },
   capture: { type: "string", value: "VIEWS", help: "also write pictures: view names as in capture --views, or 'default'" },
   ...MESH,
@@ -207,8 +204,7 @@ export function makeAdapter({ url = null, records } = {}) {
 
       const now = await task.status();
       if (now.failed) { warnings.push(`not committed: Plasticity did not give its status again (${now.error})`); return { ...made, preview: true }; }
-      const state = { before, now, bodies: seen.start, others: seen.others, touched: seen.touched, faults: seen.parts.reduce((n, p) => n + p.faults.length, 0), record: readRecord(now.contentRevision, records),
-        acceptStartupCube: STARTUP_CUBE_ACCEPTED || flags.acceptStartupCube || process.env[CUBE_VARIABLE] === "accept" };
+      const state = { before, now, bodies: seen.start, others: seen.others, touched: seen.touched, faults: seen.parts.reduce((n, p) => n + p.faults.length, 0), record: readRecord(now.contentRevision, records) };
       const verdict = decide({ ...state, previewOnly: flags.previewOnly, allowDocument: flags.allowDocument });
       if (seen.touched.length) warnings.push(`the script changed what was already in the document: ${seen.touched.join(", ")}. The preview was rolled back`);
       if (!verdict.commit) {

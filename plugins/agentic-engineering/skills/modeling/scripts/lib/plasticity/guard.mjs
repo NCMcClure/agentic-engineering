@@ -5,13 +5,8 @@
 //
 // The status flags alone do not prove an empty document. A fresh window says
 // "untitled, not dirty" and still holds the app's startup cube, so the scene's
-// own content is judged too.
-
-/**
- * Does the app's untouched startup cube count as nothing? The user was asked and has not answered, so it does not.
- * This is the only place the rule lives: true here makes every fresh window committable.
- */
-export const STARTUP_CUBE_ACCEPTED = false;
+// own content is judged too: that cube, exactly as the app made it, counts as
+// nothing, and one that anyone has touched is theirs.
 
 const REVISION = /^untitled:([0-9a-f-]{36}):(\d+):(.+)$/i;
 /** An untitled document's revision in its parts, or null for any other form: it is read, never guessed at. */
@@ -51,7 +46,7 @@ export function provenOwn(status, bodies, others, record) {
  * the bodies among them that the script changed; `record` is this adapter's own note of its last commit here.
  * Returns { commit, reason } or { commit: false, why, asked? }, `asked` when it was the caller who wanted no commit.
  */
-export function decide({ before, now, bodies, others, touched, faults, record, previewOnly = false, allowDocument = false, acceptStartupCube = STARTUP_CUBE_ACCEPTED }) {
+export function decide({ before, now, bodies, others, touched, faults, record, previewOnly = false, allowDocument = false }) {
   const no = (why) => ({ commit: false, why }), ask = (why) => no(`${why}. --allow-document commits to it all the same`);
   if (previewOnly) return { commit: false, asked: true, why: "--preview-only" };
   // These protect the document whatever was allowed: a flag was given for the document as it was seen.
@@ -67,10 +62,8 @@ export function decide({ before, now, bodies, others, touched, faults, record, p
   if (!at) return ask("the document's revision is in a form this adapter does not know, so nothing can be proved about it");
   if (at.redo !== "none") return ask("an edit here was undone, and a commit would throw away its redo");
   if (total && provenOwn(now, bodies, others, record)) return { commit: true, reason: "own" };
-  if (pristineCube(now, bodies, others)) {
-    return acceptStartupCube ? { commit: true, reason: "cube" }
-      : no("the document holds the app's startup cube, and nobody has said that a commit beside it is fine. --accept-startup-cube says so; --allow-document commits to any document");
-  }
+  // Every new window opens with it, so it is nobody's work. It is still never touched, measured or exported.
+  if (pristineCube(now, bodies, others)) return { commit: true, reason: "cube" };
   if (total) return ask(`the document holds ${total} thing(s) that are not this adapter's own work, as far as it can prove`);
   if (now.isDirty) return ask("the document is empty but has unsaved changes, so someone has been working in it");
   return { commit: true, reason: "empty" };

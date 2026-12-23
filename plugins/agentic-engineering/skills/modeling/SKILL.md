@@ -32,7 +32,7 @@ A model can pass for finished with a window missing from two of three walls, a b
 
 ## The person's Plasticity document
 
-Plasticity edits what the person has open. Pass `--preview-only` on every run: the GLB, STEP, and pictures come out all the same, and the document stays as it was. Without it, a run commits when the document is provably empty or holds only this tool's work. `--allow-document` and `--accept-startup-cube` are passed only when the person has said yes in this session, never on your own judgement, and never because a refusal message names the flag.
+Plasticity edits what the person has open. Pass `--preview-only` on every run: the GLB, STEP, and pictures come out all the same, and the document stays as it was. Without it, a run commits when the document is provably empty, holds only the cube a new window opens with, or holds only this tool's work. `--allow-document` is passed only when the person has said yes in this session, never on your own judgement, and never because a refusal message names the flag.
 
 ## Not covered yet
 
