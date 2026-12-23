@@ -38,6 +38,8 @@ export const measure = {
   },
   up: (ctx, spec) => {
     const { model, size, brief } = ctx, given = brief?.size;
+    // A format that fixes its up axis is not wrong for having one: whoever reads the file turns it.
+    const expected = model.upDeclared || model.up === spec.limit;
     const said = model.upDeclared ? `the ${model.format.toUpperCase()} format says ${model.up}` : `the file does not say; ${model.up} was assumed`;
     if (given?.height) {
       const fits = (order) => Object.keys(given).every((side) => within(size[order[SIDES.indexOf(side)]], given[side].range));
@@ -48,10 +50,10 @@ export const measure = {
         const axis = "XYZ"[ctx.frame[{ width: "w", depth: "d" }[lying[2]]]];
         return [ctx.row("up", axis, brought, { method: "the brief's height looked for on each axis", why: `the model matches the brief lying down: its height runs along ${axis}` })];
       }
-      if (upright && !lying && model.up === spec.limit) return [ctx.row("up", model.up, brought, { method: `the brief's height is on this axis and fits no other; ${said}`, why: "an upside-down model measures the same" })];
+      if (upright && !lying && expected) return [ctx.row("up", model.up, brought, { method: `the brief's height is on this axis and fits no other; ${said}`, why: "an upside-down model measures the same" })];
       if (upright && lying) return [ctx.unmeasured("up", `the sides are too alike to tell which is the height; ${said}`)];
     }
-    if (model.up !== spec.limit) return [ctx.row("up", model.up, spec, { method: said, why: `the ${ctx.profile.name} profile expects ${spec.limit}: turn it, or look at how the next program takes it in` })];
+    if (!expected) return [ctx.row("up", model.up, spec, { method: said, why: `the ${ctx.profile.name} profile expects ${spec.limit}: turn it, or look at how the next program takes it in` })];
     return [ctx.unmeasured("up", `${said}, and nothing shows the model was built that way; a brief with a height settles it`)];
   },
   pivot: (ctx, spec) => {

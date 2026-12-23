@@ -191,6 +191,7 @@ test("measuring checks fail on a planted fault and pass its clean twin", (t) => 
   assert.match(lying.why, /lying down/);
   assert.equal(measure(t, cube(), { brief: { size: { width: 20, height: 20, tolerance: 1 } }, profile: "gltf" }).row("up").state, "unmeasured", "a cube does not show its up axis");
   assert.equal(measure(t, post, { profile: "gltf" }).row("up").state, "unmeasured", "the format's word is not proof");
+  assert.equal(measure(t, post, { brief: { size } }).row("up").state, "pass", "a GLB is +Y by its format, under print too");
 
   const wrong = planted(t, "unit", box("post", [-10000, -10000, 0], [10000, 10000, 30000]), post, { brief: { size } });
   assert.equal(wrong.value, 1000);
