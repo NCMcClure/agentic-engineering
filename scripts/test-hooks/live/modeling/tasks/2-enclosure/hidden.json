@@ -1,0 +1,169 @@
+{
+  "id": "2-enclosure",
+  "unit": "mm",
+  "weld": 0.001,
+  "spacing": 2,
+  "bodies": {"base": [[0, 0, 0], [100, 70, 30]], "lid": [[0, 0, 26], [100, 70, 33]]},
+  "checks": [
+    {
+      "id": "two-bodies",
+      "description": "The file holds two bodies",
+      "type": "parts",
+      "params": {},
+      "expect": {"count": 2},
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "sound",
+      "description": "Both bodies are closed solids without faults",
+      "type": "closed",
+      "params": {"parts": "all"},
+      "expect": "closed",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "base-size",
+      "description": "The base is 100 x 70 x 30 mm, in the stated place",
+      "type": "bounds",
+      "params": {"parts": ["base"]},
+      "expect": {"min": [0, 0, 0], "max": [100, 70, 30]},
+      "tol": 0.05,
+      "tol_reason": "Exact solids; 0.05 mm covers the padding of imported bounds",
+      "weight": 1
+    },
+    {
+      "id": "lid-size",
+      "description": "The lid sits closed on the base and reaches down to Z 26",
+      "type": "bounds",
+      "params": {"parts": ["lid"]},
+      "expect": {"min": [0, 0, 26], "max": [100, 70, 33]},
+      "tol": 0.05,
+      "tol_reason": "Exact solids; 0.05 mm covers the padding of imported bounds",
+      "weight": 1
+    },
+    {
+      "id": "walls",
+      "description": "Walls and floor are 2.5 mm thick, and the inside is hollow",
+      "type": "probe",
+      "params": {"part": "base", "solid": [[2.35, 35, 20], [97.65, 20, 20], [50, 2.35, 20], [50, 67.65, 20], [50, 35, 2.35]], "empty": [[2.65, 35, 20], [97.35, 20, 20], [50, 2.65, 20], [50, 67.35, 20], [50, 35, 2.65], [50, 35, 29]]},
+      "expect": "as listed",
+      "tol": 0.15,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "corner-radius",
+      "description": "An upright corner of the base has radius 5 outside",
+      "type": "cylinder",
+      "params": {"part": "base", "axis": "z", "center": [5, 5, 0], "radius": 5, "from": 0, "to": 30, "inside": "solid", "outside": "empty", "arc": [180, 270]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "inner-corner-radius",
+      "description": "The same corner has radius 2.5 inside",
+      "type": "cylinder",
+      "params": {"part": "base", "axis": "z", "center": [5, 5, 0], "radius": 2.5, "from": 2.5, "to": 30, "inside": "empty", "outside": "solid", "arc": [180, 270]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "bosses",
+      "description": "Four 8 mm bosses run from the floor to the top of the base",
+      "type": "probe",
+      "params": {"part": "base", "solid": [[13.8, 10.0, 3], [13.8, 10.0, 16], [13.8, 10.0, 29.8], [6.2, 10.0, 3], [6.2, 10.0, 16], [6.2, 10.0, 29.8], [10.0, 13.8, 3], [10.0, 13.8, 16], [10.0, 13.8, 29.8], [10.0, 6.2, 3], [10.0, 6.2, 16], [10.0, 6.2, 29.8], [93.8, 10.0, 3], [93.8, 10.0, 16], [93.8, 10.0, 29.8], [86.2, 10.0, 3], [86.2, 10.0, 16], [86.2, 10.0, 29.8], [90.0, 13.8, 3], [90.0, 13.8, 16], [90.0, 13.8, 29.8], [90.0, 6.2, 3], [90.0, 6.2, 16], [90.0, 6.2, 29.8], [13.8, 60.0, 3], [13.8, 60.0, 16], [13.8, 60.0, 29.8], [6.2, 60.0, 3], [6.2, 60.0, 16], [6.2, 60.0, 29.8], [10.0, 63.8, 3], [10.0, 63.8, 16], [10.0, 63.8, 29.8], [10.0, 56.2, 3], [10.0, 56.2, 16], [10.0, 56.2, 29.8], [93.8, 60.0, 3], [93.8, 60.0, 16], [93.8, 60.0, 29.8], [86.2, 60.0, 3], [86.2, 60.0, 16], [86.2, 60.0, 29.8], [90.0, 63.8, 3], [90.0, 63.8, 16], [90.0, 63.8, 29.8], [90.0, 56.2, 3], [90.0, 56.2, 16], [90.0, 56.2, 29.8]], "empty": [[14.2, 10.0, 16], [5.8, 10.0, 16], [10.0, 14.2, 16], [10.0, 5.8, 16], [94.2, 10.0, 16], [85.8, 10.0, 16], [90.0, 14.2, 16], [90.0, 5.8, 16], [14.2, 60.0, 16], [5.8, 60.0, 16], [10.0, 64.2, 16], [10.0, 55.8, 16], [94.2, 60.0, 16], [85.8, 60.0, 16], [90.0, 64.2, 16], [90.0, 55.8, 16]]},
+      "expect": "as listed",
+      "tol": 0.2,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "pilot-holes",
+      "description": "Each boss has a 2.5 mm pilot hole, 15 mm deep and closed at the bottom",
+      "type": "probe",
+      "params": {"part": "base", "solid": [[11.4, 10.0, 22], [8.6, 10.0, 22], [10.0, 11.4, 22], [10.0, 8.6, 22], [91.4, 10.0, 22], [88.6, 10.0, 22], [90.0, 11.4, 22], [90.0, 8.6, 22], [11.4, 60.0, 22], [8.6, 60.0, 22], [10.0, 61.4, 22], [10.0, 58.6, 22], [91.4, 60.0, 22], [88.6, 60.0, 22], [90.0, 61.4, 22], [90.0, 58.6, 22], [10, 10, 14.8], [10, 10, 1], [90, 10, 14.8], [90, 10, 1], [10, 60, 14.8], [10, 60, 1], [90, 60, 14.8], [90, 60, 1]], "empty": [[11.1, 10.0, 22], [8.9, 10.0, 22], [10.0, 11.1, 22], [10.0, 8.9, 22], [91.1, 10.0, 22], [88.9, 10.0, 22], [90.0, 11.1, 22], [90.0, 8.9, 22], [11.1, 60.0, 22], [8.9, 60.0, 22], [10.0, 61.1, 22], [10.0, 58.9, 22], [91.1, 60.0, 22], [88.9, 60.0, 22], [90.0, 61.1, 22], [90.0, 58.9, 22], [10, 10, 15.2], [10, 10, 29.8], [90, 10, 15.2], [90, 10, 29.8], [10, 60, 15.2], [10, 60, 29.8], [90, 60, 15.2], [90, 60, 29.8]]},
+      "expect": "as listed",
+      "tol": 0.15,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "cable-hole",
+      "description": "A 10 mm hole goes through the wall at X 100, centred at Y 35, Z 15",
+      "type": "cylinder",
+      "params": {"part": "base", "axis": "x", "center": [0, 35, 15], "radius": 5, "from": 97.5, "to": 100, "inside": "empty", "outside": "solid"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "lid-hole-1",
+      "description": "The lid has a 3.4 mm hole over the boss at (10, 10)",
+      "type": "cylinder",
+      "params": {"part": "lid", "axis": "z", "center": [10, 10, 0], "radius": 1.7, "from": 30, "to": 33, "inside": "empty", "outside": "solid"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "lid-holes-line-up",
+      "description": "All four lid holes go through and line up with the bosses",
+      "type": "probe",
+      "params": {"part": "lid", "solid": [[11.9, 10.0, 31.5], [8.1, 10.0, 31.5], [10.0, 11.9, 31.5], [10.0, 8.1, 31.5], [91.9, 10.0, 31.5], [88.1, 10.0, 31.5], [90.0, 11.9, 31.5], [90.0, 8.1, 31.5], [11.9, 60.0, 31.5], [8.1, 60.0, 31.5], [10.0, 61.9, 31.5], [10.0, 58.1, 31.5], [91.9, 60.0, 31.5], [88.1, 60.0, 31.5], [90.0, 61.9, 31.5], [90.0, 58.1, 31.5]], "empty": [[11.5, 10.0, 30.2], [11.5, 10.0, 32.8], [8.5, 10.0, 30.2], [8.5, 10.0, 32.8], [10.0, 11.5, 30.2], [10.0, 11.5, 32.8], [10.0, 8.5, 30.2], [10.0, 8.5, 32.8], [91.5, 10.0, 30.2], [91.5, 10.0, 32.8], [88.5, 10.0, 30.2], [88.5, 10.0, 32.8], [90.0, 11.5, 30.2], [90.0, 11.5, 32.8], [90.0, 8.5, 30.2], [90.0, 8.5, 32.8], [11.5, 60.0, 30.2], [11.5, 60.0, 32.8], [8.5, 60.0, 30.2], [8.5, 60.0, 32.8], [10.0, 61.5, 30.2], [10.0, 61.5, 32.8], [10.0, 58.5, 30.2], [10.0, 58.5, 32.8], [91.5, 60.0, 30.2], [91.5, 60.0, 32.8], [88.5, 60.0, 30.2], [88.5, 60.0, 32.8], [90.0, 61.5, 30.2], [90.0, 61.5, 32.8], [90.0, 58.5, 30.2], [90.0, 58.5, 32.8]]},
+      "expect": "as listed",
+      "tol": 0.2,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "lip-clearance",
+      "description": "The lip leaves a 0.25 mm gap to all four walls, and is 1.5 mm thick",
+      "type": "probe",
+      "params": {"part": "lid", "solid": [[2.85, 35, 28], [97.15, 35, 28], [50, 2.85, 28], [50, 67.15, 28], [4.15, 35, 28], [95.85, 35, 28], [50, 4.15, 28], [50, 65.85, 28]], "empty": [[2.65, 35, 28], [97.35, 35, 28], [50, 2.65, 28], [50, 67.35, 28], [4.35, 35, 28], [95.65, 35, 28], [50, 4.35, 28], [50, 65.65, 28]]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "lip-corner",
+      "description": "The gap is the same around a corner of the lip",
+      "type": "cylinder",
+      "params": {"part": "lid", "axis": "z", "center": [5, 5, 0], "radius": 2.25, "from": 26, "to": 30, "inside": "solid", "outside": "empty", "arc": [180, 270]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "fit",
+      "description": "The lid rests on the base and the two do not cut into each other",
+      "type": "gap",
+      "params": {"a": "base", "b": "lid"},
+      "expect": {"min": 0, "max": 0},
+      "tol": 0.05,
+      "tol_reason": "0.05 mm covers meshing; the smallest wrong fit asked about here is 0.25 mm",
+      "weight": 1
+    },
+    {
+      "id": "volume-base",
+      "description": "The volume of the base is that of the described part",
+      "type": "volume",
+      "params": {"part": "base"},
+      "expect": 44729.6,
+      "tol": 0.005,
+      "tol_reason": "0.5 percent covers the meshing of curves on a thin-walled part",
+      "weight": 1
+    }
+  ]
+}

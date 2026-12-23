@@ -1,0 +1,22 @@
+{
+  "id": "8-repair",
+  "title": "Repair a damaged model",
+  "tool": "blender",
+  "deliverable": "out.glb",
+  "unit": "m",
+  "supplied": [
+    {
+      "path": "start.glb",
+      "generator": "make-start.mjs"
+    }
+  ],
+  "hint": {
+    "minutes": 15,
+    "turns": 40
+  },
+  "tags": [
+    "repair",
+    "mesh",
+    "preserve"
+  ]
+}

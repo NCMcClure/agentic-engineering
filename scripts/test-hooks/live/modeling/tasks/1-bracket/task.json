@@ -1,0 +1,18 @@
+{
+  "id": "1-bracket",
+  "title": "Bracket",
+  "tool": "plasticity",
+  "deliverable": "out.step",
+  "unit": "mm",
+  "supplied": [],
+  "hint": {
+    "minutes": 15,
+    "turns": 40
+  },
+  "tags": [
+    "cad",
+    "dimensions",
+    "holes",
+    "fillets"
+  ]
+}

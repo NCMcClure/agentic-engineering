@@ -1,0 +1,18 @@
+{
+  "id": "2-enclosure",
+  "title": "Enclosure with lid",
+  "tool": "plasticity",
+  "deliverable": "out.step",
+  "unit": "mm",
+  "supplied": [],
+  "hint": {
+    "minutes": 20,
+    "turns": 50
+  },
+  "tags": [
+    "cad",
+    "assembly",
+    "fit",
+    "thin-walls"
+  ]
+}

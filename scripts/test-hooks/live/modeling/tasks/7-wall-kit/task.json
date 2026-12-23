@@ -1,0 +1,18 @@
+{
+  "id": "7-wall-kit",
+  "title": "Modular wall piece",
+  "tool": "blender",
+  "deliverable": "out.glb",
+  "unit": "m",
+  "supplied": [],
+  "hint": {
+    "minutes": 15,
+    "turns": 40
+  },
+  "tags": [
+    "game-kit",
+    "modular",
+    "grid",
+    "pivot"
+  ]
+}

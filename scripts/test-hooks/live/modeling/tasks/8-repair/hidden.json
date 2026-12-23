@@ -1,0 +1,150 @@
+{
+  "id": "8-repair",
+  "unit": "m",
+  "weld": 1e-05,
+  "spacing": 0.004,
+  "names": ["Base", "Column", "Collar", "Knob"],
+  "reference": {"generator": "make-start.mjs", "args": ["--intended"]},
+  "checks": [
+    {
+      "id": "names",
+      "description": "The file holds exactly the four named objects",
+      "type": "parts",
+      "params": {},
+      "expect": {"names": ["Base", "Column", "Collar", "Knob"]},
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "base-closed",
+      "description": "The missing face of the base is back",
+      "type": "closed",
+      "params": {"parts": ["Base"]},
+      "expect": "closed",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "column-closed",
+      "description": "The column is closed, with no loose triangle",
+      "type": "closed",
+      "params": {"parts": ["Column"]},
+      "expect": "closed",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "collar-closed",
+      "description": "The crack in the collar is shut",
+      "type": "closed",
+      "params": {"parts": ["Collar"]},
+      "expect": "closed",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "knob-outward",
+      "description": "The knob is no longer inside out",
+      "type": "outward",
+      "params": {"parts": ["Knob"]},
+      "expect": "outward",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "collar-outward",
+      "description": "The flipped faces of the collar point outward again",
+      "type": "outward",
+      "params": {"parts": ["Collar"]},
+      "expect": "outward",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "rest-outward",
+      "description": "The base and the column face outward",
+      "type": "outward",
+      "params": {"parts": ["Base", "Column"]},
+      "expect": "outward",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "no-doubles",
+      "description": "No doubled and no zero-size faces are left",
+      "type": "clean",
+      "params": {"parts": ["Base", "Column", "Collar", "Knob"]},
+      "expect": "clean",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "no-loose-bits",
+      "description": "Every object is one connected piece",
+      "type": "shells",
+      "params": {"parts": ["Base", "Column", "Collar", "Knob"]},
+      "expect": 1,
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "base-shape",
+      "description": "The base has its intended shape and place",
+      "type": "matches",
+      "params": {"part": "Base"},
+      "expect": 0,
+      "tol": 0.0005,
+      "tol_reason": "The prompt allows half a millimetre",
+      "weight": 1
+    },
+    {
+      "id": "column-shape",
+      "description": "The column has its intended shape and place",
+      "type": "matches",
+      "params": {"part": "Column"},
+      "expect": 0,
+      "tol": 0.0005,
+      "tol_reason": "The prompt allows half a millimetre",
+      "weight": 1
+    },
+    {
+      "id": "collar-shape",
+      "description": "The collar has its intended shape and place",
+      "type": "matches",
+      "params": {"part": "Collar"},
+      "expect": 0,
+      "tol": 0.0005,
+      "tol_reason": "The prompt allows half a millimetre",
+      "weight": 1
+    },
+    {
+      "id": "knob-shape",
+      "description": "The knob has its intended shape and place, groove included",
+      "type": "matches",
+      "params": {"part": "Knob"},
+      "expect": 0,
+      "tol": 0.0005,
+      "tol_reason": "The prompt allows half a millimetre",
+      "weight": 1
+    },
+    {
+      "id": "mesh-kept",
+      "description": "The mesh was repaired, not remeshed or simplified",
+      "type": "triangles",
+      "params": {"parts": "all"},
+      "expect": {"min": 831, "max": 1017},
+      "tol": null,
+      "tol_reason": "10 percent either way of the intended count leaves room for another way to fill a hole",
+      "weight": 1
+    }
+  ]
+}

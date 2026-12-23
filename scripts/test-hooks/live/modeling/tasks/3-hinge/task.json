@@ -1,0 +1,18 @@
+{
+  "id": "3-hinge",
+  "title": "Print-in-place hinge",
+  "tool": "plasticity",
+  "deliverable": "out.step",
+  "unit": "mm",
+  "supplied": [],
+  "hint": {
+    "minutes": 20,
+    "turns": 50
+  },
+  "tags": [
+    "cad",
+    "assembly",
+    "clearance",
+    "motion"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "6-chair",
+  "title": "Multi-part chair",
+  "tool": "blender",
+  "deliverable": "out.glb",
+  "unit": "m",
+  "supplied": [],
+  "hint": {
+    "minutes": 20,
+    "turns": 50
+  },
+  "tags": [
+    "furniture",
+    "multi-part",
+    "joints"
+  ]
+}
