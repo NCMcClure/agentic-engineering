@@ -1,13 +1,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner.dark.gif">
-  <img alt="Nick McClure. I build superpowers, creative bridges, for tomorrow. Agentic Engineering: one plugin of eight areas for Claude Code." src="docs/assets/banner.gif" width="100%">
+  <img alt="Nick McClure. I build superpowers, creative bridges, for tomorrow. Agentic Engineering: one plugin of nine areas for Claude Code." src="docs/assets/banner.gif" width="100%">
 </picture>
 
 # Agentic Engineering
 
 Agents can write the code. What they don't do on their own is keep a project
 something you can scale, maintain, understand, and hand to a user. `agentic-engineering`
-is one Claude Code plugin whose eight areas each hold one of those lines, so
+is one Claude Code plugin whose nine areas each hold one of those lines, so
 what an agent ships is software you would have signed off on.
 
 **It scales.** [planning](https://www.nmcclure.com/docs/agentic-engineering/guide/build/planning) settles what is being built before
@@ -29,6 +29,8 @@ is judged by eye or ear: an interface, a render, an animation, a sound.
 [design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) gives an agent a way to iterate on exactly that, and holds
 every front end to the design system you already have.
 [code](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/code) keeps the code small and its structure sound as it grows.
+[modeling](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/modeling) is new: it holds a 3D model to numbers written down
+before it was built, and measures the exported file against them.
 
 **It sounds like you, and it compounds.** [writing](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/writing) runs through
 all of it: docs, specs, figures and copy come out in one voice, yours.
@@ -73,17 +75,17 @@ and landed. Each area names the next one, so nobody has to remember the step.
 ## The areas
 
 An area is a kind of work, not a tool, so a new route has an obvious home and
-the list stays eight names long as the plugin grows. It is something an agent
+the list stays nine names long as the plugin grows. It is something an agent
 calls, with a route as the first word of its arguments, and a route is a
 document the area reads, so it costs the skill listing nothing until it is
 taken. `/agentic-engineering:start-here` is the only entry in the slash menu.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/routes-behind-names.dark.gif">
-  <img alt="How one plugin keeps 83 routes behind nine names. A session lists nine names, not 83 routes: a route is a document that takes no room in the context window until an area reads it." src="docs/assets/routes-behind-names.gif" width="720">
+  <img alt="How one plugin keeps 87 routes behind ten names. A session lists ten names, not 87 routes: a route is a document that takes no room in the context window until an area reads it." src="docs/assets/routes-behind-names.gif" width="720">
 </picture>
 
-<sub>Nine names are listed. The 83 routes behind them stay on disk until an area reads one.</sub>
+<sub>Ten names are listed. The 87 routes behind them stay on disk until an area reads one.</sub>
 
 | Area | Use it to |
 |---|---|
@@ -92,6 +94,7 @@ taken. `/agentic-engineering:start-here` is the only entry in the slash menu.
 | [delivery](https://www.nmcclure.com/docs/agentic-engineering/guide/build/delivery) | set a repo up on the team's git conventions, test across its lanes, ship a pull or merge request, and land it |
 | [code](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/code) | keep new code at the simplest rung that holds, cut what is not needed, and restructure a messy codebase in stages behind its tests |
 | [design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) | check work judged by eye or ear, walk a UI as a first-time visitor, hold front ends to your design system, and make a video |
+| [modeling](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/modeling) | build a 3D model in Blender or Plasticity to numbers set first, and check or repair a model file |
 | [docs](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/docs) | keep user docs, the README, and a system map level with the code, draw how something works as a figure, and build a slide deck |
 | [writing](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/writing) | plan a piece, then write it in your own voice, free of AI tells |
 | [harness](https://www.nmcclure.com/docs/agentic-engineering/guide/harness/harness) | make, score, and fix a plugin, read a session's transcript for what went wrong, build a Claude Code workflow, and keep a repo's agent-facing setup in one home each |

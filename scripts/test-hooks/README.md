@@ -29,7 +29,7 @@ delete the line.
 
 `unit/` holds the rest:
 
-- `areas.test.mjs` pins the plugin's skills: `start-here` and the ten
+- `areas.test.mjs` pins the plugin's skills: `start-here` and the nine
   areas, and that no other directory sits under `plugins/`.
 - `<area>-skills.test.mjs` pins one area's route list and what its routes say,
   through `area-routes.mjs`, which reads an area as a model does (its

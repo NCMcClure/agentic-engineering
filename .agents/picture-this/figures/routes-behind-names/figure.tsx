@@ -1,5 +1,5 @@
 "use client";
-// names-and-routes: the plugin as a table. Inside the frame, the nine
+// names-and-routes: the plugin as a table. Inside the frame, the ten
 // names a session lists; outside it, one tile per route, to the real counts.
 // A person's typed line reaches start-here, which hands off to one area; an
 // agent's call reaches the same row. The row opens into its named routes,
@@ -17,7 +17,7 @@ import data from "./model.json";
 
 const model = data as Model;
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
-const VIEW = { x: 0, y: 0, width: 818, height: 336 };
+const VIEW = { x: 0, y: 0, width: 818, height: 358 };
 
 // ── The model, read once ────────────────────────────────────────────────────
 const AREAS = rows(model, "areas");
@@ -80,7 +80,7 @@ function Scene() {
 
   return (
     <g opacity={f.present}>
-      {/* What a session lists: nine names. */}
+      {/* What a session lists: ten names. */}
       <text className="pt-label" x={DOOR.x} y={28}>The plugin lists</text>
       <text className="pt-tag" x={DOOR.x + 126} y={28}>{AREAS.length + 1} names</text>
       <rect className="pt-panel" x={DOOR.x} y={DOOR.y} width={DOOR.width} height={DOOR.height} rx={6}

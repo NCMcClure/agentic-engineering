@@ -70,7 +70,7 @@ const BLOB = `https://github.com/${SOURCE}/blob/main`;
 const INSTALLING = "../guide/getting-started/installing.mdx";
 // Each area's own page under docs/guide/, titled with the area's name; a
 // routes page links it from docs/reference/routes/.
-const AREA_PAGES = { planning: "build/planning", agents: "build/agents", delivery: "build/delivery", code: "quality/code", design: "quality/design", docs: "explain/docs", writing: "explain/writing", harness: "harness/harness" };
+const AREA_PAGES = { planning: "build/planning", agents: "build/agents", delivery: "build/delivery", code: "quality/code", design: "quality/design", modeling: "quality/modeling", docs: "explain/docs", writing: "explain/writing", harness: "harness/harness" };
 
 // The pages that are not an area's, each with what its frontmatter says; the
 // index's Cards describe each by its own description.

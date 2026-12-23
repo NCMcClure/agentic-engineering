@@ -3,6 +3,7 @@
   "pages": [
     "aw-command-line",
     "pl-command-line",
+    "mdl-command-line",
     "figure-studio",
     "narrative-plan-checker",
     "code-scripts",

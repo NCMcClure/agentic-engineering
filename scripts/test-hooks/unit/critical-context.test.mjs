@@ -494,17 +494,17 @@ test("a plugin with no area folders at all prints the shared line alone, and no 
 });
 
 // The route index: at a 200k window the host lists the plugin's skills by
-// name alone, nine names and no route, so the lines command names each
+// name alone, ten names and no route, so the lines command names each
 // area's routes itself. It is read from the areas' own door.json files.
 test("the route index names every area's routes, from each door.json, and says how a route is taken", () => {
   const areas = helper.readRoutes(path.join(REPO, "plugins", PLUGIN, "skills"));
-  assert.equal(areas.length, 8, "every area, whether or not it keeps critical lines");
+  assert.equal(areas.length, 9, "every area, whether or not it keeps critical lines");
   assert.ok(!areas.some((a) => a.area === "start-here"), "the entry skill has no routes");
   const index = helper.routeIndex({ mode: "full", subagent: false }, areas);
   const [head, ...rows] = index.split("\n");
   assert.equal(head, helper.ROUTES_HEAD);
   assert.match(head, /call it with the Skill tool and the route as the first word of its arguments/);
-  assert.equal(rows.length, 8);
+  assert.equal(rows.length, 9);
   for (const { area, routes } of areas) {
     const door = JSON.parse(fs.readFileSync(path.join(REPO, "plugins", PLUGIN, "skills", area, "door.json"), "utf8"));
     assert.deepEqual(routes, Object.keys(door.routes), area);
@@ -538,7 +538,7 @@ test("the lines command prints the route index after the areas' blocks in the ma
   const at = main.blocks.findIndex((b) => b.startsWith(helper.ROUTES_HEAD));
   assert.ok(at > 0, main.context.slice(0, 300));
   assert.ok(main.blocks.slice(at + 1).every((b) => !b.startsWith("Critical, from ")), "after the last area's block");
-  assert.equal(main.blocks[at].split("\n").length, 9, "the heading and a row per area");
+  assert.equal(main.blocks[at].split("\n").length, 10, "the heading and a row per area");
   assert.ok(!lines(t, dir, { from, event: "SubagentStart", agentType: "general-purpose" }).context.includes(helper.ROUTES_HEAD));
   assert.ok(!lines(t, dir).context.includes(helper.ROUTES_HEAD), "a plugin with no area data prints no index");
 });

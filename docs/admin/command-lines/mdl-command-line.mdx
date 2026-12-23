@@ -1,0 +1,101 @@
+---
+title: The mdl command line
+description: Run Blender or Plasticity scripts, and measure the 3D files they make.
+tags: [mdl, cli, modeling, blender, plasticity]
+---
+
+`mdl` is the one command line behind the modeling area: it runs a script in Blender or Plasticity, keeps the files it made, and measures an exported model against a profile and a brief of numbers. Every command takes `--help` and `--json`. It exits 0 when it passed, 1 when a script or a check failed or a required check could not be measured, and 2 on a usage or environment error. It needs Node 22 and nothing from npm. The plain-language version is [Modeling](../../guide/quality/modeling.mdx).
+
+## Before you start
+
+The plugin ships no `mdl` launcher, so the agent runs it by its path, and so do you:
+
+```bash
+node ~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/modeling/scripts/mdl.mjs probe
+```
+
+`<version>` is the folder name under that path, which changes with every update. Below, `mdl` stands for `node` and that path. `probe` says which tools are here, their versions, and what each can do; it exits 2 when none is ready.
+
+## Every command
+
+| Command | What it does |
+|---|---|
+| `mdl probe [tool]` | Which tools answer, and their versions |
+| `mdl run <tool> <script> --out <dir>` | Runs a script (Python for Blender, JavaScript for Plasticity), keeps its files, and checks the first model with `--profile` and `--brief` |
+| `mdl check <file> --profile <name>` | Measures a GLB, glTF, STL or OBJ with no tool at all; `--brief <file>` adds the numbers it must meet |
+| `mdl stats <tool>` | Facts an export loses, and in Blender whether a surface cuts through itself |
+| `mdl capture <tool> --out <dir>` | Six pictures, or the ones `--views` names |
+| `mdl export <tool> --out <dir>` | Writes the tool's document to a file: `--format glb`, `stl`, and `step` from Plasticity |
+| `mdl profiles [name]` | What `gltf` and `print` hold a file to, with the source of every limit |
+
+`run`, `stats`, `capture` and `export` stop after `--timeout` seconds, 600 by default. `mdl check --help` prints every key a brief may hold. A limit marked proposed only warns, and an STL or OBJ, which names no unit, is read in the profile's unless `--unit` says otherwise.
+
+## Blender
+
+`mdl` starts its own Blender in the background with factory settings, so your window, start-up file and add-ons are not involved. It takes the program `PL_BLENDER` names, else `blender` on PATH, else, on Windows, the newest version in the Blender Foundation folder, and refuses one older than 5.0. Scripts inside an opened `.blend` are switched off; the script you pass runs with your own rights.
+
+## Plasticity
+
+Plasticity has to be open with its MCP server on, which it is not by default:
+
+<Steps>
+<Step>
+
+**Switch the server on.** In Plasticity, open **Preferences**, then **Network**, and turn on **MCP Server**.
+
+</Step>
+<Step>
+
+**Check that it answers.**
+
+```bash
+mdl probe plasticity
+```
+
+</Step>
+<Step>
+
+**Optional: add it to Claude Code.** `mdl` talks to the app itself and needs no entry. To give a session the app's own tools as well, run:
+
+```bash
+claude mcp add --transport http plasticity http://127.0.0.1:8982
+```
+
+This adds it for you in the current project; `--scope user` adds it everywhere. Those tools write to your document without the guard below.
+
+</Step>
+</Steps>
+
+The server runs any script it is sent, so `mdl` refuses an address that is not `127.0.0.1`, `::1` or `localhost`, and follows no redirect.
+
+## The guard on your document
+
+Every run is a preview first, which Plasticity rolls back. `mdl` then commits only to a document it can prove is empty or holds only its own earlier commits; for anything else it keeps the files, leaves the document as it was, and says why.
+
+| Flag | What it changes |
+|---|---|
+| `--preview-only` | Never commits. The agent is told to pass it on every run |
+| `--accept-startup-cube` | Commits beside the untouched cube a new window opens with |
+| `--allow-document` | Commits to a saved document, or one that holds other work |
+
+No flag gets past these: a command is active in the app, the document changed during the preview, the script altered something already there, or the new solid has faults. If the connection breaks during a commit, `mdl` says the outcome is unknown and does not send it again.
+
+## Environment variables
+
+| Variable | What it does | Default |
+|---|---|---|
+| `PL_BLENDER` | The Blender program, shared with [The pl command line](./pl-command-line.mdx) | Found as above |
+| `MDL_PLASTICITY_URL` | Where Plasticity's server listens, on this machine | `http://127.0.0.1:8982` |
+| `MDL_PLASTICITY_STARTUP_CUBE` | `accept` does what `--accept-startup-cube` does, on every run | Unset, so the cube blocks a commit |
+
+Notes about its own Plasticity commits are kept in `agentic-engineering-modeling/plasticity` in the system's temporary folder, the newest 20. Losing them only turns a later commit into a preview.
+
+## What was tested
+
+| Subject | State |
+|---|---|
+| Blender | 5.0.0 and 5.2.2, on Windows |
+| Plasticity | 27.1.0-beta6, on Windows. Another build may name its functions differently |
+| macOS and Linux | Not tried with either tool |
+| Whether the area makes better models | Not known: a comparison with and without it is written and has not been run |
+| Organic forms, scenes, retopology, UV layout, engine import, slicing | Not covered |

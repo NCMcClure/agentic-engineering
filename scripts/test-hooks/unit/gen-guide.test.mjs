@@ -92,7 +92,7 @@ test("every file the generator writes in this checkout is its output", () => {
 
 test("every area and every route is in its committed routes page, and no plugin but the one", () => {
   const found = areas(REPO);
-  assert.equal(found.length, 8);
+  assert.equal(found.length, 9);
   const index = read(REPO, `${REFERENCE}/index.mdx`);
   for (const { plugin, area } of found) {
     const text = read(REPO, `${REFERENCE}/routes/${area}.mdx`);

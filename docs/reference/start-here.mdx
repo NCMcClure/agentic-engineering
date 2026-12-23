@@ -26,9 +26,9 @@ You choose among planning, agents, and delivery under the **Build** label.
 
 `bootstrap` starts only when you ask for it.
 
-## Keep the code and the look sound
+## Keep the code, the look, and the models sound
 
-You choose among code and design under the **Quality** label.
+You choose among code, design, and modeling under the **Quality** label.
 
 | Area | You want to | It hands off to | Who starts it |
 |---|---|---|---|
@@ -40,6 +40,10 @@ You choose among code and design under the **Quality** label.
 |  | set a project up so it can render a shot on command | `/agentic-engineering:design shot-harness` | You |
 |  | see whether a first-time visitor finds their way through a UI | `/agentic-engineering:design first-use` | The agent |
 |  | hold your front ends to the design system you already use | `/agentic-engineering:design system` | You |
+| [Modeling routes](./routes/modeling.mdx) | settle the sizes and the numbers before anything is built | `/agentic-engineering:modeling brief` | The agent |
+|  | make a part whose sizes or fit matter, such as a bracket or a box with a lid | `/agentic-engineering:modeling solid` | The agent |
+|  | make a prop, a piece of furniture, or a kit piece in Blender | `/agentic-engineering:modeling hard-surface` | The agent |
+|  | find out what is wrong with a 3D file, or have it repaired | `/agentic-engineering:modeling inspect` | The agent |
 
 `shot-harness` and `system` start only when you ask for them. `/agentic-engineering:design` with no route lets the agent pick the route that fits.
 

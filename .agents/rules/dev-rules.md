@@ -119,7 +119,7 @@ and PR. When a rule changes, change the check in the same commit.
   none.
 - The lines command also prints the route index in the main session: each
   area's routes by name, read from its `door.json` as the hook runs, and how
-  a route is taken. At a 200k window the listing shows nine names and no
+  a route is taken. At a 200k window the listing shows ten names and no
   route, so this is the only place a route's own name ("ship") is seen. It
   counts toward the 7,500.
 - An area's briefing is `skills/<area>/hooks/briefing.mjs`, within its

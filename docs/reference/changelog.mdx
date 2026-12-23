@@ -4,9 +4,13 @@ description: "Every release of the plugin, newest first, as each one shipped."
 tags: [changelog, releases, versions, reference]
 ---
 
-Each release of the plugin has one entry, newest first; the current version is 2.3.0. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
+Each release of the plugin has one entry, newest first; the current version is 2.4.0. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
 
 ## Version 2
+
+### 2.4.0
+
+A ninth area, `modeling`, for 3D model files. Four routes: `brief` settles what the object is and writes the numbers the file will be held to, `solid` builds exact parts in Plasticity with a STEP file beside the mesh, `hard-surface` builds props, furniture and kit pieces in Blender, and `inspect` measures a file somebody already has and repairs it with the smallest change. A new command line, `mdl`, runs one numbered script in either tool, then measures the exported GLB, glTF, STL or OBJ (size, volume, closed surface, walls, overhangs, contacts, clearances) and draws six views of it; a check that could not be measured is never counted as passed. Exact solids need Plasticity open with its MCP server switched on, reached on this machine only, and a guard leaves the document a person has open as it was unless it is provably empty or they said yes. Tried on Windows alone, with Blender 5.0.0 and 5.2.2 and Plasticity 27.1.0-beta6. Not covered: organic forms, scenes, retopology, UV layout, engine import, slicing. A comparison of models made with and without the area is written and has not been run, so nothing here claims better models. No hook, critical line or network host is added, and nothing in a repo moves.
 
 ### 2.3.0
 

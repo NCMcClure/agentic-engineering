@@ -1,0 +1,69 @@
+---
+title: Modeling
+description: Get a 3D model built to its sizes, or a model file checked and mended.
+tags: [modeling, 3d, blender, plasticity, 3d-printing]
+---
+
+Ask for a 3D model ("make a wall bracket for a 25 mm pipe") and the agent first writes down the numbers the finished file has to meet, then builds it in Blender or Plasticity, measures the file, and looks at pictures of it. It can also take a model file you already have, tell you what's wrong with it, and mend it. The area is new, and nobody has measured yet whether models made with it are better than models made without it.
+
+## What you can ask for
+
+| You want | What the agent uses | What you get |
+| --- | --- | --- |
+| A part whose sizes or fit matter: a bracket, a box with a lid, an adapter | Plasticity | A STEP file with exact surfaces, a mesh, and an STL to print when you want one |
+| A prop, a piece of furniture, a machine, a kit piece | Blender | A GLB for a game engine or a viewer, and a Blender file you can go on editing |
+| To know what's wrong with a model file | Neither for most of it, Blender for the rest | Each problem, where it is, and whether it matters for what the file is for |
+| A broken mesh mended | Blender | A new file with the smallest change that fixes it. Your original stays as it was |
+
+A GLB, glTF, STL or OBJ file can be measured. A STEP, FBX or 3MF file can't be, and the agent says so rather than judge it by its name.
+
+## What happens when you ask
+
+<Steps>
+<Step>
+
+**The numbers come first.** The agent works out the overall size, the volume, the names of the parts, and the gaps between them from what you asked for. It asks you only what it can't look up or safely assume, such as the width of the pipe, and tells you what it assumed.
+
+</Step>
+<Step>
+
+**A script builds the model.** The whole model comes from one script that starts from nothing every time, so a changed size means running it again, not repairing the last result by hand.
+
+</Step>
+<Step>
+
+**The exported file is measured.** The file you'll use is checked against the numbers: its size and volume, whether the surface is closed, and, for a print, how thin the walls are and what overhangs.
+
+</Step>
+<Step>
+
+**The agent looks at it.** It draws the model from six angles, two of them from below, and goes through your request asking which picture shows each feature. Numbers miss things a picture shows, and the other way round.
+
+</Step>
+</Steps>
+
+What couldn't be measured is named, and it's never counted as passed.
+
+## What needs to be on your machine
+
+| Tool | When it's needed |
+| --- | --- |
+| Blender 5.0 or later | Props and other mesh models, repairs, and pictures of a finished file. It runs in the background, so no window opens |
+| Plasticity | Exact parts and STEP files. It has to be open, with one setting switched on, which [The mdl command line](../../admin/command-lines/mdl-command-line.mdx) shows |
+
+Without Plasticity, the agent can offer the same shape as a mesh from Blender, and tells you what you lose: no STEP file, and curves made of small flat pieces.
+
+<Callout type="warn" title="Your open Plasticity document is left alone">
+The agent builds in a preview, which Plasticity rolls back, and you get the files. It keeps the part in your document only when that document is empty, holds only its own earlier work, or you've said yes.
+</Callout>
+
+## What it doesn't cover
+
+- **Organic forms, characters, and scenes.** Nothing here helps sculpt a face or lay out a room.
+- **Retopology and UV layout.** A model comes out with neither a rebuilt mesh nor a texture layout.
+- **Getting it into a game engine, or slicing it for a printer.** You get a file, and take it from there.
+- **Other modeling tools.** Blender and Plasticity are the only two.
+- **macOS and Linux.** Everything so far was tried on Windows.
+- **How it feels in the hand.** A fit is measured in the file, not in plastic, so print a small test piece when it has to be right.
+
+Whether a model looks right is still yours to say; [Design](./design.mdx) covers work judged by eye. To move a camera around a finished model, see [Making a video](./making-a-video.mdx). Every route is listed in [Modeling routes](../../reference/routes/modeling.mdx).

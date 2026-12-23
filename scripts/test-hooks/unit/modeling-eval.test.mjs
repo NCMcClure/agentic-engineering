@@ -93,7 +93,7 @@ test("arms: A names nothing of the area, B has only its tools and the bare page,
   assert.equal(spawnSync(process.execPath, ["--check", path.join(arms.A.dir, "hooks/critical-context.mjs")]).status, 0);
 
   const changed = Object.entries(arms.A.differs).filter(([f]) => !f.startsWith("skills/modeling/"));
-  assert.deepEqual(changed.map(([f]) => f).sort(), [".claude-plugin/plugin.json", "CHANGELOG.md", "README.md", "hooks/critical-context.mjs", "hooks/hooks.json", "skills/start-here/SKILL.md", "skills/start-here/start-here.json"]);
+  assert.deepEqual(changed.map(([f]) => f).sort(), [".claude-plugin/plugin.json", "CHANGELOG.md", "README.md", "hooks/critical-context.mjs", "hooks/hooks.json", "skills/agents/lib/brief.mjs", "skills/start-here/SKILL.md", "skills/start-here/start-here.json"]);
   assert.ok(changed.every(([, how]) => how === "changed"), "A loses no file outside the area, and gains none");
   assert.deepEqual(Object.keys(arms.B.differs).filter((f) => !f.startsWith("skills/modeling/")).sort(), ["skills/start-here/SKILL.md", "skills/start-here/start-here.json"]);
   assert.deepEqual(arms.C.differs, {});
