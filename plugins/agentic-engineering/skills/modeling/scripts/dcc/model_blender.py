@@ -643,9 +643,38 @@ def _job_export(job, result):
     result["written"] = _export(job["format"], job["model"], baked)
 
 
-CLAY, SHEET, INK = (0.80, 0.76, 0.71), (0.84, 0.85, 0.87), (0.02, 0.02, 0.02)
+CLAY, CUT_CLAY, SHEET, INK = (0.80, 0.76, 0.71), (0.62, 0.20, 0.12), (0.84, 0.85, 0.87), (0.02, 0.02, 0.02)
 # Far apart in hue and in lightness, so two parts differ to someone who does not see every hue.
 PARTS = [(0.80, 0.30, 0.08), (0.05, 0.28, 0.55), (0.75, 0.62, 0.12), (0.10, 0.42, 0.25), (0.55, 0.20, 0.42), (0.25, 0.62, 0.80), (0.30, 0.18, 0.10), (0.60, 0.60, 0.58)]
+
+
+WORDS = ["orange", "blue", "yellow", "green", "purple", "light blue", "brown", "grey"]
+
+
+# What Workbench's studio light leaves of a colour on a face turned to the camera: 0.42 to 0.58, measured on 5.0.0 and
+# 5.2.2, since its cavity shading counts in metres and so depends on the model's size.
+FACING = 0.5
+
+
+def _hex(colour):
+    """A linear colour as a picture's file has it."""
+    return "#" + "".join("%02x" % round(255 * (12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055)) for c in colour)
+
+
+def _cut_tint(colour, style):
+    """What a cut face looks like in the picture: paler than any light on its part's own surface makes it, and still that part's hue."""
+    if style == "silhouette":
+        return colour
+    return CUT_CLAY if style != "parts" else tuple(c + (1 - c) * 0.25 for c in colour)
+
+
+def _light(faces, turn):
+    """Light every cut face alike in this view, by normals turned to the camera: the light stands at the camera's left, and would leave a cut that faces right too dark to tell whose it is."""
+    back = np.array(turn.col[2], dtype=np.float64)
+    for ob, n, _ in faces:
+        # A little of the face's own way is kept, so that the two faces of a wedge differ.
+        to = back + 0.15 * n
+        _set_normals(ob.data, np.repeat((to / np.linalg.norm(to))[None], len(ob.data.loops), axis=0))
 
 
 def _studio(job, baked):
@@ -705,6 +734,476 @@ def _border(path, size, fill):
         raise JobError("the %s picture is blank" % fill)
     if ink[0].any() or ink[-1].any() or ink[:, 0].any() or ink[:, -1].any():
         raise JobError("the model runs off the edge of the %s picture" % fill)
+    return px
+
+
+def _scatter(ob, count):
+    """Points spread evenly over an object's faces, the same each run, and the way out at each."""
+    ob.data.calc_loop_triangles()
+    t = _points(ob)[_read(ob.data.loop_triangles, "vertices", 3, np.int32)]
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    if ob.matrix_world.determinant() < 0:
+        n = -n
+    area = np.linalg.norm(n, axis=1)
+    if not area.sum() > 0:
+        return np.empty((0, 3)), np.empty((0, 3))
+    some = np.random.default_rng(1)
+    pick, a, b = some.choice(len(area), count, p=area / area.sum()), np.sqrt(some.random(count))[:, None], some.random(count)[:, None]
+    t = t[pick]
+    return t[:, 0] * (1 - a) + t[:, 1] * a * (1 - b) + t[:, 2] * a * b, n[pick] / area[pick][:, None]
+
+
+def _unhidden(points, normals, to, tree, size):
+    """Which points a camera far off in the direction `to` sees; one on a face seen nearly edge on is not."""
+    facing = normals @ to > math.sin(math.radians(10))
+    return np.array([bool(f) and tree.ray_cast(Vector(p + n * size * 1e-3), Vector(to))[0] is None for f, p, n in zip(facing, points, normals)], dtype=bool)
+
+
+class Seen:
+    """The colour each part comes out in: the pictures are read where a point of the part is in plain view."""
+
+    def __init__(self, baked, faces, size):
+        self.tree, self.size = _tree([*baked, *[ob for ob, *_ in faces]]), size
+        self.points = [((o.name, "hex"), _scatter(o, 100)) for o in baked] + [((part, "cut"), _scatter(ob, 100)) for ob, _, part in faces]
+        self.found = {key: [] for key, _ in self.points}
+
+    def read(self, px, turn, at, scale):
+        height, width = px.shape[:2]
+        turn = np.array(turn, dtype=np.float64)
+        for key, (points, normals) in self.points:
+            flat = (points[_unhidden(points, normals, turn[:, 2], self.tree, self.size)] - at) @ turn
+            x, y = (flat[:, 0] / scale * width + width / 2).astype(int), (flat[:, 1] / scale * width + height / 2).astype(int)
+            self.found[key].append(px[y.clip(0, height - 1), x.clip(0, width - 1)])
+
+    def hex(self, *key):
+        got = np.concatenate(self.found.get(key) or [np.empty((0, 3))])
+        return "#" + "".join("%02x" % round(255 * float(v)) for v in np.median(got, axis=0)) if len(got) else None
+
+
+# ---- cutting open and spreading out -----------------------------------------------------------
+
+def _free(baked):
+    """Every part on its own: no parent, and the same place in the world."""
+    worlds = [ob.matrix_world.copy() for ob in baked]
+    for ob, world in zip(baked, worlds):
+        ob.parent, ob.matrix_basis = None, world
+    bpy.context.view_layer.update()
+    for ob, world in zip(baked, worlds):
+        if _far(ob.matrix_world, world):
+            ob.data = ob.data.copy()
+            ob.data.transform(world)
+            if world.determinant() < 0:
+                ob.data.flip_normals()
+            ob.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+
+
+def _taken(cut):
+    """What a cut removes: the half spaces dot(n, p) > d, each (n, d), and whether a point has to be in all of them or in any."""
+    axis = cut["axis"]
+    if cut["kind"] == "plane":
+        n = np.zeros(3)
+        n[axis] = -1.0 if cut["below"] else 1.0
+        return [(n, n[axis] * cut["at"])], True
+    u, v = (axis + 1) % 3, (axis + 2) % 3
+    # The two numbers come in x, y, z order, which for the Y axis is not the order its angles turn in.
+    at = np.zeros(3)
+    at[[k for k in range(3) if k != axis]] = cut["through"]
+    out = []
+    for angle, side in ((cut["from"], 1.0), (cut["from"] + cut["sweep"], -1.0)):
+        n = np.zeros(3)
+        # Rounded so that a quarter turn lies exactly in its plane.
+        n[u], n[v] = round(-side * math.sin(math.radians(angle)), 15), round(side * math.cos(math.radians(angle)), 15)
+        out.append((n, float(n @ at)))
+    return out, cut["sweep"] <= 180
+
+
+def _cutter(cut, low, high):
+    """The removed space as a closed prism that ends far outside the model."""
+    axis, (u, v) = cut["axis"], ((cut["axis"] + 1) % 3, (cut["axis"] + 2) % 3)
+    mid, far = (low + high) / 2, 4 * float(np.linalg.norm(high - low))
+    if cut["kind"] == "plane":
+        # The prism stands along v; its outline is in the cut's own axis and u.
+        out, at, side = [], cut["at"], -1.0 if cut["below"] else 1.0
+        reach = abs(at - mid[axis]) + far
+        for a, b in ((at, -far), (at + side * reach, -far), (at + side * reach, far), (at, far)):
+            p = np.zeros(3)
+            p[axis], p[u] = a, mid[u] + b
+            out.append(p)
+        along = v
+    else:
+        at = np.zeros(3)
+        at[[k for k in range(3) if k != axis]] = cut["through"]
+        reach = 2 * (float(np.linalg.norm((mid - at)[[u, v]])) + far)
+        steps, out = max(2, math.ceil(cut["sweep"] / 45)), [at]
+        for i in range(steps + 1):
+            angle, p = math.radians(cut["from"] + cut["sweep"] * i / steps), at.copy()
+            p[u] += reach * round(math.cos(angle), 15)
+            p[v] += reach * round(math.sin(angle), 15)
+            out.append(p)
+        along = axis
+    bm = bmesh.new()
+    ends = []
+    for z in (mid[along] - far, mid[along] + far):
+        ring = []
+        for p in out:
+            q = p.copy()
+            q[along] = z
+            ring.append(bm.verts.new(q))
+        ends.append(ring)
+    n = len(out)
+    bm.faces.new(ends[0])
+    bm.faces.new(ends[1])
+    for i in range(n):
+        bm.faces.new((ends[0][i], ends[0][(i + 1) % n], ends[1][(i + 1) % n], ends[1][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return _to_mesh(bm, "mdl cutter")
+
+
+def _to_mesh(bm, name):
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    return mesh
+
+
+def _joins(mesh):
+    """How the faces meet: "closed" when each edge is walked as often one way as the other, "turned" when only the ways are wrong, else "open"."""
+    if not len(mesh.polygons):
+        return "open"
+    at, start = _read(mesh.loops, "edge_index", 1, np.int32), _read(mesh.loops, "vertex_index", 1, np.int32)
+    ahead = _read(mesh.edges, "vertices", 2, np.int32)[at, 0] == start
+    uses, forward = np.bincount(at, minlength=len(mesh.edges)), np.bincount(at, weights=ahead, minlength=len(mesh.edges))
+    if (uses == 2 * forward).all():
+        return "closed"
+    return "turned" if (uses % 2 == 0).all() else "open"
+
+
+NORMAL = "mdl_normal"
+
+
+def _welded(ob, eps):
+    """A part's mesh in the world, one point where an importer split it, each corner's normal kept as plain data. Returns (bmesh, how it joins)."""
+    world = np.array(ob.matrix_world, dtype=np.float64)
+    normals = _read(ob.data.corner_normals, "vector", 3, np.float32).astype(np.float64) @ np.linalg.inv(world[:3, :3])
+    normals /= np.maximum(np.linalg.norm(normals, axis=1), 1e-30)[:, None]
+    mesh = ob.data.copy()
+    mesh.materials.clear()
+    mesh.attributes.new(NORMAL, 'FLOAT_VECTOR', 'CORNER').data.foreach_set("vector", normals.astype(np.float32).ravel())
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bpy.data.meshes.remove(mesh)
+    bm.transform(ob.matrix_world)
+    if ob.matrix_world.determinant() < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=eps)
+    for f in bm.faces:
+        f.material_index = 0
+    mesh = bpy.data.meshes.new("mdl try")
+    bm.to_mesh(mesh)
+    how = _joins(mesh)
+    bpy.data.meshes.remove(mesh)
+    if how == "turned":
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if how != "open" and bm.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    return bm, how
+
+
+def _set_normals(mesh, normals):
+    """A normal for each corner, as plain vectors: normals_split_custom_set measures them from the faces, and thin triangles throw it off."""
+    if "custom_normal" in mesh.attributes:
+        mesh.attributes.remove(mesh.attributes["custom_normal"])
+    mesh.attributes.new("custom_normal", 'FLOAT_VECTOR', 'CORNER').data.foreach_set("vector", np.asarray(normals, dtype=np.float32).ravel())
+    mesh.update()
+
+
+def _shade(mesh):
+    """Put the kept corner normals back, so a cut leaves the outer surface shaded as it was."""
+    kept = _read(mesh.attributes[NORMAL].data, "vector", 3, np.float32)
+    size = np.linalg.norm(kept, axis=1)
+    flat = np.repeat(_read(mesh.polygon_normals, "vector", 3, np.float32), _read(mesh.polygons, "loop_total", 1, np.int32), axis=0)
+    kept = np.where((size > 1e-6)[:, None], kept / np.maximum(size, 1e-6)[:, None], flat)
+    mesh.attributes.remove(mesh.attributes[NORMAL])
+    _set_normals(mesh, kept)
+
+
+def _subtract(bm, cutter):
+    """The welded mesh less the cutter, by Blender's exact Boolean: (the mesh, which of its faces the cutter made), or None when it came out open."""
+    stuff, made = bpy.data.materials.new("mdl part"), bpy.data.materials.new("mdl cut")
+    mesh = _to_mesh(bm.copy(), "mdl body")
+    mesh.materials.append(stuff)
+    cutter.materials.clear()
+    cutter.materials.append(made)
+    pair = [bpy.data.objects.new("mdl body", mesh), bpy.data.objects.new("mdl cutter", cutter)]
+    for ob in pair:
+        bpy.context.scene.collection.objects.link(ob)
+    m = pair[0].modifiers.new("cut", 'BOOLEAN')
+    # Exact, with each part's own shells taken into account: loose pieces pushed into each other and hollows both come out right.
+    m.operation, m.solver, m.object, m.material_mode, m.use_self = 'DIFFERENCE', 'EXACT', pair[1], 'TRANSFER', True
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    done = bpy.data.meshes.new_from_object(pair[0].evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    slots = [k for k, x in enumerate(done.materials) if x is made]
+    faces = np.isin(_read(done.polygons, "material_index", 1, np.int32), slots)
+    bpy.data.batch_remove([*pair, mesh])
+    done.materials.clear()
+    bpy.data.batch_remove([stuff, made])
+    return (done, faces) if not len(done.polygons) or _joins(done) == "closed" else None
+
+
+def _some(mesh, keep):
+    """A copy of a mesh with only the faces `keep` marks."""
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.delete(bm, geom=[f for f, k in zip(bm.faces, keep) if not k], context='FACES')
+    return _to_mesh(bm, mesh.name)
+
+
+def _cut(job, result, baked, tints):
+    """Take the removed space out of every part but the whole ones. Returns (the parts left, their cut faces as objects)."""
+    cut, names = job["cut"], [o.name for o in baked]
+    unknown = [n for n in job["whole"] if n not in names]
+    if unknown:
+        raise JobError("--whole names %s, and there is no such part; there is %s" % (", ".join(unknown), ", ".join(names[:20]) + (" and %d more" % (len(names) - 20) if len(names) > 20 else "")))
+    low, high = _bounds(baked)
+    halves, every = _taken(cut)
+    said = {"parts": [], "whole": job["whole"], "removed": [], "open": [], "failed": [], "turned": []}
+    size = float(np.linalg.norm(high - low))
+    eps = 2e-6 * max(float(np.abs([low, high]).max()), 1e-9)
+    cutter, left, caps, touched = _cutter(cut, low, high), [], [], False
+    for ob in baked:
+        if ob.name in job["whole"]:
+            left.append(ob)
+            continue
+        depth = [_points(ob) @ n - d for n, d in halves]
+        clear, gone = [d.max() <= eps for d in depth], [d.min() >= -eps for d in depth]
+        if any(clear) if every else all(clear):
+            left.append(ob)
+            continue
+        if all(gone) if every else any(gone):
+            said["removed"].append(ob.name)
+            bpy.data.objects.remove(ob)
+            touched = True
+            continue
+        bm, how = _welded(ob, eps)
+        for v in bm.verts:
+            for n, d in halves:
+                # A point a rounding away from the cut is on it; left there, it makes slivers no solver closes.
+                if 0 < abs(off := float(n @ np.array(v.co)) - d) <= eps:
+                    v.co -= Vector(n * off)
+        done = None if how == "open" else _subtract(bm, cutter)
+        if done is None:
+            for n, d in halves:
+                bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=n * d, plane_no=n, dist=eps)
+        faced = done is not None and bool(done[1].any())
+        # The faces whose middle the cut removes: all there is to go by where a loose piece goes whole and leaves no cut face.
+        lost = [] if faced else [f for f in bm.faces if (all if every else any)(float(n @ np.array(f.calc_center_median())) > d + eps for n, d in halves)]
+        if not lost and not faced:
+            # A wedge can pass a part by without either of its planes doing so.
+            bm.free()
+            left.append(ob)
+            continue
+        if done is None:
+            bmesh.ops.delete(bm, geom=lost, context='FACES')
+            mesh, faces = _to_mesh(bm, ob.name), None
+        else:
+            bm.free()
+            mesh, faces = done
+        touched = True
+        if not len(mesh.polygons):
+            said["removed"].append(ob.name)
+            bpy.data.objects.remove(ob)
+            continue
+        state = "open" if how == "open" else "failed" if done is None else how
+        if state != "closed":
+            said[state].append(ob.name)
+        body = mesh if faces is None else _some(mesh, ~faces)
+        _shade(body)
+        ob.data, ob.matrix_basis = body, Matrix.Identity(4)
+        left.append(ob)
+        if faced:
+            area = _read(mesh.polygons, "area", 1, np.float32) * faces
+            side = np.argmax(_read(mesh.polygon_normals, "vector", 3, np.float32) @ np.array([n for n, _ in halves]).T, axis=1)
+            said["parts"].append({"name": ob.name, "area": _round(1e6 * float(area.sum()))})
+            for k, (n, _) in enumerate(halves):
+                if (mine := faces & (side == k)).any():
+                    caps.append({"part": ob, "mesh": _some(mesh, mine), "normal": n, "area": float(area[mine].sum())})
+    span = "" if cut["kind"] != "plane" else "; it spans %g to %g mm along %s" % (_round(1000 * low[cut["axis"]]), _round(1000 * high[cut["axis"]]), "xyz"[cut["axis"]])
+    if not touched:
+        raise JobError("the cut %s meets nothing%s, so the pictures would show it as it was%s" % (cut["spec"], " but what --whole keeps" if job["whole"] else " of the model", span))
+    if not left:
+        raise JobError("the cut %s removes the whole model%s" % (cut["spec"], span))
+    # Two parts that run into each other share a stretch of the cut: the smaller one's face is drawn in front, by less than a pixel.
+    for rank, cap in enumerate(sorted(caps, key=lambda c: (-c["area"], c["part"].name))):
+        mesh, n = cap["mesh"], cap["normal"]
+        mesh.transform(Matrix.Translation(Vector(n * size * 5e-6 * min(rank, 100))))
+        mesh.attributes.remove(mesh.attributes[NORMAL])
+        cap["ob"] = bpy.data.objects.new(cap["part"].name + " cut", mesh)
+        bpy.context.scene.collection.objects.link(cap["ob"])
+        cap["ob"].color = (*[c if job["style"] == "silhouette" else c / FACING for c in tints[cap["part"].name]], 1.0)
+    result["cut"] = said
+    bpy.context.view_layer.update()
+    return left, caps
+
+
+def _tree(objects):
+    points, faces, base = [], [], 0
+    for ob in objects:
+        ob.data.calc_loop_triangles()
+        points.append(_points(ob))
+        faces.append(_read(ob.data.loop_triangles, "vertices", 3, np.int32) + base)
+        base += len(points[-1])
+    return BVHTree.FromPolygons(np.concatenate(points).tolist(), np.concatenate(faces).tolist(), all_triangles=True)
+
+
+def _turn(view):
+    # A Blender camera looks down its own -Z with +Y up; tipped up a quarter turn it stands at -Y looking to +Y, the front.
+    return Euler((math.radians(90 - view["elevation"]), 0.0, math.radians(view["azimuth"]))).to_matrix()
+
+
+def _seen(caps, objects, angles, size):
+    """For each view, the share of all cut faces that nothing hides from it, by rays from points spread evenly over them. A face seen nearly edge on counts as hidden."""
+    if not caps:
+        return {name: 0.0 for name in angles}
+    area, tree, out = np.array([c["area"] for c in caps]), _tree(objects), {}
+    spots = [_scatter(c["ob"], max(30, round(600 * c["area"] / area.sum()))) for c in caps]
+    for name, view in angles.items():
+        to = np.array(_turn(view).col[2], dtype=np.float64)
+        out[name] = round(float(sum(a * _unhidden(p, np.repeat(c["normal"][None], len(p), axis=0), to, tree, size).mean() for a, c, (p, _) in zip(area, caps, spots) if len(p)) / area.sum()), 2)
+    return out
+
+
+def _order(baked, axis, sign):
+    """The parts as rows, in the order they come apart along the axis: [[name]].
+
+    Lines along the axis are sent through each pair of parts. Where one begins and ends before the other on most of
+    them, it is in the other's way and goes first: a washer comes before the screw whose head holds it, a disc after the
+    cup it lies in. Two parts no line orders, one closed inside the other for one, go by their middles, and by size at
+    the same middle. Equal parts side by side at one height are one row.
+    """
+    across = [k for k in range(3) if k != axis]
+    low, high = _bounds(baked)
+    tol = 1e-4 * float(np.linalg.norm(high - low))
+    rows = []
+    for ob in baked:
+        p = _points(ob)
+        p[:, axis] *= sign
+        box, tree = (p.min(0), p.max(0)), None
+        for row in rows:
+            if abs(row["low"] - box[0][axis]) <= tol and abs(row["high"] - box[1][axis]) <= tol and all(
+                    any(box[0][k] > b[1][k] or box[1][k] < b[0][k] for k in across) for _, b in row["parts"]):
+                row["parts"].append((ob, box))
+                break
+        else:
+            rows.append({"parts": [(ob, box)], "low": box[0][axis], "high": box[1][axis]})
+    trees, way = {ob.name: _tree([ob]) for ob in baked}, np.zeros(3)
+    way[axis] = sign
+
+    def ends(tree, x, a, b):
+        x = x.copy()
+        x[axis] = sign * a
+        first = tree.ray_cast(Vector(x), Vector(way))[0]
+        if first is None:
+            return None
+        x[axis] = sign * b
+        last = tree.ray_cast(Vector(x), Vector(-way))[0]
+        return None if last is None else (sign * first[axis], sign * last[axis])
+
+    def before(one, two):
+        """Lines on which `one` comes first, less those on which `two` does."""
+        count = 0
+        for ob, a in one["parts"]:
+            for other, b in two["parts"]:
+                lo, hi = np.maximum(a[0], b[0]), np.minimum(a[1], b[1])
+                if any(hi[k] - lo[k] <= tol for k in across):
+                    continue
+                bottom, top = min(a[0][axis], b[0][axis]) - 10 * tol, max(a[1][axis], b[1][axis]) + 10 * tol
+                for i in range(16):
+                    for j in range(16):
+                        x = np.zeros(3)
+                        # Off the even steps, so that no line runs along a wall two parts share.
+                        x[across[0]], x[across[1]] = lo[across[0]] + (hi - lo)[across[0]] * (i + 0.4871) / 16, lo[across[1]] + (hi - lo)[across[1]] * (j + 0.5237) / 16
+                        p = ends(trees[ob.name], x, bottom, top)
+                        q = p and ends(trees[other.name], x, bottom, top)
+                        if q:
+                            count += (p[0] < q[0] - tol and p[1] < q[1] - tol) - (p[0] > q[0] + tol and p[1] > q[1] + tol)
+        return count
+
+    n, first = len(rows), {}
+    for i in range(n):
+        for j in range(i + 1, n):
+            c = before(rows[i], rows[j])
+            if c:
+                first.setdefault(j if c > 0 else i, set()).add(i if c > 0 else j)
+    left, out = list(range(n)), []
+    middle = [round((r["low"] + r["high"]) / 2 / (2 * tol)) for r in rows]
+    size = [round(float(np.prod(r["parts"][0][1][1] - r["parts"][0][1][0])) / tol ** 3, -3) for r in rows]
+    while left:
+        # Hooked round each other, none is free: then the middles alone decide.
+        free = [i for i in left if not first.get(i, set()) & set(left)] or left
+        k = min(free, key=lambda i: (middle[i], -size[i], rows[i]["parts"][0][0].name))
+        left.remove(k)
+        out.append([ob.name for ob, _ in rows[k]["parts"]])
+    return out
+
+
+# How far a view has to be off the axis, as a sine, before it is asked to show the parts apart: 45 degrees.
+OFF_AXIS = 0.7
+
+
+def _explode(job, result, order, parts, caps, size):
+    """Move each row along the axis by one gap, the smallest at which no drawn view that is off the axis shows a part over the next."""
+    axis, sign, factor = (job["explode"][k] for k in ("axis", "sign", "factor"))
+    way = np.zeros(3)
+    way[axis] = sign
+    things = [[*[o for o in parts if o.name in row], *[c["ob"] for c in caps if c["part"].name in row]] for row in order]
+    clouds = [np.concatenate([_points(o) for o in row]) for row in things]
+    ends, gap, clear, along = [((c @ way).min(), (c @ way).max()) for c in clouds], 0.03 * size, 0.03 * size, []
+    for v in job["views"]:
+        back = np.array(_turn(v).col[2], dtype=np.float64)
+        flat = way - (way @ back) * back
+        length = float(np.linalg.norm(flat))
+        if length < OFF_AXIS:
+            along.append(v["name"])
+            continue
+        spans = [((c @ flat / length).min(), (c @ flat / length).max()) for c in clouds]
+        for i in range(len(clouds) - 1):
+            gap = max(gap, (spans[i][1] - spans[i + 1][0] + clear) / length - ends[i][1] + ends[i + 1][0])
+    gap *= factor
+    said, top = [], None
+    for row, objects, (a, b) in zip(order, things, ends):
+        move = 0.0 if top is None else top + gap - a
+        top = b + move
+        for ob in objects:
+            ob.matrix_basis = Matrix.Translation(Vector(way * move)) @ ob.matrix_basis
+        said.append({"parts": row, "moved": _round(1000 * move)})
+    bpy.context.view_layer.update()
+    result["explode"] = {"gap": _round(1000 * gap), "order": said, "along": along}
+
+
+def _open_up(job, result, baked):
+    """Cut, then spread, as the job asks. Returns (the parts left, the cut faces as (object, the way it faces, its part))."""
+    cut, explode, caps = job.get("cut"), job.get("explode"), []
+    low, high = _bounds(baked)
+    size = float(np.linalg.norm(high - low))
+    _free(baked)
+    order = _order(baked, explode["axis"], explode["sign"]) if explode else None
+    if order and len(order) < 2:
+        raise JobError("there is nothing to spread along %s: the file holds %s" % (explode["spec"][1], "one part (an STL is always one)" if len(baked) < 2 else "%d equal parts, all at one height" % len(baked)))
+    if cut:
+        tints = {o.name: _cut_tint(tuple(o.color)[:3], job["style"]) for o in baked}
+        baked, caps = _cut(job, result, baked, tints)
+        faced = {c["part"].name for c in caps}
+        if "colours" in result:
+            result["colours"] = [{**c, **({"cut": _hex(tints[c["part"]])} if c["part"] in faced else {})} for c in result["colours"] if c["part"] not in result["cut"]["removed"]]
+    if explode:
+        left = {o.name for o in baked}
+        order = [[name for name in row if name in left] for row in order]
+        _explode(job, result, [row for row in order if row], baked, caps, size)
+    if cut:
+        result["cut"]["seen"] = _seen(caps, [*baked, *[c["ob"] for c in caps]], job["angles"], size)
+    return baked, [(c["ob"], c["normal"], c["part"].name) for c in caps]
 
 
 def _job_capture(job, result):
@@ -712,9 +1211,25 @@ def _job_capture(job, result):
     baked = _bake(result["warnings"])
     if not baked:
         raise JobError(NOTHING)
-    low, high = _bounds(baked)
+    if job.get("only"):
+        names = [o.name for o in baked]
+        unknown = [n for n in job["only"] if n not in names]
+        if unknown:
+            raise JobError("--only names %s, and there is no such part; there is %s" % (", ".join(unknown), ", ".join(names[:20]) + (" and %d more" % (len(names) - 20) if len(names) > 20 else "")))
+        keep = [o for o in baked if o.name in job["only"]]
+        _free(keep)
+        bpy.data.batch_remove([o for o in baked if o.name not in job["only"]])
+        baked = keep
+    # Colours go on before a cut takes parts away, so a part has the same one in every picture of the model.
     _studio(job, baked)
-    scene, cloud, middle = bpy.context.scene, np.concatenate([_points(o) for o in baked]), (low + high) / 2
+    if job["style"] == "parts":
+        result["colours"] = [{"part": o.name, "hex": _hex([c * FACING for c in PARTS[i % len(PARTS)]]), "colour": WORDS[i % len(PARTS)]} for i, o in enumerate(baked)]
+    faces = []
+    if job.get("cut") or job.get("explode"):
+        baked, faces = _open_up(job, result, baked)
+    drawn = [*baked, *[ob for ob, *_ in faces]]
+    low, high = _bounds(drawn)
+    scene, cloud, middle = bpy.context.scene, np.concatenate([_points(o) for o in drawn]), (low + high) / 2
     width, height = job["size"]
     radius = float(np.linalg.norm(high - low)) / 2 or 1.0
     data = bpy.data.cameras.new("mdl camera")
@@ -724,27 +1239,32 @@ def _job_capture(job, result):
     data.type, data.sensor_fit = 'ORTHO', 'HORIZONTAL'
     views = []
     for v in job["views"]:
-        # A Blender camera looks down its own -Z with +Y up; tipped up a quarter turn it stands at -Y looking to +Y, the front.
-        turn = Euler((math.radians(90 - v["elevation"]), 0.0, math.radians(v["azimuth"]))).to_matrix()
+        turn = _turn(v)
         flat = (cloud - middle) @ np.array(turn, dtype=np.float64)
         a, b = flat.min(0), flat.max(0)
         # The frame is fitted to this view's own outline, off the points themselves, with a margin for the outline and the wires.
         views.append((v, turn, (a + b) / 2, max(b[0] - a[0], (b[1] - a[1]) * width / height, radius * 1e-3) * 1.12))
     if job["style"] == "wire":
         _wires(baked, 1.6 * min(s for *_, s in views) / width)
-    result["pictures"] = []
+    result["pictures"], seen = [], Seen(baked, faces, 2 * radius) if "colours" in result else None
     for v, turn, centre, scale in views:
         data.ortho_scale = scale
         data.clip_start, data.clip_end = radius * 0.5, radius * 5.5
         cam.matrix_world = Matrix.Translation(Vector(middle) + turn @ Vector((centre[0], centre[1], radius * 3))) @ turn.to_4x4()
+        _light(faces, turn)
         path = v["path"]
         scene.render.filepath = path
         bpy.ops.render.render(write_still=True)
         if not os.path.isfile(path):
             raise JobError("Blender wrote no picture for %s" % v["name"])
         if width * height <= 4096 * 4096:
-            _border(path, job["size"], v["name"])
+            px = _border(path, job["size"], v["name"])
+            if seen:
+                seen.read(px, turn, np.array(middle) + np.array(turn, dtype=np.float64) @ [centre[0], centre[1], 0], scale)
         result["pictures"].append({"view": v["name"], "path": path})
+    for c in result.get("colours", []):
+        # As drawn, where a picture shows the part; else about what it would have been.
+        c.update({key: seen.hex(c["part"], key) or c[key] for key in ("hex", "cut") if key in c})
 
 
 JOBS = {"run": _job_run, "stats": _job_stats, "export": _job_export, "capture": _job_capture}

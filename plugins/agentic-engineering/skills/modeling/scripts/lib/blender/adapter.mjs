@@ -15,6 +15,26 @@ const INPUT_FLAGS = {
   "input-unit": { type: "string", value: "UNIT", help: "what one unit in an STL or OBJ --input is: mm (default), cm, m, in, ft" },
   "input-up": { type: "string", value: "AXIS", help: "which way is up in an STL or OBJ --input: +Z (default), +Y, ..." },
 };
+const CAPTURE_FLAGS = {
+  style: { type: "string", value: "STYLE", default: "clay", help: "clay (default), parts (a colour each; the result's facts.colours says which is whose), wire (every edge drawn), silhouette (black on white)" },
+  only: { type: "string", value: "NAME,NAME", help: "draw these parts and no others, as when a housing hides a joint" },
+  cut: { type: "string", value: "SPEC", help: `take material away to show the inside, in mm with Z up; each cut face is closed flat and drawn
+                         pale in its part's colour (in clay: orange). A cut picture is named <view>.cut.png.
+                         x=12.5        removes what is above x = 12.5; x=12.5:below removes the other side. Also y=, z=
+                         wedge:z:0:90  removes the wedge around the Z axis from the first angle to the second, turning
+                         counter-clockwise as seen from +Z; it may pass 180. wedge:z@10,-5:0:90 turns about the line
+                         through x = 10, y = -5 (the other two coordinates, in x, y, z order).
+                         0 is +X about z, +Y about x, +Z about y. About z the 'front' camera stands at -90, 'right' at 0.
+                         The result's facts.cut has each cut area and which views look into the cut` },
+  whole: { type: "string", value: "NAME,NAME", help: "parts --cut leaves uncut, such as a bolt" },
+  explode: { type: "string", value: "AXIS[:FACTOR]", help: `spread the parts along +X, -X, +Y, -Y, +Z or -Z in the order they come apart, with one even gap, wide enough
+                         that neighbours do not cover each other in a drawn view, but for views that look nearly along the
+                         axis. FACTOR (1 unless said) scales the gap. A part that is in another's way along the axis goes
+                         before it; else their middles decide, so a part shut inside another comes out on the side it is
+                         nearer to, and from the very middle on the side the sign names. Equal parts side by side move as
+                         one, and the first part stays where it is. With --cut, the parts are cut first, in place.
+                         The result's facts.explode has the order` },
+};
 /** STL has no unit, and a slicer takes it for millimetres with Z up; the OBJ is written the same way so that both read alike. */
 const FORMATS = { glb: { unit: "m", up: "+Y" }, stl: { unit: "mm", up: "+Z" }, obj: { unit: "mm", up: "+Z" } };
 
@@ -27,6 +47,58 @@ export function inputOf({ input, flags }) {
   if (said && !BARE.includes(ext)) throw new MdlError(`a ${ext} file says itself what its unit and up axis are; --input-unit and --input-up are for STL and OBJ`);
   if (!UPS.includes(up)) throw new MdlError(`--input-up is '${up}'; use one of ${UPS.join(", ")}`);
   return { path: input, metres: mmPer(unit, "--input-unit") / 1000, up };
+}
+
+const NUM = "(-?(?:\\d+(?:\\.\\d+)?|\\.\\d+))", AXES = "xyz";
+const PLANE = new RegExp(`^([xyz])=${NUM}(?::(above|below))?$`, "i"), WEDGE = new RegExp(`^wedge:([xyz])(?:@${NUM},${NUM})?:${NUM}:${NUM}$`, "i");
+const axisOf = (letter) => AXES.indexOf(letter.toLowerCase());
+
+/**
+ * --cut as the job takes it, lengths in metres. No sign, "<" or bracket starts or breaks it: PowerShell splits a word
+ * such as -x=12.5 at its point, and both shells take "<" for a file.
+ */
+export function cutOf(spec) {
+  const plane = PLANE.exec(spec), wedge = WEDGE.exec(spec);
+  if (plane) return { spec, kind: "plane", axis: axisOf(plane[1]), at: Number(plane[2]) / 1000, below: plane[3]?.toLowerCase() === "below" };
+  if (!wedge) throw new MdlError(`--cut is '${spec}'; it takes x=0 (removes what is above x = 0 mm), x=0:below, wedge:z:0:90 or wedge:z@10,5:0:90 (removes from the first angle to the second), with x, y or z`);
+  const [from, to] = [Number(wedge[4]), Number(wedge[5])], sweep = (((to - from) % 360) + 360) % 360;
+  if (!sweep) throw new MdlError(`--cut is '${spec}', whose two angles are the same direction, so there is no wedge between them`);
+  return { spec, kind: "wedge", axis: axisOf(wedge[1]), through: [wedge[2], wedge[3]].map((v) => Number(v ?? 0) / 1000), from, sweep };
+}
+
+/** --explode as the job takes it. */
+export function explodeOf(spec) {
+  const m = new RegExp(`^([+-]?)([xyz])(?::${NUM})?$`, "i").exec(spec), factor = Number(m?.[3] ?? 1);
+  if (!m || !(factor > 0)) throw new MdlError(`--explode is '${spec}'; it takes +X, -X, +Y, -Y, +Z or -Z, and :FACTOR above 0 after it, such as +Z:1.5`);
+  return { spec: `${m[1] || "+"}${m[2].toUpperCase()}`, axis: axisOf(m[2]), sign: m[1] === "-" ? -1 : 1, factor };
+}
+
+/** The share of a cut's faces a view has to see to count as looking into it. */
+const LOOKS = 0.25;
+
+/** What the pictures hold beside the shapes, as { facts, warnings }: the cut, the order of an explode, the colour list. */
+export function pictureFacts({ cut, explode, colours }, { views, flags }) {
+  const facts = {}, warnings = [];
+  if (cut) {
+    const uncapped = [...cut.open, ...cut.failed], looks = (names) => names.filter((v) => cut.seen[v] >= LOOKS), looksInto = looks(views), better = looks(Object.keys(cut.seen));
+    facts.cut = { spec: flags.cut, parts: cut.parts, whole: cut.whole, removed: cut.removed, uncapped, views: Object.fromEntries(views.map((v) => [v, cut.seen[v]])), looksInto };
+    for (const name of cut.open) warnings.push(`${name} is open (an edge without a face on both sides), so its cut is left without a cut face and shows the inside of its skin; it is not hollow because it looks so`);
+    for (const name of cut.failed) warnings.push(`Blender could not close the cut through ${name}, so it is left without a cut face; check its mesh with stats, or move the cut a little`);
+    for (const name of cut.turned) warnings.push(`${name} had faces that disagree about which side is out; they were turned outwards for the cut, so a closed hollow inside it would show as solid`);
+    if (cut.removed.length) warnings.push(`not drawn, since the cut removes all of it: ${cut.removed.join(", ")}; --whole keeps a part`);
+    if (cut.parts.length && !looksInto.length) warnings.push(`none of the drawn views looks into the cut${better.length ? `; --views ${better.join(",")} ${better.length > 1 ? "do" : "does"}` : ", and no named view does: other parts or the cut's own walls hide it"}`);
+  }
+  if (explode) {
+    const { spec } = explodeOf(flags.explode), { along } = explode;
+    facts.explode = { axis: spec, gap: explode.gap, order: explode.order };
+    if (along.length) warnings.push(`${and(along)} ${along.length > 1 ? "look" : "looks"} nearly along ${spec[1]}, so the parts still cover each other there`);
+  }
+  if (colours) {
+    const by = Map.groupBy(colours, (c) => c.colour), shared = [...by.values()].filter((l) => l.length > 1);
+    facts.colours = colours.map((c) => (by.get(c.colour).length > 1 ? { ...c, sharedWith: by.get(c.colour).filter((o) => o !== c).map((o) => o.part) } : c));
+    if (shared.length) warnings.push(`there are more parts than colours, so ${shared.map((l) => `${and(l.map((c) => c.part))} are ${l.length > 2 ? "all" : "both"} ${l[0].colour}`).join("; ")}`);
+  }
+  return { facts, warnings };
 }
 
 /** A path this verb will write, cleared of an earlier run's file. The input is never one: it would be lost. */
@@ -152,17 +224,24 @@ export function makeAdapter(deps = {}) {
       },
       capture: {
         input: "required",
-        flags: { ...INPUT_FLAGS, style: { type: "string", value: "STYLE", default: "clay", help: "clay (default), parts (a colour each), wire (every edge drawn), silhouette (black on white)" } },
+        flags: { ...INPUT_FLAGS, ...CAPTURE_FLAGS },
         call: async (ctx) => {
-          const { style } = ctx.flags;
+          const { style } = ctx.flags, cut = ctx.flags.cut === undefined ? null : cutOf(ctx.flags.cut), explode = ctx.flags.explode === undefined ? null : explodeOf(ctx.flags.explode);
+          const [whole, only] = [ctx.flags.whole, ctx.flags.only].map((names) => [...new Set((names ?? "").split(",").map((s) => s.trim()).filter(Boolean))]);
           if (!STYLES.includes(style)) throw new MdlError(`--style is '${style}'; use one of ${STYLES.join(", ")}`);
-          // The plain name is clay's, so that the four styles can share one folder.
+          if (ctx.flags.whole !== undefined && !cut) throw new MdlError("--whole says what --cut leaves, and there is no --cut");
+          if (ctx.flags.whole !== undefined && !whole.length) throw new MdlError("--whole names no part");
+          if (ctx.flags.only !== undefined && !only.length) throw new MdlError("--only names no part");
+          // The plain name is clay's, so that the four styles, cut and exploded or not, can share one folder.
+          const kind = `${style === "clay" ? "" : `.${style}`}${cut ? ".cut" : ""}${explode ? ".exploded" : ""}`;
           let views;
           const { ret, result } = start(ctx, "capture", () => ({
-            views: (views = ctx.views.map((name) => ({ name, ...VIEWS[name], path: target(ctx, `${name}${style === "clay" ? "" : `.${style}`}.png`) }))), size: ctx.size, style,
+            views: (views = ctx.views.map((name) => ({ name, ...VIEWS[name], path: target(ctx, `${name}${kind}.png`) }))), size: ctx.size, style,
+            ...(cut ? { cut, whole, angles: VIEWS } : {}), ...(explode ? { explode } : {}), ...(only.length ? { only } : {}),
           }));
           if (!ret.ran) { for (const v of views) fs.rmSync(v.path, { force: true }); return ret; }
-          return { ...ret, files: result.pictures.map((p) => ({ path: p.path, unit: null, up: null, role: "picture", view: p.view })) };
+          const { facts, warnings } = pictureFacts(result, ctx);
+          return { ...ret, facts, warnings: [...ret.warnings, ...warnings], files: result.pictures.map((p) => ({ path: p.path, unit: null, up: null, role: "picture", view: p.view })) };
         },
       },
     },

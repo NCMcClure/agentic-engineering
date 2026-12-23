@@ -1,8 +1,9 @@
 // skills/modeling/scripts/lib/blender: the adapter over a stand-in for
-// Blender. No Blender is started here (CI has none), so what is proved is what
+// Blender. CI has none, so down to "in Blender itself" what is proved is what
 // Node does: the arguments, the files it clears and keeps, and that nothing but
-// this job's own finished result is ever a pass. What the Python does was
-// measured by real runs, not here.
+// this job's own finished result is ever a pass. The tests under that line
+// start the real program and are skipped where there is none; the rest of what
+// the Python does was measured by real runs, not here.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,9 +12,11 @@ import { REPO, tempDir } from "./helpers.mjs";
 
 const AREA = path.join(REPO, "plugins", "agentic-engineering", "skills", "modeling", "scripts");
 const load = (rel) => import(new URL(`../../../plugins/agentic-engineering/skills/modeling/scripts/${rel}`, import.meta.url).href);
-const { inputOf, intersectionRow, makeAdapter, readBack } = await load("lib/blender/adapter.mjs");
+const { adapter: real, cutOf, explodeOf, inputOf, intersectionRow, makeAdapter, readBack } = await load("lib/blender/adapter.mjs");
 const { checkRow, validateAdapter, validateReturn, VIEWS } = await load("lib/core/contract.mjs");
 const { writeGlb, writeStl } = await load("lib/core/meshes.mjs");
+const { findBlender } = await load("lib/blender/launch.mjs");
+const { sha256 } = await load("lib/core/result.mjs");
 
 /** A 100 x 60 x 40 mm wedge standing on the origin, in metres and Z up, and the box Blender would report for it. */
 const WEDGE = { positions: [0, 0, 0, 0.1, 0, 0, 0, 0.06, 0, 0, 0, 0.04], indices: [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3] };
@@ -247,4 +250,216 @@ test("capture passes each view's own angles, names a picture by view and style, 
   const bad = world(t, (j) => ({ ...draw(j), ok: false, error: "the model runs off the edge of the right picture" }));
   const lost = await bad.call("capture", { ...ctx, flags: { style: "clay" } });
   assert.deepEqual([lost.ran, lost.files, fs.readdirSync(bad.out)], [false, [], []]);
+});
+
+// ---- cut, explode and the colour list ------------------------------------------------------------
+
+test("a cut is one plane with a side, or a wedge between two angles, in millimetres", () => {
+  assert.deepEqual(cutOf("x=0"), { spec: "x=0", kind: "plane", axis: 0, at: 0, below: false });
+  assert.deepEqual(cutOf("Y=12.5:below"), { spec: "Y=12.5:below", kind: "plane", axis: 1, at: 0.0125, below: true });
+  assert.deepEqual(cutOf("z=-3:above"), { spec: "z=-3:above", kind: "plane", axis: 2, at: -0.003, below: false });
+  assert.deepEqual(cutOf("wedge:z:0:90"), { spec: "wedge:z:0:90", kind: "wedge", axis: 2, through: [0, 0], from: 0, sweep: 90 });
+  assert.deepEqual(cutOf("wedge:z@10,-5:-37:90"), { spec: "wedge:z@10,-5:-37:90", kind: "wedge", axis: 2, through: [0.01, -0.005], from: -37, sweep: 127 });
+  assert.equal(cutOf("wedge:x:90:0").sweep, 270, "counted on from the first angle, past 180");
+  assert.equal(cutOf("wedge:x:350:10").sweep, 20);
+  for (const bad of ["", "x", "x=", "w=3", "x=3:left", "x=1e3", "-x=0", "x=0,y=0", "wedge:z", "wedge:z:0", "wedge:z@3:0:90", "wedge:q:0:90"]) assert.throws(() => cutOf(bad), /--cut is '.*'; it takes x=0/, bad);
+  for (const same of ["wedge:z:0:0", "wedge:z:0:360", "wedge:z:-90:270"]) assert.throws(() => cutOf(same), /the same direction/, same);
+});
+
+test("an explode is a signed axis and how far apart, 1 unless said", () => {
+  assert.deepEqual(explodeOf("+X"), { spec: "+X", axis: 0, sign: 1, factor: 1 });
+  assert.deepEqual(explodeOf("-z:1.5"), { spec: "-Z", axis: 2, sign: -1, factor: 1.5 });
+  assert.deepEqual(explodeOf("y"), { spec: "+Y", axis: 1, sign: 1, factor: 1 });
+  for (const bad of ["", "+W", "Z:", "Z:0", "Z:-1", "Z:a", "Z:2:3"]) assert.throws(() => explodeOf(bad), /--explode is '.*'; it takes \+X/, bad);
+});
+
+/** What the Python answers to a capture; `more` is what a cut, an explode or a style adds. */
+const drawn = (more = {}) => (job) => { for (const v of job.views) fs.writeFileSync(v.path, "png"); return { pictures: job.views.map((v) => ({ view: v.name, path: v.path })), ...more }; };
+const CUT = { parts: [{ name: "Tube", area: 12.5 }], whole: [], removed: [], open: [], failed: [], turned: [], seen: { front: 0, right: 0.9, left: 0, top: 0.1 } };
+
+test("a cut and an explode are sent to the job, and name the pictures after the style", async (t) => {
+  const EXPLODE = { gap: 10, order: [{ parts: ["Tube"], moved: 0 }], along: [] }, w = world(t, (job) => drawn({ ...(job.cut && { cut: CUT }), ...(job.explode && { explode: EXPLODE }) })(job)), ctx = { input: w.put("a.glb"), views: ["front", "right"], size: [64, 48] };
+  const names = async (flags) => (await w.call("capture", { ...ctx, flags: { style: "clay", ...flags } })).files.map((f) => path.basename(f.path))[0];
+  assert.equal(await names({}), "front.png");
+  assert.equal("cut" in w.calls[0].job || "explode" in w.calls[0].job, false, "the plain picture's job says nothing new");
+  assert.equal(await names({ cut: "x=0", whole: "Bolt, Nut,Bolt" }), "front.cut.png");
+  assert.deepEqual([w.calls[1].job.cut, w.calls[1].job.whole], [cutOf("x=0"), ["Bolt", "Nut"]]);
+  assert.deepEqual(Object.keys(w.calls[1].job.angles), Object.keys(VIEWS), "every view's angles, so that a better one can be named");
+  assert.equal(await names({ explode: "+Z" }), "front.exploded.png");
+  assert.equal(await names({ style: "parts", cut: "x=0", explode: "+Z" }), "front.parts.cut.exploded.png");
+  assert.equal(fs.readdirSync(w.out).length, 8, "none took another's name");
+});
+
+test("a bad cut, explode or whole is refused before Blender starts or a picture is cleared", async (t) => {
+  const w = world(t, drawn()), ctx = { input: w.put("a.glb"), views: ["front"], size: [64, 48] };
+  fs.writeFileSync(path.join(w.out, "front.cut.png"), "kept");
+  const no = (flags, match) => refuses(w.call("capture", { ...ctx, flags: { style: "clay", ...flags } }), match);
+  await no({ cut: "x" }, /--cut is 'x'/);
+  await no({ explode: "up" }, /--explode is 'up'/);
+  await no({ whole: "Bolt" }, /--whole says what --cut leaves, and there is no --cut/);
+  await no({ cut: "x=0", whole: " , " }, /--whole names no part/);
+  await no({ only: "," }, /--only names no part/);
+  assert.deepEqual([w.calls.length, fs.readFileSync(path.join(w.out, "front.cut.png"), "utf8")], [0, "kept"]);
+});
+
+test("a cut's facts say its area by part and which drawn views look into it; what it could not do is a warning by name", async (t) => {
+  const shoot = async (cut, views = ["front", "right"]) => { const w = world(t, drawn({ cut: { ...CUT, ...cut } })); return w.call("capture", { input: w.put("a.glb"), views, size: [64, 48], flags: { style: "clay", cut: "x=0" } }); };
+  const got = await shoot({});
+  assert.deepEqual(got.facts.cut, { spec: "x=0", parts: [{ name: "Tube", area: 12.5 }], whole: [], removed: [], uncapped: [], views: { front: 0, right: 0.9 }, looksInto: ["right"] });
+  assert.deepEqual(got.warnings, []);
+  assert.deepEqual((await shoot({}, ["front", "left"])).warnings, ["none of the drawn views looks into the cut; --views right does"]);
+  assert.deepEqual((await shoot({ seen: { front: 0, right: 0 } })).warnings, ["none of the drawn views looks into the cut, and no named view does: other parts or the cut's own walls hide it"]);
+  const bad = await shoot({ parts: [], open: ["Shell"], failed: ["Knot"], turned: ["Lid"], removed: ["Pin", "Cap"] });
+  assert.deepEqual(bad.facts.cut.uncapped, ["Shell", "Knot"]);
+  assert.deepEqual(bad.warnings, [
+    "Shell is open (an edge without a face on both sides), so its cut is left without a cut face and shows the inside of its skin; it is not hollow because it looks so",
+    "Blender could not close the cut through Knot, so it is left without a cut face; check its mesh with stats, or move the cut a little",
+    "Lid had faces that disagree about which side is out; they were turned outwards for the cut, so a closed hollow inside it would show as solid",
+    "not drawn, since the cut removes all of it: Pin, Cap; --whole keeps a part",
+  ], "with nothing capped there is no cut face to look for");
+});
+
+test("an explode's facts give the order and the way each went, and name the drawn views that look along it", async (t) => {
+  const explode = { gap: 12, order: [{ parts: ["Base"], moved: 0 }, { parts: ["Bolt 1", "Bolt 2"], moved: 30 }], along: ["oblique-2"] }, w = world(t, drawn({ explode }));
+  const got = await w.call("capture", { input: w.put("a.glb"), views: ["front", "oblique-2"], size: [64, 48], flags: { style: "clay", explode: "x" } });
+  assert.deepEqual(got.facts.explode, { axis: "+X", gap: 12, order: explode.order });
+  assert.deepEqual(got.warnings, ["oblique-2 looks nearly along X, so the parts still cover each other there"]);
+});
+
+test("--style parts lists each part's colour, and says which parts share one", async (t) => {
+  const colours = ["A", "B", "C"].map((part, i) => ({ part, hex: i === 1 ? "#0000ff" : "#ff0000", colour: i === 1 ? "blue" : "red" })), w = world(t, drawn({ colours }));
+  const got = await w.call("capture", { input: w.put("a.glb"), views: ["front"], size: [64, 48], flags: { style: "parts" } });
+  assert.deepEqual(got.facts.colours, [{ ...colours[0], sharedWith: ["C"] }, colours[1], { ...colours[2], sharedWith: ["A"] }]);
+  assert.deepEqual(got.warnings, ["there are more parts than colours, so A and C are both red"]);
+});
+
+// ---- in Blender itself --------------------------------------------------------------------------
+
+const HERE = findBlender(), inBlender = (name, fn) => test(`Blender: ${name}`, { skip: HERE.why ? "needs Blender 5" : false }, fn);
+/** An outline of [radius, z] points in mm turned about the line through `at`, `n` steps round, as a part in mm, Z up. */
+const turned = (name, outline, at = [0, 0], n = 32) => {
+  const positions = [], indices = [], m = outline.length;
+  for (const [r, z] of outline) for (let k = 0; k < n; k++) positions.push(at[0] + r * Math.cos((2 * Math.PI * k) / n), at[1] + r * Math.sin((2 * Math.PI * k) / n), z);
+  for (let i = 0; i < m; i++) for (let k = 0; k < n; k++) {
+    const [a, b, c, d] = [i * n + k, i * n + ((k + 1) % n), ((i + 1) % m) * n + ((k + 1) % n), ((i + 1) % m) * n + k];
+    if (outline[i][0]) indices.push(a, b, c);
+    if (outline[(i + 1) % m][0]) indices.push(a, c, d);
+  }
+  return { name, positions, indices };
+};
+const rod = (name, r, low, high, at, n) => turned(name, [[0, low], [r, low], [r, high], [0, high]], at, n);
+const pipe = (name, r, R, low, high) => turned(name, [[r, low], [R, low], [R, high], [r, high]]);
+/** A box from `a` to `b`; `out` false turns its faces inwards, `open` leaves its top off. */
+const box = (a, b, { out = true, open = false } = {}) => {
+  const p = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]]);
+  const quads = [[0, 2, 3, 1], [0, 1, 5, 4], [1, 3, 7, 5], [3, 2, 6, 7], [2, 0, 4, 6], ...(open ? [] : [[4, 5, 7, 6]])];
+  return { positions: p, indices: quads.flatMap(([w, x, y, z]) => (out ? [w, x, y, w, y, z] : [w, y, x, w, z, y])) };
+};
+const joined = (name, ...boxes) => ({ name, positions: boxes.flatMap((b) => b.positions), indices: boxes.flatMap((b, i) => b.indices.map((v) => v + 8 * i)) });
+/** Capture the parts for real; the input's bytes are held to be the same afterwards. */
+async function shoot(t, parts, flags, { views = ["oblique-1"], file } = {}) {
+  const dir = tempDir(t, "mdl-real-"), out = path.join(dir, "out"), input = file ?? path.join(dir, "in.glb");
+  fs.mkdirSync(out);
+  if (!file) fs.writeFileSync(input, writeGlb(parts, { unit: "mm", up: "+Z" }));
+  const before = sha256(fs.readFileSync(input));
+  const got = validateReturn("capture", await real.verbs.capture.call({ verb: "capture", timeoutMs: 120000, input, outDir: out, views, size: [96, 96], flags: { style: "clay", ...flags } }), "Blender");
+  assert.equal(sha256(fs.readFileSync(input)), before, "the input is as it was");
+  return { ...got, out };
+}
+const near = (value, want) => assert.ok(Math.abs(value - want) <= 1e-3 * want, `${value} is not ${want}`);
+const areas = (got) => Object.fromEntries(got.facts.cut.parts.map((p) => [p.name, p.area]));
+
+inBlender("a tube cut across is a ring, its bolt has a face of its own or is left whole, and a closed hollow stays open", async (t) => {
+  const parts = [pipe("Tube", 10, 20, 0, 30), rod("Bolt", 5, -5, 35), joined("Hollow", box([40, 0, 0], [60, 20, 20]), box([45, 5, 5], [55, 15, 15], { out: false }))];
+  const disc = (r) => 16 * Math.sin(Math.PI / 16) * r * r;
+  const cut = await shoot(t, parts, { cut: "z=10" }, { views: ["top", "bottom"] });
+  assert.equal(cut.ran, true, cut.error);
+  near(areas(cut).Tube, disc(20) - disc(10));
+  near(areas(cut).Bolt, disc(5));
+  near(areas(cut).Hollow, 300);
+  assert.deepEqual([cut.facts.cut.looksInto, cut.facts.cut.views, cut.warnings], [["top"], { top: 1, bottom: 0 }, []]);
+  const whole = await shoot(t, parts, { cut: "x=0:below", whole: "Bolt" }, { views: ["left"] });
+  near(areas(whole).Tube, 600);
+  assert.deepEqual([Object.keys(areas(whole)), whole.facts.cut.whole, whole.warnings], [["Tube"], ["Bolt"], []]);
+  const alone = await shoot(t, parts, { cut: "x=0:below", only: "Tube", style: "parts" }, { views: ["left"] });
+  near(areas(alone).Tube, 600);
+  assert.deepEqual(alone.facts.colours.map((c) => c.part), ["Tube"], "--only leaves the rest out of the picture and the list");
+  assert.match((await shoot(t, parts, { only: "Tub" })).error, /--only names Tub, and there is no such part; there is Bolt, Hollow, Tube/);
+  const nobody = await shoot(t, parts, { cut: "x=0", whole: "Bolt,Screw" });
+  assert.deepEqual([nobody.ran, nobody.files], [false, []]);
+  assert.match(nobody.error, /--whole names Screw, and there is no such part; there is Bolt, Hollow, Tube/);
+});
+
+inBlender("a wedge removes the quarter between its angles and not a mirror of it, about each axis, past 180 and off the middle", async (t) => {
+  // One cube in each octant, named by its signs in x, y, z.
+  const signs = [1, -1], cubes = signs.flatMap((x) => signs.flatMap((y) => signs.map((z) => ({ name: [x, y, z].map((s) => (s > 0 ? "p" : "n")).join(""), ...box([x, y, z].map((s) => 20 * s - 5), [x, y, z].map((s) => 20 * s + 5)) }))));
+  const gone = async (cut) => (await shoot(t, cubes, { cut })).facts.cut.removed.sort();
+  assert.deepEqual(await gone("wedge:x:0:90"), ["npp", "ppp"]);
+  assert.deepEqual(await gone("wedge:y:0:90"), ["pnp", "ppp"]);
+  assert.deepEqual(await gone("wedge:z:-90:180"), ["npn", "npp", "pnn", "pnp", "ppn", "ppp"]);
+  const off = await shoot(t, [{ name: "Block", ...box([0, 0, 0], [40, 30, 10]) }], { cut: "wedge:z@10,5:0:90" });
+  near(areas(off).Block, 30 * 10 + 25 * 10);
+  const thin = await shoot(t, [{ name: "Block", ...box([-20, -20, 0], [20, 20, 10]) }], { cut: "wedge:z:-80:-60" });
+  near(areas(thin).Block, (10 * 20) / Math.cos(Math.PI / 18) + (10 * 20) / Math.cos(Math.PI / 6));
+});
+
+inBlender("an open mesh is cut, left without a cut face, and named; a cut that meets nothing or everything is an error", async (t) => {
+  const parts = [{ name: "Tray", ...box([-10, -10, 0], [10, 10, 5], { open: true }) }, rod("Rod", 3, 6, 20)];
+  const got = await shoot(t, parts, { cut: "x=0", style: "wire" });
+  assert.deepEqual([got.ran, Object.keys(areas(got)), got.facts.cut.uncapped], [true, ["Rod"], ["Tray"]]);
+  assert.match(got.warnings.join("\n"), /Tray is open/);
+  const miss = await shoot(t, parts, { cut: "x=50" }), all = await shoot(t, parts, { cut: "x=-50" });
+  assert.deepEqual([miss.ran, all.ran], [false, false]);
+  assert.match(miss.error, /x=50 meets nothing of the model.*-10 to 10 mm along x/);
+  assert.match(all.error, /x=-50 removes the whole model.*-10 to 10 mm along x/);
+  const pair = await shoot(t, [joined("Pair", box([5, 0, 0], [15, 10, 10]), box([-15, 0, 0], [-5, 10, 10]))], { cut: "x=0" });
+  assert.deepEqual([pair.ran, pair.facts.cut?.parts, pair.facts.cut?.removed], [true, [], []], "a loose piece can go whole, with no cut face to tell of it");
+});
+
+inBlender("an explode puts the parts in the order they come apart, apart in every view and with one gap; ten parts share eight colours", async (t) => {
+  // A cup, a disc in it lower than its rim, a lid held by two equal screws with a washer each, a pin shut in the middle of the lid, a nut below.
+  const parts = [turned("Cup", [[0, 0], [30, 0], [30, 40], [20, 40], [20, 10], [0, 10]]), rod("Disc", 19, 10, 30), rod("Lid", 30, 40, 50), rod("Pin", 2, 44, 46), rod("Foot", 5, -10, 0),
+    ...[25, -25].flatMap((x, i) => [turned(`Washer ${i}`, [[2, 50], [5, 50], [5, 51], [2, 51]], [x, 0]), turned(`Screw ${i}`, [[0, 30], [2, 30], [2, 51], [4, 51], [4, 55], [0, 55]], [x, 0])]), rod("Cap", 8, 60, 70)];
+  const got = await shoot(t, parts, { explode: "+Z", style: "parts" }, { views: ["oblique-1", "oblique-5"] }), { gap, order } = got.facts.explode;
+  assert.deepEqual(order.map((r) => r.parts), [["Foot"], ["Cup"], ["Disc"], ["Lid"], ["Pin"], ["Washer 0", "Washer 1"], ["Screw 0", "Screw 1"], ["Cap"]]);
+  const span = Object.fromEntries(parts.map((p) => { const z = p.positions.filter((_, i) => i % 3 === 2); return [p.name, [Math.min(...z), Math.max(...z)]]; }));
+  for (let i = 1; i < order.length; i++) near(span[order[i].parts[0]][0] + order[i].moved - span[order[i - 1].parts[0]][1] - order[i - 1].moved, gap);
+  assert.ok(gap * Math.cos(Math.PI / 6) > (30 + 19) * Math.sin(Math.PI / 6), "seen from 30 degrees below, the lid clears the disc under it");
+  const { colours } = got.facts;
+  assert.equal(colours.length, 10);
+  assert.deepEqual(colours.filter((c) => c.sharedWith).map((c) => [c.part, c.sharedWith]), [["Cap", ["Washer 0"]], ["Cup", ["Washer 1"]], ["Washer 0", ["Cap"]], ["Washer 1", ["Cup"]]]);
+  assert.ok(colours.every((c) => /^#[0-9a-f]{6}$/.test(c.hex)));
+  assert.match(got.warnings.join(), /more parts than colours/);
+  const down = await shoot(t, parts.slice(0, 5), { explode: "-Z:0.5", cut: "x=0" }, { views: ["oblique-1", "top"] });
+  assert.deepEqual(down.facts.explode.order.map((r) => r.parts[0]), ["Lid", "Pin", "Disc", "Cup", "Foot"], "the pin in the lid's very middle comes out below it");
+  assert.equal(down.facts.cut.parts.length, 5);
+  assert.match(down.warnings.join(), /top looks nearly along Z/);
+  assert.deepEqual(fs.readdirSync(down.out).sort(), ["oblique-1.cut.exploded.png", "top.cut.exploded.png"]);
+});
+
+inBlender("a .blend with a mirrored, scaled child and an STL are cut like a GLB, and neither is changed", async (t) => {
+  const dir = tempDir(t, "mdl-blend-"), text = `
+import bmesh
+from mathutils import Matrix
+base = mdl.part("Base", bpy.data.meshes.new("Base"))
+bm = bmesh.new()
+bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((0.04, 0.04, 0.01, 1)))
+bm.to_mesh(base.data)
+bm.clear()
+bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((0.01, 0, 0)) @ Matrix.Diagonal((0.01, 0.01, 0.01, 1)))
+arm = mdl.part("Arm", bm)
+arm.parent, arm.scale, arm.location = base, (-2, 1, 1), (0, 0, 0.02)
+`;
+  const made = await real.verbs.run.call({ verb: "run", flags: {}, timeoutMs: 120000, input: null, outDir: dir, script: { path: path.join(dir, "a.py"), sha256: "0", text }, params: {} });
+  assert.equal(made.ran, true, made.error);
+  const got = await shoot(t, null, { cut: "x=-20" }, { file: path.join(dir, "model.blend"), views: ["right"] });
+  // The arm runs from x = -10 to -30 once mirrored; the base ends at -20 and is wholly on the removed side.
+  assert.deepEqual([areas(got), got.facts.cut.removed, got.facts.cut.looksInto], [{ Arm: 100 }, ["Base"], ["right"]]);
+  const stl = path.join(dir, "a.stl");
+  fs.writeFileSync(stl, writeStl([pipe("Tube", 10, 20, 0, 30)], { unit: "mm", up: "+Z" }));
+  const cut = await shoot(t, null, { cut: "y=0" }, { file: stl });
+  near(cut.facts.cut.parts[0].area, 600);
+  const lone = await shoot(t, null, { explode: "x" }, { file: stl });
+  assert.equal(lone.ran, false);
+  assert.match(lone.error, /nothing to spread along X: the file holds one part \(an STL is always one\)/);
 });

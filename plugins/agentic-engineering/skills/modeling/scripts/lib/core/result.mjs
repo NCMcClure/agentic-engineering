@@ -101,6 +101,10 @@ export function resultText(result) {
   for (const f of result.files) lines.push(`${f.path}${f.unit ? `  (${f.unit}, up ${f.up})` : ""}`);
   const f = result.facts;
   if (f.size) lines.push(`${f.parts.length} part(s), ${f.triangles} triangles, ${f.size.width} x ${f.size.depth} x ${f.size.height} mm (width x depth x height)`);
+  // What a picture cannot say of itself: whose colour is whose, which views to open, and what comes off after what.
+  if (f.cut?.looksInto?.length) lines.push(`into the cut: ${f.cut.looksInto.join(", ")}`);
+  if (f.explode) lines.push(`spread along ${f.explode.axis}: ${f.explode.order.map((r) => r.parts.join(" + ")).join(", then ")}`);
+  if (f.colours) lines.push(`colours: ${f.colours.map((c) => `${c.part} ${c.colour}`).join(", ")}`);
   if (result.error) lines.push(`error: ${result.error}`);
   if (!result.ran && result.log) lines.push("the end of the tool's log:", result.log);
   for (const state of order) for (const c of result.checks.filter((r) => r.state === state)) {
