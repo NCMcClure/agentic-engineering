@@ -34,7 +34,7 @@ import { parseArgs } from "node:util";
 import { writeJson } from "../../../lib.mjs";
 import { pool, projectFolder, REPO } from "../session.mjs";
 import { ARMS, buildArms, hashOf, readPlugin } from "./arms.mjs";
-import { argsOf, childEnv, claudeCommand, commandOf, contamination, judge, killTree, runSession, setupProblem } from "./child.mjs";
+import { argsOf, childEnv, claudeCommand, closingWords, commandOf, contamination, judge, killTree, runSession, setupProblem } from "./child.mjs";
 import { AppError, claimDocument, DEFAULT_URL, DocumentError, makeStartStep, readStep, restoreDocument } from "./plasticity.mjs";
 
 const HERE = import.meta.dirname;
@@ -96,7 +96,7 @@ export function scheduleOf({ tasks, arms = ARMS, runs, seed }) {
 /** What this call asks for: settings that must not change between two calls on one folder. */
 function planOf(opts, tasks) {
   const mode = opts.smoke ? "smoke" : opts.pilot ? "pilot" : "full", seed = Number(opts.seed), factor = Number(opts["cap-factor"]);
-  const schedule = mode === "full" ? scheduleOf({ tasks, runs: Number(opts.runs), seed }) : scheduleOf({ tasks: mode === "smoke" ? tasks.filter((t) => t.id === SMOKE_TASK) : tasks, arms: ["C"], runs: 1, seed });
+  const schedule = mode === "full" ? scheduleOf({ tasks, runs: Number(opts.runs), seed }) : scheduleOf({ tasks: mode === "smoke" ? tasks.filter((t) => t.id === SMOKE_TASK) : tasks, arms: [opts.arm], runs: 1, seed });
   return {
     schema: 1, mode, seed, runs: mode === "full" ? Number(opts.runs) : 1, model: opts.model, effort: opts.effort, runUsd: Number(opts["run-usd"]),
     tasks: Object.fromEntries(tasks.map((t) => [t.id, { hash: t.hash, tool: t.tool, turns: Math.ceil(t.hint.turns * factor), minutes: t.hint.minutes * factor }])), schedule,
@@ -162,7 +162,7 @@ async function attempt(lane, run) {
       state, exit, sessionId, cost: result?.total_cost_usd ?? null, turns: result?.num_turns ?? null, wallMs: session.wallMs, model: init?.model ?? null, claudeVersion: init?.claude_code_version ?? lane.claudeVersion,
       pluginHash: manifest.arms[run.arm].hash, pluginTouched: hashOf(readPlugin(pluginDir)) !== manifest.arms[run.arm].hash, commit: manifest.commit, taskHash: task.hash,
       delivered: fs.existsSync(path.join(home, "work", task.deliverable)), notKept: tooBig, denials: (result?.permission_denials ?? []).map((d) => d.tool_name), skills: init?.skills ?? null, usage: result?.modelUsage ?? null,
-      transcript: takeTranscript(cwd, path.join(home, "transcript"), env), final: result?.result ?? null,
+      transcript: takeTranscript(cwd, path.join(home, "transcript"), env), final: closingWords(fs.readFileSync(streamFile, "utf8")) ?? result?.result ?? null,
       contamination: contamination(fs.readFileSync(streamFile, "utf8"), { arm: run.arm, places: { "this repo": CHECKOUT, "this lane's results": out } }),
     };
   } finally {
@@ -303,14 +303,14 @@ async function gradeAll(opts, say) {
 
 const OPTIONS = {
   out: { type: "string" }, "max-usd": { type: "string" }, runs: { type: "string", default: "5" }, seed: { type: "string", default: "20261222" }, model: { type: "string", default: "claude-opus-5-6" }, effort: { type: "string", default: "high" },
-  "run-usd": { type: "string", default: "5" }, "cap-factor": { type: "string", default: "2" }, parallel: { type: "string", default: "3" }, only: { type: "string" }, pilot: { type: "boolean" }, smoke: { type: "boolean" }, "dry-run": { type: "boolean" },
+  "run-usd": { type: "string", default: "5" }, "cap-factor": { type: "string", default: "2" }, parallel: { type: "string", default: "3" }, only: { type: "string" }, pilot: { type: "boolean" }, arm: { type: "string", default: "C" }, smoke: { type: "boolean" }, "dry-run": { type: "boolean" },
   "plasticity-document-is-disposable": { type: "boolean" }, "plasticity-url": { type: "string", default: DEFAULT_URL }, blender: { type: "string" }, claude: { type: "string" }, uv: { type: "string", default: "uv" }, "retry-failed": { type: "boolean" }, regrade: { type: "boolean" }, keep: { type: "boolean" }, help: { type: "boolean" },
 };
 const USAGE = `usage: node run.mjs --out DIR --max-usd N [options]     run the schedule, or what is left of it
        node run.mjs grade --out DIR [--regrade]        grade the finished runs (STEP files go through Plasticity)
 
   --dry-run              print the schedule and one command per run; nothing is started or written
-  --smoke                one run of ${SMOKE_TASK}, arm C       --pilot   one run of every task, arm C
+  --smoke                one run of ${SMOKE_TASK}, arm C       --pilot   one run of every task   (both: arm C, or --arm A or B)
   --runs 5               runs per task and arm              --seed N  the order's seed
   --only WHAT            blender, plasticity, or task ids with commas: run only these now, the schedule stays whole
   --model, --effort      claude-opus-5-6, high              --parallel 3   Blender runs at a time
@@ -394,6 +394,8 @@ export async function main(argv, { say = (line) => console.log(line), taskWait }
 
     positive(opts, "runs", "run-usd", "cap-factor", "parallel");
     if (opts.smoke && opts.pilot) throw new Error("--smoke or --pilot, not both");
+    if (!ARMS.includes(opts.arm)) throw new Error(`--arm is one of ${ARMS.join(", ")}`);
+    if (opts.arm !== "C" && !opts.smoke && !opts.pilot) throw new Error("--arm goes with --pilot or --smoke: the full schedule runs every arm");
     const all = readTasks(), plan = planOf(opts, all), wanted = opts.only?.split(","), ids = new Set(plan.schedule.flatMap((r) => [r.task, r.tool]));
     for (const w of wanted ?? []) if (!ids.has(w)) throw new Error(`--only ${w}: the schedule has ${[...ids].join(", ")}`);
     const asked = plan.schedule.filter((r) => !wanted || wanted.includes(r.task) || wanted.includes(r.tool));

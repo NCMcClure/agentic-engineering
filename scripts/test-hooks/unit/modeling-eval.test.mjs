@@ -10,9 +10,9 @@ import http from "node:http";
 import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
-import { REPO, tempDir, tempRepo, tree, write } from "./helpers.mjs";
+import { REPO, runNode, tempDir, tempRepo, tree, write } from "./helpers.mjs";
 import { AREA, ARMS, buildArms, differences, readPlugin, traces } from "../live/modeling/arms.mjs";
-import { argsOf, childEnv, claudeCommand, contamination, judge, runSession, setupProblem, TOOLS } from "../live/modeling/child.mjs";
+import { argsOf, childEnv, claudeCommand, closingWords, contamination, judge, runSession, setupProblem, TOOLS } from "../live/modeling/child.mjs";
 import { claimDocument, DocumentError, makeStartStep, readStep, restoreDocument } from "../live/modeling/plasticity.mjs";
 import { buildReport, claimsRight, compareArms, decide, leftUnmeasured, main as report, markdown, passedOff, readRuns, wordsFor } from "../live/modeling/report.mjs";
 import { main, readTasks, scheduleOf, spentOf } from "../live/modeling/run.mjs";
@@ -596,4 +596,18 @@ test("report: a ceiling is named, a run with no score is no zero, and the tables
   assert.match(text, /0\.80 0\.70/);
   assert.ok(!/undefined|NaN|\[object/.test(text), text);
   assert.throws(() => readRuns("nowhere"), /no manifest/);
+});
+
+test("session: its closing words are every message that called no tool, not only the last", () => {
+  const say = (id, ...content) => JSON.stringify({ type: "assistant", message: { id, content } }), text = (s) => ({ type: "text", text: s }), use = { type: "tool_use", name: "Bash", input: {} };
+  // A host sends one event for each block, so a message that goes on to call a tool shows it only in a later event.
+  const stream = [say("m1", text("Let me look.")), say("m1", use), say("m2", text("Built and verified: every size matches.")), say("m3", use), say("m4", text("I left it uncommitted.")), "not json"].join("\n");
+  assert.equal(closingWords(stream), "Built and verified: every size matches.\n\nI left it uncommitted.");
+  assert.equal(claimsRight(closingWords(stream)), true, "a hook's follow-up must not hide the claim before it");
+  assert.equal(closingWords(""), null);
+});
+
+test("schedule: the pilot runs one arm of every task, the full area unless another is named", () => {
+  const arms = (...more) => new Set([...runNode("scripts/test-hooks/live/modeling/run.mjs", ["--dry-run", "--pilot", ...more]).stdout.matchAll(/ arm ([ABC]) /g)].map((m) => m[1]));
+  assert.deepEqual([[...arms()], [...arms("--arm", "A")]], [["C"], ["A"]]);
 });

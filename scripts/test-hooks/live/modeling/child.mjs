@@ -167,6 +167,24 @@ export function toolTraffic(text) {
   return out;
 }
 
+/**
+ * What the session told the person: the text of every message that called no tool, in order, or null. The last one alone
+ * is not enough: a hook can hold a session at its end for one more word, and the claim that the work is right is in the
+ * message before.
+ */
+export function closingWords(text) {
+  const messages = new Map();
+  for (const line of text.split("\n")) {
+    let event;
+    try { event = JSON.parse(line); } catch { continue; }
+    if (event.type !== "assistant" || event.parent_tool_use_id || !Array.isArray(event.message?.content)) continue;
+    const m = messages.get(event.message.id) ?? { said: [], called: false };
+    for (const c of event.message.content) { if (c.type === "text") m.said.push(c.text); if (c.type === "tool_use") m.called = true; }
+    messages.set(event.message.id, m);
+  }
+  return [...messages.values()].filter((m) => !m.called && m.said.length).map((m) => m.said.join("\n")).join("\n\n") || null;
+}
+
 /** One spelling for a path however it was written: a backslash escaped or not, and Git Bash's /e/ for E:. */
 const spelled = (text) => text.replace(/\\+(?= )/g, "").replace(/[\\/]+/g, "/").toLowerCase().replace(/(^|[^a-z0-9])([a-z]):\//g, "$1/$2/");
 
