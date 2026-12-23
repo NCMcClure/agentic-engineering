@@ -13,8 +13,9 @@ import { writeGlb, writeStl } from "../core/meshes.mjs";
 import { at, round } from "../core/units.mjs";
 import { connect, Lost, loopback } from "./client.mjs";
 import { decide, pristineCube, sameShape, STARTUP_CUBE_ACCEPTED } from "./guard.mjs";
-import { codeOf, LINES_ABOVE, STACK } from "./inside.mjs";
+import { codeOf, LINES_ABOVE, STACK, UNREAD } from "./inside.mjs";
 import { readRecord, writeRecord } from "./record.mjs";
+import { stitch } from "./stitch.mjs";
 import { addressOf, busy, howToStart, withTask } from "./task.mjs";
 
 const TOOL = Object.freeze({ name: "plasticity", version: null, mode: "live" });
@@ -67,7 +68,7 @@ function whereIn(log, script) {
   const last = script.text.split("\n").length;
   return [...stack.matchAll(/script\.js:(\d+):(\d+)/g)].map((m) => [Number(m[1]) - 1 - LINES_ABOVE, m[2]]).filter(([line]) => line >= 1 && line <= last).map(([line, column]) => `${path.basename(script.path)}:${line}:${column}`);
 }
-const logText = (log) => (log ?? []).map((l) => (l.type === "message" ? (l.message.startsWith(STACK) ? null : l.message) : l.type === "diagnostic" ? `${l.operation} failed: ${l.message}` : null)).filter(Boolean).join("\n").slice(-4000) || null;
+const logText = (log) => (log ?? []).map((l) => (l.type === "message" ? (l.message.startsWith(STACK) || l.message.startsWith(UNREAD) ? null : l.message) : l.type === "diagnostic" ? `${l.operation} failed: ${l.message}` : null)).filter(Boolean).join("\n").slice(-4000) || null;
 
 /** Write the pictures of one reply. They come in the order of the log: ours by view, the script's own, and the app's of a failure. */
 function savePictures(reply, outDir, stem, warnings) {
@@ -96,6 +97,16 @@ function meshVolume({ indices, positions }, [cx, cy, cz]) {
     six += a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
   }
   return six / 6;
+}
+
+/** Close the cracks between each part's faces, before anything is written. Returns the report as facts, in millimetres; what is still open is said, never filled. */
+function stitchParts(parts, warnings) {
+  return parts.map((p) => {
+    const { report, ...mesh } = stitch(p.mesh), { left, over, border } = report;
+    p.mesh = mesh;
+    if (left.length || over) warnings.push(`the mesh of '${p.name}' is not closed: ${left.length} side(s) have nothing against them${left.length ? `, the first at ${mm(left[0].where)}` : ""}, and ${over} edge(s) have more than two triangles. They were left as they are`);
+    return { name: p.name, triangles: mesh.indices.length / 3, cracked: report.cracked, stitched: report.stitched, added: report.added, widest: round(report.widest * 1000), border, open: left.length, over };
+  });
 }
 
 const mm = (p) => at(p.map((v) => v * 1000));
@@ -137,7 +148,7 @@ function placeStep(temp, outDir, stem) {
 }
 const stepNames = (parts) => (parts.length > 1 ? ["the STEP file does not hold the parts' names: the app gives a body its name only when a script has ended"] : []);
 const appPath = (file) => file.split(path.sep).join("/");
-const baseJob = (more) => ({ name: "part", params: {}, stackMark: STACK, viewMark: VIEW_MARK, ...more });
+const baseJob = (more) => ({ name: "part", params: {}, stackMark: STACK, unreadMark: UNREAD, viewMark: VIEW_MARK, ...more });
 
 /** Make the adapter. A test gives its own server and its own folder for the record; the shipped one takes neither. */
 export function makeAdapter({ url = null, records } = {}) {
@@ -180,17 +191,19 @@ export function makeAdapter({ url = null, records } = {}) {
       const before = task.first, { warnings } = task, temp = flags.noStep ? null : freshStep(outDir);
       const reply = await task.execute(codeOf(baseJob({ name: stem, params, mesh, views, size: [1024, 1024], step: temp && appPath(temp) }), script.text), { preview: true, expectedRevision: before.revision, description: `Preview ${stem}` });
       const pictures = savePictures(reply, outDir, stem, warnings), log = logText(reply.log);
+      const unread = reply.failed ? (reply.log ?? []).find((l) => l.type === "message" && l.message.startsWith(UNREAD))?.message.slice(UNREAD.length) : reply.value.unread.join(", ");
+      if (unread) warnings.push(`the script ${reply.failed ? "had not" : "never"} read the parameter(s) ${unread}; is one misspelt?`);
       if (reply.failed) {
         const where = whereIn(reply.log, script);
         return { ran: false, error: `${reply.error}${where.length ? ` (at ${where.join(", from ")})` : ""}`, log, files: pictures, preview: true };
       }
-      const seen = reply.value, files = [{ path: `${stem}.glb`, unit: "m", up: "+Y", role: "model" }];
+      const seen = reply.value, meshes = stitchParts(seen.parts, warnings), files = [{ path: `${stem}.glb`, unit: "m", up: "+Y", role: "model" }];
       fs.writeFileSync(path.join(outDir, `${stem}.glb`), writeGlb(forWriter(seen.parts), { unit: "m", up: "+Z" }));
       if (seen.step && fs.existsSync(temp)) { files.push(placeStep(temp, outDir, stem)); warnings.push(...stepNames(seen.parts)); }
       else if (temp) warnings.push(`no STEP file was written: ${seen.stepError ?? "the app said it wrote one, and it is not there"}`);
       if (seen.leftover.length) warnings.push(`the script leaves ${seen.leftover.length} body(ies) it did not return; they are in no file, and a commit would keep them. Delete construction geometry with op.delete`);
       if (seen.ignored.length) warnings.push(`${seen.ignored.join(", ")} did nothing: the user's camera and selection are left as they are`);
-      const made = { files: [...files, ...pictures], changed: seen.parts.map((p) => p.name), checks: rowsOf(seen), facts: { solids: exact(seen.parts) }, log };
+      const made = { files: [...files, ...pictures], changed: seen.parts.map((p) => p.name), checks: rowsOf(seen), facts: { solids: exact(seen.parts), meshes }, log };
 
       const now = await task.status();
       if (now.failed) { warnings.push(`not committed: Plasticity did not give its status again (${now.error})`); return { ...made, preview: true }; }
@@ -246,11 +259,12 @@ export function makeAdapter({ url = null, records } = {}) {
 
   const exportIt = (ctx) => {
     const { format, name, outDir } = ctx, temp = format === "step" ? freshStep(outDir) : null;
-    return look(ctx, `Export ${format}`, temp ? { step: appPath(temp), stepNeeded: true } : { mesh: meshOf(ctx.flags) }, (seen) => {
+    return look(ctx, `Export ${format}`, temp ? { step: appPath(temp), stepNeeded: true } : { mesh: meshOf(ctx.flags) }, (seen, reply, task) => {
       if (temp) {
         if (!fs.existsSync(temp)) return { ran: false, error: "the app said it wrote the STEP file, and it is not there" };
         return { files: [placeStep(temp, outDir, name)], checks: rowsOf(seen), warnings: stepNames(seen.parts) };
       }
+      stitchParts(seen.parts, task.warnings);
       fs.writeFileSync(path.join(outDir, `${name}.${format}`), format === "glb" ? writeGlb(forWriter(seen.parts), { unit: "m", up: "+Z" }) : writeStl(forWriter(seen.parts), { unit: "m", up: "+Z" }));
       return { files: [{ path: `${name}.${format}`, role: "model", ...(format === "glb" ? { unit: "m", up: "+Y" } : { unit: "mm", up: "+Z" }) }], checks: rowsOf(seen) };
     });

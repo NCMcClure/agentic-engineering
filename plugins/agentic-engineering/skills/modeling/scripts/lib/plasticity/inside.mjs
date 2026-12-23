@@ -9,7 +9,8 @@
 //
 // A value is a body id, a list of them, an operation's report, or a q query.
 // Returning one of those alone names the part after the script's file. The
-// run's parameters are in `params`, frozen. Every other body the script leaves
+// run's parameters are in `params`, frozen; one the script never reads is
+// reported, since it is most often misspelt. Every other body the script leaves
 // behind is reported, so construction geometry is deleted with op.delete.
 //
 // WHAT A SCRIPT IS KEPT FROM. Its `io.export`, `viewport` and `selection` are
@@ -26,6 +27,8 @@
 export const LINES_ABOVE = 2;
 /** What starts a log line that is the wrapper's and not the script's. */
 export const STACK = "mdl-stack ";
+/** And what starts the one that lists the parameters a script had not read when it threw. */
+export const UNREAD = "mdl-unread ";
 
 /** The text to execute: the job as data, the user's script as a function, then `inside`. */
 export function codeOf(job, script = null) {
@@ -63,7 +66,7 @@ export function inside(job, user) {
   // The scene is a snapshot from the start of the script and stays one, whatever the script does.
   const there = Object.entries(KINDS).flatMap(([kind, key]) => list(scene[key]).map((id) => ({ id, kind, name: scene.name(id) ?? "", parent: scene.parent(id) ?? null })));
   const others = ["groups", "images", "meshes", "instances", "measurements", "materials", "planes"].reduce((n, key) => n + list(scene[key]).length, 0);
-  const start = sign(there), old = new Map(there.map((b) => [b.id, b])), out = { start, others, touched: [], ignored: [], leftover: [], parts: [], clashes: [] };
+  const start = sign(there), old = new Map(there.map((b) => [b.id, b])), out = { start, others, touched: [], ignored: [], unread: [], leftover: [], parts: [], clashes: [] };
 
   if (job.expect) {
     const same = others === job.expect.others && start.length === job.expect.start.length && start.every((b, i) => b.id === job.expect.start[i].id && b.name === job.expect.start[i].name && difference(job.expect.start[i], b) === null);
@@ -113,15 +116,19 @@ export function inside(job, user) {
     const files = { import: (...a) => note(io.import(...a)), export: () => { throw new Error("io.export is the adapter's: it writes the GLB and the STEP itself, once. Return the parts instead"); } };
     const picked = { ...Object.fromEntries(["solids", "sheets", "curves", "faces", "edges"].map((k) => [k, []])), add: ignore("selection.add"), remove: ignore("selection.remove"), clear: ignore("selection.clear") };
 
+    const unread = new Set(Object.keys(job.params)), saw = (key) => unread.delete(key);
+    const params = new Proxy(Object.freeze(job.params), { get: (all, key) => { saw(key); return all[key]; }, has: (all, key) => { saw(key); return key in all; } });
     let given;
-    try { given = user(Object.freeze(job.params), watched(op), (...a) => note(sketch(...a)), files, fenced, picked, ignore("viewport")); } catch (e) {
+    try { given = user(params, watched(op), (...a) => note(sketch(...a)), files, fenced, picked, ignore("viewport")); } catch (e) {
       print(job.stackMark + (e?.stack ?? ""));
+      if (unread.size) print(job.unreadMark + [...unread].join(", "));
       throw e;
     }
 
     sign(there).forEach((b, i) => { const how = difference(start[i], b); if (how) touched.set(b.id, how); });
     out.touched = [...touched].map(([id, how]) => `${old.get(id).name || id} (${how})`);
     out.ignored = [...ignored];
+    out.unread = [...unread];
     if (job.expect && out.touched.length) throw new Error(`the script changed what was already in the document: ${out.touched.join(", ")}`);
 
     // The parts, by the names the script gave them.
@@ -189,12 +196,18 @@ export function inside(job, user) {
     for (const p of out.parts) {
       const r = render.facetFaces(p.id, options);
       // This build nests them under `faces`; the website's reference has them flat.
-      const mesh = r.faces ?? { indices: r.faceIndices, positions: r.facePositions, normals: r.faceNormals };
+      const mesh = r.faces ?? { indices: r.faceIndices, positions: r.facePositions, normals: r.faceNormals, ids: r.faceIds, groups: r.faceGroups }, lines = r.edges ?? { ids: r.edgeIds, groups: r.edgeGroups, positions: r.edgePositions };
       p.triangles = mesh.indices.length / 3;
       p.points = mesh.positions.length / 3;
       total += p.triangles;
       if (job.mesh.keep && total > job.mesh.most) throw new Error(`the mesh passes ${job.mesh.most} triangles at '${p.name}' (${total} so far). A larger --angle or --chord makes fewer; --max-triangles lifts the cap`);
-      if (job.mesh.keep) p.mesh = { indices: list(mesh.indices), positions: list(mesh.positions), normals: list(mesh.normals) };
+      if (!job.mesh.keep) continue;
+      // Each face is meshed by itself, so stitch.mjs is told which triangles are whose, and which edge lies between which faces.
+      const own = lines.ids.length ? find.faces(lines.ids) : null, beside = list(own?.faces), along = list(lines.positions);
+      p.mesh = {
+        indices: list(mesh.indices), positions: list(mesh.positions), normals: list(mesh.normals), faces: list(mesh.ids).map((id, i) => ({ id, start: mesh.groups[2 * i], count: mesh.groups[2 * i + 1] })),
+        edges: list(lines.ids).map((id, i) => ({ id, faces: beside.slice(own.offsets[i], own.offsets[i + 1]), positions: along.slice(lines.groups[2 * i], lines.groups[2 * i] + lines.groups[2 * i + 1]) })),
+      };
     }
   }
   for (const view of job.views ?? []) capture({ label: job.viewMark + view.name, bodies: ids, camera: { direction: view.direction, up: view.up }, width: job.size[0], height: job.size[1], background: "#EBECEF" });

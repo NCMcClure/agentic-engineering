@@ -14,6 +14,7 @@ import { validateAdapter, validateReturn, VIEWS } from "../../../plugins/agentic
 import { readModel } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/read/model.mjs";
 import { cameraOf, makeAdapter } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/plasticity/adapter.mjs";
 import { connect, loopback } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/plasticity/client.mjs";
+import { noiseOf, stitch } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/plasticity/stitch.mjs";
 import { decide, pristineCube, provenOwn } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/plasticity/guard.mjs";
 
 // ---- the guard ---------------------------------------------------------------------------------
@@ -104,6 +105,8 @@ test("guard: no flag allows a moved revision, a busy app, a touched body or a fa
 // ---- a stand-in for the app --------------------------------------------------------------------
 
 const FACES = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
+/** The box's edges: two corners, and the two of its six faces that meet there. */
+const BOX_EDGES = [[0, 1, 0, 2], [1, 2, 0, 3], [2, 3, 0, 4], [3, 0, 0, 5], [4, 5, 1, 2], [5, 6, 1, 3], [6, 7, 1, 4], [7, 4, 1, 5], [0, 4, 2, 5], [1, 5, 2, 3], [2, 6, 3, 4], [3, 7, 4, 5]];
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
 const SOLID = 5601, SHEET = 5602, WIRE = 5604, BODY = 5006;
 const enums = {
@@ -119,6 +122,7 @@ function kernel(doc, app) {
   const size = (b) => [0, 1, 2].map((i) => b.box[i + 3] - b.box[i]);
   const per = (ids, f) => many(ids).flatMap((id) => { const b = find1(id); return b ? f(b) : f(null); });
   const grouped = (n) => (ids) => { const offsets = [0]; for (const id of many(ids)) offsets.push(offsets.at(-1) + (find1(id) ? n : 0)); return { offsets: I(offsets) }; };
+  const facesOf = (ids) => (many(ids).every((id) => id >= 1e6) ? { faces: I(many(ids).flatMap((id) => { const [, , f, g] = BOX_EDGES[id % 100 - 50], body = Math.floor(id / 100) * 100; return [body + f, body + g]; })), offsets: I(many(ids).map((_, i) => 2 * i).concat(2 * many(ids).length)) } : grouped(6)(ids));
   const names = new Map(bodies.map((b) => [b.id, b])), of = (type) => I(bodies.filter((b) => b.type === type).map((b) => b.id));
   const op = {
     makeBoxes: (w, d, h, at) => { const [x, y, z] = at?.origins ?? [0, 0, 0]; return report(2, [], [add(SOLID, [x - w / 2, y - d / 2, z, x + w / 2, y + d / 2, z + h])]); },
@@ -149,7 +153,14 @@ function kernel(doc, app) {
       return out;
     },
   };
-  const facets = (id) => { const [a, b, c, d, e, f] = find1(id).box, mesh = { indices: Uint32Array.from(FACES.flat()), positions: Float32Array.from([a, b, c, d, b, c, d, e, c, a, e, c, a, b, f, d, b, f, d, e, f, a, e, f]), normals: new Float32Array(24).fill(1) }; return app.flat ? { faceIndices: mesh.indices, facePositions: mesh.positions, faceNormals: mesh.normals } : { faces: mesh, edges: {} }; };
+  // As the app does: each face with points of its own, and each edge's segments in no order. Face f of body b is 1e6 + b * 100 + f.
+  const facets = (id) => {
+    const [a, b, c, d, e, f] = find1(id).box, at = [[a, b, c], [d, b, c], [d, e, c], [a, e, c], [a, b, f], [d, b, f], [d, e, f], [a, e, f]], flat = FACES.flat(), edges = BOX_EDGES.map(([p, q]) => [p, q]);
+    const mesh = { indices: Uint32Array.from(flat, (_, i) => i), positions: Float32Array.from(flat.flatMap((v) => at[v])), normals: new Float32Array(108).fill(1), ids: I([0, 1, 2, 3, 4, 5].map((n) => 1e6 + id * 100 + n)), groups: I([0, 1, 2, 3, 4, 5].flatMap((n) => [6 * n, 6])) };
+    const lines = { ids: I(edges.map((_, n) => 1e6 + id * 100 + 50 + n)), groups: I(edges.flatMap((_, n) => [6 * n, 6])), positions: Float32Array.from(edges.flatMap(([p, q]) => [...at[p], ...at[q]])) };
+    if (app.hole) { mesh.indices = mesh.indices.slice(3); mesh.groups = mesh.groups.map((v, i) => (i === 0 ? 0 : i === 1 ? 3 : i % 2 ? v : v - 3)); }
+    return app.flat ? { faceIndices: mesh.indices, facePositions: mesh.positions, faceNormals: mesh.normals, faceIds: mesh.ids, faceGroups: mesh.groups, edgeIds: lines.ids, edgeGroups: lines.groups, edgePositions: lines.positions } : { faces: mesh, edges: lines };
+  };
   const scene = {
     solids: of(SOLID), sheets: of(SHEET), curves: of(WIRE), groups: Array.from({ length: doc.groups }, (_, i) => `g${i}`), images: [], meshes: [], instances: [], measurements: [], materials: [], planes: [],
     name: (id) => names.get(id)?.name ?? undefined, parent: (id) => names.get(id)?.parent ?? undefined, children: () => [...names.keys()], createGroup: () => { doc.groups++; return `new${doc.groups}`; },
@@ -160,7 +171,7 @@ function kernel(doc, app) {
     export: (file, ids) => { if (app.noStep) throw new Error("no licence for STEP"); if (fs.existsSync(file) || files.some((f) => f.file === file)) throw new Error("the file exists"); files.push({ file, text: `ISO-10303-21;\nFILE_NAME('C:\\\\Users\\\\someone\\\\Temp\\\\0.step','now');\nbodies ${many(ids).length}` }); },
   };
   const globals = {
-    op, ev, scene, io, enums, sketch: () => report(2, [], [add(SHEET, [0, 0, 0, 0.01, 0.01, 0])]), find: { faces: grouped(6), edges: grouped(12), vertices: grouped(8) }, render: { facetFaces: (id) => facets(id) },
+    op, ev, scene, io, enums, sketch: () => report(2, [], [add(SHEET, [0, 0, 0, 0.01, 0.01, 0])]), find: { faces: facesOf, edges: grouped(12), vertices: grouped(8) }, render: { facetFaces: (id) => facets(id) },
     q: { eval: (v) => { if (!v?.ids) throw new Error("not a query"); return I(v.ids); } }, capture: ({ label = "", views = ["custom"] } = {}) => { for (const _ of views) images.push(PNG); log.push({ type: "capture", label, views }); }, selection: {}, viewport() {},
     print: (...v) => log.push({ type: "message", message: v.join(" ") }), csys: { XY: { origins: [0, 0, 0] } }, mat4: () => ({ makeTranslation: (x, y, z) => ({ elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1] }) }),
   };
@@ -406,6 +417,13 @@ test("run: a scene edit on the user's body, io.export and a wrapper broken open 
   assert.deepEqual(r.changed, ["plate"], "a body with no name of its own is called after the script");
 });
 
+test("run: a parameter the script never reads is said, also when the script throws", async (t) => {
+  const app = await plasticity(t), one = async (text, params) => (await runScript(t, app, text, { params, flags: { previewOnly: true } })).said;
+  assert.match(await one(`const { w = 0.04 } = params; ${PLATE}`, { w: 0.04, widht: 0.05, d: 1 }), /never read the parameter\(s\) widht, d; is one misspelt\?/);
+  assert.match(await one("throw new Error(params.w)", { widht: 0.05 }), /had not read the parameter\(s\) widht/);
+  for (const all of ["const { ...all } = params;", "for (const k in params) params[k];", "'w' in params;", "params.w;"]) assert.equal(await one(all + PLATE, { w: 0.05 }), "", all);
+});
+
 test("run: params arrive as data, and parts come as ids, lists, reports or queries", async (t) => {
   const app = await plasticity(t), text = `const [a] = op.makeBoxes(params.w, 0.01, 0.01).results, b = op.makeBoxes(0.01, 0.01, 0.01, { origins: [0.1, 0, 0] }), c = op.makeBoxes(0.01, 0.01, 0.01, { origins: [0.2, 0, 0] }).results[0], d = op.makeBoxes(0.01, 0.01, 0.01, { origins: [0.3, 0, 0] }).results[0];
 if (!Object.isFrozen(params) || params.note !== "a\\"b\\u2028'") throw new Error("params: " + params.note);
@@ -609,4 +627,152 @@ test("the adapter holds to the contract, and the command line drives it end to e
   assert.deepEqual([result.verdict, result.preview, result.checks.find((c) => c.id === "mesh.self-intersection").state, app.commits], ["pass", false, "pass", 1]);
   await cli("run", "plasticity", script, "--out", path.join(dir, "out"), "--set", "w=0.04");
   assert.equal(app.commits, 2, "the note outlives the process, so a second run knows its own work");
+});
+
+// ---- the stitcher --------------------------------------------------------------------------------
+
+const BOX_AT = [[0, 0, 0], [0.04, 0, 0], [0.04, 0.03, 0], [0, 0.03, 0], [0, 0, 0.02], [0.04, 0, 0.02], [0.04, 0.03, 0.02], [0, 0.03, 0.02]];
+const QUADS = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
+const between = (p, q, f) => p.map((v, i) => v + (q[i] - v) * f);
+const edgeAt = (p, q) => BOX_EDGES.findIndex(([a, b]) => (a === p && b === q) || (a === q && b === p));
+/**
+ * A box meshed as the app does it: each face with points of its own, and more of them on some sides. `more` is
+ * { "face edge": [shares of the way along the edge] }; `without` leaves faces out; `move` shifts a point as it is made.
+ */
+function crackedBox(more = {}, { without = [], faces: names = (e) => e.slice(2), move = (p) => p, at = [0, 0, 0] } = {}) {
+  const out = { positions: [], normals: [], indices: [], faces: [], edges: [] };
+  QUADS.forEach((quad, f) => {
+    if (without.includes(f)) return;
+    const loop = quad.flatMap((p, i) => {
+      const q = quad[(i + 1) % 4], e = edgeAt(p, q), ahead = BOX_EDGES[e][0] === p;
+      return [BOX_AT[p], ...(more[`${f} ${e}`] ?? []).map((s) => (ahead ? s : 1 - s)).sort((a, b) => a - b).map((s) => move(between(BOX_AT[p], BOX_AT[q], s), f, e))];
+    });
+    const base = out.positions.length / 3, start = out.indices.length, middle = between(BOX_AT[quad[0]], BOX_AT[quad[2]], 0.5);
+    for (const p of [middle, ...loop]) { out.positions.push(...p.map((v, i) => Math.fround(v + at[i]))); out.normals.push(0, 0, 1); }
+    loop.forEach((_, i) => out.indices.push(base, base + 1 + i, base + 1 + (i + 1) % loop.length));
+    out.faces.push({ id: f, start, count: out.indices.length - start });
+  });
+  // Every edge as two segments, the second first and backwards, since the app promises no order.
+  out.edges = BOX_EDGES.map((e, id) => { const [p, q] = [BOX_AT[e[0]], BOX_AT[e[1]]].map((c) => c.map((v, i) => Math.fround(v + at[i]))), m = between(p, q, 0.25).map(Math.fround); return { id, faces: names(e, id), positions: [...q, ...m, ...p, ...m] }; });
+  return out;
+}
+const held = ({ positions: P, indices: T }) => { let six = 0; for (let i = 0; i < T.length; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => P.slice(3 * T[i + k], 3 * T[i + k] + 3)); six += a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]); } return six / 6; };
+/** The smallest height of any triangle: 0 when one lies flat. */
+const flattest = ({ positions: P, indices: T }) => { let least = Infinity; for (let i = 0; i < T.length; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => P.slice(3 * T[i + k], 3 * T[i + k] + 3)), u = b.map((v, k) => v - a[k]), w = c.map((v, k) => v - a[k]), n = Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]); least = Math.min(least, n / Math.max(Math.hypot(...u), Math.hypot(...w), Math.hypot(...b.map((v, k) => v - c[k])))); } return least; };
+const state = (r) => [r.report.left.length, r.report.over, r.report.border];
+
+test("stitch: a whole mesh is handed back as it was", () => {
+  const mesh = crackedBox(), r = stitch(mesh);
+  assert.deepEqual([r.report.cracked, r.report.stitched, r.report.added, ...state(r)], [0, 0, 0, 0, 0, 0]);
+  assert.deepEqual([r.indices, r.positions, r.normals], [mesh.indices, mesh.positions, mesh.normals]);
+});
+
+test("stitch: points on one side, on both, and on every side of a corner are shared; nothing moves and the volume stays", () => {
+  for (const [name, more, added] of [["one side", { "1 4": [0.5] }, 1], ["both, at other places", { "1 4": [0.2, 0.7], "2 4": [0.5] }, 3], ["both, at one same place", { "1 4": [0.3, 0.6], "2 4": [0.3] }, 1],
+    ["three edges at a corner", { "0 0": [0.1, 0.9], "2 8": [0.4], "5 3": [0.5, 0.6] }, 5], ["every side of a face", { "1 4": [0.5], "1 5": [0.4], "1 6": [0.3], "1 7": [0.2] }, 4]]) {
+    const mesh = crackedBox(more), r = stitch(mesh);
+    assert.ok(r.report.cracked > 0, name);
+    assert.deepEqual([r.report.added, ...state(r)], [added, 0, 0, 0], name);
+    assert.deepEqual(r.positions.slice(0, mesh.positions.length), mesh.positions, `${name}: no point moved`);
+    assert.ok(Math.abs(held(r) / 2.4e-5 - 1) < 1e-6, name);
+    assert.ok(flattest(r) > 1e-5, `${name}: no triangle was left flat`);
+    assert.ok(r.report.widest <= 4 * noiseOf(mesh.positions), name);
+  }
+});
+
+test("stitch: a new corner has the other side's place exactly and this side's own shading", () => {
+  const mesh = crackedBox({ "1 4": [0.25] });
+  // Face 2 is shaded round: its normals turn from one end of the edge to the other.
+  const turned = [[-0.6, 0, 0.8], [0.6, 0, 0.8]], base = mesh.indices[mesh.faces[2].start];
+  for (let v = base; v < base + 5; v++) mesh.normals.splice(3 * v, 3, ...turned[mesh.positions[3 * v] > 0.02 ? 1 : 0]);
+  const r = stitch(mesh), n = mesh.positions.length;
+  assert.deepEqual(r.positions.slice(n), [0.01, 0, 0.02].map(Math.fround));
+  const l = Math.hypot(0.3, 0.8);
+  assert.ok(Math.hypot(r.normals[n] + 0.3 / l, r.normals[n + 1], r.normals[n + 2] - 0.8 / l) < 1e-6, "a quarter of the way between the two, and one long");
+});
+
+test("stitch: a triangle given hundreds of points on all its sides stays free of flat ones", () => {
+  // One face is two big triangles, its four neighbours are fine.
+  const many = Array.from({ length: 150 }, (_, i) => (i + 1) / 151), mesh = crackedBox({ "2 4": many, "3 5": many, "4 6": many, "5 7": many }), top = mesh.faces[1];
+  mesh.indices.splice(top.start, top.count, ...[1, 2, 3, 1, 3, 4].map((i) => mesh.indices[top.start] + i));
+  for (const f of mesh.faces.slice(2)) f.start -= top.count - 6;
+  top.count = 6;
+  const r = stitch(mesh);
+  assert.deepEqual([r.report.added, ...state(r)], [600, 0, 0, 0]);
+  assert.ok(flattest(r) > 1e-6);
+  assert.ok(Math.abs(held(r) / 2.4e-5 - 1) < 1e-6);
+});
+
+test("stitch: a sheet's own rim is a border, and a face that is missing is left open and said", () => {
+  const more = { "2 4": [0.5], "3 5": [0.5] }, sheet = stitch(crackedBox(more, { without: [1], faces: (e) => e.slice(2).filter((f) => f !== 1) }));
+  assert.deepEqual([sheet.report.added, ...state(sheet)], [0, 0, 0, 6], "four sides, two of them in halves");
+  const solid = stitch(crackedBox(more, { without: [1] }));
+  assert.deepEqual([solid.report.added, ...state(solid)], [0, 6, 0, 0]);
+  const cracked = stitch(crackedBox({ ...more, "2 8": [0.5] }, { without: [1] }));
+  assert.deepEqual([cracked.report.added, ...state(cracked)], [1, 6, 0, 0], "the crack is closed and the hole is not");
+});
+
+test("stitch: a missing triangle stays open", () => {
+  const mesh = crackedBox({ "1 4": [0.5] });
+  mesh.indices.splice(mesh.faces[5].start + 3, 3);
+  mesh.faces[5].count -= 3;
+  const r = stitch(mesh);
+  assert.deepEqual([r.report.added, ...state(r)], [1, 3, 0, 0]);
+});
+
+test("stitch: sides on two different edges are never joined, however close they lie", () => {
+  // The same crack, but the app says that the edge belongs to other faces.
+  const r = stitch(crackedBox({ "1 4": [0.5] }, { faces: (e, id) => (id === 4 ? [1] : e.slice(2)) }));
+  assert.equal(r.report.added, 0);
+  assert.equal(r.report.left.length + r.report.border, 3);
+  const unknown = crackedBox({ "1 4": [0.5] });
+  unknown.edges.splice(4, 1);
+  assert.deepEqual([stitch(unknown).report.added, stitch(unknown).report.left.length], [0, 3], "an edge the app does not name");
+});
+
+test("stitch: a gap wider than 32-bit noise is a fault, not a crack, and stays", () => {
+  const off = (by) => stitch(crackedBox({ "1 4": [0.5] }, { move: (p, f) => (f === 1 ? [p[0], p[1] + by, p[2]] : p) }));
+  assert.deepEqual([off(1e-5).report.added, off(1e-5).report.left.length], [0, 3]);
+  assert.deepEqual(state(off(1e-9)), [0, 0, 0], "a nanometre is the noise");
+  // An edge bent by a thousandth of a millimetre: the straight side is as long as the bent one to twelve figures, and still not on it.
+  const bent = crackedBox({ "1 4": [0.25] }, { move: ([x, y, z]) => [x, y - 1e-6, z] });
+  for (const i of [4, 10]) bent.edges[4].positions[i] -= 1e-6;
+  assert.deepEqual([stitch(bent).report.added, stitch(bent).report.left.length], [0, 3]);
+});
+
+test("stitch: a closed edge is one ring, wherever each side starts on it; a side that cuts its corner is left", () => {
+  // Two square tubes' ends on one closed edge: the lower has the corners, the upper has points between them too.
+  // Several sizes, since where a sum of lengths meets the whole is a matter of the last bit.
+  for (const size of [0.01, 0.0107, 0.0113, 0.0131, 0.0171]) {
+    const ring = [[0, 0], [1, 0], [1, 1], [0, 1]].map((p) => p.map((v) => v * size)), fine = ring.flatMap((p, i) => [p, between(p, ring[(i + 1) % 4], 0.5)]);
+    const tube = (mesh, id, points, z, to) => { const base = mesh.positions.length / 3, n = points.length, start = mesh.indices.length; for (const h of [z, to]) for (const p of points) mesh.positions.push(...[...p, h].map(Math.fround)); points.forEach((_, i) => { const j = (i + 1) % n, q = [base + i, base + j, base + n + j, base + n + i]; mesh.indices.push(...(to > z ? [q[0], q[1], q[2], q[0], q[2], q[3]] : [q[1], q[0], q[3], q[1], q[3], q[2]])); }); mesh.faces.push({ id, start, count: mesh.indices.length - start }); };
+    const build = (upper, first = 0) => { const mesh = { positions: [], indices: [], faces: [], edges: [{ id: 9, faces: [1, 2], positions: fine.flatMap((_, i) => [...fine[(i + first) % 8], 0, ...fine[(i + first + 1) % 8], 0].map(Math.fround)) }] }; tube(mesh, 1, ring, 0, -0.01); tube(mesh, 2, upper, 0, 0.01); return stitch(mesh); };
+    for (let turn = 0; turn < 16; turn++) {
+      const r = build([...fine.slice(turn % 8), ...fine.slice(0, turn % 8)], turn >> 3);
+      assert.deepEqual([r.report.added, r.report.left.length, r.report.over, r.normals], [4, 12, 0, null], `from point ${turn}; the 12 are the tubes' far ends`);
+    }
+    const cut = build(ring.map((p, i) => between(p, ring[(i + 1) % 4], 0.5)));
+    assert.equal(cut.report.added, 0, "it shares no point with the other and lies off the edge");
+    assert.equal(cut.report.left.length, 16);
+  }
+});
+
+test("stitch: metres from the origin the noise is wider, and the crack is still found", () => {
+  const r = stitch(crackedBox({ "1 4": [0.31, 0.77], "2 4": [0.5] }, { at: [1.7, -2.3, 0.9] }));
+  assert.deepEqual([r.report.added, ...state(r)], [3, 0, 0, 0]);
+  // A point just past a corner of the polyline is put past it, not on it: two points a hair apart keep their order.
+  const near = stitch(crackedBox({ "1 4": [0.25, 0.6], "2 4": [0.25 + 1.8e-6 / 0.04] }, { at: [1.7, -2.3, 0.9] }));
+  assert.deepEqual(state(near), [0, 0, 0]);
+  for (const by of [1.8e-6, -1.8e-6]) {
+    const past = 0.25 + by / 0.04, both = stitch(crackedBox({ "1 4": [0.25, past, 0.6], "2 4": [past] }, { at: [1.7, -2.3, 0.9] }));
+    assert.deepEqual([both.report.added, ...state(both)], [2, 0, 0, 0], `${by}`);
+  }
+});
+
+test("run: a crack is stitched before the file is written, and one that stays open is a warning", async (t) => {
+  const app = await plasticity(t), r = await runScript(t, app);
+  assert.deepEqual([r.facts.meshes[0].open, r.facts.meshes[0].over], [0, 0]);
+  const broken = await plasticity(t, { hole: true }), b = await runScript(t, broken);
+  assert.match(b.said, /mesh of 'plate' is not closed: 3 side\(s\) have nothing against them, the first at .* mm/);
+  assert.equal(b.facts.meshes[0].open, 3);
 });
