@@ -7,12 +7,17 @@ import { at, round } from "../units.mjs";
 import { notSolid } from "./surface.mjs";
 
 /** The triangles a name stands for: the part of that name, or every part under a node of it. { triangles } or { why }. */
-function select(ctx, name) {
+export function select(ctx, name) {
   const { mesh } = ctx;
   let hits = mesh.parts.flatMap((p, i) => (p.name === name ? [i] : []));
   if (hits.length > 1) return { why: `${hits.length} parts are named '${name}'` };
   if (!hits.length) hits = mesh.parts.flatMap((p, i) => (p.path.includes(name) ? [i] : []));
-  if (!hits.length) return { why: `there is no part '${name}'` };
+  return hits.length ? gather(ctx, hits, name) : { why: `there is no part '${name}'` };
+}
+
+/** The same for a list of part indices. */
+export function gather(ctx, hits, name) {
+  const { mesh } = ctx;
   const wanted = new Set(hits), triangles = mesh.live.filter((t) => wanted.has(mesh.partOf[t]));
   if (!triangles.length) return { why: `'${name}' holds no triangle with an area` };
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];

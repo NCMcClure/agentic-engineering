@@ -5,6 +5,7 @@
 import { MdlError } from "./args.mjs";
 import { CHECKS } from "./catalogue.mjs";
 import { detail } from "./checks/detail.mjs";
+import { insertion } from "./checks/insertion.mjs";
 import { measure, volumeOf } from "./checks/measure.mjs";
 import { parts } from "./checks/parts.mjs";
 import { print } from "./checks/print.mjs";
@@ -17,7 +18,7 @@ import { sha256 } from "./result.mjs";
 import { solidsOf } from "./solid.mjs";
 import { frameOf, round } from "./units.mjs";
 
-const RUN = { ...surface, ...faces, ...measure, ...print, ...detail, ...parts };
+const RUN = { ...surface, ...faces, ...measure, ...print, ...detail, ...parts, ...insertion };
 
 /** The numbers a check needs beside its limit; a brief can ask for one its profile leaves out, so another profile's are borrowed. */
 function extras(id, profile) {
@@ -46,7 +47,7 @@ const HOLDS = {
 };
 
 /** The ids a check answers with, known before anything is measured. */
-const idsOf = (id, spec) => (id === "size" ? Object.keys(spec.brief).map((s) => `size.${s}`) : ["contact", "clearance"].includes(id) ? spec.brief.map((p) => `${id}.${p.id}`) : [id]);
+const idsOf = (id, spec) => (id === "size" ? Object.keys(spec.brief).map((s) => `size.${s}`) : ["contact", "clearance", "insertion"].includes(id) ? spec.brief.map((p) => `${id}.${p.id}`) : [id]);
 
 /**
  * Measure a file. Returns { file, checks, required, skipped, facts, warnings }, ready for makeResult.
@@ -59,7 +60,7 @@ export function checkFile(file, { profile, brief = null, unit = null, up = null,
   const ctx = { model, frame, profile, brief, samples, facts: { parts: [] }, mesh: null };
   ctx.stated = (id, state, value, spec, extra) => checkRow({ id, state, value: round(value), limit: Array.isArray(spec.limit) ? spec.limit.map(round) : round(spec.limit), unit: spec.unit || null, source: spec.source, ...extra });
   ctx.row = (id, value, spec, extra) => {
-    const { hold } = CHECKS[id.startsWith("size.") || id.startsWith("contact.") || id.startsWith("clearance.") ? id.slice(0, id.indexOf(".")) : id];
+    const { hold } = CHECKS[["size.", "contact.", "clearance.", "insertion."].some((s) => id.startsWith(s)) ? id.slice(0, id.indexOf(".")) : id];
     const state = !HOLDS[hold](value, spec.limit) ? (spec.firm ? "fail" : "warn") : spec.warn !== undefined && !HOLDS[hold](value, spec.warn) ? "warn" : "pass";
     return ctx.stated(id, state, value, spec, extra);
   };

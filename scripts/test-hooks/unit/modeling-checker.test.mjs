@@ -234,6 +234,9 @@ test("parts, contacts and clearances are held to the brief", (t) => {
   planted(t, "clearance.leg~seat", [seat, leg(19)], [seat, leg(19.7)], clearance);
   assert.equal(measure(t, [without(seat, 0), leg(19.7)], clearance).row("clearance.leg~seat").state, "unmeasured", "an open part has no inside to overlap");
   assert.match(measure(t, [seat], contact).row("contact.leg~seat").why, /no part 'leg'/);
+  // Its cases are in modeling-insertion.test.mjs; here, that a leg goes in from below and not down through the seat.
+  const into = (along) => measure(t, [seat, leg(20)], { brief: { insertions: [{ part: "leg", along }] } }).row("insertion.leg");
+  assert.deepEqual(["+Z", "-Z"].map((along) => into(along).state), ["pass", "fail"]);
 });
 
 test("the distance between two surfaces agrees with trying every pair of points", () => {

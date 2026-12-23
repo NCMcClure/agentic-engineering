@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import { MdlError } from "./args.mjs";
 import { CHECKS, LIMITABLE } from "./catalogue.mjs";
-import { mmPer, round } from "./units.mjs";
+import { mmPer, round, UPS } from "./units.mjs";
 
 /** The shape, as `check --help` prints it. */
 export const BRIEF_HELP = `A brief (JSON; every key but unit may be left out, an unknown key is refused):
@@ -19,6 +19,13 @@ export const BRIEF_HELP = `A brief (JSON; every key but unit may be left out, an
     "contacts":   [{ "a": "base", "b": "lid", "tolerance": 0.05, "overlap": 0 }],
                                         they meet: no gap over tolerance, no overlap deeper than overlap (default: tolerance)
     "clearances": [{ "a": "pin", "b": "hole", "min": 0.2, "max": 0.4 }],
+    "insertions": [{ "part": "insert", "along": "-Z", "past": ["frame", "hub"], "tolerance": 0.02 }],
+                                        part can come straight in to where the model has it, moving along "along", with no turning:
+                                        +X -X +Y -Y +Z -Z or three numbers, in the brief's axes and not the file's: X is width, Y is
+                                        depth, the front faces -Y, Z is up. past: the parts it must pass (default: every other part).
+                                        tolerance: how much may graze (default 0.02 mm). from: how far back to look (default: until clear).
+                                        The value is 0 when the way is free, or else the width of what blocks it: the widest circle
+                                        that fits in the blocked patch, seen along the path. A part 3 mm too big a side reads 3 to 3.5
     "shells": 2,                        separate pieces of surface; a closed cavity is one too
     "triangles": 5000,                  the most triangles
     "pivot": { "at": "base-center", "tolerance": 0.1 },
@@ -31,7 +38,9 @@ export const BRIEF_HELP = `A brief (JSON; every key but unit may be left out, an
   }
   A tolerance is "tolerance" in the brief's unit or "tolerancePercent", one of the two.`;
 
-const KEYS = ["unit", "name", "notes", "size", "volume", "area", "parts", "contacts", "clearances", "shells", "triangles", "pivot", "grid", "limits", "requires"];
+const KEYS = ["unit", "name", "notes", "size", "volume", "area", "parts", "contacts", "clearances", "insertions", "shells", "triangles", "pivot", "grid", "limits", "requires"];
+/** How much two surfaces may graze on the way in, in mm, unless the brief says. */
+const GRAZE = 0.02;
 const SIDES = ["width", "depth", "height"];
 const plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
@@ -57,7 +66,7 @@ export function readBrief(doc) {
     const slack = fixed ? number(spec.tolerance, `${where}.tolerance`) : value * number(spec.tolerancePercent, `${where}.tolerancePercent`) / 100;
     return [round((value - slack) * scale), round((value + slack) * scale)];
   };
-  const out = { size: null, volume: null, area: null, parts: null, contacts: [], clearances: [], shells: null, triangles: null, pivot: null, grid: null, limits: {}, requires: [] };
+  const out = { size: null, volume: null, area: null, parts: null, contacts: [], clearances: [], insertions: [], shells: null, triangles: null, pivot: null, grid: null, limits: {}, requires: [] };
 
   const size = object("size");
   if (size) {
@@ -98,6 +107,37 @@ export function readBrief(doc) {
     if (!p) return;
     const min = number(spec.min, `${where}.min`), max = spec.max === undefined ? null : number(spec.max, `${where}.max`, { min });
     out.clearances.push({ ...p, range: [round(min * mm), max === null ? null : round(max * mm)] });
+  });
+  const listed = (name) => !Array.isArray(out.parts) || out.parts.includes(name), taken = new Set();
+  items("insertions").forEach((spec, i) => {
+    const where = `insertions[${i}]`, named = (v) => typeof v === "string" && v.trim() !== "";
+    if (!plain(spec)) { bad.push(`${where} must be an object`); return; }
+    only(spec, ["part", "along", "past", "tolerance", "from"], `${where}.`);
+    const { part, along, past } = spec;
+    if (!named(part)) bad.push(`${where}.part must be a part's name`);
+    else if (!listed(part)) bad.push(`${where}.part is '${part}', which parts does not list`);
+    let way = null;
+    if (typeof along === "string" && UPS.includes(along)) way = ["X", "Y", "Z"].map((k) => (k === along[1] ? Number(`${along[0]}1`) : 0));
+    else if (!Array.isArray(along) || along.length !== 3 || !along.every(Number.isFinite)) bad.push(`${where}.along must be one of ${UPS.join(", ")}, or three numbers`);
+    else {
+      // Scaled by the largest first, so that no length is too small or too large to square.
+      const most = Math.max(...along.map(Math.abs)), v = along.map((x) => x / most), len = Math.hypot(...v);
+      if (!most) bad.push(`${where}.along is 0, 0, 0, which is no direction`); else way = v.map((x) => x / len + 0);
+    }
+    if (past !== undefined) {
+      if (!Array.isArray(past) || !past.length || !past.every(named)) bad.push(`${where}.past must be a list of names; leave it out for every other part`);
+      else {
+        if (new Set(past).size !== past.length) bad.push(`${where}.past names one part twice`);
+        if (past.includes(part)) bad.push(`${where}.past names the part itself`);
+        for (const p of past) if (!listed(p)) bad.push(`${where}.past names '${p}', which parts does not list`);
+      }
+    }
+    const tolerance = spec.tolerance === undefined ? GRAZE : number(spec.tolerance, `${where}.tolerance`) * mm, from = spec.from === undefined ? null : number(spec.from, `${where}.from`, { above: true }) * mm;
+    // One part may go in two ways, and each needs a row of its own.
+    let id = part;
+    for (let n = 2; taken.has(id); n++) id = `${part}#${n}`;
+    taken.add(id);
+    out.insertions.push({ part, id, along: way, said: Array.isArray(along) ? along.join(", ") : along, past: past ?? null, tolerance, from });
   });
   if (doc.shells !== undefined) out.shells = number(doc.shells, "shells", { min: 1, whole: true });
   if (doc.triangles !== undefined) out.triangles = number(doc.triangles, "triangles", { min: 1, whole: true });

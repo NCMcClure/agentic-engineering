@@ -43,6 +43,7 @@ export const CHECKS = Object.freeze({
   "parts.floating": { hold: "max", unit: "", what: "groups of shells that touch neither the bed nor the main body" },
   "contact": { hold: "range", unit: "mm", brief: "contacts", what: "two named parts meet: a gap is above 0, an overlap below" },
   "clearance": { hold: "range", unit: "mm", brief: "clearances", what: "two named parts keep their distance" },
+  "insertion": { hold: "max", unit: "mm", brief: "insertions", what: "a part can come straight in to where it stands: 0 when free, else the widest circle that fits in the patch blocked across the path" },
 });
 
 /** The ids a brief may set under `limits`: a plain number is enough for them. */
