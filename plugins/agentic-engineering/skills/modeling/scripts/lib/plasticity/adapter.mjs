@@ -122,7 +122,7 @@ export function rowsOf(seen) {
 
 const boxSize = (b) => ({ width: round((b[3] - b[0]) * 1000), depth: round((b[4] - b[1]) * 1000), height: round((b[5] - b[2]) * 1000) });
 /** The parts with exact numbers, in millimetres. */
-const exact = (parts) => parts.map((p) => ({ name: p.name, kind: p.kind, ...(p.kind === "solid" ? { volume: Number((p.amount * 1e9).toPrecision(10)), area: round(p.periphery * 1e6) } : { area: round(p.amount * 1e6) }), size: boxSize(p.box),
+const exact = (parts) => parts.map((p) => ({ name: p.name, kind: p.kind, ...(p.kind === "solid" ? { volume: Number((p.amount * 1e9).toPrecision(10)), area: round(p.periphery * 1e6) } : { area: round(p.amount * 1e6) }), size: boxSize(p.extent),
   centre: p.centroid.map((v) => round(v * 1000)), faces: p.faces, edges: p.edges, faults: p.faults.length }));
 
 const forWriter = (parts) => parts.map((p) => ({ name: p.name, positions: p.mesh.positions, indices: p.mesh.indices, ...(p.mesh.normals.length === p.mesh.positions.length ? { normals: p.mesh.normals } : {}) }));
@@ -238,7 +238,7 @@ export function makeAdapter({ url = null, records } = {}) {
   }
 
   const stats = (ctx) => look(ctx, "Measure the document", { mesh: meshOf({ angle: 6, maxTriangles: 1 }, false) }, (seen, reply, { first }) => {
-    const boxes = seen.parts.map((p) => p.box), all = [0, 1, 2, 3, 4, 5].map((i) => (i < 3 ? Math.min : Math.max)(...boxes.map((b) => b[i]))), sum = (key) => seen.parts.reduce((n, p) => n + p[key], 0), curves = seen.start.filter((b) => b.kind === "curve").length;
+    const boxes = seen.parts.map((p) => p.extent), all = [0, 1, 2, 3, 4, 5].map((i) => (i < 3 ? Math.min : Math.max)(...boxes.map((b) => b[i]))), sum = (key) => seen.parts.reduce((n, p) => n + p[key], 0), curves = seen.start.filter((b) => b.kind === "curve").length;
     return { facts: { parts: exact(seen.parts), size: boxSize(all), vertices: sum("points"), triangles: sum("triangles"), document: { file: first.filePath, dirty: first.isDirty, revision: first.revision, bodies: seen.start.length, curves, others: seen.others } }, checks: rowsOf(seen),
       warnings: ["triangles and vertices are what a 6 degree mesh of these bodies has; the document itself holds exact surfaces"],
       skipped: ["quads, valence, creases, modifiers: a document of exact solids has none", "which bodies are hidden: the app does not say, so hidden ones are measured too", ...(curves ? [`${curves} curve(s): only solids and sheets are measured`] : [])] };

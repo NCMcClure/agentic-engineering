@@ -134,7 +134,9 @@ function kernel(doc, app) {
       amounts: Float64Array.from(per(ids, (b) => { if (!b) return [0]; const [x, y, z] = size(b); return [b.type === SOLID ? x * y * z : b.type === SHEET ? x * y : x]; })), peripheries: Float64Array.from(per(ids, (b) => { if (!b) return [0]; const [x, y, z] = size(b); return [2 * (x * y + y * z + z * x)]; })),
       centroids: Float64Array.from(per(ids, (b) => [0, 1, 2].map((i) => (b ? (b.box[i] + b.box[i + 3]) / 2 : 0)))), errors: I(per(ids, (b) => [b ? 0 : -1])),
     }),
-    boxes: (ids) => ({ bboxes: Float64Array.from(per(ids, (b) => b?.box ?? [0, 0, 0, 0, 0, 0])) }),
+    // As in the app: a body from a STEP file can have a box larger than itself, and exact furthest points.
+    boxes: (ids) => ({ bboxes: Float64Array.from(per(ids, (b) => (b?.loose ? b.box.map((v, i) => (i === 5 ? v + b.loose : v)) : b?.box) ?? [0, 0, 0, 0, 0, 0])) }),
+    extremes: (ids, d) => ({ extremes: Float64Array.from(per(ids, (b) => [0, 1, 2].map((k) => b.box[k + (d[k] + d[k + 3] + d[k + 6] > 0 ? 3 : 0)]))), errors: new Int32Array([ids].flat().length) }),
     types: (ids) => ({ types: I(per(ids, (b) => [b?.type ?? 0])) }), classes: (ids) => ({ classes: I(per(ids, (b) => [b ? BODY : 500])) }),
     faults: (ids) => { const offsets = [0], states = []; for (const id of many(ids)) { states.push(...find1(id).faults); offsets.push(states.length); } return { states: I(states), positions: Float64Array.from(states.flatMap(() => [0.001, 0, 0])), offsets: I(offsets), errors: I(many(ids).map(() => 0)) }; },
     collisions(ids) {
@@ -572,6 +574,8 @@ test("stats, export and capture read the document that is open, and commit nothi
   assert.deepEqual(s.facts.parts.map((p) => [p.name, p.faces]), [["Solid 1", 6], ["Housing", 6]]);
   assert.deepEqual([s.facts.size, s.facts.triangles, s.facts.document.curves], [{ width: 1000, depth: 1000, height: 1000 }, 24, 1]);
   assert.match(s.skipped.join(), /1 curve/);
+  const sizeOf = async (body) => (await verb(t, await plasticity(t, { bodies: [body] }), "stats")).facts.size;
+  assert.deepEqual(await sizeOf({ ...THEIRS, loose: 0.0004 }), await sizeOf(THEIRS), "a body whose box the app gives too large is measured by its furthest points");
   const glb = await verb(t, app, "export", { format: "glb", name: "model", flags: { ...FLAGS, only: ["Housing"] } });
   assert.deepEqual(readModel(path.join(glb.outDir, "model.glb")).parts.map((p) => p.name), ["Housing"]);
   assert.deepEqual((await verb(t, app, "export", { format: "stl", name: "m" })).files.map((f) => [f.path, f.unit, f.up]), [["m.stl", "mm", "+Z"]]);

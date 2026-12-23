@@ -165,6 +165,12 @@ export function inside(job, user) {
     for (const p of out.parts) scene.rename(p.id, p.name);
     return out;
   }
+  // The app's own box is loose on a body read from STEP: a part 35 mm tall was given 35.38. Its furthest points are exact.
+  const ends = [-1, 1].flatMap((sign) => [[1, 0, 0, 0, 1, 0, 0, 0, 1], [0, 1, 0, 0, 0, 1, 1, 0, 0], [0, 0, 1, 1, 0, 0, 0, 1, 0]].map((axes3, axis) => {
+    const found = ev.extremes(ids, axes3.map((v) => v * sign));
+    return ids.map((_, i) => (found.errors[i] === 0 ? found.extremes[3 * i + axis] : null));
+  }));
+  out.parts.forEach((p, i) => { const box = ends.map((end) => end[i]); p.extent = box.includes(null) ? p.box : box; });
   const faults = ev.faults(ids);
   out.parts.forEach((p, i) => {
     p.checked = faults.errors[i] === 0;
