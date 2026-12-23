@@ -144,7 +144,7 @@ export function runJob({ exe, args, resultFile, judge, timeout = 0, spawn = spaw
   let resultText = null;
   try { resultText = fs.readFileSync(resultFile, "utf8"); } catch { /* no file: the run failed */ }
   const judged = judge({ status: r?.status ?? null, resultText });
-  if (r?.error) judged.problems.unshift(`${path.basename(exe)} could not be started: ${r.error.message}`);
+  if (r?.error) judged.problems.unshift(r.error.code === "ETIMEDOUT" ? `${path.basename(exe)} was stopped after ${timeout / 1000} s, before it finished` : `${path.basename(exe)} could not be started: ${r.error.message}`);
   const ok = judged.ok && !r?.error;
   return { ...judged, ok, status: r?.status ?? null, seconds, log: ok ? "" : tail(`${r?.stdout ?? ""}\n${r?.stderr ?? ""}`) };
 }

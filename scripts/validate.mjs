@@ -45,6 +45,7 @@ const NON_NODE_ALLOWLIST = new Set([
   `plugins/${AREA_PLUGIN}/skills/design/scripts/semantic.py`,
   `plugins/${AREA_PLUGIN}/skills/design/scripts/dcc/camera_blender.py`,
   `plugins/${AREA_PLUGIN}/skills/design/scripts/dcc/camera_unreal.py`,
+  `plugins/${AREA_PLUGIN}/skills/modeling/scripts/dcc/model_blender.py`,
 ]);
 const NON_NODE_EXT = /\.(py|sh|bash|zsh|ps1|rb|pl)$/;
 // A vendored app tree carries its toolchain's own files; path rules skip it.

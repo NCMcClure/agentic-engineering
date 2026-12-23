@@ -142,7 +142,7 @@ test("a tool stopped by the timeout has failed, even with an ok result on disk, 
   const run = dcc.runJob({ exe: process.execPath, args: ["-e", script, resultFile, OK()], resultFile, judge, timeout: 3000 });
   assert.equal(fs.existsSync(resultFile), true, "the stand-in wrote its result before it was stopped");
   assert.equal(run.ok, false);
-  assert.match(run.problems[0], /ETIMEDOUT/);
+  assert.match(run.problems[0], /was stopped after [\d.]+ s, before it finished/);
   assert.equal(run.log, "still working");
 });
 
