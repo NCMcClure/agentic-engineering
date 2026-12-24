@@ -6,19 +6,20 @@ tags: [start-here, areas, routes, skills, concepts]
 
 A person has one command and agents have nine areas. You type `/agentic-engineering:start-here`, or ask in plain words, and the work goes to an area; an agent calls the area by name, with a route as the first word of what it asks for. A route is a document the area reads, so it takes no room in the context window until it's taken, and a session lists ten names, not 88 routes.
 
-<Figure src="../../assets/routes-behind-names.gif" alt="A skill listing shows ten names: start-here and nine areas, with no routes. A person types start-here, which asks what they want and hands off once to the delivery area. A hook prints every area's routes by name at session start, an agent calls delivery with ship as the first word, and delivery reads one document, routes/ship/ROUTE.md, while the other 87 stay on disk." caption="A session lists ten names, not 88 routes. A route takes no room until an area reads it." />
+<Figure src="../../assets/routes-behind-names.gif" alt="A skill listing shows ten names: start-here and nine areas, with no routes. A person types start-here, which picks the route that fits, says why, and calls the delivery area. A hook prints every area's routes by name at session start, an agent calls delivery with ship as the first word, and delivery reads one document, routes/ship/ROUTE.md, while the other 87 stay on disk." caption="A session lists ten names, not 88 routes. A route takes no room until an area reads it." />
 
 ## Three ways in
 
 | Who | What they write | What happens |
 | --- | --- | --- |
-| You, with nothing in mind yet | `/agentic-engineering:start-here` | It asks which areas you want, explains each one you pick, asks how you want to use it, and hands off to the route for the first one. It names the others so you can ask for them next. |
-| You, with a task | `/agentic-engineering:start-here ship this change` | It asks nothing, says in one line which area and route fit and why, and hands off. |
+| You, with a task | `/agentic-engineering:start-here ship this change` | It picks from all 88 routes, says which one fits and why, and starts. A job that needs several gets a short list, in order, and it runs them one after another. |
+| You, partway through some work | `/agentic-engineering:start-here` | It takes that work as the task, says in a line what it took it to be, and picks the routes for what's left. |
+| You, in a fresh session with nothing in mind yet | `/agentic-engineering:start-here` | It shows a menu: it asks which areas you want, explains each one you pick, asks how you want to use it, and starts on what you chose. |
 | You, in plain words | "ship this change" | The agent picks the area itself, and `start-here` isn't involved. |
 | An agent that knows the route | The area by name, route first: `delivery` with `ship` | The area reads that route's document and follows it. |
 | An agent with only a task | The area by name, with the task | The area picks the route that fits. |
 
-When `start-here` hands off, it tells you the area and route by name, so next time you can ask for it in words: "ship this", "grill me on this idea".
+Give `start-here` a task in your own words; you don't need to know what any area or route is called. It asks you a question only when your answer would change the work or something the job needs is missing, and otherwise it doesn't wait for an OK. It tells you the area and route by name as it starts, so next time you can ask for it in words: "ship this", "grill me on this idea".
 
 ## Why you never type an area
 

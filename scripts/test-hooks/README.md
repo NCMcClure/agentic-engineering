@@ -67,18 +67,28 @@ default, and 200k, where a listing may hold names with no descriptions.
 called the area and read the route's `ROUTE.md`, or, for the entry skill and
 an area's own page, called or read that. One more session works inside a
 route, compacts, and carries on, to see that its instructions come back.
-These sessions get four read-only tools and no MCP server (the plugin's own
+The `TYPED` rows of the same file go the other way in: a task sent as
+`/agentic-engineering:start-here <task>`, where the entry skill's page picks
+the route. One is a chain, whose first route has to be the first one opened,
+and one is a job for no area, which is right only when the session opens no
+route and calls no area. They have their own table and totals, so the numbers
+of the other prompts still compare with an older baseline, and until a
+baseline holds them they can fail only by not being measured.
+
+All of these sessions get four read-only tools and no MCP server (the plugin's own
 tools are denied by name, `mcp__agentic-engineering`), because the prompts ask for work
 with side effects.
 
 It spends model quota, so it is opt-in and never runs in CI: about 20 cents
-for the seven fixtures, plus 64 trigger sessions capped at five cents each. Run
-it after changing a hook, a description, a cue, or anything else that alters
-what an agent sees.
+for the seven fixtures, plus 76 trigger sessions, 12 typed ones, and one that
+compacts, each capped at five cents. `--typed` runs the 12 alone. Run the lane
+after changing a hook, a description, a cue, or anything else that alters what
+an agent sees, and `--typed` after changing the entry skill's page.
 
 ```bash
 npm run test:live                               # run, check, print the before/after tables
 npm run test:live -- --only adopted             # one fixture, and the prompts that run in it
+npm run test:live -- --typed                    # the typed rows alone: 12 sessions, and no fixture session
 npm run test:live -- --keep                     # leave the fixtures and transcripts for a look
 npm run test:live -- --write-baseline           # record both parts of live/baseline.json
 npm run test:live -- --write-baseline=skills    # record the skills part alone

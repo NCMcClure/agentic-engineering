@@ -53,7 +53,9 @@ Three things are written from the tree and never by hand:
   and their `meta.json` menus. Nothing else lives in that folder.
 - Each area's `SKILL.md` frontmatter and `## Route` table, from the
   `door.json` beside it and each route's own frontmatter.
-- The areas section of the entry skill, from `start-here.json`.
+- The entry skill's two sections: the directory of every route in its
+  `SKILL.md`, from each area's `door.json`, and the menu in `guided.md`, from
+  `start-here.json`.
 
 After a version bump, a new or renamed route, or a reworded description or cue:
 

@@ -82,10 +82,19 @@ and PR. When a rule changes, change the check in the same commit.
   type an area: the host refuses it. So nothing written for a person (a
   README, a doc, a message a hook shows them) tells them to. It says
   `/agentic-engineering:start-here`, or to ask in plain words.
-- `start-here.json` holds what a person is asked: one to four groups, each a
+- `SKILL.md` routes any prompt: a task to one route or a short ordered chain,
+  and no task to the work under way. Its `## The areas` is the directory,
+  generated from each area's `door.json`: the lead, and every route with its
+  cue and who starts it. The body is at most 16,500 characters
+  (`ENTRY_BODY_CAP` in validate), so what only the menu needs goes in
+  `guided.md`.
+- `guided.md` beside it is the menu, read only for a person with no task in a
+  fresh session. Its `## The menu` is generated from `start-here.json`.
+- `start-here.json` holds what the menu asks: one to four groups, each a
   question of two to four options, every area in exactly one group, and per
   area a cue, a one-line how, and one to four uses that each hand off to a
-  route. Its areas section is generated; the rest is written by hand.
+  route. The text around both generated sections is written by hand, and
+  validate fails a stale copy of either.
 
 ## Addresses
 
@@ -152,7 +161,7 @@ and PR. When a rule changes, change the check in the same commit.
    the area's `door.json`. An area: `skills/<area>/` with a `door.json` and a
    route, and a place in a group of `start-here.json`.
 2. `npm run guide` writes each area's frontmatter and table, the entry skill's
-   areas section, and every file under `docs/reference/` (`docsTargets()` in
+   directory and its menu (`guided.md`), and every file under `docs/reference/` (`docsTargets()` in
    `scripts/gen-guide.mjs`). Validate fails a stale or missing copy of any,
    and a file under `docs/reference/` the generator does not write.
 3. Pin the route in `scripts/test-hooks/unit/<area>-skills.test.mjs`, and a

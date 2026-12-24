@@ -26,14 +26,14 @@ area copies on its first run.
 
 Type `/agentic-engineering:start-here`, or ask for the work in plain words. Given a
 task after its name (`/agentic-engineering:start-here ship this change`), it
-hands the task to the area and route that fit. The
+picks the routes and starts. The
 [docs](https://www.nmcclure.com/docs/agentic-engineering) have a [Guide](https://www.nmcclure.com/docs/agentic-engineering/guide) and an
 [Admin](https://www.nmcclure.com/docs/agentic-engineering/admin) part.
 
 ## How it works
 
-- **One skill a person types.** `start-here` asks which areas they want and how
-  they want to use each, then hands off.
+- **One skill a person types.** `start-here` picks the routes a job needs and
+  runs them in order. With no task, a fresh session gets a menu.
 - **Nine areas an agent calls.** An area is a skill named for a body of work,
   called with a route, or with the task alone, and the area picks.
 - **Routes read as documents.** A `ROUTE.md` under its area is never listed and

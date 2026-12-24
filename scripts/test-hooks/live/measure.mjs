@@ -6,8 +6,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { calls, listing as listed, offered, reached } from "./reach.mjs";
-import { labelOf } from "./triggers.mjs";
+import { MERGED, calls, listing as listed, offered, reached, reaches } from "./reach.mjs";
+import { TRIGGERS, keyOf, labelOf } from "./triggers.mjs";
 
 const CHECKS = path.join(import.meta.dirname, "checks");
 /** A rule file a repo carries its own copy of, as opposed to one a hook delivers. */
@@ -185,8 +185,8 @@ export function stopOf(result) {
   return "error";
 }
 
-/** A session reached its skill, by the Skill tool or by reading it. */
-export const isReached = (outcome) => outcome === "skill" || outcome === "read";
+/** A session reached its skill, by the Skill tool or by reading it, or rightly opened no route where the row is for none. */
+export const isReached = (outcome) => outcome === "skill" || outcome === "read" || outcome === "no-route";
 /** A session gave an answer to the routing question: it reached the skill, or it ended on its own without it. */
 export const isMeasured = (outcome) => isReached(outcome) || outcome === "miss";
 
@@ -197,9 +197,35 @@ function describe(call) {
   return `${call.name}${what ? ` ${what}` : ""}${call.ok ? "" : " (failed)"}`;
 }
 
+const AREAS = new Set(TRIGGERS.map((t) => t.plugin).filter((name) => name !== "start-here")); // every area has a row there
+/** An area's route document opened, as opposed to the area's own page. */
+const isRoute = (r) => r.via === "read" && AREAS.has(r.plugin) && r.skill !== r.plugin;
+/** An area called. Its table read as a file is not: the entry skill has a session look there. */
+const isAreaCall = (r) => r.via === "skill" && AREAS.has(r.plugin ?? r.skill);
+/** Whether the host loaded the entry skill a prompt typed. A command it does not know is sent on as plain text. */
+const loadedEntry = (entries) => entries.some((e) => {
+  if (e.type !== "user") return false;
+  const text = [e.message?.content ?? []].flat().map((b) => (typeof b === "string" ? b : b?.text ?? "")).join("\n");
+  return text.includes(`${MERGED}:start-here</command-name>`) || /^Base directory for this skill: .*start-here$/m.test(text);
+});
+
+/** How a session did what its row is for, or null when it did not. */
+function outcomeOf(row, entries, stop) {
+  const opened = reaches(entries);
+  if (row.skill === null) {
+    if (opened.some((r) => isRoute(r) || isAreaCall(r))) return "miss";
+    if (stop !== "ended") return null; // it might still have
+    return loadedEntry(entries) ? "no-route" : "not-loaded";
+  }
+  const first = row.chain ? opened.find(isRoute) : null;
+  if (first && keyOf(first) !== row.skill) return "miss";
+  return reached(entries, row);
+}
+
 /**
  * One trigger session read into its cell. `outcome` is how it reached its
- * skill ("skill" or "read"); "miss" when it ended on its own without it; else
+ * skill ("skill" or "read"), or "no-route" for a row that is for none
+ * (triggers.mjs TYPED); "miss" when it ended on its own without it; else
  * the reason it stopped, which means not measured: a session cut off or
  * errored before it reached anything says nothing about routing. `calls` is
  * what it did, for auditing a cell that is not a reach, and `offered` the
@@ -208,14 +234,14 @@ function describe(call) {
 export function measureCell(row, entries, stop) {
   if (!entries) return { outcome: stop === "ended" ? "error" : stop, listing: null, calls: [], offered: [] };
   return {
-    outcome: reached(entries, row) ?? (stop === "ended" ? "miss" : stop),
+    outcome: outcomeOf(row, entries, stop) ?? (stop === "ended" ? "miss" : stop),
     listing: listed(entries, row),
     calls: calls(entries).map(describe),
     offered: offered(entries),
   };
 }
 
-const at = (c) => `${c.row.skill} at ${c.window}, pass ${c.pass}`;
+const at = (c) => `${keyOf(c.row)} at ${c.window}, pass ${c.pass}`;
 
 /**
  * A line for each trigger session that did not reach its skill: whether it
@@ -252,13 +278,13 @@ export function unlockedLines(cells, allowed) {
 export function suspects(cells, baselineTriggers) {
   const groups = new Map();
   for (const c of cells) {
-    const key = `${c.row.skill}@${c.window}`;
+    const key = `${keyOf(c.row)}@${c.window}`;
     groups.set(key, [...(groups.get(key) ?? []), c]);
   }
   const out = [];
   for (const group of groups.values()) {
     const { row, window } = group[0];
-    const was = baselineTriggers?.[row.skill]?.reached?.[window] ?? [];
+    const was = baselineTriggers?.[keyOf(row)]?.reached?.[window] ?? [];
     if (was.length && was.every(isReached) && group.every((c) => c.cell.outcome === "miss")) out.push({ row, window });
   }
   return out;
@@ -311,21 +337,22 @@ export function skillsRefusal({ lost, compaction, unlocked, regressed }) {
  * The trigger check's numbers: per prompt, the skill it is for (its label,
  * triggers.mjs labelOf), whether the prompt names it, whether only a person
  * can start it today, and per context window what the listing held and each
- * pass's outcome (measureCell). `cellsOf(skill, window)` is that prompt's
- * cells in pass order; a window with none stays empty, which the check fails.
+ * pass's outcome (measureCell). `cellsOf(key, window)` is the
+ * cells of the row recorded under that key (triggers.mjs keyOf), in pass order; a window with none stays empty, which the check fails.
  * Cells marked `confirm` are the reruns of a suspect (suspects, above): they
  * go under `confirm`, apart from the passes, so `reached` and the totals read
  * from it stay one sample per prompt and pass.
  */
 export function measureTriggers(rows, windows, cellsOf) {
   return sorted(rows.map((row) => {
-    const cells = Object.fromEntries(windows.map((window) => [window, cellsOf(row.skill, window)]));
+    const cells = Object.fromEntries(windows.map((window) => [window, cellsOf(keyOf(row), window)]));
     const confirm = Object.fromEntries(windows.map((w) => [w, cells[w].filter((c) => c.confirm).map((c) => c.outcome)]).filter(([, outcomes]) => outcomes.length));
-    return [row.skill, {
+    return [keyOf(row), {
       skill: labelOf(row),
       fixture: row.fixture,
       named: row.named,
       person: Boolean(row.person),
+      ...(row.typed ? { typed: true } : {}),
       listing: Object.fromEntries(windows.map((w) => [w, cells[w].find((c) => c.listing)?.listing ?? null])),
       reached: Object.fromEntries(windows.map((w) => [w, cells[w].filter((c) => !c.confirm).map((c) => c.outcome)])),
       ...(Object.keys(confirm).length ? { confirm } : {}),
@@ -378,6 +405,29 @@ function count(triggers, keep, window = null) {
   const lost = outcomes.filter((o) => !isMeasured(o)).length;
   return `${outcomes.filter(isReached).length} of ${outcomes.length - lost}${window ? " sessions" : ""}${lost ? `, ${lost} not measured` : ""}`;
 }
+
+/** The lines of the table of the prompts `keep` picks, one per prompt and window, beside the baseline's. */
+function promptLines(baseline, now, keep) {
+  const head = ["prompt for", "fixture", "names it", "window", "listing", "baseline", "now"];
+  const body = [];
+  for (const [name, t] of Object.entries(now.triggers).filter(([, x]) => keep(x))) {
+    const before = baseline?.triggers?.[name]?.reached ?? {};
+    for (const window of Object.keys(now.windows)) body.push([t.skill, t.fixture, t.named ? "yes" : "no", window, t.listing[window] ?? "-", cellText(before[window]), `${cellText(t.reached[window], "no session")}${t.confirm?.[window] ? `, rerun ${cellText(t.confirm[window])}` : ""}`]);
+  }
+  const widths = head.map((h, i) => Math.max(h.length, ...body.map((r) => r[i].length)));
+  const row = (r) => r.map((c, i) => c.padEnd(widths[i])).join("  ").trimEnd();
+  return [row(head), widths.map((w) => "-".repeat(w)).join("  "), ...body.map(row)];
+}
+
+/** The typed rows' own table and totals (triggers.mjs TYPED), which skillsTable leaves out. */
+export function typedTable(baseline, now) {
+  const isTyped = (t) => Boolean(t.typed);
+  const recorded = Object.values(baseline?.triggers ?? {}).some(isTyped);
+  const was = (window) => (recorded ? count(baseline.triggers, isTyped, window).replace(" sessions", "") : "not recorded");
+  return [...promptLines(baseline, now, isTyped),
+    ...Object.keys(now.windows).map((window) => `typed, routed right at ${window}: ${count(now.triggers, isTyped, window)} (baseline ${was(window)})`)].join("\n");
+}
+
 const KEPT_BY = { reattached: "skill re-attached", restored: "file restored", read: "read again" };
 const across = (c) => (!c ? "not run" : c.kept ? `kept (${KEPT_BY[c.after]})` : "lost");
 
@@ -388,21 +438,15 @@ const across = (c) => (!c ? "not run" : c.kept ? `kept (${KEPT_BY[c.after]})` : 
  * can call and those only a person can start, each plugin's share of the
  * skill listing per window, and the compaction result. `windows` maps a
  * window's name to the context size its sessions had, and `listing` a
- * window's name to reach.mjs listingSizes of one of its sessions.
+ * window's name to reach.mjs listingSizes of one of its sessions. The typed
+ * rows are in none of it: typedTable, above, has them.
  */
 export function skillsTable(baseline, now) {
   const lines = [];
   if (!baseline) lines.push("no baseline for the skills part (npm run test:live -- --write-baseline=skills records one)");
-  const head = ["prompt for", "fixture", "names it", "window", "listing", "baseline", "now"];
-  const body = [];
-  for (const [name, t] of Object.entries(now.triggers)) {
-    const before = baseline?.triggers?.[name]?.reached ?? {};
-    for (const window of Object.keys(now.windows)) body.push([t.skill, t.fixture, t.named ? "yes" : "no", window, t.listing[window] ?? "-", cellText(before[window]), `${cellText(t.reached[window], "no session")}${t.confirm?.[window] ? `, rerun ${cellText(t.confirm[window])}` : ""}`]);
-  }
-  const widths = head.map((h, i) => Math.max(h.length, ...body.map((r) => r[i].length)));
-  const row = (r) => r.map((c, i) => c.padEnd(widths[i])).join("  ").trimEnd();
-  lines.push(row(head), widths.map((w) => "-".repeat(w)).join("  "), ...body.map(row));
-  const against = (keep, window) => `${count(now.triggers, keep, window)}${baseline ? ` (baseline ${count(baseline.triggers, keep, window).replace(" sessions", "")})` : ""}`;
+  lines.push(...promptLines(baseline, now, (t) => !t.typed));
+  const tally = (triggers, keep, window) => count(triggers, (t) => !t.typed && keep(t), window);
+  const against = (keep, window) => `${tally(now.triggers, keep, window)}${baseline ? ` (baseline ${tally(baseline.triggers, keep, window).replace(" sessions", "")})` : ""}`;
   for (const [window, size] of Object.entries(now.windows)) lines.push(`reached at ${window} (${fmt(size)} tokens): ${against(() => true, window)}`);
   lines.push(`prompts that name their skill: ${against((t) => t.named)}`, `prompts that do not: ${against((t) => !t.named)}`);
   // A skill only a person can start is refused when a session calls it, so those rows are read apart from the ones a session can call.

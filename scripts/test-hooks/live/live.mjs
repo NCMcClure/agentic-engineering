@@ -12,6 +12,7 @@
 //   npm run test:live -- --write-baseline=fixtures the token sizes alone, from one pass, and leave what each prompt reached
 //   npm run test:live -- --keep                    leave the temp fixtures and transcripts for a look
 //   npm run test:live -- --only adopted            one fixture (no baseline is written from a partial run)
+//   npm run test:live -- --typed                   the typed rows alone: no fixture session, no other prompt, no compaction
 //
 // The lane runs under the person's own login and keeps their config clean:
 // each session's transcripts are moved out of ~/.claude/projects into the
@@ -36,6 +37,8 @@
 // window also gives the plugin's share of the skill listing there (reach.mjs
 // listingSizes): its ten entries, how many kept a description, and
 // their characters.
+// The typed rows (triggers.mjs TYPED) run the same way after the others, a
+// task sent straight to the entry skill, and are printed and totalled apart.
 // One session is one sample, so a baseline is three passes over the prompts
 // and a plain run is one, and the check compares "reached in every baseline
 // pass" with "reached in none now". A plain run that misses such a prompt
@@ -45,7 +48,7 @@
 // anything is run again, three sessions in all; if every one is cut off the
 // cell is not measured, which is not a miss, and no baseline is written from
 // such a run. (One retry was not enough: about one cell in thirty is cut off,
-// one retry in five is too, and a recording is 180 cells.)
+// one retry in five is too, and a recording is some 260 cells.)
 // None is written either from a run where a prompt the old baseline reached in
 // every pass was reached in none: the new one would hold those misses, and the
 // check could never fail that prompt again. Every session that did not reach
@@ -63,10 +66,10 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { auditLines, baselineRecord, compareTable, isMeasured, loadChecks, measureCell, measureFixture, measureTriggers, ratchet, readBaseline, regressions, runChecks, skillsRefusal, skillsTable, stopOf, suspects, unlockedLines } from "./measure.mjs";
+import { auditLines, baselineRecord, compareTable, isMeasured, loadChecks, measureCell, measureFixture, measureTriggers, ratchet, readBaseline, regressions, runChecks, skillsRefusal, skillsTable, stopOf, suspects, typedTable, unlockedLines } from "./measure.mjs";
 import { acrossCompaction, listingSizes } from "./reach.mjs";
 import { FIXTURES, MODEL, REPO, SKILL_TOOLS, WINDOWS, claudeVersion, collect, makeFixture, makeLensDir, pool, readTranscripts, runSession, runSkillSession, runTrigger, sessionEntries, tempRoot } from "./session.mjs";
-import { COMPACTION, TRIGGERS, labelOf } from "./triggers.mjs";
+import { COMPACTION, TRIGGERS, TYPED, keyOf, labelOf } from "./triggers.mjs";
 
 const BASELINE = path.join(import.meta.dirname, "baseline.json");
 const BASELINE_PASSES = 3; // over the trigger prompts, when the skills part is recorded
@@ -74,12 +77,16 @@ const AT_ONCE = 4; // trigger sessions running together
 const ATTEMPTS = 3; // sessions a cell may take before it is left not measured
 const argv = process.argv.slice(2);
 const only = argv.includes("--only") ? argv[argv.indexOf("--only") + 1] : null;
+const typedOnly = argv.includes("--typed");
+const PROMPTS = typedOnly ? TYPED : [...TRIGGERS, ...TYPED];
 
 /** The baseline parts this run records: both for a bare --write-baseline, one alone for --write-baseline=skills or --write-baseline=fixtures. */
 function partsToWrite() {
+  if (typedOnly && only) throw new Error("--typed picks its own fixture; drop --only");
   const flag = argv.find((a) => a === "--write-baseline" || a.startsWith("--write-baseline="));
   if (!flag) return [];
   if (only) throw new Error("--write-baseline needs every fixture; drop --only");
+  if (typedOnly) throw new Error("--write-baseline needs every prompt; drop --typed");
   if (flag === "--write-baseline") return ["fixtures", "skills"];
   if (flag === "--write-baseline=skills") return ["skills"];
   if (flag === "--write-baseline=fixtures") return ["fixtures"];
@@ -93,14 +100,14 @@ function partsToWrite() {
  */
 async function triggerCell(dir, row, window, tally) {
   for (let attempt = 1; ; attempt += 1) {
-    tally.triggers += 1;
+    tally[row.typed ? "typed" : "triggers"] += 1;
     const session = await runTrigger(dir, row.prompt, window);
     tally.cost += session.cost;
     const [model, usage] = Object.entries(session.result?.modelUsage ?? {})[0] ?? [];
     tally.model ??= model;
     tally.windows[window] ??= usage?.contextWindow ?? null;
     const entries = session.id ? sessionEntries(dir, session.id) : null;
-    tally.listing[window] ??= entries ? listingSizes(entries) : null;
+    if (!row.typed) tally.listing[window] ??= entries ? listingSizes(entries) : null;
     const cell = measureCell(row, entries, stopOf(session.result));
     if (isMeasured(cell.outcome) || attempt === ATTEMPTS) return cell;
   }
@@ -115,7 +122,7 @@ async function triggerCell(dir, row, window, tally) {
 async function skillSessions(dir, kind, passes, tally, before) {
   const jobs = [];
   for (let pass = 1; pass <= passes; pass += 1) {
-    for (const row of TRIGGERS.filter((t) => t.fixture === kind)) {
+    for (const row of PROMPTS.filter((t) => t.fixture === kind)) {
       for (const window of Object.keys(WINDOWS)) jobs.push(async () => ({ row, window, pass, cell: await triggerCell(dir, row, window, tally) }));
     }
   }
@@ -131,7 +138,7 @@ async function skillSessions(dir, kind, passes, tally, before) {
     }
   }
   let compaction = null;
-  if (COMPACTION.fixture === kind) {
+  if (COMPACTION.fixture === kind && !typedOnly) {
     tally.compaction += 1;
     try {
       const session = await runSkillSession(dir, COMPACTION);
@@ -155,11 +162,11 @@ async function main() {
   const lensDir = makeLensDir(root);
   console.log(`live lane: Claude Code ${version}, model ${MODEL}, fixtures in ${root}`);
 
-  const kinds = FIXTURES.filter((k) => !only || k === only);
+  const kinds = FIXTURES.filter((k) => (typedOnly ? TYPED.some((t) => t.fixture === k) : !only || k === only));
   const fixtures = {};
   const cells = []; // { row, window, pass, cell } for every trigger session
   const perWindow = () => Object.fromEntries(Object.keys(WINDOWS).map((w) => [w, null]));
-  const tally = { cost: 0, triggers: 0, compaction: 0, model: null, windows: perWindow(), listing: perWindow() };
+  const tally = { cost: 0, triggers: 0, typed: 0, compaction: 0, model: null, windows: perWindow(), listing: perWindow() };
   let compaction = null;
   let cost = 0;
   try {
@@ -169,16 +176,17 @@ async function main() {
       let skills = { cells: [], compaction: null };
       let folder = null;
       try {
-        session = runSession(dir);
+        if (!typedOnly) session = runSession(dir);
         skills = await skillSessions(dir, kind, passes, tally, baseline?.skills?.triggers);
       } finally {
         // Even a failed session leaves transcripts; never leave them in ~/.claude.
         try { folder = collect(dir, lensDir); } catch { /* nothing was written */ }
       }
+      cells.push(...skills.cells);
+      if (typedOnly) continue;
       cost += session.cost;
       const reports = readTranscripts(folder, session.id, lensDir);
       fixtures[kind] = { ...reports, measure: measureFixture(reports) };
-      cells.push(...skills.cells);
       compaction ??= skills.compaction;
       console.log(`  ${kind}: session ${session.id}, $${session.cost.toFixed(4)}, subagents ${reports.subagents.map((s) => s.agentType).join(", ") || "none"}${skills.cells.length ? `, ${skills.cells.length} trigger cells` : ""}`);
     }
@@ -187,25 +195,36 @@ async function main() {
   }
 
   // With --only, a prompt whose fixture was left out has no session to read.
-  const rows = TRIGGERS.filter((t) => kinds.includes(t.fixture));
+  const rows = PROMPTS.filter((t) => kinds.includes(t.fixture));
   const skills = {
     windows: tally.windows,
     listing: tally.listing,
-    triggers: measureTriggers(rows, Object.keys(WINDOWS), (skill, window) => cells.filter((c) => c.row.skill === skill && c.window === window).map((c) => c.cell)),
+    triggers: measureTriggers(rows, Object.keys(WINDOWS), (key, window) => cells.filter((c) => keyOf(c.row) === key && c.window === window).map((c) => c.cell)),
     ...(compaction ? { compaction } : {}),
   };
   const unlocked = unlockedLines(cells, SKILL_TOOLS);
-  const run = { version, fixtures, skills: { ...skills, unlocked, partial: Boolean(only) } };
+  const run = { version, fixtures, skills: { ...skills, unlocked, partial: Boolean(only) || typedOnly } };
   const now = Object.fromEntries(Object.entries(fixtures).map(([k, f]) => [k, f.measure]));
-  console.log(`\nbefore/after (baseline: ${baseline ? `Claude Code ${baseline.claudeCodeVersion}, ${baseline.date}` : "none"}; now: Claude Code ${version})`);
-  console.log(compareTable(baseline, now));
+  if (!typedOnly) console.log(`\nbefore/after (baseline: ${baseline ? `Claude Code ${baseline.claudeCodeVersion}, ${baseline.date}` : "none"}; now: Claude Code ${version})`);
+  if (!typedOnly) console.log(compareTable(baseline, now));
   console.log(`\nskills, ${passes} pass${passes > 1 ? "es" : ""} (baseline: ${baseline?.skills ? `Claude Code ${baseline.skills.claudeCodeVersion}, ${baseline.skills.date}, ${baseline.skills.passes} passes` : "none"}; now: Claude Code ${version}, ${tally.model ?? MODEL})`);
-  console.log(skillsTable(baseline?.skills ?? null, skills));
-  const audit = auditLines(cells);
-  console.log(`\nnot reached: ${audit.length} of ${cells.length} sessions`);
-  for (const line of audit) console.log(`  ${line}`);
+  const audit = (some) => {
+    const lines = auditLines(some);
+    console.log(`\nnot reached: ${lines.length} of ${some.length} sessions`);
+    for (const line of lines) console.log(`  ${line}`);
+  };
+  if (!typedOnly) {
+    console.log(skillsTable(baseline?.skills ?? null, skills));
+    audit(cells.filter((c) => !c.row.typed));
+  }
+  if (rows.some((r) => r.typed)) {
+    console.log("\ntyped: a task sent to the entry skill outright");
+    console.log(typedTable(baseline?.skills ?? null, skills));
+    audit(cells.filter((c) => c.row.typed));
+  }
 
-  const results = ratchet(runChecks(await loadChecks(), run, baseline), baseline?.expectedFailures);
+  const checks = (await loadChecks()).filter((c) => !typedOnly || c.part === "skills");
+  const results = ratchet(runChecks(checks, run, baseline), baseline?.expectedFailures);
   console.log("\nchecks");
   for (const r of results) {
     console.log(`  ${r.fresh.length ? "FAIL" : r.expected.length ? "known" : "ok   "} ${r.name}`);
@@ -214,8 +233,9 @@ async function main() {
     for (const f of r.fixed) console.log(`         fixed:    ${f}`);
   }
   console.log(`\ncost: $${(cost + tally.cost).toFixed(4)} ($${cost.toFixed(4)} fixtures, $${tally.cost.toFixed(4)} skills)`);
-  const reruns = cells.filter((c) => c.cell.confirm).length;
-  console.log(`sessions started: ${kinds.length + tally.triggers + tally.compaction} (${kinds.length} fixture, ${tally.triggers - reruns} trigger, ${reruns} rerun to confirm a miss, ${tally.compaction} compaction)`);
+  const reruns = (typed) => cells.filter((c) => c.cell.confirm && Boolean(c.row.typed) === typed).length;
+  const scripted = typedOnly ? 0 : kinds.length;
+  console.log(`sessions started: ${scripted + tally.triggers + tally.typed + tally.compaction} (${scripted} fixture, ${tally.triggers - reruns(false)} trigger, ${tally.typed - reruns(true)} typed, ${reruns(false) + reruns(true)} rerun to confirm a miss, ${tally.compaction} compaction)`);
   console.log(`wall time: ${clock(Date.now() - started)}`);
 
   // A recording becomes what later runs are held to, so it is written only
@@ -243,7 +263,7 @@ async function main() {
     const record = baselineRecord(baseline, writing, stamp, {
       fixtures: now,
       fixturesCostUsd: Number(cost.toFixed(4)),
-      skills: { passes, sessions: tally.triggers + tally.compaction, costUsd: Number(tally.cost.toFixed(4)), ...skills },
+      skills: { passes, sessions: tally.triggers + tally.typed + tally.compaction, costUsd: Number(tally.cost.toFixed(4)), ...skills },
     });
     // A check's expected failures are recorded with the part it reads, and kept as they were with the other.
     const expected = { ...(baseline?.expectedFailures ?? {}) };

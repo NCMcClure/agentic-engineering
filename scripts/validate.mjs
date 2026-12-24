@@ -90,6 +90,8 @@ const ROUTE_KEYS = new Set(["name", "description", "argument-hint"]);
 // cue is what a table says of one route, in a line.
 const AREA_DESCRIPTION_CAP = 1536;
 const AREA_BODY_CAP = 8000;
+// The entry skill lists every route, so it is longer than an area. After a compaction the host re-attaches the head of a skill, and the directory is at its end.
+const ENTRY_BODY_CAP = 16500;
 const CUE_CAP = 60;
 // A marker one plugin writes into a user's AGENTS.md, which reads like an address and is not one.
 const NOT_ADDRESSES = new Set(["agent-works:plugins"]);
@@ -402,9 +404,10 @@ async function validate() {
   } catch (e) { fail(`the reference pages could not be generated (${e.message})`, "scripts/gen-guide.mjs"); }
 
   // ---- the entry skill ----------------------------------------------------
-  // The one skill a person types. Its flow is written by hand; its area
-  // tables are generated from start-here.json and the tree, so every address
-  // a person is handed is one that exists, and every area is asked about.
+  // The one skill a person types. Its flow is written by hand; its
+  // directory of routes, and the menu in guided.md beside it, are generated
+  // from start-here.json and the tree, so every address handed out is one that
+  // exists, and every area is asked about.
   try {
     const entry = await import(pathToFileURL(at("scripts", "gen-guide.mjs")).href);
     if (entry.hasEntry(ROOT)) {
@@ -446,9 +449,15 @@ async function validate() {
       else {
         const fm = parseFrontmatter(text) ?? {};
         if (String(fm["disable-model-invocation"]) === "true" || String(fm["user-invocable"]) === "false") fail(`${file}: the entry skill is the one a person types and an agent may be sent to; it carries neither disable-model-invocation nor user-invocable: false`, file);
-        const count = (needle) => text.split(needle).length - 1;
-        if (count(entry.AREAS_END) !== 1 || count(entry.AREAS_TABLE_HEAD) !== 1) fail(`${file}: it holds one generated areas section, from "${entry.AREAS_HEADING}" to its end marker`, file);
-        else if (text !== entry.renderEntry(ROOT)) fail(`${file} is stale: node scripts/gen-guide.mjs --write`, file);
+        const body = skillBody(text).trim().length;
+        if (body > ENTRY_BODY_CAP) fail(`${file}: the body is ${body} characters, over the ${ENTRY_BODY_CAP} cap; what only the menu needs goes in guided.md`, file);
+      }
+      for (const [part, heading, end, render] of [[file, entry.AREAS_HEADING, entry.AREAS_END, entry.renderEntry], [entry.GUIDED_FILE, entry.MENU_HEADING, entry.MENU_END, entry.renderGuided]]) {
+        const have = exists(at(part)) ? fs.readFileSync(at(part), "utf8") : null;
+        if (have === null) { if (part !== file) fail(`${part} is missing: ${file} sends a person with no task to it, and the text around its menu is written by hand`, part); continue; }
+        const count = (needle) => have.split("\n").filter((l) => l === needle).length;
+        if (count(heading) !== 1 || count(end) !== 1) fail(`${part}: it holds one generated section, from "${heading}" to its end marker`, part);
+        else if (have !== render(ROOT)) fail(`${part} is stale: node scripts/gen-guide.mjs --write`, part);
       }
       if (failures() === before) ok(`the entry skill offers ${front.areas.length} areas in ${front.groups.length} questions, and every hand-off names a route that is there`);
     }

@@ -14,11 +14,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { parseFrontmatter } from "../../lib.mjs";
-import { auditLines, baselineRecord, loadChecks, measureCell, measureFixture, measureTriggers, readBaseline, regressions, runChecks, skillsRefusal, skillsTable, stopOf, suspects, unlockedLines } from "../live/measure.mjs";
+import { auditLines, baselineRecord, loadChecks, measureCell, measureFixture, measureTriggers, readBaseline, regressions, runChecks, skillsRefusal, skillsTable, stopOf, suspects, typedTable, unlockedLines } from "../live/measure.mjs";
 import { MERGED, acrossCompaction, calls, listing, listingSizes, offered, parseTranscript, reached, reaches } from "../live/reach.mjs";
 import { NO_MCP, SKILL_SESSION_ARGS, pool } from "../live/session.mjs";
-import { COMPACTION, MOST_REFERENCED, TRIGGERS, labelOf, names } from "../live/triggers.mjs";
-import { REPO, tempDir, write } from "./helpers.mjs";
+import { COMPACTION, MOST_REFERENCED, TRIGGERS, TYPED, keyOf, labelOf, names } from "../live/triggers.mjs";
+import { REPO, runNode, tempDir, write } from "./helpers.mjs";
 
 // A skill's address as a plugin's skill, built and never written out.
 const old = (plugin, skill) => [plugin, skill].join(":");
@@ -619,4 +619,130 @@ test("the trigger check fails a confirmed miss, and passes a miss that a rerun r
   assert.equal(failures.length, 1);
   assert.match(failures[0], /hubs at default.*every baseline pass \(3\).*none of 3 now/);
   assert.match(check.check({ run: withConfirm(["max-turns"]), baseline })[0], /not measured \(max-turns\)/);
+});
+
+// The typed rows: a task a person gives the entry skill outright, so the host
+// loads its page and what is measured is the route the page sends it to.
+const area = (name) => `${CHECKOUT}/${MERGED}/skills/${name}`;
+const TYPED_IN = [{ type: "user", message: { role: "user", content: `<command-name>/${old(MERGED, "start-here")}</command-name>` } }];
+const NO_ROUTE = { plugin: "start-here", skill: null, typed: true };
+const CHAIN = { plugin: "delivery", skill: "tdd", typed: true, chain: true };
+
+test("every typed row sends the entry skill a task that names no address, for a real route of an area or for none", () => {
+  const command = `/${old(MERGED, "start-here")} `;
+  const descriptions = described().map((file) => [path.relative(PLUGINS, file), runs(frontmatter(file).description)]);
+  for (const t of TYPED) {
+    const label = labelOf(t);
+    assert.equal(t.prompt, `${command}${t.task}`, label);
+    assert.ok(t.task.length > 20, label);
+    assert.doesNotMatch(t.task, /(^|\s)\/[a-z]/, `${label}: a slash command`);
+    assert.ok(!t.task.includes(`${MERGED}:`) && !t.task.includes(`${t.plugin}:`), `${label}: an address`);
+    assert.equal(t.fixture, "standard", `${label}: --typed makes the one fixture`);
+    if (t.skill !== null) assert.ok(skillFile(t) && t.plugin !== t.skill, `${label} is not a route in this tree`);
+    for (const [file, theirs] of descriptions) assert.deepEqual([...runs(t.task)].filter((run) => theirs.has(run)), [], `${label}: lifted from the description in ${file}`);
+  }
+  assert.equal(TYPED.filter((t) => t.skill === null).length, 1);
+  assert.equal(TYPED.filter((t) => t.chain).length, 1);
+});
+
+test("a typed row's key and label are no other row's, so it never reads against another row's baseline", () => {
+  const keys = [...TRIGGERS, ...TYPED].map(keyOf);
+  assert.equal(new Set(keys).size, keys.length);
+  for (const t of TRIGGERS) assert.equal(keyOf(t), t.skill);
+  assert.equal(labelOf({ plugin: "planning", skill: "grill", typed: true }), "typed planning grill");
+  assert.equal(labelOf(NO_ROUTE), "typed no route");
+});
+
+test("the row for no route holds when the session opened no route and called no area, and misses when it did either", () => {
+  const outcome = (entries, stop = "ended") => measureCell(NO_ROUTE, [...TYPED_IN, ...entries], stop).outcome;
+  assert.equal(outcome([]), "no-route");
+  // The entry skill, an area's table read as a file, and the repo's own files are looking, not routing.
+  assert.equal(outcome([...invoke(old(MERGED, "start-here")), ...read(`${area("docs")}/SKILL.md`), ...read("/work/src/app.py")]), "no-route");
+  assert.equal(outcome(invoke(old(MERGED, "docs"))), "miss");
+  assert.equal(outcome(invoke("docs")), "miss");
+  assert.equal(outcome(read(`${area("docs")}/routes/sync/ROUTE.md`)), "miss");
+  assert.equal(outcome(read(`${area("docs")}/routes/sync/ROUTE.md`), "max-turns"), "miss");
+  // Cut off before it did either: it might still have.
+  assert.equal(outcome([], "max-turns"), "max-turns");
+  // The host never loaded the page, so silence says nothing about it.
+  assert.equal(measureCell(NO_ROUTE, [], "ended").outcome, "not-loaded");
+  assert.equal(measureCell(NO_ROUTE, null, "error").outcome, "error");
+});
+
+test("a chain is reached only when its first route is the first one opened", () => {
+  const route = (a, name) => read(`${area(a)}/routes/${name}/ROUTE.md`);
+  assert.equal(measureCell(CHAIN, [...invoke(old(MERGED, "delivery")), ...route("delivery", "tdd"), ...route("docs", "sync")], "ended").outcome, "read");
+  assert.equal(measureCell(CHAIN, [...route("docs", "sync"), ...route("delivery", "tdd")], "ended").outcome, "miss");
+  assert.equal(measureCell(CHAIN, [], "max-turns").outcome, "max-turns");
+});
+
+test("typed rows are printed and totalled apart, and the totals of the others do not move", () => {
+  const plain = { plugin: "planning", skill: "grill", fixture: "standard", named: false, person: false };
+  const typed = { ...plain, typed: true };
+  const cells = { grill: [{ outcome: "miss", listing: "described" }], "typed planning grill": [{ outcome: "read", listing: "described" }], "typed no route": [{ outcome: "no-route", listing: "described" }] };
+  const run = (rows) => ({ windows: { default: 1000000 }, triggers: measureTriggers(rows, ["default"], (key) => cells[key]), compaction: KEPT });
+  const all = run([plain, typed, { ...NO_ROUTE, fixture: "standard", named: false }]);
+  assert.deepEqual(Object.keys(all.triggers), ["grill", "typed no route", "typed planning grill"]);
+  const before = run([plain]);
+  assert.equal(skillsTable(before, all), skillsTable(before, before));
+  // A baseline that holds typed rows moves the others' totals no more than a run does.
+  assert.equal(skillsTable(all, all), skillsTable(before, before));
+  const table = typedTable(before, all);
+  assert.doesNotMatch(table, /^planning grill/m);
+  assert.match(table, /^typed planning grill .*\bread$/m);
+  assert.match(table, /^typed, routed right at default: 2 of 2 sessions \(baseline not recorded\)$/m);
+  assert.match(typedTable(all, all), /2 of 2 sessions \(baseline 2 of 2\)/);
+});
+
+test("a typed row in no baseline is never a suspect or a regression, whatever the same route's other row did", async () => {
+  const typed = { plugin: "planning", skill: "grill", typed: true, fixture: "standard" };
+  const cell = { row: typed, window: "default", pass: 1, cell: { outcome: "miss", listing: "described", calls: [], offered: [] } };
+  const baseline = { grill: { reached: { default: ["read", "read", "read"] } } };
+  assert.deepEqual(suspects([cell], baseline), []);
+  const now = measureTriggers([typed], ["default"], () => [cell.cell]);
+  assert.deepEqual(regressions(now, ["default"], baseline), []);
+  assert.deepEqual((await triggerCheck()).check({ run: { skills: { windows: { default: 1 }, triggers: now } }, baseline: { skills: { triggers: baseline } } }), []);
+  assert.deepEqual(auditLines([cell]), ["typed planning grill at default, pass 1: miss; no tool call"]);
+  // Once a baseline holds it, it is held to it like any row, the row for no route included.
+  const held = { "typed no route": { reached: { default: ["no-route", "no-route", "no-route"] } } };
+  assert.equal(regressions(measureTriggers([NO_ROUTE], ["default"], () => [{ outcome: "miss" }]), ["default"], held).length, 1);
+});
+
+// The lane itself, against a stand-in `claude` that logs each prompt and
+// writes a transcript that did nothing: no session starts and no quota is spent.
+const STAND_IN = `#!/usr/bin/env node
+const fs = require("node:fs"), path = require("node:path");
+if (process.argv.includes("--version")) console.log("0.0.0 (stand-in)");
+else require("node:readline").createInterface({ input: process.stdin }).once("line", (line) => {
+  const prompt = JSON.parse(line).message.content, id = "s" + process.pid;
+  fs.appendFileSync(path.join(process.env.HOME, "prompts.log"), JSON.stringify(prompt) + "\\n");
+  const dir = path.join(process.env.HOME, ".claude", "projects", process.cwd().replace(/[^A-Za-z0-9]/g, "-"));
+  fs.mkdirSync(dir, { recursive: true });
+  const entries = [{ type: "attachment", attachment: { type: "prompt_snapshot", tools: ["Skill", "Read", "Glob", "Grep"].map((name) => ({ name })) } },
+    { type: "user", message: { role: "user", content: "<command-name>" + prompt.split(" ")[0] + "</command-name>" } }];
+  fs.writeFileSync(path.join(dir, id + ".jsonl"), entries.map((e) => JSON.stringify(e)).join("\\n"));
+  console.log(JSON.stringify({ type: "result", subtype: "success", is_error: false, session_id: id, total_cost_usd: 0 }));
+});
+`;
+
+test("--typed starts a session for each typed row at each window and no other", { skip: process.platform === "win32" && "the stand-in is a script with a shebang" }, (t) => {
+  const home = tempDir(t, "live-typed-");
+  write(home, "bin/claude", STAND_IN);
+  fs.chmodSync(path.join(home, "bin", "claude"), 0o755);
+  const env = { ...process.env, HOME: home, PATH: [path.join(home, "bin"), process.env.PATH].join(path.delimiter) };
+  const lane = (...args) => runNode("scripts/test-hooks/live/live.mjs", args, { env });
+  const r = lane("--typed");
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const sent = fs.readFileSync(path.join(home, "prompts.log"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.deepEqual(sent.sort(), TYPED.flatMap((row) => [row.prompt, row.prompt]).sort());
+  assert.match(r.stdout, new RegExp(`^sessions started: ${TYPED.length * 2} \\(0 fixture, 0 trigger, ${TYPED.length * 2} typed, 0 rerun to confirm a miss, 0 compaction\\)$`, "m"));
+  assert.match(r.stdout, /^typed, routed right at 200k: 1 of \d+ sessions/m);
+  assert.doesNotMatch(r.stdout, /not measured|FAIL|fixed:/);
+  // A part of a run is no baseline, and the flags say so before a session starts.
+  for (const flag of [["--write-baseline"], ["--only", "standard"]]) {
+    const refused = lane("--typed", ...flag);
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /--typed/);
+  }
+  assert.equal(fs.readFileSync(path.join(home, "prompts.log"), "utf8").trim().split("\n").length, sent.length);
 });

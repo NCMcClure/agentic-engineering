@@ -45,6 +45,22 @@ test("agentic-engineering: the entry skill asks about every area once, and names
   for (const name of AREAS) assert.ok(description.includes(name), `the entry skill's description does not name ${name}`);
 });
 
+// An agent routes any prompt from the entry skill's own page, so every route is on it. What only the menu needs is a file away.
+test("agentic-engineering: the entry skill's directory holds every route once, with who starts it, and the menu is a file apart", () => {
+  const text = fs.readFileSync(path.join(SKILLS, ENTRY_SKILL, "SKILL.md"), "utf8").replace(/\r\n/g, "\n");
+  const directory = text.slice(text.indexOf("\n## The areas\n"));
+  for (const name of AREAS) {
+    const { door } = area(name);
+    const section = directory.split(`\n### ${name}\n`)[1]?.split("\n### ")[0];
+    assert.ok(section?.includes(door.lead), `${name}: its lead is not in the directory`);
+    const listed = [...section.matchAll(/^- `([^`]+)`( \(person\))?: (.+)$/gm)].map((m) => [m[1], Boolean(m[2]), m[3]]);
+    assert.deepEqual(listed, Object.entries(door.routes).map(([route, r]) => [route, r.starts === "person", r.cue]), name);
+  }
+  assert.ok(text.includes("`guided.md`"), "the skill sends a person with no task to the menu");
+  assert.doesNotMatch(text, /They want to/, "the menu's tables are read only when it is used");
+  assert.match(fs.readFileSync(path.join(SKILLS, ENTRY_SKILL, "guided.md"), "utf8"), /^\| They want to \| Hand off to \| Starts it \|$/m);
+});
+
 test("agentic-engineering: it is the only directory under plugins/, and the only plugin the catalog lists", () => {
   assert.deepEqual(dirs(path.join(REPO, "plugins")), [AREA_PLUGIN]);
   const catalog = JSON.parse(fs.readFileSync(path.join(REPO, ".claude-plugin", "marketplace.json"), "utf8"));

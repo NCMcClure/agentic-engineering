@@ -29,6 +29,7 @@ const MANIFEST = `${HOME}/.claude-plugin/plugin.json`;
 const VERSION = JSON.parse(fs.readFileSync(path.join(REPO, MANIFEST), "utf8")).version;
 const ENTRY_DATA = `${HOME}/skills/start-here/start-here.json`;
 const ENTRY_FILE = `${HOME}/skills/start-here/SKILL.md`;
+const GUIDED_FILE = `${HOME}/skills/start-here/guided.md`;
 
 // An area that meets every rule: what a new one looks like. Its SKILL.md is
 // the generator's to write.
@@ -451,19 +452,30 @@ test("a use of the entry skill names a route that is there, and says so when onl
   assert.match(result.stdout, new RegExp(`^FAIL: .*/${ONE}:delivery ship can be started by an agent, so its use carries no "starts": "person"`, "m"));
 });
 
-test("an entry skill whose areas section is stale, or that a person could not type, fails", (t) => {
+test("an entry skill whose menu or directory is stale, or that a person could not type, fails", (t) => {
   // The data moved and the skill was not regenerated.
   const dir = tree(t, entryData(area("code", (a) => ({ ...a, cue: "cut what the code does not need" }))));
-  assert.match(gate(dir).stdout, new RegExp(`^FAIL: ${ENTRY_FILE.replace(".", "\\.")} is stale: node scripts/gen-guide\\.mjs --write`, "m"));
+  assert.match(gate(dir).stdout, new RegExp(`^FAIL: ${GUIDED_FILE.replace(".", "\\.")} is stale: node scripts/gen-guide\\.mjs --write`, "m"));
   assert.equal(runNode("scripts/gen-guide.mjs", ["--root", dir]).status, 1);
   assert.equal(runNode("scripts/gen-guide.mjs", ["--root", dir, "--write"]).status, 0);
-  assert.match(fs.readFileSync(path.join(dir, ENTRY_FILE), "utf8"), /\| `code` \| cut what the code does not need \|/);
+  assert.match(fs.readFileSync(path.join(dir, GUIDED_FILE), "utf8"), /\| `code` \| cut what the code does not need \|/);
   assert.equal(gate(dir).status, 0);
+  // A route's cue moved: the directory an agent routes from is stale with it.
+  const recued = tree(t, { json: { [`${HOME}/skills/code/door.json`]: (d) => ({ ...d, routes: { ...d.routes, debt: { cue: "count what was put off" } } }) } });
+  assert.match(gate(recued).stdout, new RegExp(`^FAIL: ${ENTRY_FILE.replace(".", "\\.")} is stale: node scripts/gen-guide\\.mjs --write`, "m"));
   // What is written by hand is kept, and the generated section stays the last thing in the file.
   assert.ok(fs.readFileSync(path.join(dir, ENTRY_FILE), "utf8").trimEnd().endsWith("<!-- end of the generated areas section -->"));
   assert.match(fs.readFileSync(path.join(dir, ENTRY_FILE), "utf8"), /^## Which mode$/m);
   const hidden = validate(tree(t, { text: { [ENTRY_FILE]: (s) => s.replace("argument-hint:", "disable-model-invocation: true\nargument-hint:") } }));
   assert.match(hidden.stdout, /^FAIL: .*the entry skill is the one a person types and an agent may be sent to/m);
+});
+
+test("an entry skill over its cap fails, and so does one whose menu is not there", (t) => {
+  const long = validate(tree(t, { text: { [ENTRY_FILE]: (s) => s.replace("## Which mode\n", `## Which mode\n\n${"word ".repeat(3300)}\n`) } }));
+  assert.match(long.stdout, /^FAIL: .*start-here\/SKILL\.md: the body is \d+ characters, over the 16500 cap/m);
+  const gone = validate(tree(t, { remove: [GUIDED_FILE] }));
+  assert.equal(gone.status, 1);
+  assert.match(gone.stdout, new RegExp(`^FAIL: ${GUIDED_FILE.replace(".", "\\.")} is missing`, "m"));
 });
 
 // The reference is generated, so a page that differs from a fresh one is
