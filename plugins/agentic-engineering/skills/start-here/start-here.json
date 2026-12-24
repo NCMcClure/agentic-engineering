@@ -229,7 +229,7 @@
           "to": "diagnose"
         },
         {
-          "want": "open the visual editor",
+          "want": "open the visual editor for workflows",
           "to": "harness"
         }
       ]

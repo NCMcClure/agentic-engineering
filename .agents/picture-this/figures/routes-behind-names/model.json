@@ -18,14 +18,14 @@
       "label": "A person",
       "kind": "client",
       "note": "types one thing",
-      "source": "plugins/agentic-engineering/skills/start-here/SKILL.md:11"
+      "source": "plugins/agentic-engineering/skills/start-here/SKILL.md:10"
     },
     {
       "id": "start",
       "label": "start-here",
       "kind": "skill",
-      "note": "asks, explains, hands off once",
-      "source": "plugins/agentic-engineering/skills/start-here/SKILL.md:2"
+      "note": "picks the route, says why",
+      "source": "plugins/agentic-engineering/skills/start-here/SKILL.md:78"
     },
     {
       "id": "index",
@@ -39,7 +39,7 @@
       "label": "An agent",
       "kind": "client",
       "note": "calls an area by name",
-      "source": "plugins/agentic-engineering/skills/start-here/SKILL.md:15"
+      "source": "plugins/agentic-engineering/skills/start-here/SKILL.md:3"
     },
     {
       "id": "area",
@@ -65,7 +65,7 @@
       "to": "start",
       "kind": "event",
       "label": "/agentic-engineering:start-here",
-      "source": "plugins/agentic-engineering/skills/start-here/SKILL.md:76"
+      "source": "plugins/agentic-engineering/skills/start-here/SKILL.md:127"
     },
     {
       "id": "handoff",
@@ -73,7 +73,7 @@
       "to": "area",
       "kind": "event",
       "label": "hands off",
-      "source": "plugins/agentic-engineering/skills/start-here/SKILL.md:122"
+      "source": "plugins/agentic-engineering/skills/start-here/SKILL.md:114"
     },
     {
       "id": "names",
@@ -115,7 +115,7 @@
     {
       "id": "typed",
       "title": "A person types one",
-      "plain": "A person types /agentic-engineering:start-here. It asks what they want and explains the area that does it.",
+      "plain": "A person types /agentic-engineering:start-here and what they want, in their own words. It picks from all 88 routes.",
       "technical": "start-here is the only entry in the slash menu. An area typed by hand is refused by the host: each is user-invocable: false.",
       "focus": [
         "person",
@@ -128,8 +128,8 @@
     },
     {
       "id": "handoff",
-      "title": "It hands off once",
-      "plain": "start-here names the area and route that fit, then calls the area, once. Calling an area loads its short table of routes.",
+      "title": "It picks and starts",
+      "plain": "start-here says which route fits and why, then calls its area. Calling an area loads its short table of routes.",
       "technical": "It invokes agentic-engineering:delivery with the Skill tool, ship as the first word. The area's SKILL.md loads: 4,883 characters.",
       "focus": [
         "start",

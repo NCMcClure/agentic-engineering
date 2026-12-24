@@ -17,7 +17,7 @@ import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { ENTRY_DATA, ENTRY_FILE, renderEntry } from "../../../gen-guide.mjs";
+import { ENTRY_DATA, ENTRY_FILE, GUIDED_FILE, renderEntry, renderGuided } from "../../../gen-guide.mjs";
 import { AREA_PLUGIN } from "../../../lib.mjs";
 
 export const AREA = "modeling";
@@ -98,6 +98,7 @@ function editEntry(dir, change) {
   change(doc);
   fs.writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`);
   fs.writeFileSync(path.join(dir, ENTRY_FILE), renderEntry(dir));
+  fs.writeFileSync(path.join(dir, GUIDED_FILE), renderGuided(dir));
   return true;
 }
 
@@ -138,7 +139,7 @@ export function differences(from, to) {
 /** What each arm may differ in from the plugin as it is; anything outside it is a bug in this file. */
 const MAY = {
   A: (rel, how) => rel.startsWith(HOME) || how === "changed",
-  B: (rel) => rel.startsWith(HOME) || [ENTRY_DATA, ENTRY_FILE].includes(`${PLUGIN}/${rel}`),
+  B: (rel) => rel.startsWith(HOME) || [ENTRY_DATA, ENTRY_FILE, GUIDED_FILE].includes(`${PLUGIN}/${rel}`),
 };
 
 /**

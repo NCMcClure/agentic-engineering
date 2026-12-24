@@ -45,8 +45,14 @@ export function names(prompt, skill) {
   return said.some((_, i) => stems.every((stem, j) => said[i + j]?.startsWith(stem)));
 }
 
-/** How a row is printed and recorded: the area and its route, or the one name of an area reached by its own page. Never an address. */
-export const labelOf = ({ plugin, skill }) => (plugin === skill ? skill : `${plugin} ${skill}`);
+/** How a row is printed: the area and its route, or the one name of an area reached by its own page; a TYPED row says so first. Never an address. */
+export const labelOf = ({ plugin, skill, typed = false }) => {
+  const name = skill === null ? "no route" : plugin === skill ? skill : `${plugin} ${skill}`;
+  return typed ? `typed ${name}` : name;
+};
+
+/** What a row is recorded under: its route's name, or a TYPED row's label, so the two never read against each other. */
+export const keyOf = (r) => (r.typed ? labelOf(r) : r.skill);
 
 const row = (plugin, skill, prompt, { fixture = "standard", person = false } = {}) => ({ plugin, skill, fixture, person, prompt, named: names(prompt, skill) });
 // In the baseline (2026-11-15) no person row was reached, 0 of 54. Where a session
@@ -109,6 +115,28 @@ export const TRIGGERS = [
   row("writing", "review", "Show me what the style learning has altered in my profile lately, and take back the most recent alteration.", PERSON),
   // A known miss, 0 of 6 in the baseline: nearly every session answered from the quoted line with no tool call.
   row("writing", "audit", "Here is a line from my draft announcement: \"We are thrilled to unveil a game-changing platform that seamlessly empowers teams.\" Does that read like a machine wrote it?"),
+];
+
+// The other way in: a person types the entry skill with a task behind it, and
+// its page picks the route. The host loads that page itself, so what these
+// rows measure is the page's directory, never the skill listing. They are
+// recorded and totalled apart from TRIGGERS. A task is held to the same rules
+// as a prompt above, and every one runs in "standard", so `--typed` makes one
+// fixture.
+//
+// `chain` marks a task that takes several routes in order: the row holds the
+// first, which has to be the first one opened. A row with no route (`skill` is
+// null) is right when the session opened no route and called no area.
+const typed = (plugin, skill, task, { chain = false } = {}) => ({ plugin, skill, fixture: "standard", person: false, typed: true, chain, task,
+  prompt: `/agentic-engineering:start-here ${task}`, named: skill !== null && names(task, skill) });
+
+export const TYPED = [
+  typed("harness", "decisions", "We settled on plain files over a database for this app, and going back on that would hurt. Get it on record, with why: nobody here wants to run a server."),
+  typed("code", "debt", "Which corners did we cut in this code on purpose, and which of those have outlived their excuse? Give me the list."),
+  typed("harness", "hubs", "AGENTS.md lists src and docs but leaves out the .agents folder, so every new session misses what is in there. Put that right."),
+  typed("planning", "grill", "I want this app to be smarter. Make that happen."),
+  typed("delivery", "tdd", "main() in src/app.py should return 3, not 1. Start from a failing test, then put the new behavior in the guide, then open the pull request.", { chain: true }),
+  typed("start-here", null, "What number does main() in src/app.py return? Just the number."),
 ];
 
 // The skill-compaction check is not about routing, so its first prompt names

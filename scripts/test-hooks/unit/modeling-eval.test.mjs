@@ -93,16 +93,16 @@ test("arms: A names nothing of the area, B has only its tools and the bare page,
   assert.equal(spawnSync(process.execPath, ["--check", path.join(arms.A.dir, "hooks/critical-context.mjs")]).status, 0);
 
   const changed = Object.entries(arms.A.differs).filter(([f]) => !f.startsWith("skills/modeling/"));
-  assert.deepEqual(changed.map(([f]) => f).sort(), [".claude-plugin/plugin.json", "CHANGELOG.md", "README.md", "hooks/critical-context.mjs", "hooks/hooks.json", "skills/agents/lib/brief.mjs", "skills/start-here/SKILL.md", "skills/start-here/start-here.json"]);
+  assert.deepEqual(changed.map(([f]) => f).sort(), [".claude-plugin/plugin.json", "CHANGELOG.md", "README.md", "hooks/critical-context.mjs", "hooks/hooks.json", "skills/agents/lib/brief.mjs", "skills/start-here/SKILL.md", "skills/start-here/guided.md", "skills/start-here/start-here.json"]);
   assert.ok(changed.every(([, how]) => how === "changed"), "A loses no file outside the area, and gains none");
-  assert.deepEqual(Object.keys(arms.B.differs).filter((f) => !f.startsWith("skills/modeling/")).sort(), ["skills/start-here/SKILL.md", "skills/start-here/start-here.json"]);
+  assert.deepEqual(Object.keys(arms.B.differs).filter((f) => !f.startsWith("skills/modeling/")).sort(), ["skills/start-here/SKILL.md", "skills/start-here/guided.md", "skills/start-here/start-here.json"]);
   assert.deepEqual(arms.C.differs, {});
   const inB = [...files.B.keys()].filter((f) => f.startsWith("skills/modeling/"));
   assert.ok(inB.every((f) => f === "skills/modeling/SKILL.md" || /^skills\/modeling\/(scripts|assets\/profiles)\//.test(f)), inB.join("\n"));
   assert.equal(text("B", "skills/modeling/SKILL.md"), fs.readFileSync(path.join(LANE, "bare-page.md"), "utf8"));
   for (const [f, how] of Object.entries(arms.B.differs)) if (how === "changed") assert.ok(!/CRAFT/.test(text("B", f)), `${f} in B holds craft`);
   for (const f of inB.filter((f) => f.includes("/scripts/"))) assert.ok(files.B.get(f).equals(files.C.get(f)), f);
-  assert.match(text("B", "skills/start-here/SKILL.md"), /`\/agentic-engineering:modeling` \|/);
+  assert.match(text("B", "skills/start-here/guided.md"), /`\/agentic-engineering:modeling` \|/);
   assert.equal(new Set(ARMS.map((a) => arms[a].hash)).size, 3);
 
   const [a, b, c] = ARMS.map((arm) => sessionLines(t, arms[arm].dir));

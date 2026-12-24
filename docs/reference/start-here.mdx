@@ -4,7 +4,7 @@ description: "The questions start-here asks you, and the route each answer hands
 tags: [start-here, questions, areas, routes, reference]
 ---
 
-When you type `/agentic-engineering:start-here`, it asks you four questions, one per section below, and each answer picks areas. For each area you pick it offers up to four uses, and the one you choose hands the work to a route an agent then runs. Give it the task as its argument and it asks nothing: it names the area and route that fit.
+When you type `/agentic-engineering:start-here` with nothing after it in a fresh session, it asks you four questions, one per section below, and each answer picks areas. For each area you pick it offers up to four uses, and the one you choose hands the work to a route an agent then runs. Type what you want done after it and there is no menu: it picks from every route the plugin has, and runs several in order when the job needs them.
 
 ## Plan it, run it, land it
 
@@ -73,7 +73,7 @@ You find harness under the **Harness** label.
 | [Harness routes](./routes/harness.mdx) | make a new plugin, or wrap skills and scripts they already have | `/agentic-engineering:harness plugin-create` | The agent |
 |  | score a plugin and get a scorecard with a verdict | `/agentic-engineering:harness plugin-evaluate` | You |
 |  | find out why a session ignored a rule or forgot its instructions | `/agentic-engineering:harness diagnose` | The agent |
-|  | open the visual editor | `/agentic-engineering:harness` | The agent |
+|  | open the visual editor for workflows | `/agentic-engineering:harness` | The agent |
 
 `plugin-evaluate` starts only when you ask for it. `/agentic-engineering:harness` with no route lets the agent pick the route that fits.
 

@@ -411,7 +411,7 @@ test("the start-here page has a table per question, its label in bold, and a lin
   gen(dir, "--write");
   const text = page(dir, "start-here.mdx");
   assert.match(text, /^---\ntitle: "What start-here asks"\ndescription: "The questions start-here asks you, and the route each answer hands off to\."\ntags: \[.+\]\n---\n\nWhen you type `/);
-  assert.match(text, /^When you type `\S+:start-here`, it asks you one question, /m);
+  assert.match(text, /^When you type `\S+:start-here` with nothing after it in a fresh session, it asks you one question, /m);
   assert.deepEqual(headings(text, 2), ["Work it through"]);
   assert.deepEqual(headings(text, 3), [], "no heading per area");
   has(text, "You find demo under the **Work** label.");

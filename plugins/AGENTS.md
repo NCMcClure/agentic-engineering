@@ -12,9 +12,12 @@ cached copies, so `../` paths out of it break.
 - `agentic-engineering/` - the plugin. `.claude-plugin/plugin.json` carries the one
   version, and `CHANGELOG.md` has it as its top entry.
   - `skills/start-here/` - the entry skill, the only one a person types. It
-    asks what they want, explains the area, and hands off to a route. Its
-    areas section is generated from `start-here.json`. Descend to change what
-    a person is asked or where a use hands off.
+    routes any prompt to one route or a short ordered chain, from the
+    directory of every route in its `SKILL.md`. `guided.md` beside it is the
+    menu a person gets with no task in a fresh session. The directory is
+    generated from each area's `door.json`, the menu from `start-here.json`.
+    Descend to change how a task is routed, what a person is asked, or where
+    a use hands off.
   - `skills/<area>/` - an area: a skill an agent calls with a route as the
     first word of its arguments. `door.json` says which routes it has and the
     cue for each; `SKILL.md`'s frontmatter and `## Route` table are generated

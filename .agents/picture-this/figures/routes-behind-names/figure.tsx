@@ -1,7 +1,7 @@
 "use client";
 // names-and-routes: the plugin as a table. Inside the frame, the ten
 // names a session lists; outside it, one tile per route, to the real counts.
-// A person's typed line reaches start-here, which hands off to one area; an
+// A person's typed line reaches start-here, which picks a route and calls its area; an
 // agent's call reaches the same row. The row opens into its named routes,
 // and one of them fills: the only document read.
 import type { Model, Row } from "../kit/model";
@@ -151,7 +151,7 @@ function Scene() {
       ) : null}
       <Line from={[PROMPT.x + PROMPT.width, Y0]} to={[DOOR.x - 1, Y0]} progress={typed} head quiet={false} accent={f.on("typed")} lit={f.lit("person")} />
 
-      {/* The hand-off: start-here calls one area, once. */}
+      {/* The hand-off: start-here calls the area whose route it picked. */}
       <Elbow from={[DROP_X, DOOR.y + DOOR.height]} to={[LIST_X - 1, Y2]} first="v" via={Y2} radius={7} progress={hand} accent={f.on("handoff")} lit={f.on("handoff", "rest") > 0 ? 1 : 0.4} />
 
       {hand > 0 ? <text className="pt-tag" x={DROP_X - 7} y={CALL.y - 8} textAnchor="end" opacity={r3(hand * dim(f.on("handoff", "rest")))}>{flow(model, "handoff").label}: calls the area</text> : null}

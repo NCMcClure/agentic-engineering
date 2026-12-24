@@ -5,13 +5,14 @@
 // - Each area's frontmatter and "## Route" table, from door.json beside its
 //   SKILL.md and each route document's frontmatter. An area is a skill
 //   directory that holds routes/.
-// - The "## The areas" section of the entry skill, the one a person types: a
-//   row per area and, under each, what a person might want from it and the
-//   address an agent then calls. The person's side of that (which areas are
-//   asked about together, what each is picked for, its few uses) is
-//   start-here.json beside the skill; whether a use names a route that is
-//   there, and whether only a person starts it, is read from the tree. The
-//   rest of that skill is written by hand and never touched.
+// - The "## The areas" section of the entry skill, the one a person types: the
+//   directory an agent routes any prompt from, each area's lead and every one
+//   of its routes with its cue, from door.json.
+// - The "## The menu" section of guided.md beside it, read only for a person
+//   who came with no task: what each area is picked for, and its few uses with
+//   the address an agent then calls. That is start-here.json; whether a use
+//   names a route that is there, and whether only a person starts it, is read
+//   from the tree. The rest of both files is written by hand and never touched.
 // - docs/reference/: the published reference, MDX held to the docs contract
 //   and written in the writing profile's Reference shape (both in
 //   scripts/docs-lint.mjs). An index (what the reference lists, a map of its
@@ -180,7 +181,7 @@ function startHerePage(d) {
   const area = (name) => (pages.has(name) ? `[${routesTitle(name)}](./routes/${name}.mdx)` : name);
   const n = d.front.groups.length;
   return mdxPage(PAGES["start-here"], ["`start-here.json`", "each area's `door.json`"], [
-    `When you type ${startHere}, it asks you ${plural(n, "question")}, one per section below, and each answer picks areas. For each area you pick it offers up to four uses, and the one you choose hands the work to a route an agent then runs. Give it the task as its argument and it asks nothing: it names the area and route that fit.`,
+    `When you type ${startHere} with nothing after it in a fresh session, it asks you ${plural(n, "question")}, one per section below, and each answer picks areas. For each area you pick it offers up to four uses, and the one you choose hands the work to a route an agent then runs. Type what you want done after it and there is no menu: it picks from every route the plugin has, and runs several in order when the job needs them.`,
     "",
     ...d.front.groups.flatMap((g) => {
       const uses = g.areas.flatMap((name) => (byName.get(name)?.uses ?? []).map((use, i) => ({ name, use, first: i === 0 })));
@@ -520,14 +521,15 @@ export const ENTRY_FILE = `plugins/${ENTRY_PLUGIN}/skills/${ENTRY_SKILL}/SKILL.m
 export const ENTRY_DATA = `plugins/${ENTRY_PLUGIN}/skills/${ENTRY_SKILL}/${ENTRY_SKILL}.json`;
 export const AREAS_HEADING = "## The areas";
 export const AREAS_END = "<!-- end of the generated areas section -->";
-export const AREAS_TABLE_HEAD = "| Ask under | Area | A person picks it to |";
-/** The one option a person is offered that is not an area; it rides with the last group. */
-export const LEARN_MORE = "Learn more about the areas and their skills";
+export const GUIDED_FILE = `plugins/${ENTRY_PLUGIN}/skills/${ENTRY_SKILL}/guided.md`;
+export const MENU_HEADING = "## The menu";
+export const MENU_END = "<!-- end of the generated menu section -->";
+export const MENU_TABLE_HEAD = "| Ask under | Area | A person picks it to |";
 
 /**
  * The entry skill's data joined to the tree: its groups (the questions a
- * person is asked, in order), and every area they name, with each use's
- * address, whether it names a skill that is there (`found`), who the data
+ * person is asked, in order), and every area they name, with its door's
+ * `lead` and `routes` (`{ name, cue, person }`), and with each use's address, whether it names a skill that is there (`found`), who the data
  * says starts it (`starts`), and whether only a person can (`person`).
  * `listed` is false for an area a group names and the data has no entry for;
  * `unknown` is the data's entries no group names. A missing or non-string
@@ -546,15 +548,18 @@ export function readEntry(root) {
     // address that reaches it: the area's routes, and the area itself, named
     // alone, which then picks its own route. A name that is no area reaches
     // nothing, and the gate fails it.
-    let way = { routes: [] };
+    let way = { lead: "", routes: [] };
     if (ownAreas.has(name)) try { way = readArea(root, ENTRY_PLUGIN, name); } catch { /* the gate fails the area's data */ }
-    const reach = ownAreas.has(name) ? new Map([[name, false], ...way.routes.filter((r) => r.fm).map((r) => [r.name, r.starts === "person"])]) : new Map();
+    const routes = way.routes.filter((r) => r.fm).map((r) => ({ name: r.name, cue: r.cue, person: r.starts === "person" }));
+    const reach = ownAreas.has(name) ? new Map([[name, false], ...routes.map((r) => [r.name, r.person])]) : new Map();
     const address = (to) => `/${ENTRY_PLUGIN}:${name}${to === name ? "" : ` ${to}`}`;
     return {
       name,
       listed: own !== null && typeof own === "object",
       cue: text(own?.cue),
       how: text(own?.how),
+      lead: way.lead,
+      routes,
       uses: (Array.isArray(own?.uses) ? own.uses : []).map((use) => {
         const to = text(use?.to);
         return { want: text(use?.want), to, starts: use?.starts ?? "agent", found: reach.has(to), person: reach.get(to) === true, address: address(to) };
@@ -564,35 +569,58 @@ export function readEntry(root) {
   return { groups, areas: listed, unknown: Object.keys(data?.areas ?? {}).filter((name) => !order.includes(name)) };
 }
 
-function areasSection(entry) {
-  const byName = new Map(entry.areas.map((a) => [a.name, a]));
-  const rows = entry.groups.flatMap((g) => g.areas.map((name) => `| ${cell(g.title)} (\`${cell(g.header)}\`) | \`${name}\` | ${cell(byName.get(name).cue)} |`));
+// The directory: every area with what it is for, and every route of it with
+// its cue, so a task is routed from one page and no route is out of sight. The
+// lead and the cues are door.json's; an area whose data has no lead says its
+// `how`. A use that names the area alone is a job the area does with no route.
+function directorySection(entry) {
   return [
     AREAS_HEADING,
-    `Generated by \`scripts/gen-guide.mjs\` from \`${ENTRY_SKILL}.json\` beside this file and each skill's own frontmatter. Change those, never this section.`,
-    [AREAS_TABLE_HEAD, "| --- | --- | --- |", ...rows].join("\n"),
+    `Generated by \`scripts/gen-guide.mjs\` from each area's \`door.json\` and \`${ENTRY_SKILL}.json\`. Change those, never this section.`,
     ...entry.areas.flatMap((a) => [
       `### ${a.name}`,
-      ...(a.how ? [a.how] : []),
-      ["| They want to | Hand off to | Starts it |", "| --- | --- | --- |", ...a.uses.map((u) => `| ${cell(u.want)} | \`${u.address}\` | ${u.starts === "person" ? "person" : "agent"} |`)].join("\n"),
+      ...(a.lead || a.how ? [a.lead || a.how] : []),
+      [
+        ...a.uses.filter((u) => u.to === a.name).map((u) => `- no route: ${u.want}`),
+        ...a.routes.map((r) => `- \`${r.name}\`${r.person ? " (person)" : ""}: ${r.cue}`),
+      ].join("\n"),
     ]),
     AREAS_END,
   ].join("\n\n") + "\n";
 }
 
-/**
- * The entry skill as it should read: the hand-written text as it is, then the
- * generated section, which is the last thing in the file. Throws when the
- * data does not parse, and when the skill is not there to write into.
- */
-export function renderEntry(root) {
-  const file = path.join(root, ENTRY_FILE);
-  if (!fs.existsSync(file)) throw new Error(`${ENTRY_FILE} is missing: ${ENTRY_SKILL}.json is there, and the skill it belongs to is written by hand`);
-  const have = fs.readFileSync(file, "utf8");
-  const at = have.indexOf(`\n${AREAS_HEADING}\n`);
-  const head = at === -1 ? `${have.trimEnd()}\n\n` : have.slice(0, at + 1);
-  return head + areasSection(readEntry(root));
+// The menu: what a person with no task is asked, and where each answer goes.
+function menuSection(entry) {
+  const byName = new Map(entry.areas.map((a) => [a.name, a]));
+  const rows = entry.groups.flatMap((g) => g.areas.map((name) => `| ${cell(g.title)} (\`${cell(g.header)}\`) | \`${name}\` | ${cell(byName.get(name).cue)} |`));
+  return [
+    MENU_HEADING,
+    `Generated by \`scripts/gen-guide.mjs\` from \`${ENTRY_SKILL}.json\` beside this file. Change that, never this section.`,
+    [MENU_TABLE_HEAD, "| --- | --- | --- |", ...rows].join("\n"),
+    ...entry.areas.flatMap((a) => [
+      `### ${a.name}`,
+      ...(a.how ? [a.how] : []),
+      ["| They want to | Hand off to | Starts it |", "| --- | --- | --- |", ...a.uses.map((u) => `| ${cell(u.want)} | \`${u.address}\` | ${u.starts === "person" ? "person" : "agent"} |`)].join("\n"),
+    ]),
+    MENU_END,
+  ].join("\n\n") + "\n";
 }
+
+// A file's hand-written text as it is, then its generated section, which is
+// the last thing in it.
+function withSection(root, rel, heading, section) {
+  const file = path.join(root, rel);
+  if (!fs.existsSync(file)) throw new Error(`${rel} is missing: ${ENTRY_SKILL}.json is there, and the text around its generated section is written by hand`);
+  const have = fs.readFileSync(file, "utf8");
+  const at = have.indexOf(`\n${heading}\n`);
+  return (at === -1 ? `${have.trimEnd()}\n\n` : have.slice(0, at + 1)) + section(readEntry(root));
+}
+
+/** The entry skill as it should read, its directory last. Throws when the data does not parse, and when the file is not there to write into. */
+export const renderEntry = (root) => withSection(root, ENTRY_FILE, AREAS_HEADING, directorySection);
+
+/** The guided menu beside it, read only for a person who came with no task. Throws as `renderEntry` does. */
+export const renderGuided = (root) => withSection(root, GUIDED_FILE, MENU_HEADING, menuSection);
 
 /** Whether this checkout has an entry skill to generate for. */
 export const hasEntry = (root) => fs.existsSync(path.join(root, ENTRY_DATA));
@@ -602,13 +630,13 @@ export const hasEntry = (root) => fs.existsSync(path.join(root, ENTRY_DATA));
  * `{ label, rel, state, message }` each, `state` being "current", "stale",
  * "missing", or "failed" (the generator refuses it, and `message` says why).
  * With `write`, a file that is not current is written and its state is
- * "wrote". The areas first, then the entry skill, which reads their data,
+ * "wrote". The areas first, then the entry skill and its menu, which read their data,
  * then the reference pages, which read what both now say.
  */
 export function generate(root, { write = false } = {}) {
   const targets = [
     ...areas(root).map(({ plugin, area }) => ({ label: `area ${plugin}/${area}`, rel: areaFile(plugin, area), render: () => renderArea(root, plugin, area) })),
-    ...(hasEntry(root) ? [{ label: "the entry skill", rel: ENTRY_FILE, render: () => renderEntry(root) }] : []),
+    ...(hasEntry(root) ? [{ label: "the entry skill", rel: ENTRY_FILE, render: () => renderEntry(root) }, { label: "the guided menu", rel: GUIDED_FILE, render: () => renderGuided(root) }] : []),
     ...docsTargets(root),
   ];
   return targets.map(({ label, rel, render }) => {
