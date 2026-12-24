@@ -85,7 +85,7 @@ function syncOf(config) {
 // its arguments, and a route is a document, not a skill: nothing is at its
 // own address, so a brief never prints one.
 const PLUGIN = "agentic-engineering";
-const AREAS = ["agents", "code", "delivery", "design", "docs", "harness", "planning", "writing"];
+const AREAS = ["agents", "code", "delivery", "design", "docs", "harness", "modeling", "planning", "writing"];
 // The areas retired when the thirteen were regrouped: the area each went
 // into, the routes renamed on the way, and the routes that went to another
 // area than the rest. A card written before keeps the old name, and is

@@ -1,0 +1,18 @@
+{
+  "id": "5-equipment-case",
+  "title": "Bevelled equipment case",
+  "tool": "blender",
+  "deliverable": "out.glb",
+  "unit": "m",
+  "supplied": [],
+  "hint": {
+    "minutes": 15,
+    "turns": 40
+  },
+  "tags": [
+    "game-prop",
+    "hard-surface",
+    "bevels",
+    "budget"
+  ]
+}

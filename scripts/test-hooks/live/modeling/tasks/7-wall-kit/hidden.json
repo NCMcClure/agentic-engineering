@@ -1,0 +1,169 @@
+{
+  "id": "7-wall-kit",
+  "unit": "m",
+  "weld": 1e-05,
+  "spacing": 0.02,
+  "names": ["Wall_Window_2m"],
+  "checks": [
+    {
+      "id": "names",
+      "description": "The file holds one object, with the stated name",
+      "type": "parts",
+      "params": {},
+      "expect": {"names": ["Wall_Window_2m"]},
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "pivot",
+      "description": "The origin is at the world origin, with no rotation and a scale of 1",
+      "type": "transform",
+      "params": {"part": "Wall_Window_2m"},
+      "expect": {"origin": [0, 0, 0]},
+      "tol": 0.0001,
+      "tol_reason": "0.1 mm covers 32-bit rounding; a visible seam starts well above it",
+      "weight": 1
+    },
+    {
+      "id": "grid-length",
+      "description": "The piece runs exactly from X 0 to X 2",
+      "type": "bounds",
+      "params": {"parts": ["Wall_Window_2m"]},
+      "expect": {"min": [0, null, null], "max": [2, null, null]},
+      "tol": 0.0001,
+      "tol_reason": "0.1 mm covers 32-bit rounding; a visible seam starts well above it",
+      "weight": 1
+    },
+    {
+      "id": "height-and-depth",
+      "description": "It is 3 m high, with its back at Y 0.10 and its skirting and trim at Y -0.12",
+      "type": "bounds",
+      "params": {"parts": ["Wall_Window_2m"]},
+      "expect": {"min": [null, -0.12, 0], "max": [null, 0.1, 3]},
+      "tol": 0.0005,
+      "tol_reason": "0.5 mm covers rounding in the export; any modelling mistake in this size is larger",
+      "weight": 1
+    },
+    {
+      "id": "closed",
+      "description": "The mesh is closed",
+      "type": "closed",
+      "params": {"parts": ["Wall_Window_2m"]},
+      "expect": "closed",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "outward",
+      "description": "Every face points outward",
+      "type": "outward",
+      "params": {"parts": ["Wall_Window_2m"]},
+      "expect": "outward",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "one-piece",
+      "description": "Wall, trim and skirting are one connected mesh",
+      "type": "shells",
+      "params": {"parts": ["Wall_Window_2m"]},
+      "expect": 1,
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "opening",
+      "description": "The window opening is 1.00 x 1.20 m, in the stated place, straight through",
+      "type": "probe",
+      "params": {"part": "Wall_Window_2m", "solid": [[0.498, 0, 1.5], [1.502, 0, 1.5], [1, 0, 0.898], [1, 0, 2.102]], "empty": [[1, -0.11, 1.5], [1, -0.05, 1.5], [1, 0, 1.5], [1, 0.05, 1.5], [1, 0.09, 1.5], [0.502, -0.115, 0.902], [0.502, 0, 0.902], [0.502, 0.095, 0.902], [0.502, -0.115, 2.098], [0.502, 0, 2.098], [0.502, 0.095, 2.098], [1.498, -0.115, 0.902], [1.498, 0, 0.902], [1.498, 0.095, 0.902], [1.498, -0.115, 2.098], [1.498, 0, 2.098], [1.498, 0.095, 2.098]]},
+      "expect": "as listed",
+      "tol": 0.002,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "trim",
+      "description": "A 0.05 m border stands 0.02 m out on all four sides of the opening, front only",
+      "type": "probe",
+      "params": {"part": "Wall_Window_2m", "solid": [[0.452, -0.118, 1.5], [0.498, -0.118, 1.5], [1.502, -0.118, 1.5], [1.548, -0.118, 1.5], [1, -0.118, 0.852], [1, -0.118, 0.898], [1, -0.118, 2.102], [1, -0.118, 2.148], [0.452, -0.118, 0.852], [1.548, -0.118, 2.148]], "empty": [[0.448, -0.118, 1.5], [1.552, -0.118, 1.5], [1, -0.118, 0.848], [1, -0.118, 2.152], [0.475, -0.122, 1.5], [0.475, 0.102, 1.5], [1, -0.122, 2.125], [1, 0.102, 2.125]]},
+      "expect": "as listed",
+      "tol": 0.002,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "skirting",
+      "description": "The skirting is 0.12 m high, 0.02 m out, and runs the full length",
+      "type": "probe",
+      "params": {"part": "Wall_Window_2m", "solid": [[0.002, -0.118, 0.002], [0.002, -0.118, 0.118], [0.5, -0.118, 0.002], [0.5, -0.118, 0.118], [1, -0.118, 0.002], [1, -0.118, 0.118], [1.5, -0.118, 0.002], [1.5, -0.118, 0.118], [1.998, -0.118, 0.002], [1.998, -0.118, 0.118]], "empty": [[0.002, -0.118, 0.122], [0.5, -0.118, 0.122], [1, -0.118, 0.122], [1.5, -0.118, 0.122], [1.998, -0.118, 0.122], [1, -0.122, 0.06]]},
+      "expect": "as listed",
+      "tol": 0.002,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "wall-thickness",
+      "description": "The wall itself is 0.20 m thick",
+      "type": "probe",
+      "params": {"part": "Wall_Window_2m", "solid": [[0.2, -0.098, 0.5], [0.2, 0.098, 0.5], [0.2, -0.098, 2.9], [0.2, 0.098, 2.9], [1.8, -0.098, 0.5], [1.8, 0.098, 0.5], [1.8, -0.098, 2.9], [1.8, 0.098, 2.9]], "empty": [[0.2, -0.102, 0.5], [0.2, 0.102, 0.5], [0.2, -0.102, 2.9], [0.2, 0.102, 2.9], [1.8, -0.102, 0.5], [1.8, 0.102, 0.5], [1.8, -0.102, 2.9], [1.8, 0.102, 2.9]]},
+      "expect": "as listed",
+      "tol": 0.002,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "square-ends",
+      "description": "The end faces are flat and square, right up to their edges",
+      "type": "probe",
+      "params": {"part": "Wall_Window_2m", "solid": [[0.0005, -0.0995, 2.9995], [0.0005, 0.0995, 2.9995], [0.0005, 0.0995, 0.0005], [0.0005, -0.1195, 0.0005], [0.0005, -0.1195, 0.1195], [0.0005, 0, 1.5], [0.0005, -0.0995, 1.5], [0.0005, 0.0995, 1.5], [1.9995, -0.0995, 2.9995], [1.9995, 0.0995, 2.9995], [1.9995, 0.0995, 0.0005], [1.9995, -0.1195, 0.0005], [1.9995, -0.1195, 0.1195], [1.9995, 0, 1.5], [1.9995, -0.0995, 1.5], [1.9995, 0.0995, 1.5]], "empty": []},
+      "expect": "as listed",
+      "tol": 0.0005,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "ends-match",
+      "description": "The left and right ends have the same outline",
+      "type": "seam",
+      "params": {"part": "Wall_Window_2m", "axis": "x", "a": 0.001, "b": 1.999, "region": [[-0.15, -0.05], [0.15, 3.05]], "step": 0.01},
+      "expect": 1,
+      "tol": 0.002,
+      "tol_reason": "A 10 mm grid; losing the skirting at one end moves this by 0.4 percent, so the limit is below that",
+      "weight": 1
+    },
+    {
+      "id": "neighbour-fits",
+      "description": "A copy moved 2 m along X touches the piece and does not cut into it",
+      "type": "gap",
+      "params": {"a": "Wall_Window_2m", "b": "Wall_Window_2m", "move_b": [2, 0, 0]},
+      "expect": {"min": 0, "max": 0},
+      "tol": 0.0001,
+      "tol_reason": "0.1 mm covers 32-bit rounding; a visible seam starts well above it",
+      "weight": 1
+    },
+    {
+      "id": "volume",
+      "description": "The volume is that of the described piece",
+      "type": "volume",
+      "params": {"part": "Wall_Window_2m"},
+      "expect": 0.9694,
+      "tol": 0.002,
+      "tol_reason": "0.2 percent; every face is flat, and losing the trim moves it 0.5 percent",
+      "weight": 1
+    },
+    {
+      "id": "budget",
+      "description": "At most 300 triangles",
+      "type": "triangles",
+      "params": {"parts": "all"},
+      "expect": {"min": 1, "max": 300},
+      "tol": null,
+      "tol_reason": "The prompt gives the limit",
+      "weight": 1
+    }
+  ]
+}

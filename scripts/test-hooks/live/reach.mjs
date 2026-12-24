@@ -52,7 +52,7 @@ const ELSEWHERE = /\/skills\/([^/]+)\/SKILL\.md$/;
 
 /** The skill a file path is the instructions of, or null for any other file. */
 function ofPath(file) {
-  const path = String(file ?? "");
+  const path = String(file ?? "").replaceAll("\\", "/"); // Windows writes the other slash
   let hit = ROUTE.exec(path);
   if (hit) return { plugin: hit[1], skill: hit[2] };
   hit = DOOR.exec(path);

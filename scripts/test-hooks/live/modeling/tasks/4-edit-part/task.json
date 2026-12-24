@@ -1,0 +1,22 @@
+{
+  "id": "4-edit-part",
+  "title": "Edit an existing part",
+  "tool": "plasticity",
+  "deliverable": "out.step",
+  "unit": "mm",
+  "supplied": [
+    {
+      "path": "start.step",
+      "generator": "make-start.plasticity.js"
+    }
+  ],
+  "hint": {
+    "minutes": 15,
+    "turns": 40
+  },
+  "tags": [
+    "cad",
+    "edit",
+    "preserve"
+  ]
+}

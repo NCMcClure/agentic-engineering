@@ -1,6 +1,6 @@
 # agentic-engineering: a Claude Code plugin
 
-This repo is the source of one Claude Code plugin, `agentic-engineering`. Each of its eight areas is a fix for a problem
+This repo is the source of one Claude Code plugin, `agentic-engineering`. Each of its nine areas is a fix for a problem
 that keeps turning up when engineering with agents, and `start-here` is the
 one skill a person types to find the right one. The catalog is the install pointer: one entry, that plugin, nothing else. Nothing here runs in production; it runs in the agents, so a mistake ships to every
 session that has the plugin installed.

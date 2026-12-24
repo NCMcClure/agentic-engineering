@@ -56,10 +56,10 @@ test("this checkout passes", (t) => {
   const result = validate(tree(t));
   assert.equal(result.status, 0, result.stdout);
   assert.match(result.stdout, /^validate: all green$/m);
-  assert.match(result.stdout, /^ok: 8 areas: current, within the caps, user-invocable: false and callable, every route a ROUTE\.md in its table, no SKILL\.md below$/m);
+  assert.match(result.stdout, /^ok: 9 areas: current, within the caps, user-invocable: false and callable, every route a ROUTE\.md in its table, no SKILL\.md below$/m);
   assert.match(result.stdout, /^ok: 1 plugin directory: /m);
   assert.match(result.stdout, new RegExp(`^ok: no install line names an area or a plugin's old name: the one to install is ${ONE}@agentic-engineering$`, "m"));
-  assert.match(result.stdout, /^ok: the entry skill offers 8 areas/m);
+  assert.match(result.stdout, /^ok: the entry skill offers 9 areas/m);
   // The directory's blocking rules pass; what it holds for a reviewer is said, never failed.
   assert.match(result.stdout, /^ok: the plugin folder meets the directory's blocking rules: /m);
   assert.match(result.stdout, new RegExp(`^note: ${HOME} holds \\d+ tracked files; past 512 the directory holds each version for a human reviewer$`, "m"));
@@ -75,9 +75,9 @@ test("this checkout passes", (t) => {
 test("a new area that meets every rule passes", (t) => {
   const result = validate(tree(t, withArea()));
   assert.equal(result.status, 0, result.stdout);
-  assert.match(result.stdout, /^ok: 9 areas: /m);
+  assert.match(result.stdout, /^ok: 10 areas: /m);
   assert.match(result.stdout, /^ok: \d+ addresses resolve \(.*\), [1-9]\d* of them on through an area to its route$/m);
-  assert.match(result.stdout, /^ok: the entry skill offers 9 areas/m);
+  assert.match(result.stdout, /^ok: the entry skill offers 10 areas/m);
 });
 
 test("a catalog entry with a version key fails", (t) => {
@@ -433,9 +433,9 @@ test("an area the entry skill never asks about fails, and so does one it asks ab
 });
 
 test("the entry skill's data is held to what a question can offer", (t) => {
-  // Two groups folded into one is five areas, so five options, and the last group carries "Learn more" as well.
+  // Two groups folded into one is six areas, so six options, and the last group carries "Learn more" as well.
   const wide = validate(tree(t, entryData((d) => ({ ...d, groups: [{ ...d.groups[0], areas: [...d.groups[0].areas, ...d.groups[1].areas] }, ...d.groups.slice(2)] }))));
-  assert.match(wide.stdout, /^FAIL: .*"Plan it, run it, land it" offers 5 options; a question takes two to four/m);
+  assert.match(wide.stdout, /^FAIL: .*"Plan it, run it, land it" offers 6 options; a question takes two to four/m);
   const long = validate(tree(t, entryData(area("code", (a) => ({ ...a, cue: "x".repeat(61), uses: [...a.uses, { want: "a fifth thing", to: "ladder" }] })))));
   assert.match(long.stdout, /^FAIL: .*code needs a cue of 1 to 60 characters/m);
   assert.match(long.stdout, /^FAIL: .*code has 5 uses; a question takes one to four/m);

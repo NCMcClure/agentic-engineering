@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "name": "print",
+  "title": "A part for a 0.4 mm FDM printer, standing as it will be printed",
+  "unit": "mm",
+  "up": "+Z",
+  "required": ["mesh.closed", "mesh.manifold", "mesh.winding", "mesh.outward", "wall", "overhang", "bed.contact", "stability", "parts.floating"],
+  "limits": {
+    "mesh.closed": { "limit": 0, "source": "https://raw.githubusercontent.com/3MFConsortium/spec_core/master/3MF%20Core%20Specification.md" },
+    "mesh.manifold": { "limit": 0, "source": "https://raw.githubusercontent.com/3MFConsortium/spec_core/master/3MF%20Core%20Specification.md" },
+    "mesh.winding": { "limit": 0, "source": "https://raw.githubusercontent.com/3MFConsortium/spec_core/master/3MF%20Core%20Specification.md" },
+    "mesh.outward": { "limit": 0, "source": "https://raw.githubusercontent.com/3MFConsortium/spec_core/master/3MF%20Core%20Specification.md" },
+    "mesh.shell-overlap": { "limit": 0.01, "source": "proposed" },
+    "mesh.self-intersection": { "limit": 0, "source": "proposed" },
+    "faces.degenerate": { "limit": 0, "source": "proposed" },
+    "faces.duplicate": { "limit": 0, "source": "proposed" },
+    "unit": { "limit": [1, 1000], "source": "proposed" },
+    "up": { "limit": "+Z", "source": "proposed" },
+    "wall": {
+      "limit": 0.8,
+      "source": "https://www.hubs.com/knowledge-base/3d-printing-geometry-restrictions/",
+      "with": {
+        "failShare": { "value": 5, "source": "https://github.com/heyixuan2/bambu-studio-ai/blob/0b83d12603068f0e95b23757d964b1b5ddbd9679/scripts/bambu_studio_ai/mesh/thickness.py" },
+        "samples": { "value": 2000, "source": "https://github.com/heyixuan2/bambu-studio-ai/blob/0b83d12603068f0e95b23757d964b1b5ddbd9679/scripts/bambu_studio_ai/mesh/thickness.py" }
+      }
+    },
+    "overhang": {
+      "limit": 10,
+      "warn": 2,
+      "source": "https://github.com/mfranzon/print3d/blob/911ba6197a6389f659430f85ae22c98f7c7550cb/src/print3d/printability.py",
+      "with": {
+        "angle": { "value": 45, "source": "https://www.hubs.com/knowledge-base/how-design-parts-fdm-3d-printing/" },
+        "angleTolerance": { "value": 0.5, "source": "proposed" },
+        "bed": { "value": 0.05, "source": "https://github.com/mfranzon/print3d/blob/911ba6197a6389f659430f85ae22c98f7c7550cb/src/print3d/printability.py" }
+      }
+    },
+    "bed.contact": {
+      "limit": 20,
+      "source": "proposed",
+      "with": { "bed": { "value": 0.05, "source": "https://github.com/mfranzon/print3d/blob/911ba6197a6389f659430f85ae22c98f7c7550cb/src/print3d/printability.py" } }
+    },
+    "stability": {
+      "limit": 0,
+      "source": "https://github.com/Rjxshr1/idea-to-print/blob/88ce0aec505e3377c12fed925556826d5e7b4b6c/skills/3d-print-workflow/scripts/printability_gate.py",
+      "with": { "bed": { "value": 0.05, "source": "https://github.com/mfranzon/print3d/blob/911ba6197a6389f659430f85ae22c98f7c7550cb/src/print3d/printability.py" } }
+    },
+    "parts.floating": {
+      "limit": 0,
+      "source": "https://github.com/heyixuan2/bambu-studio-ai/blob/0b83d12603068f0e95b23757d964b1b5ddbd9679/scripts/bambu_studio_ai/mesh/checks.py",
+      "with": {
+        "against": { "value": "bed", "source": "https://github.com/heyixuan2/bambu-studio-ai/blob/0b83d12603068f0e95b23757d964b1b5ddbd9679/scripts/bambu_studio_ai/mesh/checks.py" },
+        "touch": { "value": 0.05, "source": "proposed" }
+      }
+    }
+  }
+}

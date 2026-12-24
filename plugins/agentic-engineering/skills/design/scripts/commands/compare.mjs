@@ -28,7 +28,7 @@ const LIB = path.join(import.meta.dirname, "..", "lib");
 let codeHash = null;
 // the code that defines the numbers: a change to any of it makes every cached result stale
 const code = () => (codeHash ??= crypto.createHash("sha1")
-  .update(["metrics.mjs", "color.mjs", "filters.mjs", "png.mjs", "image.mjs"].map((f) => fs.readFileSync(path.join(LIB, f))).join("\0"))
+  .update(["metrics.mjs", "color.mjs", "filters.mjs", "../../../../lib/png.mjs", "image.mjs"].map((f) => fs.readFileSync(path.join(LIB, f))).join("\0"))
   .update(fs.readFileSync(import.meta.filename)).digest("hex").slice(0, 12));
 
 function cacheKey(files, options) {

@@ -34,7 +34,7 @@ The writing and design folders are irreplaceable and small, so they are copied f
 | `~/.cache/perceptual-loop/models/` | The landmark models for the design area's keypoint extra, a few MB each | The design area's `keypoints.py`, on first use |
 | `~/.cache/huggingface/`, `~/.cache/torch/` | The CLIP and LPIPS model weights for the design area's semantic extra, about 0.8 GB together | The design area's `semantic.py`, on first use |
 
-The Chrome profile sits in your home rather than the data directory because Claude Desktop, which knows nothing of that directory, has to open the same one. An older profile at `~/.cache/marvelous-miro/chrome-profile/` stays in use until a new one exists. The design extras install their Python packages into uv's own cache, never into the project.
+The Chrome profile sits in your home rather than the data directory because Claude Desktop, which knows nothing of that directory, has to open the same one. An older profile at `~/.cache/marvelous-miro/chrome-profile/` stays in use until a new one exists. The design extras install their Python packages into uv's own cache, never into the project. The modeling area keeps nothing that lasts, only short notes in the system's temporary folder ([The mdl command line](../command-lines/mdl-command-line.mdx)).
 
 ## The repo
 

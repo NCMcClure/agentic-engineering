@@ -31,7 +31,9 @@ cached copies, so `../` paths out of it break.
   - `lib/` - the one copy of what several areas use: `provider.mjs` (GitHub
     and GitLab through `gh` and `glab`), `shell-words.mjs` (the command lexer
     the guards read a Bash call with), `verify-hubs.mjs`, `data-home.mjs`
-    (an area's folder in the plugin's data directory), `narrative-plan.mjs`
+    (an area's folder in the plugin's data directory), `dcc-run.mjs` (find an
+    external 3D tool and run a job in it, judged by its result file),
+    `narrative-plan.mjs`
     (the plan a draft, a deck and a film cite: its shape, sealed states and
     beat coverage).
   - `agents/`, `.mcp.json`, `bin/` - the subagents, the MCP server, and the
@@ -79,6 +81,19 @@ Each is `agentic-engineering/skills/<name>/`.
   study of a reference clip; and a front end held to the person's design
   system. Descend to change what a number means, how the gate decides, a
   camera recipe, or what a tool is asked to do.
+- `modeling` - 3D model files made or judged by measurement: a brief of
+  numbers written first, a numbered script run in Blender or Plasticity,
+  and the exported file checked against both, by the `mdl` CLI
+  (`scripts/mdl.mjs`). `scripts/lib/core/` is the checker, the readers and
+  the contract an adapter meets, with no tool in it;
+  `scripts/lib/scan/` places a scan of a real object in millimetres and
+  holds a part against it (`mdl scan`, `mdl fit`);
+  `scripts/lib/blender/` and `scripts/lib/plasticity/` are the adapters,
+  the second with the guard on the person's open document (`guard.mjs`);
+  `scripts/dcc/` runs inside Blender; `assets/profiles/` holds each limit
+  with its source. Its before and after lane is
+  `scripts/test-hooks/live/modeling/`, never run in full yet. Descend to
+  change a check or a limit, how a scan is placed or compared, an adapter, what a commit may touch, or a route's craft.
 - `harness` - what shapes what an agent knows and may do: make, score and
   fix plugins against one rubric (`core/`); read a session's transcript for
   what entered the agent's context, from which area, and what a compaction

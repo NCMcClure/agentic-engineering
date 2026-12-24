@@ -10,7 +10,7 @@ Admin is for the people who configure a repo for the plugin, run its command lin
 
 <Cards>
 <Card title="Repo setup" description="Opting a repo in, team rules, agent files, plan workspaces, and the state the plugin keeps on disk." href="./repo-setup/opting-a-repo-in.mdx" />
-<Card title="Command lines" description="The aw and pl command lines, the figure studio, the narrative plan checker, and the code and harness scripts, run by hand." href="./command-lines/aw-command-line.mdx" />
+<Card title="Command lines" description="The aw, pl and mdl command lines, the figure studio, the narrative plan checker, and the code and harness scripts, run by hand." href="./command-lines/aw-command-line.mdx" />
 <Card title="Guards" description="The agents, git and design guards, the docs checks, and setting up the system map." href="./guards/agents-guard.mdx" />
 </Cards>
 
@@ -25,6 +25,7 @@ Admin is for the people who configure a repo for the plugin, run its command lin
 | Find what the plugin keeps on your machine, or clean it up | [State on disk](./repo-setup/state-on-disk.mdx) |
 | Run the board, the locks, setup or the doctor from a terminal | [The aw command line](./command-lines/aw-command-line.mdx) |
 | Take, measure and compare a look's shots by hand | [The pl command line](./command-lines/pl-command-line.mdx) |
+| Build, measure or draw a 3D model by hand, hold one against a scan, or connect Plasticity | [The mdl command line](./command-lines/mdl-command-line.mdx) |
 | Open the figure studio or export stills, GIFs and decks | [The figure studio](./command-lines/figure-studio.mdx) |
 | Check a narrative plan's shape, states and beat coverage | [The narrative plan checker](./command-lines/narrative-plan-checker.mdx) |
 | Run the code area's scripts yourself | [Code scripts](./command-lines/code-scripts.mdx) |
@@ -41,7 +42,7 @@ Each route's own cue, and who starts it, is in [Reference](../reference/index.md
 
 | Term | Meaning |
 |---|---|
-| Area | One of the plugin's eight skills (planning, agents, delivery, code, design, docs, writing, harness), each a folder of routes. |
+| Area | One of the plugin's nine skills (planning, agents, delivery, code, design, modeling, docs, writing, harness), each a folder of routes. |
 | Route | A document an area reads by path, which an agent takes as `/agentic-engineering:<area> <route>`; a person asks for it in words. |
 | Marker | A file or folder whose presence in a repo, such as `.agents/plan` or `.agents/design.json`, turns the plugin's portable lines on there. |
 | Manifest | `.agents/manifest.json`, the repo-wide marker: it runs every area in full and holds the repo's `lanes` and `teamwork` settings. |

@@ -179,7 +179,7 @@ export function criticalBlocks(state, areas = readAreas()) {
 
 // ---- the route index -----------------------------------------------------
 // Where the skill listing does not fit its budget (a 200k context window),
-// the host lists this plugin's skills by name alone: nine names, and no
+// the host lists this plugin's skills by name alone: ten names, and no
 // route among them, since a route is a document and never listed. So the
 // lines command says which routes each area has, and how one is taken. Read
 // from each area's door.json as it runs, so it cannot drift from the areas.

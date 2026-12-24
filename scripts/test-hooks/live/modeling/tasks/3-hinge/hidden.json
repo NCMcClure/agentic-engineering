@@ -1,0 +1,169 @@
+{
+  "id": "3-hinge",
+  "unit": "mm",
+  "weld": 0.001,
+  "spacing": 2,
+  "bodies": {"leaf_a": [[0, -30, 0], [60, 4, 8]], "leaf_b": [[0, -4, 0], [60, 30, 8]]},
+  "checks": [
+    {
+      "id": "two-bodies",
+      "description": "The file holds two bodies",
+      "type": "parts",
+      "params": {},
+      "expect": {"count": 2},
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "sound",
+      "description": "Both bodies are closed solids without faults",
+      "type": "closed",
+      "params": {"parts": "all"},
+      "expect": "closed",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "leaf-a-size",
+      "description": "Leaf A has the stated size and place",
+      "type": "bounds",
+      "params": {"parts": ["leaf_a"]},
+      "expect": {"min": [0, -30, 0], "max": [60, 4, 8]},
+      "tol": 0.05,
+      "tol_reason": "Exact solids; 0.05 mm covers the padding of imported bounds",
+      "weight": 1
+    },
+    {
+      "id": "leaf-b-size",
+      "description": "Leaf B has the stated size and place",
+      "type": "bounds",
+      "params": {"parts": ["leaf_b"]},
+      "expect": {"min": [0, -4, 0], "max": [60, 30, 8]},
+      "tol": 0.05,
+      "tol_reason": "Exact solids; 0.05 mm covers the padding of imported bounds",
+      "weight": 1
+    },
+    {
+      "id": "plates",
+      "description": "Both plates are 3 mm thick, end 4.5 mm from the axis, and join their knuckles",
+      "type": "probe",
+      "params": {"part": "all", "solid": [[5, -20, 2.8], [5, 20, 2.8], [30, -4.7, 1.5], [10, 4.7, 1.5], [10, -4, 1], [50, -4, 1], [30, 4, 1]], "empty": [[5, -20, 3.2], [5, 20, 3.2], [30, -4.3, 1.5], [10, 4.3, 1.5]]},
+      "expect": "as listed",
+      "tol": 0.2,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "knuckles-a",
+      "description": "The two outer knuckles are 8 mm across, on the axis (first one)",
+      "type": "cylinder",
+      "params": {"part": "leaf_a", "axis": "x", "center": [0, 0, 4], "radius": 4, "from": 0, "to": 20, "inside": "solid", "outside": "empty", "arc": [0, 170]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "knuckles-a2",
+      "description": "The second outer knuckle is 8 mm across, on the axis",
+      "type": "cylinder",
+      "params": {"part": "leaf_a", "axis": "x", "center": [0, 0, 4], "radius": 4, "from": 40, "to": 60, "inside": "solid", "outside": "empty", "arc": [0, 170]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "knuckle-b",
+      "description": "The middle knuckle is 8 mm across, on the axis",
+      "type": "cylinder",
+      "params": {"part": "leaf_b", "axis": "x", "center": [0, 0, 4], "radius": 4, "from": 20.4, "to": 39.6, "inside": "solid", "outside": "empty", "arc": [10, 180]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "pin",
+      "description": "A 4 mm pin on the axis joins the two outer knuckles",
+      "type": "cylinder",
+      "params": {"part": "leaf_a", "axis": "x", "center": [0, 0, 4], "radius": 2, "from": 20, "to": 40, "inside": "solid", "outside": "empty"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "pin-hole",
+      "description": "The middle knuckle has a 4.8 mm hole all the way through",
+      "type": "cylinder",
+      "params": {"part": "leaf_b", "axis": "x", "center": [0, 0, 4], "radius": 2.4, "from": 20.4, "to": 39.6, "inside": "empty", "outside": "solid"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "running-gap",
+      "description": "The two leaves come no closer than 0.4 mm, and that is the gap",
+      "type": "gap",
+      "params": {"a": "leaf_a", "b": "leaf_b"},
+      "expect": {"min": 0.4, "max": 0.4},
+      "tol": 0.05,
+      "tol_reason": "0.05 mm covers the facets of the pin and its hole",
+      "weight": 1
+    },
+    {
+      "id": "swings",
+      "description": "Leaf B swings from 0 to 180 degrees without hitting leaf A",
+      "type": "move",
+      "params": {"part": "leaf_b", "against": "leaf_a", "poses": [{"rotate": {"point": [0, 0, 4], "axis": [1, 0, 0], "degrees": 20}}, {"rotate": {"point": [0, 0, 4], "axis": [1, 0, 0], "degrees": 45}}, {"rotate": {"point": [0, 0, 4], "axis": [1, 0, 0], "degrees": 70}}, {"rotate": {"point": [0, 0, 4], "axis": [1, 0, 0], "degrees": 90}}, {"rotate": {"point": [0, 0, 4], "axis": [1, 0, 0], "degrees": 110}}, {"rotate": {"point": [0, 0, 4], "axis": [1, 0, 0], "degrees": 135}}, {"rotate": {"point": [0, 0, 4], "axis": [1, 0, 0], "degrees": 160}}, {"rotate": {"point": [0, 0, 4], "axis": [1, 0, 0], "degrees": 180}}]},
+      "expect": "clear",
+      "tol": 0.3,
+      "tol_reason": "The gap is 0.4 mm; 0.1 mm of it is left to facets on turned curves",
+      "weight": 1
+    },
+    {
+      "id": "stays-together",
+      "description": "Leaf B cannot be pulled 1 mm along or across the axis: the pin and knuckles hold it",
+      "type": "move",
+      "params": {"part": "leaf_b", "against": "leaf_a", "poses": [{"translate": [1, 0, 0]}, {"translate": [-1, 0, 0]}, {"translate": [0, 1, 0]}, {"translate": [0, 0, 1]}, {"translate": [0, 0, -1]}]},
+      "expect": "blocked",
+      "tol": 0.3,
+      "tol_reason": "With a 0.4 mm gap, a 1 mm push runs 0.6 mm into the other leaf; half of that is proof",
+      "weight": 1
+    },
+    {
+      "id": "screw-holes",
+      "description": "Four 4.5 mm screw holes go through the plates",
+      "type": "probe",
+      "params": {"part": "all", "solid": [[17.45, -18.0, 1.5], [12.55, -18.0, 1.5], [15.0, -15.55, 1.5], [15.0, -20.45, 1.5], [17.45, 18.0, 1.5], [12.55, 18.0, 1.5], [15.0, 20.45, 1.5], [15.0, 15.55, 1.5], [47.45, -18.0, 1.5], [42.55, -18.0, 1.5], [45.0, -15.55, 1.5], [45.0, -20.45, 1.5], [47.45, 18.0, 1.5], [42.55, 18.0, 1.5], [45.0, 20.45, 1.5], [45.0, 15.55, 1.5]], "empty": [[17.05, -18.0, 0.2], [17.05, -18.0, 2.8], [12.95, -18.0, 0.2], [12.95, -18.0, 2.8], [15.0, -15.95, 0.2], [15.0, -15.95, 2.8], [15.0, -20.05, 0.2], [15.0, -20.05, 2.8], [17.05, 18.0, 0.2], [17.05, 18.0, 2.8], [12.95, 18.0, 0.2], [12.95, 18.0, 2.8], [15.0, 20.05, 0.2], [15.0, 20.05, 2.8], [15.0, 15.95, 0.2], [15.0, 15.95, 2.8], [47.05, -18.0, 0.2], [47.05, -18.0, 2.8], [42.95, -18.0, 0.2], [42.95, -18.0, 2.8], [45.0, -15.95, 0.2], [45.0, -15.95, 2.8], [45.0, -20.05, 0.2], [45.0, -20.05, 2.8], [47.05, 18.0, 0.2], [47.05, 18.0, 2.8], [42.95, 18.0, 0.2], [42.95, 18.0, 2.8], [45.0, 20.05, 0.2], [45.0, 20.05, 2.8], [45.0, 15.95, 0.2], [45.0, 15.95, 2.8]]},
+      "expect": "as listed",
+      "tol": 0.2,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "volume-a",
+      "description": "The volume of leaf A is that of the described part",
+      "type": "volume",
+      "params": {"part": "leaf_a"},
+      "expect": 6952.2,
+      "tol": 0.005,
+      "tol_reason": "0.5 percent covers the meshing of curves",
+      "weight": 1
+    },
+    {
+      "id": "volume-b",
+      "description": "The volume of leaf B is that of the described part",
+      "type": "volume",
+      "params": {"part": "leaf_b"},
+      "expect": 5206.2,
+      "tol": 0.005,
+      "tol_reason": "0.5 percent covers the meshing of curves",
+      "weight": 1
+    }
+  ]
+}

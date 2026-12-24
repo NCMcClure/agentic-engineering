@@ -1,0 +1,23 @@
+---
+title: "Modeling routes"
+description: "The modeling area's five routes, who starts each, and what each is for."
+tags: [routes, modeling, arguments, reference]
+---
+
+You reach for modeling to build, check, or repair a 3D model that measures right. An agent calls one of its routes as `/agentic-engineering:modeling <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `brief` when none plainly does.
+
+The numbers a model has to meet are worked out before it is built, from the request or from photos, a video and caliper readings of a real object; a script builds it in Blender or Plasticity, and the exported file is measured against them, with pictures to look at. It is new: exact solids and STEP files need Plasticity open, and a scan needs a scanning program the person already has, and organic forms, scenes, retopology, UV layout, engine import, and slicing are not covered.
+
+## The routes
+
+| Route | What it is for | Who starts it | Arguments |
+|---|---|---|---|
+| `brief` | before building: the numbers the file will be held to | The agent | `<what to model>` |
+| `scan` | a real object to fit or copy: photos, video, calipers | The agent | `<the object, and where its photos or scan are>` |
+| `solid` | a dimension or a fit decides: Plasticity, STEP | The agent | `<the part, or its brief>` |
+| `hard-surface` | bevels, booleans, normals, props, kit pieces: Blender | The agent | `<the object, or its brief>` |
+| `inspect` | a file to measure, explain, or repair | The agent | `<file> [what it is for]` |
+
+What the area is for, and when to reach for it, is on [Modeling](../../guide/quality/modeling.mdx).
+
+This page is generated from the area's `door.json`, `start-here.json`, and each route's frontmatter by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.

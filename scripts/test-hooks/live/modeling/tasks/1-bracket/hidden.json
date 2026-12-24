@@ -1,0 +1,169 @@
+{
+  "id": "1-bracket",
+  "unit": "mm",
+  "weld": 0.001,
+  "spacing": 1,
+  "bodies": {"bracket": [[0, 0, 0], [80, 50, 60]]},
+  "checks": [
+    {
+      "id": "one-body",
+      "description": "The file holds one body",
+      "type": "parts",
+      "params": {},
+      "expect": {"count": 1},
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "sound",
+      "description": "The body is a closed solid without faults",
+      "type": "closed",
+      "params": {"parts": ["bracket"]},
+      "expect": "closed",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "outline",
+      "description": "The bracket is 80 x 50 x 60 mm, in the stated place",
+      "type": "bounds",
+      "params": {"parts": "bracket"},
+      "expect": {"min": [0, 0, 0], "max": [80, 50, 60]},
+      "tol": 0.05,
+      "tol_reason": "Exact solids; 0.05 mm covers the padding of imported bounds",
+      "weight": 1
+    },
+    {
+      "id": "plates",
+      "description": "Both plates are 6 mm thick, and the upright stands at the back",
+      "type": "probe",
+      "params": {"part": "bracket", "solid": [[5, 25, 5.8], [75, 25, 0.2], [5, 44.2, 30], [75, 49.8, 30]], "empty": [[5, 25, 6.2], [75, 25, -0.2], [5, 43.8, 30], [40, 3, 30]]},
+      "expect": "as listed",
+      "tol": 0.2,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "mounting-hole-left",
+      "description": "Left mounting hole: diameter 6.5 at X 15, Y 18, open from the underside to the counterbore",
+      "type": "cylinder",
+      "params": {"part": "bracket", "axis": "z", "center": [15, 18, 0], "radius": 3.25, "from": 0, "to": 3, "inside": "empty", "outside": "solid"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "mounting-hole-right",
+      "description": "Right mounting hole: diameter 6.5 at X 65, Y 18, open from the underside to the counterbore",
+      "type": "cylinder",
+      "params": {"part": "bracket", "axis": "z", "center": [65, 18, 0], "radius": 3.25, "from": 0, "to": 3, "inside": "empty", "outside": "solid"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "counterbore-size",
+      "description": "The left counterbore is 12 mm across and cut from the top",
+      "type": "cylinder",
+      "params": {"part": "bracket", "axis": "z", "center": [15, 18, 0], "radius": 6, "from": 3, "to": 6, "inside": "empty", "outside": "solid"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "counterbore-size-right",
+      "description": "The right counterbore is 12 mm across and cut from the top",
+      "type": "cylinder",
+      "params": {"part": "bracket", "axis": "z", "center": [65, 18, 0], "radius": 6, "from": 3, "to": 6, "inside": "empty", "outside": "solid"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "counterbore-depth",
+      "description": "Both counterbores stop 3 mm down",
+      "type": "probe",
+      "params": {"part": "bracket", "solid": [[10.4, 18, 2.8], [19.6, 18, 2.8], [60.4, 18, 2.8], [69.6, 18, 2.8]], "empty": [[10.4, 18, 3.2], [19.6, 18, 3.2], [60.4, 18, 3.2], [69.6, 18, 3.2]]},
+      "expect": "as listed",
+      "tol": 0.2,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "upright-hole",
+      "description": "The upright has a 20 mm hole through it at X 40, Z 38",
+      "type": "cylinder",
+      "params": {"part": "bracket", "axis": "y", "center": [40, 0, 38], "radius": 10, "from": 44, "to": 50, "inside": "empty", "outside": "solid"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "inside-fillet",
+      "description": "A radius 8 fillet fills the inside corner along the full width",
+      "type": "cylinder",
+      "params": {"part": "bracket", "axis": "x", "center": [0, 36, 14], "radius": 8, "from": 0, "to": 80, "inside": "empty", "outside": "solid", "arc": [270, 360]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "front-corner-left",
+      "description": "The front left corner of the base has radius 10",
+      "type": "cylinder",
+      "params": {"part": "bracket", "axis": "z", "center": [10, 10, 0], "radius": 10, "from": 0, "to": 6, "inside": "solid", "outside": "empty", "arc": [180, 270]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "front-corner-right",
+      "description": "The front right corner of the base has radius 10",
+      "type": "cylinder",
+      "params": {"part": "bracket", "axis": "z", "center": [70, 10, 0], "radius": 10, "from": 0, "to": 6, "inside": "solid", "outside": "empty", "arc": [270, 360]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "top-corner-left",
+      "description": "The top left corner of the upright has radius 10",
+      "type": "cylinder",
+      "params": {"part": "bracket", "axis": "y", "center": [10, 0, 50], "radius": 10, "from": 44, "to": 50, "inside": "solid", "outside": "empty", "arc": [270, 360]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "top-corner-right",
+      "description": "The top right corner of the upright has radius 10",
+      "type": "cylinder",
+      "params": {"part": "bracket", "axis": "y", "center": [70, 0, 50], "radius": 10, "from": 44, "to": 50, "inside": "solid", "outside": "empty", "arc": [0, 90]},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "volume",
+      "description": "The volume is that of the described part, so nothing is missing or added",
+      "type": "volume",
+      "params": {"part": "bracket"},
+      "expect": 47741.1,
+      "tol": 0.003,
+      "tol_reason": "0.3 percent covers the meshing of curves; losing any stated feature of consequence moves it more, or has its own check",
+      "weight": 1
+    }
+  ]
+}

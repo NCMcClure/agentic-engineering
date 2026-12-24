@@ -53,7 +53,7 @@ None of it sends telemetry, and all of it is Node unless named:
 | Hooks | 24 short commands that run at set moments in a session: when it starts, on each prompt, around tool calls, and when it stops. They read the repo's files and git config and run local `git`. Once a repo turns them on, two run the repo's own tests and plan check. | None. No hook opens a connection. |
 | The board | The `/kanban` pane and six board tools the agent uses, plus `aw`, the board's command line, on the agent's PATH. | None, unless you turn on the board's remote sync, which uses `gh` or `glab` under your login. |
 | A browser server | Starts with the session, for drawing on a Miro board. Chrome opens only when one of its tools is called. | Fetches its server from npm on first start, with usage statistics off. |
-| Only when someone asks | `gh` or `glab` for pull or merge requests and issues, the two studio apps and the figure studio's Chromium, two optional Python scripts that download models, and the spec site on localhost. | Only when you or the agent start one. |
+| Only when someone asks | `gh` or `glab` for pull or merge requests and issues, the two studio apps and the figure studio's Chromium, two optional Python scripts that download models, your own Blender or Plasticity for a 3D model, your own RealityScan for a scan, and the spec site on localhost. | Only when you or the agent start one. |
 
 Every hook, with what it runs and when, is listed in [Hooks](../../reference/hooks.mdx).
 
@@ -72,7 +72,7 @@ Then start a new session, which loads the updated copy.
 | You see | Why | What to do |
 | --- | --- | --- |
 | "Node 22 is not on PATH, so agentic-engineering hooks are off." | The hooks can't find Node, so they stay silent rather than fail. | Install Node 22, make sure `node` is on your PATH, and start a new session. |
-| An area's name typed after the slash is refused | Claude Code keeps the eight areas out of the slash menu by design. | Type `/agentic-engineering:start-here` with what you want, or ask in plain words. |
+| An area's name typed after the slash is refused | Claude Code keeps the nine areas out of the slash menu by design. | Type `/agentic-engineering:start-here` with what you want, or ask in plain words. |
 | No question in a folder you opened | The folder has files but no git, so there's nowhere to keep an answer, and the plugin never asks there. | Run `git init` if it's a project, then start a new session. |
 
 The plugin isn't in Anthropic's plugin directory yet, so the catalog is the way to install it; [Upgrading](./upgrading.mdx) has what changes once it is.

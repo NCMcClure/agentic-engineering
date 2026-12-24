@@ -1,0 +1,159 @@
+{
+  "id": "5-equipment-case",
+  "unit": "m",
+  "weld": 1e-05,
+  "spacing": 0.005,
+  "names": ["Body", "Lid", "Handle", "Latch_L", "Latch_R"],
+  "checks": [
+    {
+      "id": "names",
+      "description": "The file holds exactly the five named objects",
+      "type": "parts",
+      "params": {},
+      "expect": {"names": ["Body", "Lid", "Handle", "Latch_L", "Latch_R"]},
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "closed",
+      "description": "Every object is a closed solid",
+      "type": "closed",
+      "params": {"parts": ["Body", "Lid", "Handle", "Latch_L", "Latch_R"]},
+      "expect": "closed",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "outward",
+      "description": "Every face points outward",
+      "type": "outward",
+      "params": {"parts": ["Body", "Lid", "Handle", "Latch_L", "Latch_R"]},
+      "expect": "outward",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "overall-size",
+      "description": "The case is 0.60 x 0.42 x 0.36 m with latches and handle, on the ground, centred",
+      "type": "bounds",
+      "params": {"parts": "all"},
+      "expect": {"min": [-0.3, -0.22, 0], "max": [0.3, 0.2, 0.36]},
+      "tol": 0.0005,
+      "tol_reason": "0.5 mm covers rounding in the export; any modelling mistake in this size is larger",
+      "weight": 1
+    },
+    {
+      "id": "body-size",
+      "description": "The body is 0.60 x 0.40 x 0.22 m after bevelling",
+      "type": "bounds",
+      "params": {"parts": ["Body"]},
+      "expect": {"min": [-0.3, -0.2, 0], "max": [0.3, 0.2, 0.22]},
+      "tol": 0.0005,
+      "tol_reason": "0.5 mm covers rounding in the export; any modelling mistake in this size is larger",
+      "weight": 1
+    },
+    {
+      "id": "lid-size",
+      "description": "The lid is 0.60 x 0.40 x 0.08 m and sits on the body",
+      "type": "bounds",
+      "params": {"parts": ["Lid"]},
+      "expect": {"min": [-0.3, -0.2, 0.22], "max": [0.3, 0.2, 0.3]},
+      "tol": 0.0005,
+      "tol_reason": "0.5 mm covers rounding in the export; any modelling mistake in this size is larger",
+      "weight": 1
+    },
+    {
+      "id": "handle-size",
+      "description": "The handle is 0.24 x 0.03 x 0.06 m and stands on the lid, centred",
+      "type": "bounds",
+      "params": {"parts": ["Handle"]},
+      "expect": {"min": [-0.12, -0.015, 0.3], "max": [0.12, 0.015, 0.36]},
+      "tol": 0.0005,
+      "tol_reason": "0.5 mm covers rounding in the export; any modelling mistake in this size is larger",
+      "weight": 1
+    },
+    {
+      "id": "latch-left",
+      "description": "Latch_L is flat against the front, on the -X side",
+      "type": "bounds",
+      "params": {"parts": ["Latch_L"]},
+      "expect": {"min": [-0.21, -0.22, 0.18], "max": [-0.15, -0.2, 0.26]},
+      "tol": 0.0005,
+      "tol_reason": "0.5 mm covers rounding in the export; any modelling mistake in this size is larger",
+      "weight": 1
+    },
+    {
+      "id": "latch-right",
+      "description": "Latch_R is flat against the front, on the +X side",
+      "type": "bounds",
+      "params": {"parts": ["Latch_R"]},
+      "expect": {"min": [0.15, -0.22, 0.18], "max": [0.21, -0.2, 0.26]},
+      "tol": 0.0005,
+      "tol_reason": "0.5 mm covers rounding in the export; any modelling mistake in this size is larger",
+      "weight": 1
+    },
+    {
+      "id": "handle-opening",
+      "description": "The handle has two posts and a bar, with open space between them",
+      "type": "probe",
+      "params": {"part": "Handle", "solid": [[-0.105, 0, 0.32], [0.105, 0, 0.32], [0, 0, 0.35], [-0.092, 0, 0.32], [0.092, 0, 0.32], [0, 0, 0.342]], "empty": [[0, 0, 0.32], [-0.088, 0, 0.32], [0.088, 0, 0.32], [0, 0, 0.338], [0, 0, 0.302]]},
+      "expect": "as listed",
+      "tol": 0.002,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "bevel-body",
+      "description": "All twelve edges of the body have a 10 mm rounded bevel",
+      "type": "probe",
+      "params": {"part": "Body", "solid": [[-0.2945, -0.1945, 0.11], [-0.2945, 0.1945, 0.11], [0.2945, -0.1945, 0.11], [0.2945, 0.1945, 0.11], [0.0, -0.1945, 0.0055], [0.0, -0.1945, 0.2145], [0.0, 0.1945, 0.0055], [0.0, 0.1945, 0.2145], [-0.2945, 0.0, 0.0055], [0.2945, 0.0, 0.0055], [-0.2945, 0.0, 0.2145], [0.2945, 0.0, 0.2145]], "empty": [[-0.298, -0.198, 0.11], [-0.298, 0.198, 0.11], [0.298, -0.198, 0.11], [0.298, 0.198, 0.11], [0.0, -0.198, 0.002], [0.0, -0.198, 0.218], [0.0, 0.198, 0.002], [0.0, 0.198, 0.218], [-0.298, 0.0, 0.002], [0.298, 0.0, 0.002], [-0.298, 0.0, 0.218], [0.298, 0.0, 0.218]]},
+      "expect": "as listed",
+      "tol": 0.0009,
+      "tol_reason": "The bevel removes the edge to 2.9 mm per side, so 2 mm in is outside and 5.5 mm in is inside",
+      "weight": 1
+    },
+    {
+      "id": "bevel-lid",
+      "description": "All twelve edges of the lid have a 10 mm rounded bevel",
+      "type": "probe",
+      "params": {"part": "Lid", "solid": [[-0.2945, -0.1945, 0.26], [-0.2945, 0.1945, 0.26], [0.2945, -0.1945, 0.26], [0.2945, 0.1945, 0.26], [0.0, -0.1945, 0.2255], [0.0, -0.1945, 0.2945], [0.0, 0.1945, 0.2255], [0.0, 0.1945, 0.2945], [-0.2945, 0.0, 0.2255], [0.2945, 0.0, 0.2255], [-0.2945, 0.0, 0.2945], [0.2945, 0.0, 0.2945]], "empty": [[-0.298, -0.198, 0.26], [-0.298, 0.198, 0.26], [0.298, -0.198, 0.26], [0.298, 0.198, 0.26], [0.0, -0.198, 0.222], [0.0, -0.198, 0.298], [0.0, 0.198, 0.222], [0.0, 0.198, 0.298], [-0.298, 0.0, 0.222], [0.298, 0.0, 0.222], [-0.298, 0.0, 0.298], [0.298, 0.0, 0.298]]},
+      "expect": "as listed",
+      "tol": 0.0009,
+      "tol_reason": "The bevel removes the edge to 2.9 mm per side, so 2 mm in is outside and 5.5 mm in is inside",
+      "weight": 1
+    },
+    {
+      "id": "bevel-latches",
+      "description": "All twelve edges of a latch have a 3 mm rounded bevel",
+      "type": "probe",
+      "params": {"part": "Latch_L", "solid": [[-0.20835, -0.21835, 0.22], [-0.20835, -0.20165, 0.22], [-0.15165, -0.21835, 0.22], [-0.15165, -0.20165, 0.22], [-0.18, -0.21835, 0.18165], [-0.18, -0.21835, 0.25835], [-0.18, -0.20165, 0.18165], [-0.18, -0.20165, 0.25835], [-0.20835, -0.21, 0.18165], [-0.15165, -0.21, 0.18165], [-0.20835, -0.21, 0.25835], [-0.15165, -0.21, 0.25835]], "empty": [[-0.2094, -0.2194, 0.22], [-0.2094, -0.2006, 0.22], [-0.1506, -0.2194, 0.22], [-0.1506, -0.2006, 0.22], [-0.18, -0.2194, 0.1806], [-0.18, -0.2194, 0.2594], [-0.18, -0.2006, 0.1806], [-0.18, -0.2006, 0.2594], [-0.2094, -0.21, 0.1806], [-0.1506, -0.21, 0.1806], [-0.2094, -0.21, 0.2594], [-0.1506, -0.21, 0.2594]]},
+      "expect": "as listed",
+      "tol": 0.0003,
+      "tol_reason": "The same proportions as the 10 mm bevel, at 3 mm",
+      "weight": 1
+    },
+    {
+      "id": "no-sharp-edges",
+      "description": "No outside edge is left sharp on any object",
+      "type": "sharp_edges",
+      "params": {"parts": ["Body", "Lid", "Handle", "Latch_L", "Latch_R"], "angle": 50},
+      "expect": 0,
+      "tol": 0.002,
+      "tol_reason": "Three segments turn a square edge in steps of 30 degrees; 2 mm of edge allows for a sliver at a bevel corner",
+      "weight": 1
+    },
+    {
+      "id": "budget",
+      "description": "The whole prop has at most 2,500 triangles",
+      "type": "triangles",
+      "params": {"parts": "all"},
+      "expect": {"min": 1, "max": 2500},
+      "tol": null,
+      "tol_reason": "The prompt gives the limit",
+      "weight": 1
+    }
+  ]
+}

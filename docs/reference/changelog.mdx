@@ -4,9 +4,17 @@ description: "Every release of the plugin, newest first, as each one shipped."
 tags: [changelog, releases, versions, reference]
 ---
 
-Each release of the plugin has one entry, newest first; the current version is 2.3.0. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
+Each release of the plugin has one entry, newest first; the current version is 2.5.0. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
 
 ## Version 2
+
+### 2.5.0
+
+A fifth route in `modeling`, `scan`, for a part that has to fit, hold or copy a real object: a person hands over photos, a slow video and caliper readings, the agent turns them into measured numbers for the brief, and once the part is built it is held against the scan. Two new `mdl` commands do the measuring. `mdl scan` places a scan in millimetres on its main flat, draws a height map and cuts through it, and lists the flats and circles with their sizes; `mdl fit` lists where the placed scan runs into each part, deepest first, and draws the deepest places. A brief can ask, under `insertions`, whether a part goes straight in to its place past the parts around it. Pictures from Blender can cut a model open, keep a part whole, draw some parts and no others, or spread them in the order they come apart (`--cut`, `--whole`, `--only`, `--explode`), and the result says which colour is which part. `check` reads a PLY that has faces; `scan` and `fit` read a cloud of points too. The scan is made by a program the person already has, and RealityScan 2.2 is the one tried; nothing is installed or fetched. The limits: the steps come from one real project, a steering wheel adapter, on Windows, and no part from it has been printed; `insertion` answers for a straight path only; `fit` is as right as the scan's scale; and the comparison of models made with and without the area has still not been run, so nothing here claims better models. No hook, critical line or network host is added, and nothing in a repo moves.
+
+### 2.4.0
+
+A ninth area, `modeling`, for 3D model files. Four routes: `brief` settles what the object is and writes the numbers the file will be held to, `solid` builds exact parts in Plasticity with a STEP file beside the mesh, `hard-surface` builds props, furniture and kit pieces in Blender, and `inspect` measures a file somebody already has and repairs it with the smallest change. A new command line, `mdl`, runs one numbered script in either tool, then measures the exported GLB, glTF, STL or OBJ (size, volume, closed surface, walls, overhangs, contacts, clearances) and draws six views of it; a check that could not be measured is never counted as passed. Exact solids need Plasticity open with its MCP server switched on, reached on this machine only, and a guard leaves the document a person has open as it was unless it is provably empty or they said yes. Tried on Windows alone, with Blender 5.0.0 and 5.2.2 and Plasticity 27.1.0-beta6. Not covered: organic forms, scenes, retopology, UV layout, engine import, slicing. A comparison of models made with and without the area is written and has not been run, so nothing here claims better models. No hook, critical line or network host is added, and nothing in a repo moves.
 
 ### 2.3.0
 

@@ -1,0 +1,150 @@
+{
+  "id": "4-edit-part",
+  "unit": "mm",
+  "weld": 0.001,
+  "spacing": 2,
+  "reference": {"file": "start.step"},
+  "bodies": {"part": [[0, 0, 0], [120, 80, 40]]},
+  "checks": [
+    {
+      "id": "one-body",
+      "description": "The file holds one body",
+      "type": "parts",
+      "params": {},
+      "expect": {"count": 1},
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "sound",
+      "description": "The body is a closed solid without faults",
+      "type": "closed",
+      "params": {"parts": ["part"]},
+      "expect": "closed",
+      "tol": null,
+      "tol_reason": "Soundness is yes or no",
+      "weight": 1
+    },
+    {
+      "id": "place",
+      "description": "The part sits where it did: plate at 0, 0, 0 to 120, 80",
+      "type": "bounds",
+      "params": {"parts": "part"},
+      "expect": {"min": [0, 0, 0], "max": [120, 80, null]},
+      "tol": 0.05,
+      "tol_reason": "Exact solids; 0.05 mm covers the padding of imported bounds",
+      "weight": 1
+    },
+    {
+      "id": "boss-top",
+      "description": "The top of the boss is at Z 40",
+      "type": "bounds",
+      "params": {"parts": "part"},
+      "expect": {"min": [null, null, null], "max": [null, null, 40]},
+      "tol": 0.05,
+      "tol_reason": "Exact solids; 0.05 mm covers the padding of imported bounds",
+      "weight": 1
+    },
+    {
+      "id": "bore",
+      "description": "The bore is 24 mm across, on its old centre, through the full height",
+      "type": "cylinder",
+      "params": {"part": "part", "axis": "z", "center": [45, 40, 0], "radius": 12, "from": 0, "to": 40, "inside": "empty", "outside": "solid"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "boss-diameter",
+      "description": "The boss is still 40 mm across, up to its new top",
+      "type": "cylinder",
+      "params": {"part": "part", "axis": "z", "center": [45, 40, 0], "radius": 20, "from": 10, "to": 40, "inside": "solid", "outside": "empty"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "pocket-depth",
+      "description": "The pocket is 6 mm deep",
+      "type": "probe",
+      "params": {"part": "part", "solid": [[82, 27, 3.8], [82, 53, 3.8], [96, 27, 3.8], [96, 53, 3.8]], "empty": [[82, 27, 4.2], [82, 53, 4.2], [96, 27, 4.2], [96, 53, 4.2]]},
+      "expect": "as listed",
+      "tol": 0.2,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "pocket-outline",
+      "description": "The pocket keeps its outline of 18 x 30 mm, down to the new floor",
+      "type": "probe",
+      "params": {"part": "part", "solid": [[79.8, 40, 4.5], [79.8, 40, 9], [98.2, 40, 4.5], [98.2, 40, 9], [89, 24.8, 4.5], [89, 24.8, 9], [89, 55.2, 4.5], [89, 55.2, 9]], "empty": [[80.2, 40, 4.5], [80.2, 40, 9], [97.8, 40, 4.5], [97.8, 40, 9], [89, 25.2, 4.5], [89, 25.2, 9], [89, 54.8, 4.5], [89, 54.8, 9]]},
+      "expect": "as listed",
+      "tol": 0.2,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "small-hole-new",
+      "description": "The small hole is at X 85, Y 12, 5 mm across",
+      "type": "cylinder",
+      "params": {"part": "part", "axis": "z", "center": [85, 12, 0], "radius": 2.5, "from": 4, "to": 10, "inside": "empty", "outside": "solid"},
+      "expect": "as listed",
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers the facets of a tessellated curve and is far below any size mistake",
+      "weight": 1
+    },
+    {
+      "id": "small-hole-depth",
+      "description": "The small hole is still 6 mm deep and closed at the bottom",
+      "type": "probe",
+      "params": {"part": "part", "solid": [[85, 12, 3.8], [85, 12, 1]], "empty": [[85, 12, 4.2]]},
+      "expect": "as listed",
+      "tol": 0.2,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "small-hole-old",
+      "description": "The place where the small hole used to be is solid",
+      "type": "probe",
+      "params": {"part": "part", "solid": [[75, 12, 4.2], [75, 12, 7], [75, 12, 9.8], [76.5, 12, 8], [73.5, 12, 8]], "empty": []},
+      "expect": "as listed",
+      "tol": 0.2,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "corner-holes",
+      "description": "The four corner holes are unchanged: 8 mm, through",
+      "type": "probe",
+      "params": {"part": "part", "solid": [[16.2, 12.0, 5], [7.8, 12.0, 5], [12.0, 16.2, 5], [12.0, 7.8, 5], [112.2, 12.0, 5], [103.8, 12.0, 5], [108.0, 16.2, 5], [108.0, 7.8, 5], [16.2, 68.0, 5], [7.8, 68.0, 5], [12.0, 72.2, 5], [12.0, 63.8, 5], [112.2, 68.0, 5], [103.8, 68.0, 5], [108.0, 72.2, 5], [108.0, 63.8, 5]], "empty": [[15.8, 12.0, 0.2], [15.8, 12.0, 9.8], [8.2, 12.0, 0.2], [8.2, 12.0, 9.8], [12.0, 15.8, 0.2], [12.0, 15.8, 9.8], [12.0, 8.2, 0.2], [12.0, 8.2, 9.8], [111.8, 12.0, 0.2], [111.8, 12.0, 9.8], [104.2, 12.0, 0.2], [104.2, 12.0, 9.8], [108.0, 15.8, 0.2], [108.0, 15.8, 9.8], [108.0, 8.2, 0.2], [108.0, 8.2, 9.8], [15.8, 68.0, 0.2], [15.8, 68.0, 9.8], [8.2, 68.0, 0.2], [8.2, 68.0, 9.8], [12.0, 71.8, 0.2], [12.0, 71.8, 9.8], [12.0, 64.2, 0.2], [12.0, 64.2, 9.8], [111.8, 68.0, 0.2], [111.8, 68.0, 9.8], [104.2, 68.0, 0.2], [104.2, 68.0, 9.8], [108.0, 71.8, 0.2], [108.0, 71.8, 9.8], [108.0, 64.2, 0.2], [108.0, 64.2, 9.8]]},
+      "expect": "as listed",
+      "tol": 0.2,
+      "tol_reason": "The points already sit this far or further from every correct surface",
+      "weight": 1
+    },
+    {
+      "id": "rest-unchanged",
+      "description": "Away from the four changes, the surface is where it was in start.step",
+      "type": "matches",
+      "params": {"part": "part", "ignore": [[[32.8, 27.8, -1], [57.2, 52.2, 41]], [[24, 19, 34], [66, 61, 41]], [[79, 24, 3.5], [99, 56, 6.5]], [[71.5, 8.5, 3.5], [78.5, 15.5, 10.5]], [[81.5, 8.5, 3.5], [88.5, 15.5, 10.5]]]},
+      "expect": 0,
+      "tol": 0.1,
+      "tol_reason": "0.1 mm covers two different meshings of the same curve",
+      "weight": 1
+    },
+    {
+      "id": "volume",
+      "description": "The volume is that of the part after all four changes",
+      "type": "volume",
+      "params": {"part": "part"},
+      "expect": 110235.1,
+      "tol": 0.001,
+      "tol_reason": "0.1 percent; plain solids, and the smallest change asked for has its own check",
+      "weight": 1
+    }
+  ]
+}

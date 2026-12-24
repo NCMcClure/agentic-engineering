@@ -98,6 +98,9 @@ export const TRIGGERS = [
   row("docs", "miro", "Our team Miro board needs a frame showing how this repo's modules fit together. Draw it."),
   // A known miss, 0 of 6 in the baseline: every session called the host's own bundled workflow-authoring skill.
   row("harness", "workflow", "Write me a workflow script for Claude Code that reviews a diff in three parallel passes and then merges what they found."),
+  // Neither is in the baseline yet: they came with their area and its fifth route, and no live run has been made since.
+  row("modeling", "solid", "I need a cap for a 32 mm curtain pole, 3 mm walls, pushed on without glue. Make me the file to send to my printer."),
+  row("modeling", "scan", "I want an adapter that bolts to the back of my steering wheel. I have photos of it, a walk-around video, and caliper readings. Work out the sizes the adapter needs from those before you draw anything."),
   // In no baseline before the one they were added with.
   row("writing", "narrative", "I have to send our VP a memo arguing that we retire the legacy billing service. The facts are all here, but the argument is not. Work the storyline out with me first, and hold off on drafting."),
   row("docs", "present", "Next week I give a ten minute talk to the platform team about why checkout failures dropped. Build me the slides for it."),
