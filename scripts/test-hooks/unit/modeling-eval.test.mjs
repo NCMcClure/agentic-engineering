@@ -180,9 +180,9 @@ test("session: a wrong setup is seen in the first event", () => {
 const said = (...content) => content.map((c) => JSON.stringify({ type: c.type === "tool_use" ? "assistant" : "user", message: { content: [c] } })).join("\n");
 
 test("session: a stream is searched for what it should not have seen, however the path was written", () => {
-  const places = { "this repo": "E:\\Personal Projects\\agentic-engineering" }, saw = (command, arm = "C") => contamination(said({ type: "tool_use", input: { command } }), { arm, places });
+  const places = { "this repo": "D:\\My Projects\\agentic-engineering" }, saw = (command, arm = "C") => contamination(said({ type: "tool_use", input: { command } }), { arm, places });
   assert.deepEqual(saw("ls"), []);
-  for (const p of ["ls 'E:\\Personal Projects\\agentic-engineering\\x'", "ls \"E:/Personal Projects/agentic-engineering\"", "ls /e/Personal\\ Projects/agentic-engineering"]) assert.deepEqual(saw(p), ["this repo"], p);
+  for (const p of ["ls 'D:\\My Projects\\agentic-engineering\\x'", "ls \"D:/My Projects/agentic-engineering\"", "ls /d/My\\ Projects/agentic-engineering"]) assert.deepEqual(saw(p), ["this repo"], p);
   assert.deepEqual(saw("node x/skills/modeling/scripts/mdl.mjs run"), []);
   assert.deepEqual(saw("node x/skills/modeling/scripts/mdl.mjs run", "A"), ["the modeling area"]);
   assert.deepEqual(contamination(said({ type: "tool_result", content: [{ type: "text", text: "tasks/1-bracket/hidden.json" }] }), { arm: "B", places }), ["the hidden checks"]);
