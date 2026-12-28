@@ -413,13 +413,13 @@ test("the lines command moves nothing: a migration is the briefing command's", (
 
 // ---- the catalog ------------------------------------------------------------
 
-function catalogHome(t, { source = { source: "github", repo: "someone/catalog" }, plugins = [[PLUGIN, "2.0.0", "1.9.0"], ["agent-works", "5.0.0", "4.2.0"], ["code", "1.0.0", "1.0.0"]] } = {}) {
+function catalogHome(t, { market = MARKETPLACE, source = { source: "github", repo: "someone/catalog" }, plugins = [[PLUGIN, "2.0.0", "1.9.0"], ["agent-works", "5.0.0", "4.2.0"], ["code", "1.0.0", "1.0.0"]] } = {}) {
   const config = tempDir(t, "helper-catalog-home-");
   const clone = tempDir(t, "helper-catalog-");
   write(clone, ".claude-plugin/marketplace.json", JSON.stringify({ name: MARKETPLACE, plugins: plugins.map(([name]) => ({ name, source: `./plugins/${name}`, description: `${name}.` })) }));
   for (const [name, version] of plugins) write(clone, `plugins/${name}/.claude-plugin/plugin.json`, JSON.stringify({ name, version }));
-  write(config, "plugins/known_marketplaces.json", JSON.stringify({ [MARKETPLACE]: { source, installLocation: clone } }));
-  write(config, "plugins/installed_plugins.json", JSON.stringify({ version: 2, plugins: Object.fromEntries(plugins.map(([name, , installed]) => [`${name}@${MARKETPLACE}`, [{ scope: "user", version: installed }]])) }));
+  write(config, "plugins/known_marketplaces.json", JSON.stringify({ [market]: { source, installLocation: clone } }));
+  write(config, "plugins/installed_plugins.json", JSON.stringify({ version: 2, plugins: Object.fromEntries(plugins.map(([name, , installed]) => [`${name}@${market}`, [{ scope: "user", version: installed }]])) }));
   return config;
 }
 
@@ -435,6 +435,19 @@ test("the briefing names what is installed behind the catalog: this plugin, and 
   assert.equal(lines(t, dir, { config }).context.includes("catalog"), false, "the lines command carries no notice");
   assert.equal(briefing(t, dir, { config, event: "SubagentStart", agentType: "general-purpose" }).raw, "");
   assert.equal(briefing(t, repo(t, "off"), { config }).raw, "", "and never where the person said no");
+});
+
+// The catalog was renamed with 3.0.0 and an install from before keeps its old
+// name for good: the host's records, and the update command, know no other.
+test("an install under the catalog's old name still hears of an update, with the command that names its own marketplace", (t) => {
+  const [market] = OLD_PLUGINS; // the two had one name
+  const config = catalogHome(t, { market, plugins: [[PLUGIN, "3.1.0", "3.0.0"]] });
+  const env = { CLAUDE_PLUGIN_DATA: path.join(config, "plugins", "data", `${PLUGIN}-${market}`) };
+  assert.equal(briefing(t, repo(t, "on"), { config, env }).context,
+    `Behind the ${market} catalog: ${PLUGIN} 3.0.0 (catalog 3.1.0). Tell the person once: claude plugin update <name>@${market} for each, then a new session.`);
+  // Beside a marketplace registered under the new name, each copy is judged by its own.
+  const both = catalogHome(t, { plugins: [[PLUGIN, "3.1.0", "3.0.0"]] });
+  assert.equal(briefing(t, repo(t, "on"), { config: both, env }).raw, "", "a record under the new name is not this copy's");
 });
 
 test("a long list of plugins behind the catalog is cut to the notice's allowance", (t) => {
@@ -463,7 +476,7 @@ test("installOrigin reads the origin from the name the host gives this copy's da
   }
 });
 
-test("the catalog notice is about the catalog's copy: a copy from another origin never prints it", (t) => {
+test("the catalog notice is about the marketplace a copy came from: one this machine holds no catalog for says nothing", (t) => {
   const config = catalogHome(t);
   const data = (origin) => path.join(config, "plugins", "data", `${PLUGIN}-${origin}`);
   assert.match(briefing(t, repo(t, "on"), { config, env: { CLAUDE_PLUGIN_DATA: data(MARKETPLACE) } }).context, /Behind the/, "the catalog's copy");

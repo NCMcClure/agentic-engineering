@@ -249,8 +249,15 @@ export function installOrigin(env = process.env) {
 const configDir = (env) => env.CLAUDE_CONFIG_DIR || path.join(env.HOME || os.homedir(), ".claude");
 const pluginsDir = (env) => env.CLAUDE_CODE_PLUGIN_CACHE_DIR || path.join(configDir(env), "plugins");
 
+/**
+ * The name this copy's marketplace goes by on this machine: where the copy was
+ * installed from, which for an install from before 3.0.0 is the catalog's old
+ * name. A copy that does not say is read as the catalog's.
+ */
+const marketplace = (env) => installOrigin(env) ?? MARKETPLACE;
+
 function catalog(env) {
-  const entry = readJson(path.join(pluginsDir(env), "known_marketplaces.json"))?.[MARKETPLACE];
+  const entry = readJson(path.join(pluginsDir(env), "known_marketplaces.json"))?.[marketplace(env)];
   const dir = entry?.installLocation;
   const listing = dir && readJson(path.join(dir, ".claude-plugin", "marketplace.json"));
   if (!listing) return null;
@@ -262,20 +269,17 @@ function catalog(env) {
 }
 
 /**
- * Installed copies older than the catalog: this plugin, and any other the
- * catalog lists. A marketplace registered from a local checkout is never
- * behind. A copy installed from another origin (the plugin directory) is not
- * the catalog's, so the catalog says nothing about it; one whose origin is
- * unknown is read as the catalog's, as it always was.
+ * Installed copies older than the catalog this one came from: this plugin, and
+ * any other that catalog lists. A marketplace registered from a local checkout
+ * is never behind, and an origin with no catalog on this machine (the plugin
+ * directory) has nothing to be behind.
  */
 export function behindCatalog(env = process.env) {
-  const origin = installOrigin(env);
-  if (origin !== null && origin !== MARKETPLACE) return [];
   const cat = catalog(env);
   if (!cat || cat.inPlace) return [];
   const installed = readJson(path.join(pluginsDir(env), "installed_plugins.json"))?.plugins ?? {};
   return cat.plugins.flatMap((p) => {
-    const record = (installed[`${p.name}@${MARKETPLACE}`] ?? []).find((r) => r.scope === "user");
+    const record = (installed[`${p.name}@${marketplace(env)}`] ?? []).find((r) => r.scope === "user");
     return record?.version && p.version && record.version !== p.version ? [{ name: p.name, installed: record.version, available: p.version }] : [];
   });
 }
@@ -285,7 +289,7 @@ export function catalogNotice(env = process.env) {
   try {
     const behind = behindCatalog(env);
     if (!behind.length) return "";
-    return clip(`Behind the ${MARKETPLACE} catalog: ${behind.map((b) => `${b.name} ${b.installed} (catalog ${b.available})`).join(", ")}. Tell the person once: claude plugin update <name>@${MARKETPLACE} for each, then a new session.`, CATALOG_CHARS);
+    return clip(`Behind the ${marketplace(env)} catalog: ${behind.map((b) => `${b.name} ${b.installed} (catalog ${b.available})`).join(", ")}. Tell the person once: claude plugin update <name>@${marketplace(env)} for each, then a new session.`, CATALOG_CHARS);
   } catch { return ""; /* fail open */ }
 }
 
