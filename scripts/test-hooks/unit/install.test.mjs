@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { AREA_PLUGIN, OLD_NAMES } from "../../lib.mjs";
 import { REPO, runNode } from "./helpers.mjs";
 
-const MARKET = "agentic-engineering";
+const MARKET = "protospatial";
 const KEY = `${AREA_PLUGIN}@${MARKET}`;
 const VERSION = JSON.parse(fs.readFileSync(path.join(REPO, "plugins", AREA_PLUGIN, ".claude-plugin", "plugin.json"), "utf8")).version;
 // The old name of a plugin that is an area now.
@@ -41,14 +41,14 @@ function earlier(t) {
   return { ...c, cached };
 }
 
-test("a bare install writes agentic-engineering alone: the cached copy, both registries, and the enable flag", (t) => {
+test("a bare install writes protoform alone: the cached copy, both registries, and the enable flag", (t) => {
   const { read, run, cache } = config(t, { "settings.json": { theme: "dark", enabledPlugins: { "other@elsewhere": true } } });
   const result = run();
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^1 plugin\(s\) installed\./m);
   const cached = cache(AREA_PLUGIN, VERSION);
   assert.ok(fs.existsSync(path.join(cached, ".claude-plugin", "plugin.json")));
-  assert.ok(fs.existsSync(path.join(cached, "skills", "start-here", "SKILL.md")));
+  assert.ok(fs.existsSync(path.join(cached, "skills", "protoform", "SKILL.md")));
   assert.deepEqual(fs.readdirSync(cache()), [AREA_PLUGIN], "the one plugin and nothing else");
   const installed = read("plugins/installed_plugins.json").plugins;
   assert.deepEqual(Object.keys(installed), [KEY]);
@@ -77,12 +77,12 @@ test("a project's own install of the same plugin survives install and uninstall"
 });
 
 test("a marketplace of the same name from another source is refused, then parked by --force and restored by --uninstall", (t) => {
-  const theirs = { source: { source: "github", repo: "someone/agentic-engineering" }, installLocation: "their-clone", lastUpdated: "2026-01-01T00:00:00.000Z" };
+  const theirs = { source: { source: "github", repo: "someone/protospatial" }, installLocation: "their-clone", lastUpdated: "2026-01-01T00:00:00.000Z" };
   const { dir, read, run, cache } = config(t, { "plugins/known_marketplaces.json": { [MARKET]: theirs, other: { source: { source: "github", repo: "a/b" } } } });
 
   const refused = run();
   assert.equal(refused.status, 1);
-  assert.match(refused.stderr, /A different marketplace is already registered as "agentic-engineering"/);
+  assert.match(refused.stderr, /A different marketplace is already registered as "protospatial"/);
   assert.deepEqual(read("plugins/known_marketplaces.json")[MARKET], theirs);
   assert.ok(!fs.existsSync(path.join(dir, "plugins", "cache")));
 
@@ -102,7 +102,7 @@ test("a plugin the checkout does not ship is refused before anything is written"
   const { dir, run } = config(t);
   const result = run("--plugins", "no-such-plugin");
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /^not in this checkout: no-such-plugin; it ships agentic-engineering$/m);
+  assert.match(result.stderr, /^not in this checkout: no-such-plugin; it ships protoform$/m);
   assert.deepEqual(fs.readdirSync(dir), []);
 });
 
@@ -168,7 +168,7 @@ test("--dry-run says what it would retire and writes none of it, and --uninstall
   const dry = run("--dry-run");
   assert.equal(dry.status, 0, dry.stderr);
   assert.ok(dry.stdout.includes(`would remove ${cached}`), dry.stdout);
-  assert.match(dry.stdout, /^would write .*installed_plugins\.json: dropped the user-scope install of agent-works, which moved into agentic-engineering$/m);
+  assert.match(dry.stdout, /^would write .*installed_plugins\.json: dropped the user-scope install of agent-works, which moved into protoform$/m);
   assert.match(dry.stdout, /^would write .*settings\.json: dropped enabledPlugins for agent-works$/m);
   assert.ok(fs.existsSync(cached), "nothing was removed");
   assert.equal(read("settings.json").enabledPlugins[OLD_KEY], true);

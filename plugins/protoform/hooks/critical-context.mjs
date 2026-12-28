@@ -1,4 +1,4 @@
-// The lines the agentic-engineering plugin keeps in an agent's context: at session
+// The lines the protoform plugin keeps in an agent's context: at session
 // start, after every compaction or /clear, and in subagents. One copy, run by
 // one command (session-start.mjs beside it), which prints the shared line
 // once, then each area's lines under the area's name, then the once-per-clone
@@ -42,22 +42,22 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const MARKETPLACE = "agentic-engineering";
-export const PLUGIN = "agentic-engineering";
+export const MARKETPLACE = "protospatial";
+export const PLUGIN = "protoform";
 // The areas that keep critical lines, in the order their blocks print.
 export const AREAS = ["delivery", "agents", "harness", "code", "docs", "planning", "design"];
 // Agents that must not get the lines: read-only searchers and planners that
 // never act on them, host helpers, and an unanchored judge that must never
 // see what the builder meant.
-export const DENYLIST = new Set(["Explore", "Plan", "web-fetch", "claude-code-guide", "statusline-setup", "agentic-engineering:vision-critic", "agentic-engineering:first-timer"]);
+export const DENYLIST = new Set(["Explore", "Plan", "web-fetch", "claude-code-guide", "statusline-setup", "protoform:vision-critic", "protoform:first-timer"]);
 export const SHARED_LINE = "Nothing is done until it's checked, and a claim isn't a check.";
 export const MODES = ["full", "portable", "any"];
 export const AUDIENCES = ["main", "all"];
 export const CHOICES = ["team", "on", "off"];
-// Named for the marketplace, and kept: an answer recorded before the plugins
-// became areas of this one is still the answer.
+// The catalog's old name, spelled out and kept: an answer recorded under it
+// is still the answer.
 // It is a key in a person's repo, not an install's: the same under any origin.
-export const CONFIG_KEY = `${MARKETPLACE}.plugins`;
+export const CONFIG_KEY = "agentic-engineering.plugins";
 // The repo-wide marker: a repo that carries it runs every area in full.
 export const MANIFEST = ".agents/manifest.json";
 // One area's own marker: a repo that committed any of these chose the plugin,

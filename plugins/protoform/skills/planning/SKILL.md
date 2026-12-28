@@ -16,7 +16,7 @@ What the routes share, each in its own file's words, so read your route before y
 - **Each phase ends at a gate.** The route's file says what its gate is and who passes it; a later phase does not start on a failed one.
 - **The spec is the source.** A decision changes there first, and the plan and the tracker follow it. Neither is edited to match the code.
 - **Done is checked, not claimed.** An issue is done when its acceptance criteria have tests that pass, and a done-claim is verified before the next issue starts.
-- **A route that hands on to another names it through this area**, `/agentic-engineering:planning <route>`: a file to read next, never a skill to call.
+- **A route that hands on to another names it through this area**, `/protoform:planning <route>`: a file to read next, never a skill to call.
 
 ## Workspace
 
@@ -58,7 +58,7 @@ A route is a document to read, never a skill to call: no skill is named after on
 | `build-user-docs` | end-user docs from the spec and what shipped | Use after a sprint verifies, or when asked to document what was built. |  | agent |
 | `autopilot` | every phase in order, spec to docs, one human gate | Runs the whole pipeline hands-off (spec, grill, architect, plan, publish, build, docs) under one up-front contract with one consolidated human gate. Run when the user wants a well-specified project built end to end unwatched. |  | person |
 
-A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`start-here` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
+A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`protoform` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
 
 After a compaction, read your route's `ROUTE.md` again before going on: the host re-attaches this skill, not a file read by path.
 

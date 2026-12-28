@@ -103,7 +103,7 @@ node "W/scripts/aw.mjs" board bind <id> --session card-<id>
 background:
 
 ```
-claude -w card-<id> --model <family> "/agentic-engineering:agents work-card <id>"
+claude -w card-<id> --model <family> "/protoform:agents work-card <id>"
 node "W/scripts/aw.mjs" board bind <id> --terminal
 node "W/scripts/aw.mjs" board wait --until review --ids <id>
 ```
@@ -116,7 +116,7 @@ line into it, and 3 at its timeout: then run it again.
 
 **With `--serial`** (the pane passes it when the board is in queue mode), **or where no subagent, session or terminal is possible**, work the card here, serially, as
 `W/routes/orchestrate/references/subagent-fallback.md` describes: a worktree of its own on the card's branch,
-`aw board bind <id> --serial`, then `/agentic-engineering:agents work-card` with that worktree as the working directory.
+`aw board bind <id> --serial`, then `/protoform:agents work-card` with that worktree as the working directory.
 
 *Done when: the subagent or the child is running (or the person has the command) and `aw board show <id>` names how it is worked.*
 

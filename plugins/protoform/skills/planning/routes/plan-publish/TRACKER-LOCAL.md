@@ -33,7 +33,7 @@ Without a remote, completion state comes from three local sources, which
 - the `P/progress/` log (per-epic ledgers and per-run notes),
 - git history: merged branches and commits that name an issue file or slug.
 
-The spec site's **Plan** page is the board: `/agentic-engineering:planning spec-open` serves it (the person runs it).
+The spec site's **Plan** page is the board: `/protoform:planning spec-open` serves it (the person runs it).
 
 ## Switching to a real tracker later
 

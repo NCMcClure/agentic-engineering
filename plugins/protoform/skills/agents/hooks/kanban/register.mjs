@@ -230,12 +230,12 @@ export const register = (on, options) => {
   }).catch(($, e, next) => next(e));
 
   // The names are written out: the host reads each matcher off this source. A hook that fails still answers.
-  on("tool.call", { tool: "mcp__agentic-engineering__surface_task" }, ($, e) => answerTool($, "surface_task", e)).catch(toolFailed);
-  on("tool.call", { tool: "mcp__agentic-engineering__list_tasks" }, ($, e) => answerTool($, "list_tasks", e)).catch(toolFailed);
-  on("tool.call", { tool: "mcp__agentic-engineering__move_task" }, ($, e) => answerTool($, "move_task", e)).catch(toolFailed);
-  on("tool.call", { tool: "mcp__agentic-engineering__plan_task" }, ($, e) => answerTool($, "plan_task", e)).catch(toolFailed);
-  on("tool.call", { tool: "mcp__agentic-engineering__owe_gate" }, ($, e) => answerTool($, "owe_gate", e)).catch(toolFailed);
-  on("tool.call", { tool: "mcp__agentic-engineering__settle_gate" }, ($, e) => answerTool($, "settle_gate", e)).catch(toolFailed);
+  on("tool.call", { tool: "mcp__protoform__surface_task" }, ($, e) => answerTool($, "surface_task", e)).catch(toolFailed);
+  on("tool.call", { tool: "mcp__protoform__list_tasks" }, ($, e) => answerTool($, "list_tasks", e)).catch(toolFailed);
+  on("tool.call", { tool: "mcp__protoform__move_task" }, ($, e) => answerTool($, "move_task", e)).catch(toolFailed);
+  on("tool.call", { tool: "mcp__protoform__plan_task" }, ($, e) => answerTool($, "plan_task", e)).catch(toolFailed);
+  on("tool.call", { tool: "mcp__protoform__owe_gate" }, ($, e) => answerTool($, "owe_gate", e)).catch(toolFailed);
+  on("tool.call", { tool: "mcp__protoform__settle_gate" }, ($, e) => answerTool($, "settle_gate", e)).catch(toolFailed);
 };
 
 /** What a tool call is answered with when its hook failed. */

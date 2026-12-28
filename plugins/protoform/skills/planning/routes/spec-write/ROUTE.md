@@ -21,7 +21,7 @@ contained files, each findable by its frontmatter and reachable by navigation.
 
 If `P` doesn't exist, it is made first, and which workspace it is decides who makes it:
 
-- **The project workspace** (`.agents/plan/`: the spec is the whole system's). Stop: the `spec-init` route (`/agentic-engineering:planning spec-init`) scaffolds it and is the person's to start. Ask them, and take it on their yes first.
+- **The project workspace** (`.agents/plan/`: the spec is the whole system's). Stop: the `spec-init` route (`/protoform:planning spec-init`) scaffolds it and is the person's to start. Ask them, and take it on their yes first.
 - **A named workspace** (`.agents/plans/<name>/`: one feature or task, in a repo with no workspace, or work the person asked to have on its own). Make it yourself, saying its name and what it is for in one line first: `node "W/routes/spec-init/scaffold.mjs" --workspace <name> --title "<what the team calls it>"`. [NAMED.md](../spec-init/NAMED.md) has how to pick the name, what the command writes, and when a named workspace is the wrong home.
 
 In a repo whose project workspace already specs the system, a new feature is a change to that spec (`spec-edit`), not a named workspace, unless the person asks for one.

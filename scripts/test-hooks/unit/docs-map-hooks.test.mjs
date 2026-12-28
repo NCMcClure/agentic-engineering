@@ -11,12 +11,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { hookCommand } from "../../lib.mjs";
-import { AREAS, BRIEFING_CHARS, CONFIG_KEY, MARKERS } from "../../../plugins/agentic-engineering/hooks/critical-context.mjs";
+import { AREAS, BRIEFING_CHARS, CONFIG_KEY, MARKERS } from "../../../plugins/protoform/hooks/critical-context.mjs";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const PLUGIN = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
+const PLUGIN = path.join(REPO, "plugins", "protoform", "skills", "docs");
 const CRITICAL = JSON.parse(fs.readFileSync(path.join(PLUGIN, "hooks", "critical.json"), "utf8"));
-const HOOKS = JSON.parse(fs.readFileSync(path.join(REPO, "plugins", "agentic-engineering", "hooks", "hooks.json"), "utf8")).hooks;
+const HOOKS = JSON.parse(fs.readFileSync(path.join(REPO, "plugins", "protoform", "hooks", "hooks.json"), "utf8")).hooks;
 const DOOR = JSON.parse(fs.readFileSync(path.join(PLUGIN, "door.json"), "utf8"));
 // The map's two lines: the area's other two are the user docs', each behind their own config.
 const MAP_LINES = CRITICAL.lines.filter((l) => [l.when].flat().some((w) => /system-map|miro/.test(w)));
@@ -55,7 +55,7 @@ const NO_CHROME = (t) => ({ SYSTEM_MAP_CHROME: path.join(tempDir(t, "miro-none-"
 // ---- what is registered -----------------------------------------------------
 
 test("the plugin's hook map runs the area's Stop hook, and the area has no session hook of its own", () => {
-  const stop = hookCommand("agentic-engineering", "skills/docs/hooks/map-stop-check.mjs");
+  const stop = hookCommand("protoform", "skills/docs/hooks/map-stop-check.mjs");
   assert.equal(HOOKS.Stop.flatMap((g) => g.hooks).filter((h) => h.command === stop).length, 1);
   assert.deepEqual(fs.readdirSync(path.join(PLUGIN, "hooks")).sort(), ["briefing.mjs", "critical.json", "map-stop-check.mjs", "stop-check.mjs"]);
   assert.doesNotMatch(JSON.stringify(Object.entries(HOOKS).filter(([event]) => event !== "Stop")), /skills\/docs\//, "the plugin's two session commands speak for it");
@@ -78,17 +78,17 @@ test("critical.json holds the map's two lines, each gated on what it is about, i
 test("the lines name what the plugin really offers, and nothing about a workspace or a label", () => {
   const shipped = fs.readdirSync(path.join(PLUGIN, "routes"));
   for (const text of [BOARD_LINE, MAP_LINE]) {
-    for (const m of text.matchAll(/\/agentic-engineering:docs ([a-z-]+)/g)) {
-      assert.ok(shipped.includes(m[1]), `/agentic-engineering:docs ${m[1]} is not a route`);
-      assert.notEqual(DOOR.routes[m[1]]?.starts, "person", `a line sends the model to /agentic-engineering:docs ${m[1]}, which only a person starts`);
+    for (const m of text.matchAll(/\/protoform:docs ([a-z-]+)/g)) {
+      assert.ok(shipped.includes(m[1]), `/protoform:docs ${m[1]} is not a route`);
+      assert.notEqual(DOOR.routes[m[1]]?.starts, "person", `a line sends the model to /protoform:docs ${m[1]}, which only a person starts`);
     }
     assert.doesNotMatch(text, /\bspace\b|\bteam\b|workspace|confidential|classif/i);
     assert.doesNotMatch(text, /\.agents\/scripts/, "the checker lives in the plugin, not in the repo");
   }
-  for (const phrase of ["`@system node`", "`@system calls`", "in the same commit", "--write", "`Diagram: none, <why>`", "/agentic-engineering:docs map-sync"]) {
+  for (const phrase of ["`@system node`", "`@system calls`", "in the same commit", "--write", "`Diagram: none, <why>`", "/protoform:docs map-sync"]) {
     assert.ok(MAP_LINE.includes(phrase), `the map line does not say: ${phrase}`);
   }
-  for (const phrase of ["linted before it is published", "checked live after", "pulled back", "/agentic-engineering:docs miro"]) {
+  for (const phrase of ["linted before it is published", "checked live after", "pulled back", "/protoform:docs miro"]) {
     assert.ok(BOARD_LINE.includes(phrase), `the board line does not say: ${phrase}`);
   }
   assert.ok(fs.existsSync(path.join(PLUGIN, "scripts", "system-map.mjs")));
@@ -169,7 +169,7 @@ test("in a Miro project on a machine with no Chrome, the session says one line a
     assert.ok(note, out.context);
     assert.equal(note.split("\n").length, 1);
     assert.match(note, /Google Chrome is not installed/);
-    assert.match(note, /Ask the person whether to set it up before the live check is needed: on their yes that is \/agentic-engineering:docs browser-setup\./);
+    assert.match(note, /Ask the person whether to set it up before the live check is needed: on their yes that is \/protoform:docs browser-setup\./);
     assert.ok(note.length <= BRIEFING_CHARS.docs, `the note is ${note.length} characters, over its allowance`);
     assert.ok(!note.endsWith("…"), "the note was cut");
     assert.ok(out.context.indexOf(note) < out.context.indexOf("Critical, from docs:"), "the note comes before the lines");

@@ -34,7 +34,7 @@ Ask the person only what changes the shape and cannot be looked up or assumed sa
 
 **A part that is touched or seen** gets softened edges from the start; bare edges read as unfinished. Give the radius a parameter, so that a run at 0 can be held to the volume.
 
-When looks decide, numbers cover only part of it: `/agentic-engineering:design define-success` says how to state the rest before the first change.
+When looks decide, numbers cover only part of it: `/protoform:design define-success` says how to state the rest before the first change.
 
 ## 2. Work the numbers out
 

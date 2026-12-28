@@ -10,11 +10,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { parseFrontmatter } from "../../lib.mjs";
-import { STRUCTURES, checkPlan, planStates } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
-import { ERRORS, LIMITS, MECHANISM, NOTES, SUGGESTED, TREATMENTS, checkDeck, newDeck, passSentence } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
-import { FINDINGS } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck-pptx.mjs";
-import { SUBCOMMANDS } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/deck.mjs";
-import { COMMANDS } from "../../../plugins/agentic-engineering/skills/docs/scripts/pt.mjs";
+import { STRUCTURES, checkPlan, planStates } from "../../../plugins/protoform/lib/narrative-plan.mjs";
+import { ERRORS, LIMITS, MECHANISM, NOTES, SUGGESTED, TREATMENTS, checkDeck, newDeck, passSentence } from "../../../plugins/protoform/skills/docs/scripts/lib/deck.mjs";
+import { FINDINGS } from "../../../plugins/protoform/skills/docs/scripts/lib/deck-pptx.mjs";
+import { SUBCOMMANDS } from "../../../plugins/protoform/skills/docs/scripts/commands/deck.mjs";
+import { COMMANDS } from "../../../plugins/protoform/skills/docs/scripts/pt.mjs";
 import { AGENTCRAFT, area, routeBasics } from "./area-routes.mjs";
 
 const AREA = area("docs");
@@ -116,11 +116,11 @@ test("docs present route: the light path writes a light plan and accepts it only
 test("docs present route: the three readers are agents the plugin ships, each handed only what it may see", () => {
   for (const name of ["fresh-reader", "cold-reader", "vision-critic"]) {
     assert.ok(fs.existsSync(agentFile(name)), `agents/${name}.md`);
-    assert.match(route.text, new RegExp(`\`agentic-engineering:${name}\``), name);
-    assert.match(ref("review.md"), new RegExp(`\`agentic-engineering:${name}\``), `review.md names ${name}`);
+    assert.match(route.text, new RegExp(`\`protoform:${name}\``), name);
+    assert.match(ref("review.md"), new RegExp(`\`protoform:${name}\``), `review.md names ${name}`);
   }
-  assert.match(route.text, /`agentic-engineering:fresh-reader` with only that file's path/);
-  assert.match(route.text, /`agentic-engineering:cold-reader` with only the sheet's path/);
+  assert.match(route.text, /`protoform:fresh-reader` with only that file's path/);
+  assert.match(route.text, /`protoform:cold-reader` with only the sheet's path/);
   assert.match(route.text, /picture `A` at full size, six to a call/);
   assert.match(route.text, /never the plan or what changed/);
   assert.match(route.text, /say the read was not independent and show the person the sheet/);
@@ -128,8 +128,8 @@ test("docs present route: the three readers are agents the plugin ships, each ha
   assert.match(route.text, /titles\.txt/);
   // The cold reader gets the titles-off sheet; the critic, asked whether a slide shows what its title says, gets the titled pictures.
   const step6 = route.text.slice(route.text.indexOf("## 6. "), route.text.indexOf("## 7. "));
-  assert.match(step6, /\*\*Evidence\*\*, with the titles off: `P deck shots <name> --no-titles`, `P deck sheet <name> --no-titles`, then `agentic-engineering:cold-reader`/);
-  assert.match(step6, /\*\*Defects\*\*, on the titled pictures \(`web\/NN\.png`, `render\/NN\.png`\): `agentic-engineering:vision-critic`/);
+  assert.match(step6, /\*\*Evidence\*\*, with the titles off: `P deck shots <name> --no-titles`, `P deck sheet <name> --no-titles`, then `protoform:cold-reader`/);
+  assert.match(step6, /\*\*Defects\*\*, on the titled pictures \(`web\/NN\.png`, `render\/NN\.png`\): `protoform:vision-critic`/);
   assert.match(ref("review.md"), /the titled slides at full\s+size \(`web\/NN\.png`, or `render\/NN\.png`\), never the titles-off ones/);
 
   const cold = parseFrontmatter(fs.readFileSync(agentFile("cold-reader"), "utf8"));
@@ -153,19 +153,19 @@ test("docs present route: the three readers are agents the plugin ships, each ha
 test("docs present route: it hands off by address, to routes that are there", () => {
   const there = [["writing", "narrative"], ["docs", "figure"], ["design", "judge"], ["design", "check"], ["writing", "audit"]];
   for (const [areaName, name] of there) {
-    assert.match(route.text, new RegExp(`\`/agentic-engineering:${areaName} ${name}\``), `${areaName} ${name}`);
+    assert.match(route.text, new RegExp(`\`/protoform:${areaName} ${name}\``), `${areaName} ${name}`);
     assert.ok(fs.existsSync(path.join(AGENTCRAFT, "skills", areaName, "routes", name, "ROUTE.md")), `skills/${areaName}/routes/${name}/ROUTE.md`);
   }
-  assert.match(route.text, /voice rules, `\/agentic-engineering:writing`\./, "the copy is the writing area's, named and not restated");
+  assert.match(route.text, /voice rules, `\/protoform:writing`\./, "the copy is the writing area's, named and not restated");
   assert.ok(fs.existsSync(path.join(AGENTCRAFT, "skills", "writing", "SKILL.md")));
   // Every address the route writes is one of these, or the film route below.
   const known = new Set([...there.map(([a, n]) => `${a} ${n}`), "design video"]);
-  for (const m of route.text.matchAll(/`\/agentic-engineering:([a-z]+) ([a-z-]+)`/g)) assert.ok(known.has(`${m[1]} ${m[2]}`), `/agentic-engineering:${m[1]} ${m[2]}`);
+  for (const m of route.text.matchAll(/`\/protoform:([a-z]+) ([a-z-]+)`/g)) assert.ok(known.has(`${m[1]} ${m[2]}`), `/protoform:${m[1]} ${m[2]}`);
 });
 
 test("docs present route: a film comes from the design area's video route (the address as text: that route is written after this one)", () => {
   // Built from its parts: until the video route lands, the gate would read the address whole as one that names nothing.
-  const film = ["/agentic-engineering:design", "video"].join(" ");
+  const film = ["/protoform:design", "video"].join(" ");
   assert.ok(route.text.includes(`\`${film}\``), film);
   assert.match(route.text, /copied into the deck's media folder with a poster frame/);
 });
@@ -211,7 +211,7 @@ test("docs present route: the example in plan.md is a plan and a deck that pass 
 });
 
 test("docs present route: a figure is planned with the words, built by the figure route, and shot at every reveal", () => {
-  const address = "`/agentic-engineering:docs figure`";
+  const address = "`/protoform:docs figure`";
   const step = (n) => route.text.slice(route.text.indexOf(`## ${n}. `), route.text.indexOf(`## ${n + 1}. `));
   assert.ok(step(2).includes(address), "the plan the person says yes to names the figures");
   assert.match(step(2), /so the yes below covers it/);
@@ -223,7 +223,7 @@ test("docs present route: a figure is planned with the words, built by the figur
   const outline = ref("outline.md");
   assert.match(outline, /^## What should move$/m);
   const section = outline.slice(outline.indexOf("## What should move"), outline.indexOf("## Tiers"));
-  assert.match(section, /`\/agentic-engineering:docs\s+figure`/, "the test is the figure route's, named by address");
+  assert.match(section, /`\/protoform:docs\s+figure`/, "the test is the figure route's, named by address");
   assert.ok(fs.existsSync(path.join(REFS, "..", "..", "figure", "references", "lenses.md")), "the lens questions it points at");
   assert.match(section, /`\.\.\/\.\.\/figure\/references\/lenses\.md`/);
   for (const word of ["mechanism", "process", "change over time", "flow", "structure"]) assert.match(section, new RegExp(`\\*\\*${word}\\*\\*`), word);

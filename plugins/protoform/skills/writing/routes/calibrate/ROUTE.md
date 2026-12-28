@@ -65,4 +65,4 @@ captures five true things beats one that catalogs twenty.
 Calibration is complete when the approved profile is on disk, the changelog
 entry exists, and you've told the user it now loads in every session — and
 that the plugin will keep refining it as they give style feedback, reviewable
-anytime via `/agentic-engineering:writing review`.
+anytime via `/protoform:writing review`.

@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import zlib from "node:zlib";
 
-import { decodePng, encodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
+import { decodePng, encodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
 
 // ---- an independent encoder ------------------------------------------------
 

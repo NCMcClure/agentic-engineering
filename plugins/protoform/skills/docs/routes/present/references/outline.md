@@ -125,7 +125,7 @@ It does not earn one when the beat is a fact, a number, an ask, or a list of
 parallel points. Those are read faster than they are watched, and a figure
 there is decoration with a build time.
 
-The test belongs to the route that will build it, `/agentic-engineering:docs
+The test belongs to the route that will build it, `/protoform:docs
 figure`. Answer the four questions that open its
 `../../figure/references/lenses.md` (from this file's folder) for the beat.
 If "what happens?" has a verb and "why can the reader not already see it?"

@@ -324,7 +324,7 @@ test("agent-works setup: the launcher looks in the agentic-engineering plugin fi
   installedCopy(cache, "a-fork/agentic-engineering/0.2.0/skills/agents", "the area, 0.2.0", day(12));
   assert.deepEqual(said(), [0, "the area, 0.2.0\n", ""]);
   // A folder of that plugin with no command line in the area is passed over.
-  fs.mkdirSync(path.join(cache, "agentic-engineering", "agentic-engineering", "0.3.0", "skills", "start-here"), { recursive: true });
+  fs.mkdirSync(path.join(cache, "agentic-engineering", "agentic-engineering", "0.3.0", "skills", "protoform"), { recursive: true });
   assert.deepEqual(said(), [0, "the area, 0.2.0\n", ""]);
   // AGENT_WORKS_CLI still wins over any installed copy.
   installedCopy(p.tmp, "dev", "the one the variable names", day(1));

@@ -15,7 +15,7 @@ Setting the map up makes the code the source of the repo's system diagram. Inves
 ## Step 0: What it needs
 
 - **The Miro MCP** (`board_search_boards`, `board_create`, `canvas_create_from_svg`, `canvas_read_as_svg`), connected by the person: the Miro connector, or `claude mcp add --transport http miro https://mcp.miro.com/`.
-- **The browser the live check drives**, signed in to Miro. If `list_pages` is not an available tool, the `browser-setup` route (`/agentic-engineering:docs browser-setup`) sets it up. It is the person's to start: ask them, and take it on their yes.
+- **The browser the live check drives**, signed in to Miro. If `list_pages` is not an available tool, the `browser-setup` route (`/protoform:docs browser-setup`) sets it up. It is the person's to start: ask them, and take it on their yes.
 
 Without either, Steps 1 and 2 still give the repo its map and its check; say that the board waits, and stop after Step 2.
 

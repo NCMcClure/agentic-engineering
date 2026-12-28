@@ -11,7 +11,7 @@ tags: [aw, cli, board, locks, doctor]
 Inside a Claude Code session the agent types plain `aw`: Claude Code puts the plugin's `bin/` folder on its Bash tool's PATH, and nowhere else. Your own terminal doesn't get it, so `aw` there needs a launcher. Ask the agent to "install the aw launcher" (the harness `setup` route runs it), or run the installed copy once by its path:
 
 ```bash
-node ~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/agents/scripts/aw.mjs setup --install-launcher
+node ~/.claude/plugins/cache/protospatial/protoform/<version>/skills/agents/scripts/aw.mjs setup --install-launcher
 ```
 
 `<version>` is the folder name under that path, which changes with every update. The command writes `aw` and `aw.cmd` into `~/.local/bin`, or into the folder you name after the flag (`--install-launcher <dir>`), and says so when that folder isn't on your PATH yet. The launcher finds the newest installed copy each time it runs, so an update needs no reinstall. It looks under `~/.claude/plugins/cache` only; set `AGENT_WORKS_CLI` to the full path of `aw.mjs` if your Claude Code config lives elsewhere.

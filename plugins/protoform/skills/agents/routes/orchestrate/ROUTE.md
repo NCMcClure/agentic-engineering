@@ -37,8 +37,8 @@ This route is who works where, on what, with which rules, and what comes back.
 - **Models step down a tier.** A child session runs one tier below this session and never below Opus, so only a
   Fable orchestrator's children change model, and you review work built at or below your own tier. A subagent you
   start yourself runs one tier below you and never below Sonnet: pass `model` on the Agent call. A judge inherits
-  and is never stepped down: a reviewer kept from the builder's view (`agentic-engineering:vision-critic`,
-  `agentic-engineering:cold-reader`) and any reviewer whose verdict gates a merge. A workflow keeps the tiers its script
+  and is never stepped down: a reviewer kept from the builder's view (`protoform:vision-critic`,
+  `protoform:cold-reader`) and any reviewer whose verdict gates a merge. A workflow keeps the tiers its script
   names, and a fork keeps this session's model. The person's word wins, recorded on the card as a model pin:
   `inherit` exempts the card, a family name (`fable`, `opus`, `sonnet`, `haiku`) sets its session. A plan approved
   in plan mode names a model for each unit, and that is the person's word too: the pin on a session unit's card,
@@ -55,16 +55,16 @@ node "W/scripts/aw.mjs" who
 ```
 
 Each card resumes from its fields: `session`, `branch`, `worktree`, `mr`. A card in review whose child has
-reported goes to `/agentic-engineering:agents review-card`. Report orphan grants, stale cards and owed gates to the person; do
+reported goes to `/protoform:agents review-card`. Report orphan grants, stale cards and owed gates to the person; do
 not settle or archive them yourself. When the briefing says cards in flight have not changed for a day,
-`/agentic-engineering:agents sync-cards in-flight` checks them against the work.
+`/protoform:agents sync-cards in-flight` checks them against the work.
 
 *Done when: you can say, from the board, what is in flight, what is in review, and what is ready.*
 
 ## Step 1: Cut the tasks, and put them on the board
 
 Share intent, done criteria, out of scope, risks, likely files and checks with the person first
-(`/agentic-engineering:planning grill`). A child cannot ask what you meant, so a card goes
+(`/protoform:planning grill`). A child cannot ask what you meant, so a card goes
 out only with done criteria a stranger could check; `aw board brief` refuses one without.
 
 For each candidate task, list what it needs that only one agent can have at a time: files and modules, the main
@@ -151,7 +151,7 @@ when the set changes.
 
 ## Step 4: Dispatch
 
-`/agentic-engineering:agents dispatch <id>` for each card in the set: it brings the base up to date, writes the brief, starts
+`/protoform:agents dispatch <id>` for each card in the set: it brings the base up to date, writes the brief, starts
 the card's builder in its own worktree (a subagent, or a child session where the person asked for sessions), and
 binds it. Send a set's subagents in one message so they run together. The board, the locks and the notes are shared by every worktree;
 nothing else is. Where this host can start no session and the person no terminal, the round runs serially:
@@ -162,11 +162,11 @@ nothing else is. Where this host can start no session and the person no terminal
 Answer a child that reports `blocked`, or ask the person for it. Offer the person each card a child filed with
 `--suggest`. `aw status`, `aw who` and `aw notes` show the board, who holds which lock, who claims which counter,
 and what the agents told each other; relay nothing by hand that a note already says. Scarce resources are
-`/agentic-engineering:agents locks`; leases, timing runs and shared counters are the `coordinate` route.
+`/protoform:agents locks`; leases, timing runs and shared counters are the `coordinate` route.
 
 ## Step 6: Review and land
 
-When a child reports `review`, `/agentic-engineering:agents review-card <id>`: review, findings back, land on green, close the
+When a child reports `review`, `/protoform:agents review-card <id>`: review, findings back, land on green, close the
 card, tell the others the base moved. Every "not verified" in a report is a gate card (`aw board owe`) or it did
 not happen: add the missing ones yourself. What a child decided that was the person's to decide goes to the top
 of your own report. Then back to Step 3 for the next set.

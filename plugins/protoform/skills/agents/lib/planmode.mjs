@@ -233,7 +233,7 @@ export function handoff(state, { cli }) {
   if (state.units.some((u) => u.runs === "session")) {
     out.push(
       `Session units go on the board first: \`${cli} epic "<plan title>"\`, then per unit \`${cli} add "<what>" --epic <id> --files <files> --after <card ids> --model <the plan's model> --from-file <its done criteria from the plan, under "## Done when">\`.`,
-      `The plan's approval is the person's yes: record it with \`${cli} grant <ids> --by "<their name>, plan approved ${state.at}"\`, then start each through /agentic-engineering:agents dispatch.`,
+      `The plan's approval is the person's yes: record it with \`${cli} grant <ids> --by "<their name>, plan approved ${state.at}"\`, then start each through /protoform:agents dispatch.`,
       "A session unit that waits on a subagent or here unit is filed once those finish.",
     );
   }
@@ -274,7 +274,7 @@ export function agentGate(state, events, input) {
   if (unit.runs !== "subagent") {
     return {
       deny: unit.runs === "session"
-        ? `${id} runs as session in the approved plan, not as an Agent call: file it on the board and start it through /agentic-engineering:agents dispatch.`
+        ? `${id} runs as session in the approved plan, not as an Agent call: file it on the board and start it through /protoform:agents dispatch.`
         : `${id} runs as here in the approved plan: this session does it itself, with no Agent call.`,
     };
   }

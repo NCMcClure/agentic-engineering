@@ -90,7 +90,7 @@ node "W/core/scripts/plugin-scan.mjs" <plugin-root> --score <outdir>/grades.json
 Never compute the composite, dimension scores, weight renormalization, or
 verdict yourself. The script owns the arithmetic.
 
-Given `--measured <file>` (the output of `/agentic-engineering:harness diagnose`
+Given `--measured <file>` (the output of `/protoform:harness diagnose`
 with `--json`, on a session that used this plugin), add
 `--measured <file>` to that command. score.json then carries `measured`:
 what that one session showed, beside the score, moving no number. Never make

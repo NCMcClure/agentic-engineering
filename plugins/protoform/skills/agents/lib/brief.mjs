@@ -39,7 +39,7 @@ function taskOf(card, planRef) {
   if (card.source === "plan") {
     // A named workspace's issue is built in that workspace: the route is told which.
     const name = planHome(card.plan)?.name;
-    const how = name ? `\`/agentic-engineering:planning build-tdd --plan ${name}\`` : "`/agentic-engineering:planning build-tdd`";
+    const how = name ? `\`/protoform:planning build-tdd --plan ${name}\`` : "`/protoform:planning build-tdd`";
     return `Plan issue ${card.plan} (${card.type ?? "AFK"}), at ${code(card.file)} in your worktree${planRef ? `, as ${planRef} has it` : ""}. `
       + `Build it with ${how}, which flips the issue to done through the plan's funnel in your last commit before the push, without \`--evidence\`. `
       + "The issue is quoted at the end of this brief.";
@@ -84,7 +84,7 @@ function syncOf(config) {
 // The one plugin and its areas. An area takes a route as the first word of
 // its arguments, and a route is a document, not a skill: nothing is at its
 // own address, so a brief never prints one.
-const PLUGIN = "agentic-engineering";
+const PLUGIN = "protoform";
 const AREAS = ["agents", "code", "delivery", "design", "docs", "harness", "modeling", "planning", "writing"];
 // The areas retired when the thirteen were regrouped: the area each went
 // into, the routes renamed on the way, and the routes that went to another
@@ -115,7 +115,7 @@ function current(area, args) {
  * outlast a release, so one may still name a skill the way it was named when
  * each area was a plugin: by its own address (`<area>:<route>`), or by the
  * skill that carried the plugin's name (`<area>:<area>`). Both, and today's
- * form, come out as `/agentic-engineering:<area> <route>`, for good: the old forms are
+ * form, come out as `/protoform:<area> <route>`, for good: the old forms are
  * never retired here, because an old card can be briefed at any time. Anything
  * else is another plugin's and is left as written.
  */
@@ -135,9 +135,9 @@ function firstOf(card) {
   const out = [];
   const skills = card.skills ?? [];
   // A look card's skill, by today's name or the one it had before the regroup.
-  const look = (s) => s.includes("perceptual-loop") || /^\/?agentic-engineering:design(?![\w-])/.test(String(s).trim());
+  const look = (s) => s.includes("perceptual-loop") || /^\/?protoform:design(?![\w-])/.test(String(s).trim());
   if (card.labels?.some((l) => PERCEPTUAL_LABELS.includes(l)) || skills.some(look)) {
-    out.push("This task is judged by eye or ear: load `/agentic-engineering:design iterate` before the first test, so the check is measured rather than eyeballed.");
+    out.push("This task is judged by eye or ear: load `/protoform:design iterate` before the first test, so the check is measured rather than eyeballed.");
   }
   const own = skills.filter((s) => !look(s)).map((s) => code(areaForm(s)));
   if (own.length) out.push(`Load first: ${own.join(", ")}.`);

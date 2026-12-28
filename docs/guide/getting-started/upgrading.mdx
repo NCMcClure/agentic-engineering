@@ -4,10 +4,10 @@ description: Move from an older plugin or another install and keep what you had.
 tags: [upgrade, migration, plugin-directory, catalog, versions]
 ---
 
-If you used `agentcraft`, the plugin's name in 1.x, or one of the separate plugins the areas grew out of, you install `agentic-engineering` beside it, open one session, and only then remove the old one. The order matters because uninstalling a plugin deletes its data folder, and your writing voice and design-system profile are copied out of it when a session of the new plugin starts. Your repos need nothing from you: an older layout is moved at the next session start, and the agent is told what moved.
+If you used `agentcraft`, the plugin's name in 1.x, or one of the separate plugins the areas grew out of, you install `protoform` beside it, open one session, and only then remove the old one. The order matters because uninstalling a plugin deletes its data folder, and your writing voice and design-system profile are copied out of it when a session of the new plugin starts. Your repos need nothing from you: an older layout is moved at the next session start, and the agent is told what moved.
 
 <Callout type="warn" title="Uninstall the old plugin last">
-Uninstalling deletes that plugin's data folder for good. Open one session of `agentic-engineering` first, so the writing and design areas can copy what you kept there.
+Uninstalling deletes that plugin's data folder for good. Open one session of `protoform` first, so the writing and design areas can copy what you kept there.
 </Callout>
 
 ## Moving from 1.x
@@ -15,7 +15,7 @@ Uninstalling deletes that plugin's data folder for good. Open one session of `ag
 <Steps>
 <Step>
 
-**Install `agentic-engineering`.** Add the catalog if you haven't, then install it, as on [Installing](./installing.mdx).
+**Install `protoform`.** Add the catalog if you haven't, then install it, as on [Installing](./installing.mdx).
 
 </Step>
 <Step>
@@ -52,11 +52,11 @@ The other five areas keep nothing there: their state lives in your repos and you
 
 ## From the separate plugins
 
-The areas were plugins of their own once. The catalog no longer lists them, so none of them updates into this one. For each one you still have, install `agentic-engineering`, open one session, then run `/plugin uninstall <old-name>@agentic-engineering`:
+The areas were plugins of their own once. The catalog no longer lists them, so none of them updates into this one. For each one you still have, install `protoform`, open one session, then run `/plugin uninstall <old-name>@agentic-engineering`:
 
 | You had | It is now | What to know |
 | --- | --- | --- |
-| `agentcraft` | `agentic-engineering` | Follow the steps above. |
+| `agentcraft` | `protoform` | Follow the steps above. |
 | but-first-planning | Planning | An older plan workspace is moved to the current layout at the next session start. |
 | agent-works | Agents and Harness | The board, its cards and the machine's locks keep working; the session tells the agent which settings to update. |
 | claudeban | The board in Agents | Never enable both. Uninstall claudeban. |

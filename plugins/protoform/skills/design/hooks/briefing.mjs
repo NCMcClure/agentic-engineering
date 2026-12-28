@@ -86,7 +86,7 @@ function migrate({ root, move }) {
     ...configEdits(readJson(path.join(root, CONFIG)), CONFIG),
   ];
   const stale = POINTERS.filter((rel) => { const text = readText(path.join(root, rel)); return text !== null && OLD_NAMES.some((rx) => rx.test(text)); });
-  if (stale.length) notes.push(`Still naming ${OLD_DIR_NAME}/, a script that is gone, or a renamed skill (build-harness is the shot-harness route of /agentic-engineering:design), and yours to edit by hand: ${stale.join(", ")}.`);
+  if (stale.length) notes.push(`Still naming ${OLD_DIR_NAME}/, a script that is gone, or a renamed skill (build-harness is the shot-harness route of /protoform:design), and yours to edit by hand: ${stale.join(", ")}.`);
   return notes.join(" ");
 }
 
@@ -102,7 +102,7 @@ export function systemNudge(root, env = process.env) {
   const profile = readProfile(dataDir({ env }));
   if (!profile || declined(root)) return "";
   const name = profile.manifest?.name ?? profile.source;
-  return `This repo looks like a web front end and is not on the person's design system (${name}). Ask them once whether to adopt it: on a yes, /agentic-engineering:design adopt; on a no, git config --local ${DECLINE_KEY} off.`;
+  return `This repo looks like a web front end and is not on the person's design system (${name}). Ask them once whether to adopt it: on a yes, /protoform:design adopt; on a no, git config --local ${DECLINE_KEY} off.`;
 }
 
 function briefing(payload, state) {
@@ -117,7 +117,7 @@ function briefing(payload, state) {
   let shots = 0;
   try { shots = allShots(root, loadConfig(root)).length; } catch { /* a config that does not parse: the count is not worth a failure */ }
   const groups = Object.keys(readJson(path.join(root, dir, "groups.json")) ?? {});
-  lines.push(`This repo has a perceptual harness in ${dir}/: ${shots} shot(s)${groups.length ? `, groups ${groups.slice(0, 6).join(", ")}` : ""}. Iterate on it with /agentic-engineering:design iterate instead of rendering by hand.`);
+  lines.push(`This repo has a perceptual harness in ${dir}/: ${shots} shot(s)${groups.length ? `, groups ${groups.slice(0, 6).join(", ")}` : ""}. Iterate on it with /protoform:design iterate instead of rendering by hand.`);
   if (unmoved) lines.push(`Its state is still in ${OLD_DIR_NAME}/ and is read from there: move that folder to ${NEW_DIR}/, merging by hand what is already there.`);
   else if (!justMoved) lines.push(...configEdits(readJson(path.join(root, CONFIG)), CONFIG));
   // First, so a long note about the harness is what the allowance cuts, not this.

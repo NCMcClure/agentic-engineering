@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { SHEET_COLS, SHEET_PER, localUrl, pdf, pinNotes, sheet, shots, stepsOf } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/deck-shots.mjs";
-import { makeContext, run, scratchOf, variantOf } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/deck.mjs";
-import { PtError } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/args.mjs";
-import { homeLayout, lockHash, playwrightVersion } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/studio.mjs";
+import { SHEET_COLS, SHEET_PER, localUrl, pdf, pinNotes, sheet, shots, stepsOf } from "../../../plugins/protoform/skills/docs/scripts/commands/deck-shots.mjs";
+import { makeContext, run, scratchOf, variantOf } from "../../../plugins/protoform/skills/docs/scripts/commands/deck.mjs";
+import { PtError } from "../../../plugins/protoform/skills/docs/scripts/lib/args.mjs";
+import { homeLayout, lockHash, playwrightVersion } from "../../../plugins/protoform/skills/docs/scripts/lib/studio.mjs";
 import { REPO, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const DOCS = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
+const DOCS = path.join(REPO, "plugins", "protoform", "skills", "docs");
 const APP = path.join(DOCS, "app");
 const LOCKFILE = path.join(APP, "package-lock.json");
 const NAME = "q3-pricing";

@@ -66,7 +66,7 @@ verdict before the reasoning.
 - **Shape:** `node "L/narrative-plan.mjs" check "P"`.
 - **Say-it-back:** write the beat summaries to `P/summaries.txt`, numbered,
   in order and alone: no contract, no functions, no ids, since the reader
-  never sees the plan. Dispatch `agentic-engineering:fresh-reader` with that
+  never sees the plan. Dispatch `protoform:fresh-reader` with that
   file's path and nothing else, and compare the `message` it returns with
   `contract.message`. A different sentence back is a structure fault: fix
   the beats, not the wording.

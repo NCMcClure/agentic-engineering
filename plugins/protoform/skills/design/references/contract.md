@@ -24,7 +24,7 @@ What every command and skill of this plugin agrees on: the words, the files on d
 - **step**: one thing the visitor must do in a journey, on one screen (a shot, or a picture by path), with one thing. A scroll is a step.
 - **target**: the thing a step uses: a region of the step's shot, or a box in 0..1 of the frame.
 - **look**: one peak of the saliency model's order of attention on a screen, numbered from 1; a **strong** look is at or above a share of look 1's strength. What a look can and cannot claim is in `first-use.md`.
-- **reader**: a blind reader of one step's screen (the `agentic-engineering:first-timer` agent, or a person who has never seen the product), told only what the visitor wants and already knows.
+- **reader**: a blind reader of one step's screen (the `protoform:first-timer` agent, or a person who has never seen the product), told only what the visitor wants and already knows.
 
 ## Files
 
@@ -228,13 +228,13 @@ One per screen, from `attention` or from `first-use score`. Boxes and points are
 The answers file is written by the agent from the readers' JSON, anywhere outside the readers' folders, and read by `first-use score --answers`:
 
 ```json
-{ "journey": "send-a-file", "by": "agentic-engineering:first-timer",
+{ "journey": "send-a-file", "by": "protoform:first-timer",
   "answers": { "add-file": [{ "purpose": "a page to send files", "purposeMatch": "yes",
     "act": { "what": "click the big button", "label": "Add files", "point": [0.52, 0.41], "sure": "yes" },
     "alternatives": [], "unclear": [] }] } }
 ```
 
-`by` is `agentic-engineering:first-timer` or `person`. Each step holds one answer per reader. `purposeMatch` (`yes`, `partly`, `no`) is the agent's call on the reader's `purpose` against the step's; `act.point` is `[x, y]` in 0..1 or null.
+`by` is `protoform:first-timer` or `person`. Each step holds one answer per reader. `purposeMatch` (`yes`, `partly`, `no`) is the agent's call on the reader's `purpose` against the step's; `act.point` is `[x, y]` in 0..1 or null.
 
 ## first-use.<name>.json
 
@@ -244,7 +244,7 @@ The report of one scored run, at `runs/<run>/first-use.<name>.json`, beside `jou
 {
   "journey": "send-a-file", "journeyHash": "<sha256>", "source": "candidate", "run": "20261127-101500",
   "made": "<ISO time>", "model": "ikn1998-lab-octave1/1", "thresholds": { "strongShare": 0.7, "strongMax": 3 },
-  "by": "agentic-engineering:first-timer",
+  "by": "protoform:first-timer",
   "scorecard": { "steps": 2, "budget": 2, "readers": 1, "reach": 1, "looksToValue": 5, "weakest": "get-link",
                  "findings": { "misled": 1, "outcompeted": 1 } },
   "steps": [{ "id": "get-link", "screen": "Ready", "attention": "<path>", "sheet": "<path>",

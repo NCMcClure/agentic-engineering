@@ -11,7 +11,7 @@ tags: [mdl, cli, modeling, blender, plasticity, 3d-scan]
 The plugin ships no `mdl` launcher, so the agent runs it by its path, and so do you:
 
 ```bash
-node ~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/modeling/scripts/mdl.mjs probe
+node ~/.claude/plugins/cache/protospatial/protoform/<version>/skills/modeling/scripts/mdl.mjs probe
 ```
 
 `<version>` is the folder name under that path, which changes with every update. Below, `mdl` stands for `node` and that path. `probe` says which tools are here, their versions, and what each can do; it exits 2 when none is ready.
@@ -124,7 +124,7 @@ No flag gets past these: a command is active in the app, the document changed du
 | `PL_BLENDER` | The Blender program, shared with [The pl command line](./pl-command-line.mdx) | Found as above |
 | `MDL_PLASTICITY_URL` | Where Plasticity's server listens, on this machine | `http://127.0.0.1:8982` |
 
-Notes about its own Plasticity commits are kept in `agentic-engineering-modeling/plasticity` in the system's temporary folder, the newest 20. Losing them only turns a later commit into a preview.
+Notes about its own Plasticity commits are kept in `protoform-modeling/plasticity` in the system's temporary folder, the newest 20. Losing them only turns a later commit into a preview.
 
 ## What was tested
 

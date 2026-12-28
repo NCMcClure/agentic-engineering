@@ -59,7 +59,7 @@ A person who does not want this repo on their system is not asked again: `git co
 npm run design:check
 ```
 
-(or `node .agents/scripts/design-check.mjs` in `P` where there is no `package.json`). What it finds is the list of what is off-system, not a failure of adoption: report it by rule and by file, and offer the `check` route, `/agentic-engineering:design check`, to work through it.
+(or `node .agents/scripts/design-check.mjs` in `P` where there is no `package.json`). What it finds is the list of what is off-system, not a failure of adoption: report it by rule and by file, and offer the `check` route, `/protoform:design check`, to work through it.
 
 ## Upgrade
 

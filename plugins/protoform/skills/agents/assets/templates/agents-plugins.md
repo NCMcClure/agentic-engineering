@@ -1,8 +1,8 @@
 <!-- agent-works:plugins — written by `aw setup --apply`; change it there, not here -->
 ## Agent plugins
 
-These areas of the `agentic-engineering` plugin carry this project's ways of working. Each is a skill that takes a route as the
-first word of its arguments (`/agentic-engineering:<area> <route>`): call it when its case comes up, and name the ones a task
+These areas of the `protoform` plugin carry this project's ways of working. Each is a skill that takes a route as the
+first word of its arguments (`/protoform:<area> <route>`): call it when its case comes up, and name the ones a task
 needs in the brief of every sub-agent you dispatch.
 
 | Area | What it is for | Take its route when |
@@ -13,5 +13,5 @@ needs in the brief of every sub-agent you dispatch.
 | **design** | Work judged by eye or ear, done as a measured loop: success defined first, a few proving shots, the source probed before a fix, an independent verdict, taste questions queued for the owner. | before changing how something looks, moves or sounds (`define-success`); every change-and-check (`iterate`); a difference whose cause is unknown (`probe`); a verdict or the owner's queue (`judge`); a gate that wobbles (`calibrate`); motion (`motion`); sound (`audio`) |
 | **docs** | User docs that move in the same change as the code: a writer contract per audience, screenshots made only by the capture harness, and a checker that maps code to pages. | a change touches something a user, integrator or operator sees (`sync`); a page needs a screenshot or a shot is stale (`shots`); "are the docs current" (`audit`); adopting it, which the person asks for (`init`) |
 
-If the `agentic-engineering` plugin is not installed: say so once, and follow this file's rules by hand.
+If the `protoform` plugin is not installed: say so once, and follow this file's rules by hand.
 <!-- /agent-works:plugins -->

@@ -11,7 +11,7 @@ person's quota, so a route here names the measurement and asks.
 | The question | The instrument | It reads |
 |---|---|---|
 | Does an agent still reach the right skill or route? | a reach lane: scripted sessions, one prompt each | the transcripts of sessions it starts |
-| What did the plugin put in the window, and what went wrong? | `/agentic-engineering:harness diagnose` | the transcript of a session that already happened |
+| What did the plugin put in the window, and what went wrong? | `/protoform:harness diagnose` | the transcript of a session that already happened |
 
 The second costs nothing and is where to start. Its findings can ride on a
 scorecard: see "On the scorecard" below.

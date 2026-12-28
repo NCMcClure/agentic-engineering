@@ -8,10 +8,10 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { tempDir, write } from "./design-fixtures.mjs";
-import { resolveRecipe, validateMove } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/camera.mjs";
-import * as lib from "../../../plugins/agentic-engineering/skills/design/scripts/lib/camera-library.mjs";
+import { resolveRecipe, validateMove } from "../../../plugins/protoform/skills/design/scripts/lib/camera.mjs";
+import * as lib from "../../../plugins/protoform/skills/design/scripts/lib/camera-library.mjs";
 
-const SOURCE = path.join(import.meta.dirname, "../../../plugins/agentic-engineering/skills/design/scripts/lib/camera-library.mjs");
+const SOURCE = path.join(import.meta.dirname, "../../../plugins/protoform/skills/design/scripts/lib/camera-library.mjs");
 const catalog = lib.loadCatalog();
 const fromCatalog = (id) => structuredClone(catalog.recipes.find((r) => r.id === id));
 

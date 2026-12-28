@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { REPO } from "./helpers.mjs";
 
-const DOCS = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
+const DOCS = path.join(REPO, "plugins", "protoform", "skills", "docs");
 const { contrast, parseColor } = await import(pathToFileURL(path.join(DOCS, "scripts", "contrast-check.mjs")).href);
 const { KIT_COLOURS } = await import(pathToFileURL(path.join(DOCS, "scripts", "lib", "deck-look.mjs")).href);
 const kitCss = fs.readFileSync(path.join(DOCS, "kit", "kit.css"), "utf8");

@@ -6,7 +6,7 @@
 // Usage:
 //   node context-lens.mjs diagnose [<transcript.jsonl | session id>] [--json] [--claude-dir <dir>] [--focus <marketplace>]
 //   node context-lens.mjs report   [<transcript.jsonl | session id>] [--all] [--json] [--claude-dir <dir>] [--focus <marketplace>]
-//   node context-lens.mjs serve    [--port 4646] [--claude-dir <dir>] [--focus agentic-engineering]
+//   node context-lens.mjs serve    [--port 4646] [--claude-dir <dir>] [--focus protospatial]
 //   node context-lens.mjs list     [--limit 20] [--claude-dir <dir>]
 //
 // `diagnose` and `report` with no session read the newest transcript for the
@@ -33,7 +33,7 @@ const flag = (name, fallback = null) => { const i = argv.indexOf(name); return i
 const positional = argv.slice(1).filter((a, i, all) => !a.startsWith("--") && !VALUED.has(all[i - 1]));
 const claudeDir = path.resolve(flag("--claude-dir") ?? defaultClaudeDir());
 const projectsDir = path.join(claudeDir, "projects");
-const focus = flag("--focus", "agentic-engineering");
+const focus = flag("--focus", "protospatial");
 
 const dirs = (dir) => { try { return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { return []; } };
 const jsonl = (dir) => { try { return fs.readdirSync(dir).filter((n) => n.endsWith(".jsonl")); } catch { return []; } };

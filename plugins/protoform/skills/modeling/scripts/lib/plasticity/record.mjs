@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 
 const KEPT = 20;
-const folder = (dir) => dir ?? path.join(os.tmpdir(), "agentic-engineering-modeling", "plasticity");
+const folder = (dir) => dir ?? path.join(os.tmpdir(), "protoform-modeling", "plasticity");
 // Named by a hash: a content revision is the app's text, and text from elsewhere makes no file name.
 const fileOf = (dir, contentRevision) => path.join(folder(dir), `${crypto.createHash("sha256").update(String(contentRevision)).digest("hex").slice(0, 32)}.json`);
 

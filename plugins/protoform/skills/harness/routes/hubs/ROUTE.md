@@ -36,7 +36,7 @@ Exit 0 clean, 1 warnings, 2 critical. `--json` for scripts; `--exclude <prefix>`
 | `HUB_UNLISTED_CHILD` | Add the child's line: Step 3. In a git repository a child counts as named only by a bullet that opens with its path in a code span; prose, a table or a link does not name it. |
 | `HUB_SIZE` | Back to one line per direct child. Rules, commands and reasons move to the root file or to memory. |
 | `ROOT_SIZE` | The `doctor` route slims the root. |
-| `HUB_ROOT_MISSING` | Setting the repository up writes the root. That is the `setup` route (`/agentic-engineering:harness setup`), the person's to start: ask them, and take it on their yes. |
+| `HUB_ROOT_MISSING` | Setting the repository up writes the root. That is the `setup` route (`/protoform:harness setup`), the person's to start: ask them, and take it on their yes. |
 | `CLAUDE_CHAIN` | `aw twins`. A twin with content of its own: move the content into its `AGENTS.md` first. |
 
 A generated or data tree that follows its own layout is left out with the marker line the contract shows, in the

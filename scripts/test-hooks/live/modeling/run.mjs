@@ -146,10 +146,10 @@ function takeTranscript(cwd, to, env) {
 /** One session from an empty folder to its record. The caller has claimed what it needs and settles the money. */
 async function attempt(lane, run) {
   const { out, plan, manifest, opts } = lane, task = lane.tasks.get(run.task), caps = plan.tasks[run.task], home = path.join(out, "runs", run.key), sessionId = crypto.randomUUID();
-  const [work, plugin, temp] = [fresh(), fresh(), fresh()], cwd = path.join(work, "work"), pluginDir = path.join(plugin, "agentic-engineering");
+  const [work, plugin, temp] = [fresh(), fresh(), fresh()], cwd = path.join(work, "work"), pluginDir = path.join(plugin, "protoform");
   const env = childEnv({ blender: lane.blender, temp });
   try {
-    fs.cpSync(path.join(out, "arms", run.arm, "plugins", "agentic-engineering"), pluginDir, { recursive: true });
+    fs.cpSync(path.join(out, "arms", run.arm, "plugins", "protoform"), pluginDir, { recursive: true });
     makeFolder(cwd, task, path.join(out, "supplied"));
     const args = argsOf({ pluginDir, sessionId, model: plan.model, effort: plan.effort, turns: caps.turns, usd: plan.runUsd, tool: task.tool, plasticityUrl: opts["plasticity-url"] });
     const streamFile = path.join(home, "stream.jsonl");
@@ -334,7 +334,7 @@ function dryRun(plan, todo, opts, say) {
   for (const tool of Object.keys(counts)) {
     const run = counts[tool][0], caps = plan.tasks[run.task];
     say(`\nthe command of a ${tool} run (${run.task}; the prompt goes in on stdin, and every arm differs only in what the plugin folder holds):`);
-    say(`claude ${quoted(argsOf({ pluginDir: "<temp>/agentic-engineering", sessionId: "<uuid>", model: plan.model, effort: plan.effort, turns: caps.turns, usd: plan.runUsd, tool, plasticityUrl: opts["plasticity-url"] }))}`);
+    say(`claude ${quoted(argsOf({ pluginDir: "<temp>/protoform", sessionId: "<uuid>", model: plan.model, effort: plan.effort, turns: caps.turns, usd: plan.runUsd, tool, plasticityUrl: opts["plasticity-url"] }))}`);
   }
 }
 
@@ -344,7 +344,7 @@ function openManifest(out, plan, say) {
   if (have) {
     const changed = Object.keys(plan).filter((k) => JSON.stringify(plan[k]) !== JSON.stringify(have[k]));
     if (changed.length) throw new Error(`${out} was started with other settings (${changed.join(", ")}); finish it with those, or give a new --out`);
-    for (const arm of ARMS) if (hashOf(readPlugin(path.join(out, "arms", arm, "plugins", "agentic-engineering"))) !== have.arms[arm].hash) throw new Error(`the copy of arm ${arm} in ${out} has changed since the first run`);
+    for (const arm of ARMS) if (hashOf(readPlugin(path.join(out, "arms", arm, "plugins", "protoform"))) !== have.arms[arm].hash) throw new Error(`the copy of arm ${arm} in ${out} has changed since the first run`);
     return have;
   }
   fs.mkdirSync(out, { recursive: true });

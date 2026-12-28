@@ -14,7 +14,7 @@ Picking a route:
 - **A plugin.** A new one is `plugin-create`; one that should get better is `plugin-improve`, which scores first and edits nothing until the person approves its ranked fixes. `plugin-evaluate` (a score, a scorecard, a verdict) and `marketplace-refresh` (reinstall from a checkout) are the person's to ask for, never run to help another route along.
 - **A session's context.** A session that ignored a rule, lost its instructions after a compaction, stopped at a skill, or ran short of room is `diagnose`, the default; what entered an agent's window, by area and hook, is `lens`. Run one after changing a hook, a critical line, or a skill description too.
 - **A workflow.** A workflow script or its `diagram.json` written by hand is `workflow`. Opening the visual editor is "Launch" below, not a route.
-- **A repo's agent-facing setup.** One home per fact under `.agents/` (`memory`, `decisions`), `AGENTS.md` hubs (`hubs`), the guard (`guard`), bloat and a machine's missing tools (`doctor`), and setting a repository up (`setup`, the person's to start). They run on the `aw` command line of `/agentic-engineering:agents`, whose `references/homes.md` places a fact that fits two homes or none.
+- **A repo's agent-facing setup.** One home per fact under `.agents/` (`memory`, `decisions`), `AGENTS.md` hubs (`hubs`), the guard (`guard`), bloat and a machine's missing tools (`doctor`), and setting a repository up (`setup`, the person's to start). They run on the `aw` command line of `/protoform:agents`, whose `references/homes.md` places a fact that fits two homes or none.
 
 What the routes share, each in its own file's words, so read your route before you act or ask:
 
@@ -68,7 +68,7 @@ A route is a document to read, never a skill to call: no skill is named after on
 | `doctor` | agent files bloated or repeated, or the machine lacks a tool | Use when AGENTS.md, memory or status bloats, rules repeat, ./docs holds agent files, or a command fails because the machine lacks Node, git or the forge's command line. |  | agent |
 | `setup` | set a repository up for agent work, install the launcher | Run to set a repository up for agent work, adopt the agent files it already has, or install the aw launcher. A person starts it. |  | person |
 
-A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`start-here` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
+A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`protoform` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
 
 After a compaction, read your route's `ROUTE.md` again before going on: the host re-attaches this skill, not a file read by path.
 

@@ -49,7 +49,7 @@ async function mapNote(state) {
   const setup = report({ root: state.root });
   if (!setup.project || !setup.fixes.length) return "";
   // browser-setup is the person's to start, so the line says to ask them.
-  return `system map: this repo draws Miro boards, and the live check cannot run on this machine yet (${setup.fixes.map((f) => f.split(":")[0]).join("; ")}). Ask the person whether to set it up before the live check is needed: on their yes that is /agentic-engineering:docs browser-setup. Building and linting work without it.`;
+  return `system map: this repo draws Miro boards, and the live check cannot run on this machine yet (${setup.fixes.map((f) => f.split(":")[0]).join("; ")}). Ask the person whether to set it up before the live check is needed: on their yes that is /protoform:docs browser-setup. Building and linting work without it.`;
 }
 
 async function briefing(payload, state) {
@@ -68,9 +68,9 @@ function migrate({ root, move }) {
   if (!isWriterContract(root)) return "";
   if (move(OLD_CONTRACT, CONTRACT) !== "moved") return "";
   return [
-    `The writer contract is now ${CONTRACT}; where it names docs_check.py, the checker is docs-check.mjs, which /agentic-engineering:docs sync runs.`,
+    `The writer contract is now ${CONTRACT}; where it names docs_check.py, the checker is docs-check.mjs, which /protoform:docs sync runs.`,
     "If the root AGENTS.md carries a \"User docs move with the code\" rule, it repeats what this hook now delivers and names the old paths: delete it, or, where people work without the plugin, keep it and correct the two names.",
-    "A copy of docs_check.py that CI runs keeps working on the same config; if the person asks, /agentic-engineering:docs init replaces it with docs-check.mjs.",
+    "A copy of docs_check.py that CI runs keeps working on the same config; if the person asks, /protoform:docs init replaces it with docs-check.mjs.",
   ].join(" ");
 }
 

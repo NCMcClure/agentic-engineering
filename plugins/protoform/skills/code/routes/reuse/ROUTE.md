@@ -54,6 +54,6 @@ On **build**, append one line to `.agents/reuse-opportunities.md` (create it if 
 - <date> <what you built>. Closest existing: <candidate or "nothing">. Why it did not fit: <one clause>.
 ```
 
-That file is the input to `/agentic-engineering:code capture` at the end of a session. Without it, the second project that needs the same thing has no way to know the first one already built it.
+That file is the input to `/protoform:code capture` at the end of a session. Without it, the second project that needs the same thing has no way to know the first one already built it.
 
 *Done when: the line exists, or the verdict was adopt or adapt.*

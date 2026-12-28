@@ -11,7 +11,7 @@ tags: [pl, cli, shots, design, measurement]
 The plugin ships no `pl` launcher, so the agent runs it by its path, and so do you. In your terminal that path is the installed copy, and you run it from inside the repo, which `pl` finds by walking up to `.agents/perceptual/config.json` or the nearest `.git`:
 
 ```bash
-node ~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/design/scripts/pl.mjs --help
+node ~/.claude/plugins/cache/protospatial/protoform/<version>/skills/design/scripts/pl.mjs --help
 ```
 
 `<version>` is the folder name under that path, which changes with every update. Every command below is written as `pl <command>`; prefix it with `node` and that path. Usually it's quicker to ask the agent for the run you want ("render the smoke group and compare it") and read what it reports.

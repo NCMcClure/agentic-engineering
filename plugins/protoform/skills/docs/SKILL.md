@@ -63,7 +63,7 @@ A route is a document to read, never a skill to call: no skill is named after on
 | `stills` | a figure's stills, beat strip, or GIF for a README | Use when a figure changed and its images need refreshing, or when a README or a plain Markdown page needs a picture, a step-by-step strip or an animation of a figure that already exists. | `<figure> [--strip] [--gif] [--beat <id>]` | agent |
 | `present` | a talk or a pre-read as slides: a web deck or a .pptx | Use when asked for a deck, slides, a talk, or a pitch, on the web or as a .pptx. | `[the ask, or a plan name] [--web] [--pptx]` | agent |
 
-A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`start-here` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
+A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`protoform` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
 
 After a compaction, read your route's `ROUTE.md` again before going on: the host re-attaches this skill, not a file read by path.
 

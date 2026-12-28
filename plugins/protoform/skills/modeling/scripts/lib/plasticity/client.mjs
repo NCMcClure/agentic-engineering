@@ -103,7 +103,7 @@ export async function connect(address, { timeoutMs = 10_000, signal } = {}) {
     if (reply.status !== 200 || message?.result === undefined) throw new Lost("dropped", `Plasticity's server gave no answer to '${method}' (HTTP ${reply.status})`);
     return message.result;
   };
-  const hello = await send("initialize", { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: "agentic-engineering-modeling", version: "1" } }, { timeoutMs, signal });
+  const hello = await send("initialize", { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: "protoform-modeling", version: "1" } }, { timeoutMs, signal });
   if (hello.serverInfo?.name !== SERVER) throw new MdlError(`the server at ${url.origin} calls itself '${hello.serverInfo?.name ?? "nothing"}', not '${SERVER}', so it is left alone`);
   await send("notifications/initialized", {}, { timeoutMs, signal }, true);
   return {

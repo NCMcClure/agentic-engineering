@@ -15,7 +15,7 @@ One loop, four lanes, and a rule about which lane a check belongs in. The lane c
 ## The loop
 
 1. **Red.** Write the smallest test that fails for the right reason. Run it and read the failure: a test that fails because of a typo or a missing import has proved nothing. The failure message is the first thing the test is judged on.
-2. **Green.** The least code that passes. `/agentic-engineering:code ladder` says how little that is.
+2. **Green.** The least code that passes. `/protoform:code ladder` says how little that is.
 3. **Refactor.** Only with the lane green. Structure the code, not the behavior; the tests do not change in this step. `references/refactoring.md` lists what to look for.
 
 Repeat per behavior, not per file: one test, one implementation, then the next. Writing every test first and every implementation after tests the shape you imagined, not the behavior you found. One logical assertion per test.
@@ -29,7 +29,7 @@ Read `references/lanes.md` for the full table and for what makes a test worth ke
 - **e2e**: a browser against a built server the test runner starts itself. The one process allowed to start the server; never start it by hand for a test.
 - **live**: a real model, opt-in, structural assertions only. Needed in any repo that calls a model: `references/live-lane.md` has the pattern, including the per-turn budget and why assertions never touch wording.
 
-A repo that calls a model and has no live lane has a gap its tests cannot see. `/agentic-engineering:delivery audit-project` reports it.
+A repo that calls a model and has no live lane has a gap its tests cannot see. `/protoform:delivery audit-project` reports it.
 
 ## What to mock
 

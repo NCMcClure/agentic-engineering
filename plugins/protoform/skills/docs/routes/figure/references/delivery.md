@@ -83,7 +83,7 @@ the pick, so settle them at step 1.
   less than the full stage. Use fewer labels, set larger, and check them
   in the deck's own pictures, not in the figure's sheet.
 - **It is placed, not exported.** The deck route,
-  `/agentic-engineering:docs present`, puts a landed figure on a slide by
+  `/protoform:docs present`, puts a landed figure on a slide by
   name, with a `figure` block that lists the beats in the order they are
   revealed. No GIF is made for it: a GIF loops under the speaker and cannot
   be held.

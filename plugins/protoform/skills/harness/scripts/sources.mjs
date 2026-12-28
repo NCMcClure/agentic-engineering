@@ -8,7 +8,7 @@
 // cache copy). Old versions stay indexed, so an old transcript still resolves.
 //
 // Focus is the plugins the focus marketplace's catalog lists
-// (agentic-engineering by default), which is how a plugin released from its
+// (protoform by default), which is how a plugin released from its
 // own repo still counts as one of ours.
 //
 // A plugin may hold areas: skills with a `routes/` directory, each standing
@@ -37,7 +37,7 @@ export const areaOfCommand = (command = "") => /\$\{CLAUDE_PLUGIN_ROOT\}["']?\/s
 /** The key a reader groups context by: the area where one is known, else the plugin. */
 export const ownerOf = (source) => source?.area ?? source?.plugin ?? null;
 
-export function loadSources({ claudeDir = defaultClaudeDir(), focus = "agentic-engineering" } = {}) {
+export function loadSources({ claudeDir = defaultClaudeDir(), focus = "protospatial" } = {}) {
   const sources = { ...emptySources(), focus };
   const index = (name, marketplace, version, hooksFile) => {
     const plugin = sources.plugins.get(name) ?? { name, marketplaces: new Set(), versions: new Set() };

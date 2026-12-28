@@ -38,7 +38,7 @@ them `.agents/plans/<name>/spec/index.md` to open, and offer the plan's status
 same when it finds named workspaces and no site.
 
 Relay whatever the script prints. If it reports no spec site, the project is
-not scaffolded yet: that is the `spec-init` route (`/agentic-engineering:planning spec-init`),
+not scaffolded yet: that is the `spec-init` route (`/protoform:planning spec-init`),
 the person's to start, so ask them and take it on their yes. If
 the server never comes up, the docs toolchain is likely missing:
 `pip install mkdocs mkdocs-shadcn mkdocs-awesome-pages-plugin`. On a remote or

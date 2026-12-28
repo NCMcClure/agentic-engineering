@@ -31,7 +31,7 @@ const HELP = `usage: pl.mjs first-use <walk|score> <name|file> [options]
       else the newest other run that has a report for this journey. Without --answers the cold walk
       was not run and the findings are from pixels only.
 
-The answers file: { "journey": NAME, "by": "agentic-engineering:first-timer" | "person",
+The answers file: { "journey": NAME, "by": "protoform:first-timer" | "person",
   "answers": { "<step id>": [ { "purpose", "purposeMatch": "yes"|"partly"|"no",
   "act": { "what", "label", "point": [x, y] | null, "sure" }, "alternatives", "unclear" } ] } }
 

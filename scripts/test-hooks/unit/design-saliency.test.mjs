@@ -11,7 +11,7 @@ import { CTA, lone, mirrored, pixels, screen, shouted, speckled, tiles, upscaled
 
 import {
   MODEL, SALIENCY, attentionOrder, normalise, pyramid, resample, saliencyMap, workingImage,
-} from "../../../plugins/agentic-engineering/skills/design/scripts/lib/saliency.mjs";
+} from "../../../plugins/protoform/skills/design/scripts/lib/saliency.mjs";
 
 const W = 640, H = 400;
 

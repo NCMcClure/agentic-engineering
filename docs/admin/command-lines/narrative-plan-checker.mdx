@@ -38,7 +38,7 @@ Each command is the first argument to the script:
 `<plan>` is the plan's folder or its `plan.json`. The agent runs the checker by path during the routes, and the plugin ships no launcher for it, so to run it yourself, set the installed plugin's folder once per shell and work from the repo root. A run on a light plan:
 
 ```bash
-PLUGIN=~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>
+PLUGIN=~/.claude/plugins/cache/protospatial/protoform/<version>
 node "$PLUGIN/lib/narrative-plan.mjs" check .agents/narrative/staging-freeze
 node "$PLUGIN/lib/narrative-plan.mjs" accept .agents/narrative/staging-freeze contract plan
 node "$PLUGIN/lib/narrative-plan.mjs" cover .agents/narrative/staging-freeze .agents/narrative/staging-freeze/draft.md

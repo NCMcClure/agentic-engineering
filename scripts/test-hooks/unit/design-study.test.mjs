@@ -13,10 +13,10 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { isolatedHome, mulberry32, PLUGIN, tempDir, texture } from "./design-fixtures.mjs";
 
-import { bezierY, EASINGS, project, resolveRecipe, validateRecipe } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/camera.mjs";
-import { bilinear } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/flow.mjs";
-import { decodePng, encodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
-import { coarseShift, cutCandidates, fitCurve, fitEasing, fitSimilarity, memorySource, studyClip } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/study.mjs";
+import { bezierY, EASINGS, project, resolveRecipe, validateRecipe } from "../../../plugins/protoform/skills/design/scripts/lib/camera.mjs";
+import { bilinear } from "../../../plugins/protoform/skills/design/scripts/lib/flow.mjs";
+import { decodePng, encodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
+import { coarseShift, cutCandidates, fitCurve, fitEasing, fitSimilarity, memorySource, studyClip } from "../../../plugins/protoform/skills/design/scripts/lib/study.mjs";
 
 const LIB = path.join(PLUGIN, "scripts", "lib", "study.mjs");
 const COMMAND = path.join(PLUGIN, "scripts", "commands", "study.mjs");

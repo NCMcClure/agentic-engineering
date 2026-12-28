@@ -59,7 +59,7 @@ import path from "node:path";
 
 export const CONFIG = ".agents/system-map.json";
 // map-init is run by a person, so every pointer to it says who runs it.
-const ADOPT = "the person asks for /agentic-engineering:docs map-init to set the map up";
+const ADOPT = "the person asks for /protoform:docs map-init to set the map up";
 export const LAYERS = ["people", "surface", "service", "adapter", "runtime", "external"];
 const SEVERITY = { warning: 1, info: 0 };
 const DEFAULTS = {
@@ -443,7 +443,7 @@ export function run(root, { changed = null, note = null, config = null, write = 
   if (!waived) findings = findings.concat(checkImports(root, ex, only));
   findings = findings.concat(checkCoverage(ex, only), checkSurface(ex, only));
   if (cfg.board && cfg.publishedHash !== mapHash(ex.map)) {
-    findings.push(finding("BOARD_BEHIND", "info", cfg.map, 0, "the map changed since the board was last published; /agentic-engineering:docs map-sync publishes it"));
+    findings.push(finding("BOARD_BEHIND", "info", cfg.map, 0, "the map changed since the board was last published; /protoform:docs map-sync publishes it"));
   }
 
   const accepted = (f) => (cfg.accept ?? []).some((a) => a.code === f.code && (!a.path || a.path === f.path));

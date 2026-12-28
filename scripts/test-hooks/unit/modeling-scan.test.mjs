@@ -8,18 +8,18 @@ import path from "node:path";
 import test from "node:test";
 import { runNode, tempDir } from "./helpers.mjs";
 
-import { decodePng } from "../../../plugins/agentic-engineering/lib/png.mjs";
-import { sha256 } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/result.mjs";
-import { checkFile } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/check.mjs";
-import { writeGlb, writeStl } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/meshes.mjs";
-import { loadProfile } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/profile.mjs";
-import { readModel } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/read/model.mjs";
-import { rng } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/solid.mjs";
-import { toZUp, UPS } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/units.mjs";
-import { frameDoc, readFrame } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/scan/frame.mjs";
-import { loadScan } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/scan/load.mjs";
+import { decodePng } from "../../../plugins/protoform/lib/png.mjs";
+import { sha256 } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/result.mjs";
+import { checkFile } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/check.mjs";
+import { writeGlb, writeStl } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/meshes.mjs";
+import { loadProfile } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/profile.mjs";
+import { readModel } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/read/model.mjs";
+import { rng } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/solid.mjs";
+import { toZUp, UPS } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/units.mjs";
+import { frameDoc, readFrame } from "../../../plugins/protoform/skills/modeling/scripts/lib/scan/frame.mjs";
+import { loadScan } from "../../../plugins/protoform/skills/modeling/scripts/lib/scan/load.mjs";
 
-const MDL = "plugins/agentic-engineering/skills/modeling/scripts/mdl.mjs";
+const MDL = "plugins/protoform/skills/modeling/scripts/mdl.mjs";
 const near = (got, want, slack, what) => assert.ok(Math.abs(got - want) <= slack, `${what ?? "value"}: ${got} is not ${want} within ${slack}`);
 const save = (t, name, bytes) => { const file = path.join(tempDir(t), name); fs.writeFileSync(file, bytes); return file; };
 

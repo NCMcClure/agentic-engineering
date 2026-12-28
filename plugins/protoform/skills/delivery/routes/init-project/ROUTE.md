@@ -65,6 +65,6 @@ Other flags, when the person asks for what they do:
 
 Nothing is committed. Report the template, the forge, the default branch, and the four lane commands from the marker's `lanes`. Then:
 
-- A repo with no commits takes its first commit on the default branch; the git guard allows exactly that one. A repo with history commits the upgrade on a branch (`git switch -c chore/team-conventions`) and lands it like any other change (`/agentic-engineering:delivery ship`).
+- A repo with no commits takes its first commit on the default branch; the git guard allows exactly that one. A repo with history commits the upgrade on a branch (`git switch -c chore/team-conventions`) and lands it like any other change (`/protoform:delivery ship`).
 - The pre-commit hook does nothing until a clone turns it on: `git config core.hooksPath .githooks`, once per clone. Say so; do not run it unasked.
 - The forge's own branch protection (reviews required, checks required) is set in its settings by a person with the rights. The CI gate gives it a check to require.

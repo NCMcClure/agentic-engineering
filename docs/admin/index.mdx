@@ -43,11 +43,11 @@ Each route's own cue, and who starts it, is in [Reference](../reference/index.md
 | Term | Meaning |
 |---|---|
 | Area | One of the plugin's nine skills (planning, agents, delivery, code, design, modeling, docs, writing, harness), each a folder of routes. |
-| Route | A document an area reads by path, which an agent takes as `/agentic-engineering:<area> <route>`; a person asks for it in words. |
+| Route | A document an area reads by path, which an agent takes as `/protoform:<area> <route>`; a person asks for it in words. |
 | Marker | A file or folder whose presence in a repo, such as `.agents/plan` or `.agents/design.json`, turns the plugin's portable lines on there. |
 | Manifest | `.agents/manifest.json`, the repo-wide marker: it runs every area in full and holds the repo's `lanes` and `teamwork` settings. |
 | Lane | One named test command in the manifest's `lanes` (`unit`, `integration`, `e2e`, `live`), which an agent runs by name. |
 | Hub | An `AGENTS.md` in a code directory that has subdirectories, listing what is where in at most 40 lines. |
 | Gate | A check that has to pass or be settled before work counts as done: the CI gate, the plan gate, or a gate card on the board that records a check still owed. |
 | Worktree | A second checkout of the same git repo; each card is built in its own, and every hook judges the work tree it runs in. |
-| The plugin's data directory | `~/.claude/plugins/data/agentic-engineering-agentic-engineering/`, one folder per area, kept across updates and deleted on uninstall. |
+| The plugin's data directory | `~/.claude/plugins/data/protoform-protospatial/`, one folder per area, kept across updates and deleted on uninstall. |

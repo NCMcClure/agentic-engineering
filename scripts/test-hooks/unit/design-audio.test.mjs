@@ -11,9 +11,9 @@ import path from "node:path";
 import test from "node:test";
 import { PL, mulberry32, runNode, tempDir } from "./design-fixtures.mjs";
 
-import * as wav from "../../../plugins/agentic-engineering/skills/design/scripts/lib/wav.mjs";
-import * as dsp from "../../../plugins/agentic-engineering/skills/design/scripts/lib/dsp.mjs";
-import { decodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
+import * as wav from "../../../plugins/protoform/skills/design/scripts/lib/wav.mjs";
+import * as dsp from "../../../plugins/protoform/skills/design/scripts/lib/dsp.mjs";
+import { decodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
 const ENV = { PL_DIR: "", PL_SHOTS_DIR: "", PL_FFMPEG: "", PL_FFPROBE: "" };
 

@@ -20,7 +20,7 @@ There is no generated footage, image or voice in this route. Material made elsew
 
 - **One short clip, and no plan:** the light path. Ask one inline question that carries the contract (who watches, what they take away, how long, where it plays), each part with the answer you recommend. On the yes, write `plan.json` to the shape `node "L/narrative-plan.mjs" skeleton --light` prints, cut down to one beat, and in the turn after that yes run `node "L/narrative-plan.mjs" accept ".agents/narrative/<name>" contract plan`. Step 4 then has one opening shot, shown as rendered.
 - **A plan that is accepted:** `node "L/narrative-plan.mjs" check ".agents/narrative/<name>" --ready` exits 0. Go on.
-- **Anything larger with no plan, or a plan that is not accepted:** offer `/agentic-engineering:writing narrative`, which also writes the script and the storyboard, and stop there.
+- **Anything larger with no plan, or a plan that is not accepted:** offer `/protoform:writing narrative`, which also writes the script and the storyboard, and stop there.
 
 Never mark a plan accepted by hand: only `accept` does, and the checker fails a hand-made seal.
 
@@ -56,7 +56,7 @@ These hold from the first apply on, step 4's candidates included:
 - **Read the tool's reference first:** `references/dcc-blender.md` or `references/dcc-unreal.md`.
 - **An apply writes into the person's own project.** Ask before pointing it at a file, scene, sequence or camera they made; `--replace` takes one over, only on their yes.
 - **Unreal** has three situations: the editor closed, open with a tool that runs an editor Python file, and open with stock tools only. Before the first call into an open editor, whichever tool makes it, ask once: it creates assets in their open project, and a render blocks the editor. Never drive the person's editor window without their yes. After `--print-job`, make the call it prints, then run `P camera verify`.
-- **Every Unreal run and every final** goes under `/agentic-engineering:agents locks`: `aw lock run gpu ... --` before the command.
+- **Every Unreal run and every final** goes under `/protoform:agents locks`: `aw lock run gpu ... --` before the command.
 - **Budget:** every `camera render` is one shot. More than the free budget in one command, or a loop round one, needs `PL_RUN="verify: ..."` or `PL_RUN="full: ..."`. `--print-job`, an Unreal `--collect`, `cut` and `study` are never counted.
 
 *Done when: the person knows what can render here and what assembles the cut.*
@@ -82,7 +82,7 @@ P video contact --shot <film>__<shot id> --source <a>
 Per shot: resolve, sample, apply, verify, render a preview, open its contact sheet, and give what you see a verdict from the table in `W/references/doctrine.md`. Fix framing in the parameters and sample again: a sample is free, a render is minutes. Re-applying to a camera or sequence this run made needs `--replace`.
 
 - **Three previews a round**, then look at all three before the next. The guard counts one command line, not across calls, so this limit is yours to hold; anything larger states its reason with `PL_RUN`.
-- **Other sources:** a screen or web capture; a figure from `/agentic-engineering:docs figure`, as its still or GIF; a supplied file, which is probed (`P video probe`) and never altered.
+- **Other sources:** a screen or web capture; a figure from `/protoform:docs figure`, as its still or GIF; a supplied file, which is probed (`P video probe`) and never altered.
 
 *Done when: every shot has a preview you opened, or is listed as not rendered, with why.*
 
@@ -93,15 +93,15 @@ P cut check ".agents/narrative/<name>/cut.json"
 P cut assemble ".agents/narrative/<name>/cut.json" --quality animatic
 ```
 
-Assemble the animatic first: a shot with no render is stood in by a card, so pace and order are judged before everything renders. Then finals. When the person has connected the third-party server `samuelgursky/davinci-resolve-mcp`, hand the cut over with `P cut handoff <cut.json> --for resolve`; otherwise say so, and ffmpeg assembles. Sound goes through `/agentic-engineering:design audio`, and the report says nobody has listened.
+Assemble the animatic first: a shot with no render is stood in by a card, so pace and order are judged before everything renders. Then finals. When the person has connected the third-party server `samuelgursky/davinci-resolve-mcp`, hand the cut over with `P cut handoff <cut.json> --for resolve`; otherwise say so, and ffmpeg assembles. Sound goes through `/protoform:design audio`, and the report says nobody has listened.
 
 *Done when: an animatic exists, and each warning is fixed or kept with a reason.*
 
 ## 7. Look, blind, batch
 
-Run `P cut sheet <cut.json>` and `P video contact <film file>`, and open both. Dispatch `agentic-engineering:vision-critic` with only the sheets, each as picture `A`, the beats rephrased as neutral yes-or-no questions, and `W` as the design area's directory it crops with: never the plan or what changed, because a critic told what to find finds it. Measure a clip through `/agentic-engineering:design motion`.
+Run `P cut sheet <cut.json>` and `P video contact <film file>`, and open both. Dispatch `protoform:vision-critic` with only the sheets, each as picture `A`, the beats rephrased as neutral yes-or-no questions, and `W` as the design area's directory it crops with: never the plan or what changed, because a critic told what to find finds it. Measure a clip through `/protoform:design motion`.
 
-Taste (pace, which of two takes, how long a hold) is the person's: queue each as one question with `P review add` and build one page with `P review build`, as `/agentic-engineering:design judge` does. Render finals once, after the rulings. Run `P lint` on the report. Never write that a film was watched when no frame was opened.
+Taste (pace, which of two takes, how long a hold) is the person's: queue each as one question with `P review add` and build one page with `P review build`, as `/protoform:design judge` does. Render finals once, after the rulings. Run `P lint` on the report. Never write that a film was watched when no frame was opened.
 
 *Done when: the critic's answers sit beside yours, the page is built, and the report says what did not run.*
 
@@ -116,8 +116,8 @@ P camera pin <id> --root "R" --data "D"
 
 ## Handing it on
 
-- A finished clip for a deck: `/agentic-engineering:docs present`, copied into the deck's media folder with a poster frame.
-- A shot with a look to hold to: `/agentic-engineering:design define-success`.
+- A finished clip for a deck: `/protoform:docs present`, copied into the deck's media folder with a poster frame.
+- A shot with a look to hold to: `/protoform:design define-success`.
 - Board cards for video work carry `--labels motion`, or `sound`.
 
 ## What this cannot do

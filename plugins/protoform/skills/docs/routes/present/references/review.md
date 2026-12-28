@@ -35,7 +35,7 @@ contract, the title of a slide being tested, or what you changed.
 ### 1. The ghost deck: do the titles argue?
 
 `P deck show <name> --titles` writes `titles.txt`. Dispatch
-`agentic-engineering:fresh-reader` with that path alone. It answers with the
+`protoform:fresh-reader` with that path alone. It answers with the
 `message` it took, where it was `lost` between two titles, and what it
 `doubted`.
 
@@ -64,7 +64,7 @@ for the next read. For a .pptx alone: `P deck pptx <name> --no-titles`, then
 `P deck render <name> --no-titles`, then `P deck sheet <name> --target pptx
 --no-titles`, which lays out `sheets/pptx.no-titles/`.
 
-Dispatch `agentic-engineering:cold-reader` with only the path of that
+Dispatch `protoform:cold-reader` with only the path of that
 `contact-N.png`, one dispatch per sheet. It answers per slide with what the
 slide `says` and a `kind`: `claim`, `label`, `question` or `unclear`. It
 also gives the `argument` and the `ask` it took from the whole, and `gaps`
@@ -82,7 +82,7 @@ Score each slide against its own title:
 
 ### 3. Defects: is anything wrong on the slide?
 
-Dispatch `agentic-engineering:vision-critic` with the titled slides at full
+Dispatch `protoform:vision-critic` with the titled slides at full
 size (`web/NN.png`, or `render/NN.png`), never the titles-off ones: a critic
 asked whether a slide shows what its title says has to see the title. Each
 goes as picture `A`, six to a call: more than six and the later slides get a

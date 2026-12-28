@@ -11,14 +11,14 @@ A round of parallel work fails the same way in every repository: it lives in one
 
 `aw` is the area's command line. Call it as `node "${CLAUDE_PLUGIN_ROOT}/skills/agents/scripts/aw.mjs" <command>`: that works in every shell and needs nothing on the PATH. Where the plugin's `bin/` or the launcher is on the PATH, plain `aw` is the same program. Every command has `--help`.
 
-Two kinds of session come through here. The orchestrator plans a round, starts the children, and reviews them. A child was started with a brief for one card, and its route is `work-card`. A repo's agent-facing setup (its hubs, memory, decisions, guard, and doctor) runs on the same `aw` and is the harness area's: `/agentic-engineering:harness setup` and its neighbours.
+Two kinds of session come through here. The orchestrator plans a round, starts the children, and reviews them. A child was started with a brief for one card, and its route is `work-card`. A repo's agent-facing setup (its hubs, memory, decisions, guard, and doctor) runs on the same `aw` and is the harness area's: `/protoform:harness setup` and its neighbours.
 
 What the routes share, each in its own file's words, so read your route before you act or ask:
 
 - **The board is the record.** Memory loses to it: after a restart or a compaction, a round is resumed from the board, never from what a session remembers.
 - **The person's yes comes first.** Nothing starts, is pushed, or merges without one, recorded with `aw board grant`.
 - **A claim is not a check.** A child's "passed" is a claim until its diff is read, and a check a session cannot run is owed on the board, never claimed.
-- **A route that hands on to another names it through its area**, `/agentic-engineering:agents <route>`: a file to read next, never a skill to call.
+- **A route that hands on to another names it through its area**, `/protoform:agents <route>`: a file to read next, never a skill to call.
 
 ## Route
 

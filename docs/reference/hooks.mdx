@@ -14,7 +14,7 @@ The plugin runs 24 commands across eight session events and loads one module int
 | SessionStart | `startup`, `resume`, `clear`, `compact` | `hooks/briefing.mjs` | the plugin |
 | SubagentStart | Every time | `hooks/session-start.mjs` | the plugin |
 
-Only the SessionStart run of `hooks/session-start.mjs` speaks when Node is missing: it shows "Node 22 is not on PATH, so agentic-engineering hooks are off." The briefing runs on SessionStart only, so a subagent gets the critical lines and not the briefing.
+Only the SessionStart run of `hooks/session-start.mjs` speaks when Node is missing: it shows "Node 22 is not on PATH, so protoform hooks are off." The briefing runs on SessionStart only, so a subagent gets the critical lines and not the briefing.
 
 ## When you send a prompt
 
@@ -32,7 +32,7 @@ Only the SessionStart run of `hooks/session-start.mjs` speaks when Node is missi
 | PreToolUse | `Agent`, `Task`, `mcp__ccd_session__start_session` | `skills/agents/hooks/plan-follow.mjs` | agents |
 | PreToolUse | `Bash`, `PowerShell` | `skills/delivery/hooks/git-guard.mjs` | delivery |
 | PreToolUse | `Bash`, `PowerShell` | `skills/design/hooks/guard.mjs` | design |
-| PostToolUse | `Bash\|PowerShell\|Edit\|Write\|MultiEdit\|NotebookEdit\|mcp__agentic-engineering__(move_task\|plan_task\|settle_gate)` | `skills/agents/hooks/card-sync.mjs` | agents |
+| PostToolUse | `Bash\|PowerShell\|Edit\|Write\|MultiEdit\|NotebookEdit\|mcp__protoform__(move_task\|plan_task\|settle_gate)` | `skills/agents/hooks/card-sync.mjs` | agents |
 | PostToolUse | `EnterPlanMode`, `ExitPlanMode` | `skills/agents/hooks/plan-gate.mjs` | agents |
 | PostToolUse | `Agent`, `Task` | `skills/agents/hooks/plan-follow.mjs` | agents |
 | PostToolUse | `Edit`, `MultiEdit`, `Write` | `skills/delivery/hooks/edit-check.mjs` | delivery |

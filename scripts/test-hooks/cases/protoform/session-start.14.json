@@ -4,7 +4,7 @@
   "fixture": "standard",
   "stdin": {
     "hook_event_name": "SubagentStart",
-    "agent_type": "agentic-engineering:vision-critic",
+    "agent_type": "protoform:vision-critic",
     "session_id": "ac-session",
     "cwd": "{{REPO}}"
   },

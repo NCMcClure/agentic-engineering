@@ -31,7 +31,7 @@ function checked(parts) {
 /** parts [{ name, positions, indices?, normals? }] to a GLB, one named node a part. */
 export function writeGlb(parts, { unit, up }) {
   const scale = mmPer(unit, "the parts' unit") / 1000, to = turn(up, "+Y"), chunks = [], json = {
-    asset: { version: "2.0", generator: "agentic-engineering modeling" }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], buffers: [{ byteLength: 0 }], bufferViews: [], accessors: [],
+    asset: { version: "2.0", generator: "protoform modeling" }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], buffers: [{ byteLength: 0 }], bufferViews: [], accessors: [],
   };
   let bytes = 0;
   const add = (array, type, target, more = {}) => {
@@ -80,7 +80,7 @@ export function packGlb(json, bin = null) {
 export function writeStl(parts, { unit, up, toUnit = "mm", toUp = "+Z", ascii = false }) {
   const scale = mmPer(unit, "the parts' unit") / mmPer(toUnit, "the file's unit"), to = turn(up, toUp), list = checked(parts), out = [];
   const total = list.reduce((n, p) => n + p.indices.length / 3, 0), data = ascii ? null : Buffer.alloc(84 + 50 * total);
-  data?.write("binary STL, agentic-engineering modeling");
+  data?.write("binary STL, protoform modeling");
   data?.writeUInt32LE(total, 80);
   let o = 84;
   for (const p of list) {

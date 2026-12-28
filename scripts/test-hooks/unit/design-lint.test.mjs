@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
-import { lint } from "../../../plugins/agentic-engineering/skills/design/scripts/commands/lint.mjs";
+import { lint } from "../../../plugins/protoform/skills/design/scripts/commands/lint.mjs";
 import { PL, runNode, tempDir } from "./design-fixtures.mjs";
 
 const GOOD = `# Sky colour at dusk (#31)

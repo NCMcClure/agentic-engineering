@@ -28,7 +28,7 @@ A model can pass for finished with a window missing from two of three walls, a b
 - **Never loosen a brief to get a pass.** If a number in it was wrong, say so, and show the arithmetic for the new one.
 - **To read a value from inside a script, raise it.** `print` reaches the report only when the script fails: end with `raise RuntimeError(...)` or `throw new Error(...)`, read it, take the line out.
 - **Positions in a report are in the file's axes.** In a GLB, up is Y: a point at `x, y, z` in the tool is reported at `x, z, -y`.
-- **A clean look proves little.** For a second pair of eyes, give the `agentic-engineering:vision-critic` agent the picture paths and neutral questions ("is every corner closed?"), never what you meant. It is optional, and it never outranks a number.
+- **A clean look proves little.** For a second pair of eyes, give the `protoform:vision-critic` agent the picture paths and neutral questions ("is every corner closed?"), never what you meant. It is optional, and it never outranks a number.
 
 ## The person's Plasticity document
 

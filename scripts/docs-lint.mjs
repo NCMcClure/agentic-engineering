@@ -23,7 +23,7 @@ import { AREA_PLUGIN, DOCS_SITE, isHistory, walk } from "./lib.mjs";
 
 export const DOCS = "docs";
 const ASSETS = "assets";
-const REPO_URL = "https://github.com/NCMcClure/agentic-engineering/blob/main";
+const REPO_URL = "https://github.com/protospatial/protoform/blob/main";
 // The root README's pictures live in docs/assets too; the ones it names need no Figure.
 const README = "README.md";
 

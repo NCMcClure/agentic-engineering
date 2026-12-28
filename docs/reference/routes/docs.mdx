@@ -4,7 +4,7 @@ description: "The docs area's 12 routes, who starts each, and what each is for."
 tags: [routes, docs, arguments, reference]
 ---
 
-You reach for docs to keep docs level with the code; make figures and decks. An agent calls one of its routes as `/agentic-engineering:docs <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `sync` when none plainly does.
+You reach for docs to keep docs level with the code; make figures and decks. An agent calls one of its routes as `/protoform:docs <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `sync` when none plainly does.
 
 Pages, screenshots, the README, and a system map drawn on Miro move in the same change as the code they describe, with a Stop check and CI to say when they did not; a figure of how something works is drawn from a model of it and captured for a README; a deck is built from a plan its slides cite, as a web deck or a .pptx.
 
@@ -29,6 +29,6 @@ Pages, screenshots, the README, and a system map drawn on Miro move in the same 
 
 What the area is for, and when to reach for it, is on [Docs](../../guide/explain/docs.mdx).
 
-The area keeps the history of the plugins it was made from: [docs-parity](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/docs/history/docs-parity.md), [picture-this](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/docs/history/picture-this.md), and [system-map](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/docs/history/system-map.md).
+The area keeps the history of the plugins it was made from: [docs-parity](https://github.com/protospatial/protoform/blob/main/plugins/protoform/skills/docs/history/docs-parity.md), [picture-this](https://github.com/protospatial/protoform/blob/main/plugins/protoform/skills/docs/history/picture-this.md), and [system-map](https://github.com/protospatial/protoform/blob/main/plugins/protoform/skills/docs/history/system-map.md).
 
-This page is generated from the area's `door.json`, `start-here.json`, and each route's frontmatter by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.
+This page is generated from the area's `door.json`, `protoform.json`, and each route's frontmatter by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.

@@ -51,7 +51,7 @@ A route is a document to read, never a skill to call: no skill is named after on
 | `calibrate` | build or rebuild the voice profile from samples | Use when the person asks to calibrate their voice: the one-time setup, and the full rebuild when the profile has drifted. |  | person |
 | `review` | show, prune, or undo what the learning loop changed | Use when the person asks to see what the learning loop changed, to undo a revision, or to pause learning. |  | person |
 
-A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`start-here` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
+A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`protoform` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
 
 After a compaction, read your route's `ROUTE.md` again before going on: the host re-attaches this skill, not a file read by path.
 

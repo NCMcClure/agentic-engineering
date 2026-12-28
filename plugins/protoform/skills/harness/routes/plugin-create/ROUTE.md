@@ -165,7 +165,7 @@ deterministically, fans out one author for each (an area's author writes its
 opening and every route under it), then loops scan → rubric reviewers →
 score → targeted fixers until the bar or round limit. Its internal grades steer fixes only.
 For a scorecard worth publishing, offer the person the autonomous mode of
-`/agentic-engineering:harness plugin-evaluate`, which is theirs to start: an independent
+`/protoform:harness plugin-evaluate`, which is theirs to start: an independent
 audit, not the author grading itself.
 
 **Where there is no Workflow tool:** run the same phases with parallel

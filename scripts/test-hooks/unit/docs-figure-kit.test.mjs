@@ -5,13 +5,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { init, kit } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/kit.mjs";
-import { run as land } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/land.mjs";
-import { PtError } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/args.mjs";
-import { DECK_DIR, THREE_PACKAGES, apply, current, drawsIn3d, hasDeck, hasThree, kitFiles, kitVersion, plan } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/owned.mjs";
+import { init, kit } from "../../../plugins/protoform/skills/docs/scripts/commands/kit.mjs";
+import { run as land } from "../../../plugins/protoform/skills/docs/scripts/commands/land.mjs";
+import { PtError } from "../../../plugins/protoform/skills/docs/scripts/lib/args.mjs";
+import { DECK_DIR, THREE_PACKAGES, apply, current, drawsIn3d, hasDeck, hasThree, kitFiles, kitVersion, plan } from "../../../plugins/protoform/skills/docs/scripts/lib/owned.mjs";
 import { REPO, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const PLUGIN = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
+const PLUGIN = path.join(REPO, "plugins", "protoform", "skills", "docs");
 const KIT = path.join(PLUGIN, "kit");
 const MODEL = fs.readFileSync(path.join(PLUGIN, "studies", "iso-flow", "model.json"), "utf8");
 /** The kit as a repo gets it unless it asks for more: everything but the 3D tier and the deck tier. */

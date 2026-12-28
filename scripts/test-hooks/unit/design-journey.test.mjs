@@ -7,12 +7,12 @@ import test from "node:test";
 import { PL, PLUGIN, runNode, tempDir, write } from "./design-fixtures.mjs";
 import { CTA, lone, savePng } from "./design-ui-fixtures.mjs";
 
-import { PlError } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/args.mjs";
+import { PlError } from "../../../plugins/protoform/skills/design/scripts/lib/args.mjs";
 import { checkJourney, journeyFile, journeyHash, journeyModel, journeySheet, LIMITS, loadJourney, resolveStep }
-  from "../../../plugins/agentic-engineering/skills/design/scripts/lib/journey.mjs";
-import { DEFAULT_CONFIG } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/project.mjs";
-import { decodePng, encodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
-import { checkModel } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/model-check.mjs";
+  from "../../../plugins/protoform/skills/design/scripts/lib/journey.mjs";
+import { DEFAULT_CONFIG } from "../../../plugins/protoform/skills/design/scripts/lib/project.mjs";
+import { decodePng, encodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
+import { checkModel } from "../../../plugins/protoform/skills/docs/scripts/lib/model-check.mjs";
 
 const ENV = { PL_RUN: "", PL_DIR: "", PL_SHOTS_DIR: "" };
 const pl = (dir, args) => runNode(PL, args, { cwd: dir, env: ENV });

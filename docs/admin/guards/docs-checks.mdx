@@ -45,11 +45,11 @@ Paths and globs are relative to the repo; `**` matches any depth. These are the 
 | `accept` | `{code, path?, why}`: findings the owner accepted | `[]` |
 | `readme` | Opts the READMEs into the README check at Stop; `{}` is enough | none |
 
-Keep a surface's `code` narrow: a surface of `src/**` reports every refactor, and a reported refactor teaches everyone to write `Docs: none` without reading. Every field and finding code is in [the config reference](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/docs/references/config.md).
+Keep a surface's `code` narrow: a surface of `src/**` reports every refactor, and a reported refactor teaches everyone to write `Docs: none` without reading. Every field and finding code is in [the config reference](https://github.com/protospatial/protoform/blob/main/plugins/protoform/skills/docs/references/config.md).
 
 ## What the checker reports
 
-Run the repo's copy from the project root, or the installed one at `~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/docs/scripts/docs-check.mjs`:
+Run the repo's copy from the project root, or the installed one at `~/.claude/plugins/cache/protospatial/protoform/<version>/skills/docs/scripts/docs-check.mjs`:
 
 ```bash
 node .agents/scripts/docs-check.mjs --changed main..HEAD --stale

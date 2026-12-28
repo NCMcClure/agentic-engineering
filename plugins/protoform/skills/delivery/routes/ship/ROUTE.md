@@ -70,7 +70,7 @@ BODY
 
 With `--stack`, pass `--target` the branch below this one instead of leaving it to the default branch. Run it twice and the second run reports the request the first one opened (`created: false`) rather than failing.
 
-Report `url`, and note `number` for Step 6. Do not merge here. Landing comes after the review, through `/agentic-engineering:delivery land`: it waits on the checks in the background, asks the person for an approval where the repo needs one, and merges the reviewed head on green. A stack lands from the bottom, also through `land`.
+Report `url`, and note `number` for Step 6. Do not merge here. Landing comes after the review, through `/protoform:delivery land`: it waits on the checks in the background, asks the person for an approval where the repo needs one, and merges the reviewed head on green. A stack lands from the bottom, also through `land`.
 
 *Done when: the URL is reported.*
 
@@ -89,7 +89,7 @@ Start it as a background command the moment the request is open, say in one line
 
 | Exit | Means | Do |
 | --- | --- | --- |
-| 0 | the checks are green | Tell the person, with the URL; the review comes next, then `/agentic-engineering:delivery land`. |
+| 0 | the checks are green | Tell the person, with the URL; the review comes next, then `/protoform:delivery land`. |
 | 1 | the checks failed or were canceled | The branch is yours: read `checks.failed` and `checks.url`, fix the cause, then Steps 2 to 4 again, and watch again. |
 | 3 | no answer yet at the timeout | Run it again. If `checks.state` is still `none` the second time, the repo may run no checks on a request: say so and stop. |
 | 6 | the request was closed or merged, or a check is waiting on a person | Tell the person the `reason`. |

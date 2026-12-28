@@ -10,12 +10,12 @@ import test from "node:test";
 import vm from "node:vm";
 import { REPO, tempDir } from "./helpers.mjs";
 
-import { validateAdapter, validateReturn, VIEWS } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/contract.mjs";
-import { readModel } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/read/model.mjs";
-import { cameraOf, makeAdapter } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/plasticity/adapter.mjs";
-import { connect, loopback } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/plasticity/client.mjs";
-import { noiseOf, stitch } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/plasticity/stitch.mjs";
-import { decide, pristineCube, provenOwn } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/plasticity/guard.mjs";
+import { validateAdapter, validateReturn, VIEWS } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/contract.mjs";
+import { readModel } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/read/model.mjs";
+import { cameraOf, makeAdapter } from "../../../plugins/protoform/skills/modeling/scripts/lib/plasticity/adapter.mjs";
+import { connect, loopback } from "../../../plugins/protoform/skills/modeling/scripts/lib/plasticity/client.mjs";
+import { noiseOf, stitch } from "../../../plugins/protoform/skills/modeling/scripts/lib/plasticity/stitch.mjs";
+import { decide, pristineCube, provenOwn } from "../../../plugins/protoform/skills/modeling/scripts/lib/plasticity/guard.mjs";
 
 // ---- the guard ---------------------------------------------------------------------------------
 
@@ -612,7 +612,7 @@ test("the adapter holds to the contract, and the command line drives it end to e
   const app = await plasticity(t), dir = tempDir(t), script = path.join(dir, "plate.js");
   fs.writeFileSync(script, "return { plate: op.makeBoxes(params.w, 0.03, 0.02, csys.XY) };");
   const cli = (...args) => new Promise((ok) => {
-    const child = spawn(process.execPath, [path.join(REPO, "plugins/agentic-engineering/skills/modeling/scripts/mdl.mjs"), ...args], { env: { ...process.env, MDL_PLASTICITY_URL: app.url, TMPDIR: dir, TEMP: dir, TMP: dir } });
+    const child = spawn(process.execPath, [path.join(REPO, "plugins/protoform/skills/modeling/scripts/mdl.mjs"), ...args], { env: { ...process.env, MDL_PLASTICITY_URL: app.url, TMPDIR: dir, TEMP: dir, TMP: dir } });
     let out = "";
     child.stdout.on("data", (d) => { out += d; });
     child.stderr.on("data", (d) => { out += d; });

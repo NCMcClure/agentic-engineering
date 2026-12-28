@@ -48,7 +48,7 @@ const CONFIG = ".agents/agent-works.json";
 const RETIRED = ".agents/retired/agent-works";
 const ADDITIONS = `${RETIRED}/config-additions.json`;
 const AW = path.join(import.meta.dirname, "..", "scripts", "aw.mjs");
-const POINTER = "The board is the record: /agentic-engineering:agents orchestrate resumes it.";
+const POINTER = "The board is the record: /protoform:agents orchestrate resumes it.";
 // The longest each part of the briefing may be, so the whole stays a few lines.
 const BOARD_CHARS = 240;
 const TITLE_CHARS = 50;
@@ -165,7 +165,7 @@ async function boardLine(cwd) {
   const { doneCriteria } = await import("../lib/cards.mjs");
   const criteria = doneCriteria(mine.body).split("\n").map((l) => l.replace(/^\s*[-*]\s+(\[.\]\s+)?/, "").trim()).filter(Boolean).join("; ");
   return `You are working card ${mine.id} "${clip(String(mine.title), TITLE_CHARS)}".${criteria ? ` Done when: ${clip(criteria, CRITERIA_CHARS)}.` : ""} `
-    + `Its brief: node "${AW}" board brief ${mine.id}. Cadence: /agentic-engineering:agents work-card; end your final message with the CARD line.`;
+    + `Its brief: node "${AW}" board brief ${mine.id}. Cadence: /protoform:agents work-card; end your final message with the CARD line.`;
 }
 
 /** One line about a plan approved in plan mode and still in force in this work tree, within `room` characters; "" otherwise. */
@@ -195,7 +195,7 @@ async function launcherLine(cwd) {
   const { staleLauncher } = await import("../scripts/setup.mjs");
   const file = staleLauncher(process.env);
   return file
-    ? `The \`aw\` launcher at ${file} was written before agent-works moved into agentic-engineering, so it finds no plugin: ask the person to rerun the setup route (/agentic-engineering:harness setup), which writes it again.`
+    ? `The \`aw\` launcher at ${file} was written before agent-works moved into protoform, so it finds no plugin: ask the person to rerun the setup route (/protoform:harness setup), which writes it again.`
     : "";
 }
 

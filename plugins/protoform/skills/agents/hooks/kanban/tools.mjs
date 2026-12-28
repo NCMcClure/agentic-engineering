@@ -1,4 +1,4 @@
-// The board's model tools, which the model calls as mcp__agentic-engineering__<name>
+// The board's model tools, which the model calls as mcp__protoform__<name>
 // (the host names a mod's tools by the plugin that loads it):
 // six, each registered deferred, so the session's
 // context carries only their names until the model asks for one. They give an
@@ -20,7 +20,7 @@ const given = (value) => text(value) || undefined;
 
 /** What the model reads for each tool, and the arguments each takes. */
 /** A pane tool's name as the model and the hooks see it. */
-export const toolId = (name) => `mcp__agentic-engineering__${name}`;
+export const toolId = (name) => `mcp__protoform__${name}`;
 
 export const TOOLS = {
   surface_task: {

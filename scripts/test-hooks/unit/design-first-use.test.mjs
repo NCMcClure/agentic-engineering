@@ -10,10 +10,10 @@ import { PL, PLUGIN, runNode, tempDir, write } from "./design-fixtures.mjs";
 import { CTA, lone, savePng, shouted, tiles } from "./design-ui-fixtures.mjs";
 
 import { DEFAULT_THRESHOLDS, deltas, rankFindings, scoreAnswer, scorecard, stepFindings, thresholdsFor, walkPrompt }
-  from "../../../plugins/agentic-engineering/skills/design/scripts/lib/first-use.mjs";
-import { measureAttention } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/attention.mjs";
-import { MODEL } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/saliency.mjs";
-import { decodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
+  from "../../../plugins/protoform/skills/design/scripts/lib/first-use.mjs";
+import { measureAttention } from "../../../plugins/protoform/skills/design/scripts/lib/attention.mjs";
+import { MODEL } from "../../../plugins/protoform/skills/design/scripts/lib/saliency.mjs";
+import { decodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
 
 const T = DEFAULT_THRESHOLDS;
 const ENV = { PL_RUN: "", PL_DIR: "", PL_SHOTS_DIR: "" };

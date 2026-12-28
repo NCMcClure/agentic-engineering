@@ -5,7 +5,7 @@
 ## With a subagent tool (the Agent tool in Claude Code)
 
 1. **Blind each comparison.** `node "<design area>/scripts/pl.mjs" blind --id <shot> --before <file> --after <file> [--reference <file>] --json`. Keep the printed `aIs` to yourself.
-2. **One critic per comparison.** Dispatch the `agentic-engineering:vision-critic` agent with a prompt that holds only:
+2. **One critic per comparison.** Dispatch the `protoform:vision-critic` agent with a prompt that holds only:
    - the picture paths, labelled `A`, `B`, and `R`;
    - the observables from the success file, as questions;
    - the box to attend to, if any;

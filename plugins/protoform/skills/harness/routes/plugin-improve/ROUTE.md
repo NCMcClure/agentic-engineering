@@ -65,7 +65,7 @@ take its output dir as `--report`. Either way, finish with `--score`:
 node "W/core/scripts/plugin-scan.mjs" <plugin-root> --score <outdir>/grades.json > <outdir>/score.json
 ```
 
-Given `--measured <file>` (the output of `/agentic-engineering:harness diagnose`
+Given `--measured <file>` (the output of `/protoform:harness diagnose`
 with `--json`), add `--measured <file>` to that command: score.json then
 carries what that session showed. A critical finding in it outranks anything
 in `fix_deltas`, which only knows the files: context a compaction lost, or
@@ -130,10 +130,10 @@ apply/re-score round. Two rounds maximum, then report what remains.
   docs name a live or reach lane, name the command and its recorded baseline,
   and leave the run to the person: never start it. If it has none, offer the
   half that costs nothing: after a session has used the changed plugin,
-  `/agentic-engineering:harness diagnose` reads that session's transcript for
+  `/protoform:harness diagnose` reads that session's transcript for
   what the plugin put in the window and what went wrong.
 - Offer the person an independent confirmation of the new score: the
-  autonomous mode of `/agentic-engineering:harness plugin-evaluate`, which is theirs to
+  autonomous mode of `/protoform:harness plugin-evaluate`, which is theirs to
   start.
 
 *Done when: the delta report is in chat and the improved tree's location is

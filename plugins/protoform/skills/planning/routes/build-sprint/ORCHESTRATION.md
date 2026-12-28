@@ -55,8 +55,8 @@ Brief every builder to:
 1. Read the spec anchor and the issue file first.
 2. Implement **test-first** (`build-tdd`): red, green, refactor. A subagent
    loads no skill you did not name, so name in the briefing the ones this
-   session has: `/agentic-engineering:delivery tdd` (the loop and this repo's lane
-   commands) and `/agentic-engineering:code ladder` (build at the first rung that holds)
+   session has: `/protoform:delivery tdd` (the loop and this repo's lane
+   commands) and `/protoform:code ladder` (build at the first rung that holds)
    when those plugins are installed.
 3. Make the checkpoint **genuinely runnable**. If the templated checkpoint names
    tooling that doesn't exist yet, build the behaviour, verify against the

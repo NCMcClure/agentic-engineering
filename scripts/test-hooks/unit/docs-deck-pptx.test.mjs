@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { REPO, tempDir, tempRepo } from "./helpers.mjs";
 
-const DOCS = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
+const DOCS = path.join(REPO, "plugins", "protoform", "skills", "docs");
 const lib = (f) => path.join(DOCS, "scripts", "lib", f);
 // an absolute path is no import specifier on Windows: a file URL is
 const mod = (f) => pathToFileURL(lib(f)).href;
@@ -846,7 +846,7 @@ test("the builder's package: one exact pin, a lockfile from the public registry,
   const d = pptxDownload(DOCS);
   assert.equal(pkg.ptInstall.packages, d.packages, "the size stated beside the count is for this lockfile");
   assert.deepEqual(d.hosts, ["registry.npmjs.org"]);
-  const manifest = JSON.parse(fs.readFileSync(path.join(REPO, "plugins", "agentic-engineering", ".claude-plugin", "plugin.json"), "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(path.join(REPO, "plugins", "protoform", ".claude-plugin", "plugin.json"), "utf8"));
   assert.ok(manifest.network.hosts.includes("registry.npmjs.org"), "the registry is disclosed in network.hosts");
   assert.equal(fs.existsSync(path.join(dir, "node_modules")), false);
   assert.deepEqual(fs.readdirSync(dir).sort(), ["package-lock.json", "package.json", "write.mjs"]);
@@ -882,7 +882,7 @@ const TIDE = {
 const TIDE_PIN = { schema: 1, system: "tidewater", tokens: ["src/styles/tokens.css"] };
 
 test("a pinned system's tokens become the deck's roles by their names, with nobody mapping them", async () => {
-  const { systemLook, systemRoles, tokensIn, fontFacesIn, cssOf } = await import("../../../plugins/agentic-engineering/skills/docs/app/src/system-look.mjs");
+  const { systemLook, systemRoles, tokensIn, fontFacesIn, cssOf } = await import("../../../plugins/protoform/skills/docs/app/src/system-look.mjs");
   const look = systemLook(tokensIn(TIDE), { system: "tidewater", faces: fontFacesIn(TIDE) });
   assert.deepEqual(look.named, { bg: "--tide-paper", ink: "--tide-ink", rule: "--tide-border", accent: "--tide-accent", body: "--tide-font-sans", mono: "--tide-font-mono", radius: "--tide-radius" });
   assert.deepEqual(look.mixed, ["surface", "ink-2", "ink-3", "line", "accent-ink", "accent-soft"]);
@@ -914,7 +914,7 @@ test("a pinned system's tokens become the deck's roles by their names, with nobo
 });
 
 test("role names are read with the system's prefix and its category words off, and a value that is not the role's kind is not taken", async () => {
-  const { systemLook } = await import("../../../plugins/agentic-engineering/skills/docs/app/src/system-look.mjs");
+  const { systemLook } = await import("../../../plugins/protoform/skills/docs/app/src/system-look.mjs");
   // The shadcn shape: bare names, hsl parts, a muted background beside a muted foreground.
   const shadcn = systemLook({ "--background": "0 0% 100%", "--foreground": "240 10% 4%", "--muted": "240 5% 96%", "--muted-foreground": "240 4% 46%", "--primary": "262 83% 58%", "--border": "240 6% 90%", "--card": "0 0% 100%", "--radius": "0.5rem", "--font-sans": "Geist, sans-serif" });
   assert.deepEqual(shadcn.named, { bg: "--background", surface: "--card", ink: "--foreground", "ink-2": "--muted-foreground", rule: "--border", accent: "--primary", body: "--font-sans", radius: "--radius" });

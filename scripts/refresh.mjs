@@ -17,7 +17,7 @@ import os from "node:os";
 import path from "node:path";
 
 const here = import.meta.dirname;
-export const PLUGIN = path.join(here, "..", "plugins", "agentic-engineering");
+export const PLUGIN = path.join(here, "..", "plugins", "protoform");
 
 /** Whether `name` is a program on the PATH `env` carries. */
 function onPath(name, env) {

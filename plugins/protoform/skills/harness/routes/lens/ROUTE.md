@@ -45,7 +45,7 @@ node "S/context-lens.mjs" report --all            # every kind of context, not o
 node "S/context-lens.mjs" list                    # recent sessions on this machine
 ```
 
-The default lens is the `agentic-engineering` catalog's plugins (`--focus
+The default lens is the `protoform` catalog's plugins (`--focus
 <marketplace>` for another, `--focus synced` for a copy installed from
 Anthropic's plugin directory) plus any hook no plugin claimed. Per segment it lists the start
 (what every request carries), then each turn the plugins spoke in, then for
@@ -55,7 +55,7 @@ hook that has not spoken again is "not since", because it speaks only when its
 trigger recurs.
 
 For the faults with a known cause (a hook over the host's cap, context a
-compaction lost, a call the host refused), `/agentic-engineering:harness diagnose`
+compaction lost, a call the host refused), `/protoform:harness diagnose`
 names each with its fix; the report is everything those are raised from.
 
 Read it for: briefings that never reach the model (`person`), hooks that run

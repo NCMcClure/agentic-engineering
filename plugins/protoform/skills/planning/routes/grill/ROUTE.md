@@ -39,7 +39,7 @@ Write this down, read it back, and get a yes before treating it as agreed:
 - **Files likely touched:** by path, from reading the repo.
 - **Tests:** which of the repo's test commands cover it, and what no test
   reaches. Name the lanes of
-  `/agentic-engineering:delivery tdd` and say which are not wired.
+  `/protoform:delivery tdd` and say which are not wired.
 
 When the work goes to a session you will not watch, the brief is all that
 session has. Hold it to this bar: a stranger could build the work and check it
@@ -49,12 +49,12 @@ from the brief alone.
 
 - **A card or issue exists for the task:** into its body.
 - **The work is on the spec route** (`P/spec/` exists and the
-  answers change what the spec says): through `/agentic-engineering:planning spec-edit`, which keeps
+  answers change what the spec says): through `/protoform:planning spec-edit`, which keeps
   the plan and the tracker in step. Grilling the spec itself is `spec-grill`.
 - **The work turned out bigger than a card** (several sessions, several
   issues, someone else picking part of it up) and has no workspace: say so,
   propose a named one by name (`.agents/plans/<name>/`), and on the person's
-  yes hand the brief to `/agentic-engineering:planning spec-write --plan <name>`, which
+  yes hand the brief to `/protoform:planning spec-write --plan <name>`, which
   makes it and writes the brief up as its first pages.
 - **Neither:** a short summary in the conversation.
 

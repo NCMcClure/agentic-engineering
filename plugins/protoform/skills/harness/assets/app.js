@@ -6,7 +6,7 @@
 
 const state = {
   sessions: [],
-  focus: "agentic-engineering",
+  focus: "protospatial",
   file: null,
   session: null,
   lens: "plugins",

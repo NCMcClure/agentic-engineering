@@ -18,7 +18,7 @@ The people who built a UI cannot see it as a first visit does: they know where t
 P journey check <name>
 ```
 
-No journey means `/agentic-engineering:design journey` first. An error is fixed in the journey file. A picture not rendered yet is rendered before anything else (the project's render command, which `/agentic-engineering:design iterate` runs): `walk` and `score` refuse a step without its picture.
+No journey means `/protoform:design journey` first. An error is fixed in the journey file. A picture not rendered yet is rendered before anything else (the project's render command, which `/protoform:design iterate` runs): `walk` and `score` refuse a step without its picture.
 
 *Done when: the check exits 0 and names no missing picture.*
 
@@ -30,9 +30,9 @@ P first-use walk <name> --json
 
 It copies each step's picture to `screen.png` in a folder of its own under the OS temp directory and prints, per step, the picture's path and the whole prompt: the picture, the journey's `goal`, and the step's `knows`. Which picture is which step goes to `.agents/perceptual/runs/first-use/<name>.walk.json`, apart from the pictures.
 
-Dispatch one `agentic-engineering:first-timer` per step, all in one message, each given exactly its printed prompt and nothing else: no intent, no step name, no screen name, no `model` override, and never the key file or the journey file. One reader per step by default. Three per step when a finding will drive a redesign, decided before you dispatch, and never re-run until they agree.
+Dispatch one `protoform:first-timer` per step, all in one message, each given exactly its printed prompt and nothing else: no intent, no step name, no screen name, no `model` override, and never the key file or the journey file. One reader per step by default. Three per step when a finding will drive a redesign, decided before you dispatch, and never re-run until they agree.
 
-Write the answers file (its shape: `P first-use score --help`). Keep each reader's JSON as it came back and add `purposeMatch`: `yes` only when the reader's `purpose` sentence names the same job as the step's `purpose` in its own words, `partly` when it names part of it, `no` otherwise. The reader's sentence stays in the file, so the person can check your call. Set `"by": "agentic-engineering:first-timer"`.
+Write the answers file (its shape: `P first-use score --help`). Keep each reader's JSON as it came back and add `purposeMatch`: `yes` only when the reader's `purpose` sentence names the same job as the step's `purpose` in its own words, `partly` when it names part of it, `no` otherwise. The reader's sentence stays in the file, so the person can check your call. Set `"by": "protoform:first-timer"`.
 
 With no subagents, the builder is the only reader left, and the builder cannot be blind. The walk is owed, not faked: score without `--answers`, report the findings as from pixels only, and owe the walk. A person who has never seen the product may answer the same prompts instead (`"by": "person"`).
 
@@ -67,7 +67,7 @@ Take the findings in rank order and put each in one of three places:
     --option "keep=Keep it as it is" --option "change=<the change>" --recommend <option>
   ```
 
-  The page is built by `/agentic-engineering:design judge`.
+  The page is built by `/protoform:design judge`.
 - **Not a finding**, with the reason the measure is wrong here: saliency cannot read meaning; the visitor already knows the convention (a search box at the top, a cart icon).
 
 Use the doctrine's verdict words (`W/references/doctrine.md` rule 2) only where you give a verdict. A metric that moved is not a verdict.

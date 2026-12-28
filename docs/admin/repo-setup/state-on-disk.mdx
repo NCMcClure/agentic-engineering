@@ -8,7 +8,7 @@ The plugin's own folder is a cached copy that Claude Code replaces on every upda
 
 ## The plugin's data directory
 
-Claude Code gives the plugin one data directory, named for the plugin and where it was installed from: `~/.claude/plugins/data/agentic-engineering-agentic-engineering/` for an install from this catalog. Each area keeps to a folder of its own in it:
+Claude Code gives the plugin one data directory, named for the plugin and where it was installed from: `~/.claude/plugins/data/protoform-protospatial/` for an install from this catalog. Each area keeps to a folder of its own in it:
 
 | Path | What it holds | Who writes it |
 |---|---|---|
@@ -65,7 +65,7 @@ A variable has to be set where the hook or script runs, which for a hook means t
 
 ## What uninstalling removes
 
-`claude plugin uninstall agentic-engineering@agentic-engineering` deletes the plugin's data directory with it. Everything outside that directory stays: your voice profile, the machine store, the caches and every file in your repos.
+`claude plugin uninstall protoform@protospatial` deletes the plugin's data directory with it. Everything outside that directory stays: your voice profile, the machine store, the caches and every file in your repos.
 
 <Callout type="warn" title="Uninstalling deletes your writing samples and design profile">
 The writing area's samples and changelog and the design area's profile live in the data directory, and nothing else holds a copy. Pass `--keep-data` to the uninstall to keep the directory, or copy `writing/` and `design/` out first.

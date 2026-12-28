@@ -37,7 +37,7 @@ export const DEFAULTS = deepFreeze({
   },
   tasks: { home: "kanban" },
   claude: { twins: "generated" },
-  // The areas of the agentic-engineering plugin the root AGENTS.md introduces. A config written before the areas were
+  // The areas of the protoform plugin the root AGENTS.md introduces. A config written before the areas were
   // regrouped names them by their old names, which still select today's rows (PLUGIN_ALIASES in common.mjs).
   plugins: ["agents", "harness", "code", "design"],
   budgets: {

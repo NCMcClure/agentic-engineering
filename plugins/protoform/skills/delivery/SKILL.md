@@ -15,7 +15,7 @@ What the routes share, each in its own file's words, so read your route before y
 - **Nothing leaves the machine unasked.** Never push without the person's yes, never force push, never pass `--no-verify`.
 - **A lane that did not run is reported as not run.** Name the lane and its exact command; a test that could not run is never called passing.
 - **A credential never reaches git.** One that did is rotated, not rewritten out of history.
-- **A route that hands on to another names it through this area**, `/agentic-engineering:delivery <route>`: a file to read next, never a skill to call.
+- **A route that hands on to another names it through this area**, `/protoform:delivery <route>`: a file to read next, never a skill to call.
 
 ## Route
 
@@ -34,7 +34,7 @@ A route is a document to read, never a skill to call: no skill is named after on
 | `bootstrap` | put a new repo on the conventions before code is written | Use when the session briefing says the repo is not on the team conventions yet, or when starting a project in an empty folder. |  | person |
 | `init-project` | scaffold a repo from a template, or upgrade one in place | Use when starting a new repo, when the session briefing or audit-project says to run the upgrade, or to turn on the strict test gate with --strict. | `[--upgrade] [--name <n>] [--template library\|node-service] [--forge github\|gitlab\|none] [--strict] [--dry-run]` | person |
 
-A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`start-here` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
+A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`protoform` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
 
 After a compaction, read your route's `ROUTE.md` again before going on: the host re-attaches this skill, not a file read by path.
 

@@ -76,11 +76,11 @@ export async function installPptx({ home, pluginRoot, env = process.env, npm = r
   const at = pptxLayout(home);
   syncPptx(home, pluginRoot);
   if (pptxState(home, pluginRoot) === "ready") return 0;
-  log(`agentic-engineering: installing the .pptx builder into ${at.dir} ...`);
+  log(`protoform: installing the .pptx builder into ${at.dir} ...`);
   fs.rmSync(at.stamp, { force: true });
   const status = await npm([...NPM_ARGS], { cwd: at.dir, env: childEnv(env) });
   if (status !== 0) {
-    warn("agentic-engineering: `npm ci` for the .pptx builder failed. It needs network access the first time; nothing was marked as installed, so running setup --pptx --yes again retries it.");
+    warn("protoform: `npm ci` for the .pptx builder failed. It needs network access the first time; nothing was marked as installed, so running setup --pptx --yes again retries it.");
     return status;
   }
   fs.writeFileSync(at.stamp, lockHash(path.join(pptxSource(pluginRoot), "package-lock.json")) + "\n");

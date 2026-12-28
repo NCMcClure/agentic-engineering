@@ -59,15 +59,15 @@ The note is not a fault: the beats wait for the person's yes on the plan.
 
 ## Who takes it over
 
-`/agentic-engineering:docs present`
+`/protoform:docs present`
 turns its frames into slides in `deck.json`, and
-`/agentic-engineering:design video` turns them into shots in `shots.json`, then
+`/protoform:design video` turns them into shots in `shots.json`, then
 clips in `cut.json`. From then on the medium's file wins and the board is
 history: never edit both, because two files that disagree leave nobody sure
 which is the piece. A change to what a frame is for goes back to the plan.
 
 Which treatment carries which function, and which frames earn the most
-effort, are in the outline reference of `/agentic-engineering:docs present`,
+effort, are in the outline reference of `/protoform:docs present`,
 not here. A board for fiction follows its scenes; `fiction.md` has them.
 
 ## Runtime shares

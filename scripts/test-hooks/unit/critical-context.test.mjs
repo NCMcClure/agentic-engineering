@@ -1,4 +1,4 @@
-// plugins/agentic-engineering/hooks/critical-context.mjs and the two session commands
+// plugins/protoform/hooks/critical-context.mjs and the two session commands
 // built on it, run the way the plugin runs them: a throwaway plugin directory
 // with the real helper, session-start.mjs and briefing.mjs in hooks/, and an
 // area folder per name in AREAS holding lines and a briefing this suite wrote.
@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, test } from "node:test";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
-import * as helper from "../../../plugins/agentic-engineering/hooks/critical-context.mjs";
+import * as helper from "../../../plugins/protoform/hooks/critical-context.mjs";
 
 const {
   AREAS, BRIEFING_CHARS, CATALOG_CHARS, CONFIG_KEY, DENYLIST, MARKERS, MARKETPLACE, MIGRATION_CHARS, OLD_MANIFESTS, OLD_MARKERS, PLUGIN, SHARED_LINE,
@@ -110,7 +110,7 @@ test("one helper: the areas in the order they print, and nothing left of the sev
   assert.deepEqual(AREAS, ["delivery", "agents", "harness", "code", "docs", "planning", "design"]);
   for (const gone of ["ORDER", "isAsker", "enabledPlugins", "catalogNews"]) assert.ok(!(gone in helper), `${gone} is still exported`);
   for (const a of BRIEFED) assert.ok(AREAS.includes(a), `${a} has a briefing allowance and is no area`);
-  assert.equal(CONFIG_KEY, `${MARKETPLACE}.plugins`, "an answer recorded before the plugins became areas is still read");
+  assert.equal(CONFIG_KEY, "agentic-engineering.plugins", "an answer recorded before the plugins became areas is still read");
 });
 
 // ---- the mode ---------------------------------------------------------------
@@ -499,7 +499,7 @@ test("a plugin with no area folders at all prints the shared line alone, and no 
 test("the route index names every area's routes, from each door.json, and says how a route is taken", () => {
   const areas = helper.readRoutes(path.join(REPO, "plugins", PLUGIN, "skills"));
   assert.equal(areas.length, 9, "every area, whether or not it keeps critical lines");
-  assert.ok(!areas.some((a) => a.area === "start-here"), "the entry skill has no routes");
+  assert.ok(!areas.some((a) => a.area === "protoform"), "the entry skill has no routes");
   const index = helper.routeIndex({ mode: "full", subagent: false }, areas);
   const [head, ...rows] = index.split("\n");
   assert.equal(head, helper.ROUTES_HEAD);
@@ -524,7 +524,7 @@ test("the route index is the main session's, where the plugin speaks: not a suba
   // A skill directory with no door.json, or one with no routes, is no area.
   const dir = tempDir(suite, "routes-");
   write(dir, "work/door.json", JSON.stringify({ lead: "x", default: "build", routes: { build: { cue: "a" }, check: { cue: "b" } } }));
-  write(dir, "start-here/SKILL.md", "---\nname: start-here\n---\n");
+  write(dir, "protoform/SKILL.md", "---\nname: protoform\n---\n");
   write(dir, "empty/door.json", JSON.stringify({ routes: {} }));
   assert.deepEqual(helper.readRoutes(dir), areas);
   assert.deepEqual(helper.readRoutes(path.join(dir, "nowhere")), []);

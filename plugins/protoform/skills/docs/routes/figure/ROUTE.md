@@ -142,7 +142,7 @@ It fails a draft whose view is not stated or whose figure is not drawn, and
 prints each view in its own words. Then, for each draft, the two passes in
 `references/review.md`: the checklist on `sheet.png`, the swap test included
 (is this the subject's own picture, or a template with new labels?), and the
-cold read of `sheet.nocap.png` by the `agentic-engineering:cold-reader` agent, which
+cold read of `sheet.nocap.png` by the `protoform:cold-reader` agent, which
 is told nothing but the picture's path. Write each draft's `coldread.json`.
 
 *Done when* every draft passes the checklist and has been read cold.
@@ -200,7 +200,7 @@ reach for and what a GIF costs.
 **For a slide** it is the same figure, with three differences to plan from
 the model on: its beats are the speaker's reveals, so each must stand as a
 held frame; its text is sized for a room; and
-`/agentic-engineering:docs present` places it with a `figure` block, never as
+`/protoform:docs present` places it with a `figure` block, never as
 a GIF. "On a slide" in that reference has each.
 
 **A 3D figure, shown live, needs three packages** in the site that shows it:

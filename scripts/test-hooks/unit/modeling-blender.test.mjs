@@ -10,8 +10,8 @@ import path from "node:path";
 import { test } from "node:test";
 import { REPO, tempDir } from "./helpers.mjs";
 
-const AREA = path.join(REPO, "plugins", "agentic-engineering", "skills", "modeling", "scripts");
-const load = (rel) => import(new URL(`../../../plugins/agentic-engineering/skills/modeling/scripts/${rel}`, import.meta.url).href);
+const AREA = path.join(REPO, "plugins", "protoform", "skills", "modeling", "scripts");
+const load = (rel) => import(new URL(`../../../plugins/protoform/skills/modeling/scripts/${rel}`, import.meta.url).href);
 const { adapter: real, cutOf, explodeOf, inputOf, intersectionRow, makeAdapter, readBack } = await load("lib/blender/adapter.mjs");
 const { checkRow, validateAdapter, validateReturn, VIEWS } = await load("lib/core/contract.mjs");
 const { writeGlb, writeStl } = await load("lib/core/meshes.mjs");

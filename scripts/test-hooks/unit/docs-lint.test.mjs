@@ -25,7 +25,7 @@ const VALID = {
   "docs/meta.json": JSON.stringify({
     title: "Agentic Engineering",
     description: "The docs.",
-    pages: ["index", "---Guides---", "guides", "[GitHub](https://github.com/NCMcClure/agentic-engineering)",
+    pages: ["index", "---Guides---", "guides", "[GitHub](https://github.com/protospatial/protoform)",
       "external:[Site](https://example.com)", "...", "z...a", "...guides", "!drafts"],
   }, null, 2),
   "docs/index.mdx": lines(
@@ -34,7 +34,7 @@ const VALID = {
     'description: "One plugin, eight areas."',
     "---",
     "",
-    "Read [the board](./guides/board.mdx#lanes), [GitHub](https://github.com/NCMcClure/agentic-engineering),",
+    "Read [the board](./guides/board.mdx#lanes), [GitHub](https://github.com/protospatial/protoform),",
     "or write to [me](mailto:someone@example.com). Jump to [usage](#usage).",
     "Inline code holds anything: `const a = { b: 1 }`, ``a `{` b``, and `<div>`.",
     "",
@@ -48,7 +48,7 @@ const VALID = {
     '  <Card title="Board" description="The shared board" href="./guides/board.mdx" />',
     "  <Card",
     '    title="GitHub"',
-    '    href="https://github.com/NCMcClure/agentic-engineering"',
+    '    href="https://github.com/protospatial/protoform"',
     "  />",
     "</Cards>",
     "",
@@ -174,7 +174,7 @@ const cases = [
   ["an orphan asset", { "docs/assets/stray.png": "png" }, "docs/assets/stray.png", 1, /no Figure/],
   ["a link without .mdx", { [BAD]: page("[b](./guides/board)") }, BAD, 6, /\.\/guides\/board\.mdx/],
   ["a link to no page", { [BAD]: page("[b](./guides/none.mdx)") }, BAD, 6, /no page/],
-  ["a link leaving docs/", { [BAD]: page("[r](../README.md)") }, BAD, 6, /https:\/\/github\.com\/NCMcClure\/agentic-engineering\/blob\/main\/README\.md/],
+  ["a link leaving docs/", { [BAD]: page("[r](../README.md)") }, BAD, 6, /https:\/\/github\.com\/protospatial\/protoform\/blob\/main\/README\.md/],
   ["an http: link", { [BAD]: page("[e](http://example.com)") }, BAD, 6, /https:/],
   ["a site-absolute link", { [BAD]: page("[e](/guides/board)") }, BAD, 6, /relative/],
   ["an http: Card href", { [BAD]: page('<Card title="e" href="http://example.com" />') }, BAD, 6, /https:/],
@@ -204,13 +204,13 @@ const cases = [
 // A link to the site, from a file outside docs/, names a page that exists:
 // <base>/<path> is docs/<path>.mdx or docs/<path>/index.mdx, the base docs/index.mdx.
 const SITE = DOCS_SITE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const MANIFEST = "plugins/agentic-engineering/.claude-plugin/plugin.json";
+const MANIFEST = "plugins/protoform/.claude-plugin/plugin.json";
 cases.push(
   ["a site link to no page", { "README.md": lines("# x", '<img src="docs/assets/banner.gif">', "", `Read ${DOCS_SITE}/guides/none.`) }, "README.md", 4, /guides\/none.*docs\/guides\/none\.mdx.*docs\/guides\/none\/index\.mdx/],
   ["a site link with a trailing slash", { "CONTRIBUTING.md": lines("# c", "", `See [the board](${DOCS_SITE}/guides/board/).`) }, "CONTRIBUTING.md", 3, new RegExp(`trailing slash.*write ${SITE}/guides/board(?!/)`)],
   ["the base with a trailing slash", { "CONTRIBUTING.md": lines("# c", `${DOCS_SITE}/`) }, "CONTRIBUTING.md", 2, new RegExp(`write ${SITE}(?!/)`)],
   ["a manifest URL to no page", { [MANIFEST]: lines("{", `  "documentationUrl": "${DOCS_SITE}/gone"`, "}") }, MANIFEST, 2, /docs\/gone\.mdx/],
-  ["a site link in the plugin's README", { "plugins/agentic-engineering/README.md": lines("# p", `[x](${DOCS_SITE}/guide/x)`) }, "plugins/agentic-engineering/README.md", 2, /docs\/guide\/x\.mdx/],
+  ["a site link in the plugin's README", { "plugins/protoform/README.md": lines("# p", `[x](${DOCS_SITE}/guide/x)`) }, "plugins/protoform/README.md", 2, /docs\/guide\/x\.mdx/],
 );
 
 test("site links to a page, to a folder's index, and to the base pass, a #hash ignored", (t) => {
@@ -219,7 +219,7 @@ test("site links to a page, to a folder's index, and to the base pass, a #hash i
     "docs/guides/meta.json": JSON.stringify({ title: "Guides", pages: ["index", "board", "later"] }, null, 2),
     // The last is a pattern, not a link: a URL that runs into a placeholder.
     "CONTRIBUTING.md": lines("# c", `${DOCS_SITE}/guides, ${DOCS_SITE}/guides/board#top, and ${DOCS_SITE}#start.`, `A page is \`${DOCS_SITE}/<path>\`.`),
-    [MANIFEST]: JSON.stringify({ homepage: "https://github.com/NCMcClure/agentic-engineering", documentationUrl: DOCS_SITE }, null, 2),
+    [MANIFEST]: JSON.stringify({ homepage: "https://github.com/protospatial/protoform", documentationUrl: DOCS_SITE }, null, 2),
   });
   assert.deepEqual(lintDocs(root), []);
 });

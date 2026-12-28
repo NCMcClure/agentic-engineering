@@ -11,7 +11,7 @@ A repo is cheapest to set up before its first commit, and that is the moment eve
 
 ## Step 0: Is there anything to do?
 
-If `.agents/manifest.json` exists, stop: the repo is set up, and `/agentic-engineering:delivery audit-project` checks it. Otherwise read before asking: the folder's name, any README or package manifest, its `origin` remote, and whether it has files of its own yet.
+If `.agents/manifest.json` exists, stop: the repo is set up, and `/protoform:delivery audit-project` checks it. Otherwise read before asking: the folder's name, any README or package manifest, its `origin` remote, and whether it has files of its own yet.
 
 ## Step 1: Ask only what you cannot read
 
@@ -43,11 +43,11 @@ Read the plan, then drop `--dry-run`. A fresh scaffold refuses a folder that has
 
 A repo with no commits yet takes its first commit on the default branch; the git guard allows exactly that one, since there is no base to branch from. A repo with history commits on a branch (`git switch -c chore/team-conventions`) and lands it like any other change.
 
-From the next session on, the working rules arrive from the plugin's session hook and the lane commands from the marker's `lanes`. Write tests first (`/agentic-engineering:delivery tdd`).
+From the next session on, the working rules arrive from the plugin's session hook and the lane commands from the marker's `lanes`. Write tests first (`/protoform:delivery tdd`).
 
 ## Step 4: The forge, when the person asks
 
 Never push on your own. This route creates no remote repository: the person makes one (the forge's site, or its CLI) and adds it as `origin`. Then:
 
 - If no CI gate was written because the forge was not known, run `init-project.mjs --upgrade` again; it reads the forge off the remote.
-- `/agentic-engineering:delivery ship` pushes the branch, after asking, and opens the change request.
+- `/protoform:delivery ship` pushes the branch, after asking, and opens the change request.

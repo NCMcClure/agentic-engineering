@@ -53,4 +53,4 @@ Comment lines, in any language (the `//`, `#`, `*`, or `--` prefix is stripped):
 
 ## Opting in
 
-`/agentic-engineering:docs map-init`, run by a person once per repo, writes the config, proposes the annotations from the import graph, records the board, and can copy the checker into the repo for CI. From then on `/agentic-engineering:docs map-sync` brings the map and the board level with a change.
+`/protoform:docs map-init`, run by a person once per repo, writes the config, proposes the annotations from the import graph, records the board, and can copy the checker into the repo for CI. From then on `/protoform:docs map-sync` brings the map and the board level with a change.

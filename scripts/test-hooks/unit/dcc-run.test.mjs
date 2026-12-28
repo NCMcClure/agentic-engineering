@@ -1,4 +1,4 @@
-// plugins/agentic-engineering/lib/dcc-run.mjs: finding an external 3D tool,
+// plugins/protoform/lib/dcc-run.mjs: finding an external 3D tool,
 // building its arguments, and one run of it judged by the result file alone.
 // No tool is installed or started here: the spawns are stand-ins, but for one
 // run of Node itself, which is a real process with a real timeout. The camera
@@ -7,10 +7,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import * as dcc from "../../../plugins/agentic-engineering/lib/dcc-run.mjs";
+import * as dcc from "../../../plugins/protoform/lib/dcc-run.mjs";
 import { tempDir, write } from "./helpers.mjs";
 
-const SOURCE = path.join(import.meta.dirname, "../../../plugins/agentic-engineering/lib/dcc-run.mjs");
+const SOURCE = path.join(import.meta.dirname, "../../../plugins/protoform/lib/dcc-run.mjs");
 const VAR = "MY_BLENDER";
 const OK = (extra = {}) => JSON.stringify({ schema: 3, ok: true, tool: "blender", warnings: [], error: null, ...extra });
 const judge = (run) => dcc.judgeResult({ tool: "blender", schema: 3, ...run });

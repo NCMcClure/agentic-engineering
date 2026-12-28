@@ -8,10 +8,10 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import * as cam from "../../../plugins/agentic-engineering/skills/design/scripts/lib/camera.mjs";
+import * as cam from "../../../plugins/protoform/skills/design/scripts/lib/camera.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const CATALOG = path.join(here, "../../../plugins/agentic-engineering/skills/design/assets/camera/catalog.json");
+const CATALOG = path.join(here, "../../../plugins/protoform/skills/design/assets/camera/catalog.json");
 
 const close = (got, want, tol, what) => assert.ok(Math.abs(got - want) <= tol, `${what}: got ${got}, want ${want} (within ${tol})`);
 const closeVec = (got, want, tol, what) => want.forEach((w, i) => close(got[i], w, tol, `${what}[${i}]`));

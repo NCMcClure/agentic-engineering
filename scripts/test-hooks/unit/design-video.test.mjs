@@ -9,11 +9,11 @@ import path from "node:path";
 import test from "node:test";
 import { PL, runNode, squareFrame, tempDir } from "./design-fixtures.mjs";
 
-import { decodePng, encodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
-import { resize } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/image.mjs";
-import { boxSsimPsnr, PSNR_CAP } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/metrics.mjs";
-import * as seqLib from "../../../plugins/agentic-engineering/skills/design/scripts/lib/sequence.mjs";
-import { rawFrames, selectFilter } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/ffmpeg.mjs";
+import { decodePng, encodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
+import { resize } from "../../../plugins/protoform/skills/design/scripts/lib/image.mjs";
+import { boxSsimPsnr, PSNR_CAP } from "../../../plugins/protoform/skills/design/scripts/lib/metrics.mjs";
+import * as seqLib from "../../../plugins/protoform/skills/design/scripts/lib/sequence.mjs";
+import { rawFrames, selectFilter } from "../../../plugins/protoform/skills/design/scripts/lib/ffmpeg.mjs";
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
 const ENV = { PL_DIR: "", PL_SHOTS_DIR: "", PL_FFMPEG: "", PL_FFPROBE: "" };
 

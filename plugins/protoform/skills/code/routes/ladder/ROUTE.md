@@ -27,7 +27,7 @@ The ladder shortens the solution, never the reading. Trace the real flow end to 
 Stop at the first rung that holds.
 
 1. **YAGNI.** Does this need to exist at all? Speculative need means skip it and say so in one line.
-2. **Reuse.** A helper, type, or pattern a few files over in this repo, then the other checkouts the person has listed (a shared component library, a sibling service). Run `/agentic-engineering:code reuse <thing>` when you are not sure; re-implementing what already exists is the expensive kind of slop, because it also has to be maintained.
+2. **Reuse.** A helper, type, or pattern a few files over in this repo, then the other checkouts the person has listed (a shared component library, a sibling service). Run `/protoform:code reuse <thing>` when you are not sure; re-implementing what already exists is the expensive kind of slop, because it also has to be maintained.
 3. **Stdlib.** The standard library does it, use it.
 4. **Native platform.** A date input over a picker library, CSS over JS, a database constraint over application code.
 5. **Installed dependency.** Something already in the manifest solves it. Never add a dependency for what a few lines cover.
@@ -52,7 +52,7 @@ Every deliberate shortcut with a known ceiling gets a comment `debt: <ceiling>, 
 
 ## Step 5: Leave one runnable check
 
-Non-trivial logic (a branch, a loop, a parser, a money or security path) leaves the smallest thing that fails if the logic breaks: a test under the project's own test command where it has one, an assert-based self-check where it does not. No new framework, no fixtures. With delivery installed, `/agentic-engineering:delivery tdd` says which lane it belongs in. Trivial one-liners need none.
+Non-trivial logic (a branch, a loop, a parser, a money or security path) leaves the smallest thing that fails if the logic breaks: a test under the project's own test command where it has one, an assert-based self-check where it does not. No new framework, no fixtures. With delivery installed, `/protoform:delivery tdd` says which lane it belongs in. Trivial one-liners need none.
 
 *Done when: the check has been run once and passes, and deleting the logic would make it fail.*
 

@@ -21,9 +21,9 @@ and this reads it for the faults that have a known cause.
   it.
 - **Not this route:** the agent files in a repo (a stale hub, a missing
   marker, a hook that is not installed). That is on disk, and
-  `/agentic-engineering:harness doctor` checks and repairs it.
+  `/protoform:harness doctor` checks and repairs it.
 - **Not this route:** what a plugin should cost, from its files.
-  `/agentic-engineering:harness plugin-evaluate` scores that.
+  `/protoform:harness plugin-evaluate` scores that.
 
 A script owns the findings. Your part is to explain them and, when the person
 asks, to make the fix: never add a finding the script did not raise, and never
@@ -61,7 +61,7 @@ the cause of what they saw, look at the events it was raised from:
 node "S/context-lens.mjs" report <session-id>       # everything the findings were raised from
 ```
 
-The lens route (`/agentic-engineering:harness lens`) says how to read that
+The lens route (`/protoform:harness lens`) says how to read that
 report. Check that the finding sits before the turn where the session went
 wrong: context lost at compaction 2 does not explain a rule ignored in
 segment 1.
@@ -88,7 +88,7 @@ segment 1.
 
 Two limits to say out loud when they apply:
 
-- **Compaction findings cover the plugins in focus**, the `agentic-engineering`
+- **Compaction findings cover the plugins in focus**, the `protospatial`
   catalog's by default. `--focus <marketplace>` reads another's: for a copy
   installed from Anthropic's plugin directory, `--focus synced`.
 - **No findings is not a clean bill.** It means nothing here went over a cap,
@@ -109,7 +109,7 @@ asks for the fix and the plugin is theirs to edit, make it in the plugin's
 source, then say what would prove it: a new session, the same steps, and
 `diagnose` again on that session. A fix to a plugin's structure (a hidden
 skill, an area's body, a critical line's budget) is the workbench's:
-`/agentic-engineering:harness plugin-improve`.
+`/protoform:harness plugin-improve`.
 
 To show the person, `serve` from the lens route opens the page: the findings
 are its first card, and each one jumps to the event it was raised from.

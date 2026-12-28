@@ -21,8 +21,8 @@ Words and file shapes: `${CLAUDE_PLUGIN_ROOT}/skills/design/references/contract.
 Read your route's file before you act or ask. Across routes:
 
 - **No pixel-aligned reference** (a generated image, a restyle): pixel metrics do not apply. Gate the candidate against its own earlier runs, and queue the look for the owner.
-- **Look work handed to other sessions** carries `${CLAUDE_PLUGIN_ROOT}/skills/design/references/agent-brief.md` in every child's brief; a render one session at a time goes under `/agentic-engineering:agents locks`.
-- **An owed full run or a stale baseline** goes on the board, `/agentic-engineering:agents board`.
+- **Look work handed to other sessions** carries `${CLAUDE_PLUGIN_ROOT}/skills/design/references/agent-brief.md` in every child's brief; a render one session at a time goes under `/protoform:agents locks`.
+- **An owed full run or a stale baseline** goes on the board, `/protoform:agents board`.
 
 `pl.mjs semantic` (how alike two pictures, or a picture and a description) and `pl.mjs keypoints` (a character's joints) need Python (`pl.mjs semantic --help` says what is here). Both are models: gate against an earlier run, never a verdict; where neither is installed, say so.
 
@@ -63,7 +63,7 @@ A route is a document to read, never a skill to call: no skill is named after on
 | `adopt` | a web front end is not yet on the design system | Use to put a repo's web front end on the person's design system: install the kit at the pinned tag, wire its entry CSS and root setup, commit a pin and the rules, and add the check. | `[--upgrade]` | agent |
 | `check` | front-end work in a pinned repo, or the design check fails | Use before calling front-end work done in a repo with .agents/design.json, and when its design check fails: read each finding, fix it with the system's own tokens and components, install a missing component from the system, and allow an exception only on the person's yes. | `[paths...]` | agent |
 
-A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`start-here` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
+A `person` route runs when the person asks for it, by name or by what it does; never start one on your own. That holds when its name is the first word of the arguments too: read it only where the person in this session asked, or the arguments say they did (`protoform` says so when it hands one over). In a child session, a headless run, or a subagent, say that it needs a person, name it, and do not do its work another way.
 
 After a compaction, read your route's `ROUTE.md` again before going on: the host re-attaches this skill, not a file read by path.
 

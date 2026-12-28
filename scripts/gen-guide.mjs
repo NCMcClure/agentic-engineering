@@ -10,14 +10,14 @@
 //   of its routes with its cue, from door.json.
 // - The "## The menu" section of guided.md beside it, read only for a person
 //   who came with no task: what each area is picked for, and its few uses with
-//   the address an agent then calls. That is start-here.json; whether a use
+//   the address an agent then calls. That is protoform.json; whether a use
 //   names a route that is there, and whether only a person starts it, is read
 //   from the tree. The rest of both files is written by hand and never touched.
 // - docs/reference/: the published reference, MDX held to the docs contract
 //   and written in the writing profile's Reference shape (both in
 //   scripts/docs-lint.mjs). An index (what the reference lists, a map of its
 //   pages, a row per area that sends you to its routes), a page of routes per
-//   area, the questions start-here asks, the hooks, the changelog carried
+//   area, the questions protoform asks, the hooks, the changelog carried
 //   over, and the meta.json files that order them.
 //
 // Usage: node scripts/gen-guide.mjs [--write] [--root <dir>]
@@ -31,7 +31,7 @@ import { tokenize } from "./docs-lint.mjs";
 import { AREA_PLUGIN, ENTRY_SKILL as ENTRY, parseFrontmatter, readJson, skillBody } from "./lib.mjs";
 
 // Where the catalog is added from: the repo this plugin ships from.
-export const SOURCE = "NCMcClure/agentic-engineering";
+export const SOURCE = "protospatial/protoform";
 
 const cell = (text) => String(text ?? "").replace(/\s+/g, " ").replaceAll("|", "\\|").trim();
 
@@ -76,8 +76,8 @@ const AREA_PAGES = { planning: "build/planning", agents: "build/agents", deliver
 // The pages that are not an area's, each with what its frontmatter says; the
 // index's Cards describe each by its own description.
 const PAGES = {
-  index: { title: "Reference", description: "Every route, what start-here asks, the hooks, and the changelog.", tags: ["reference", "routes", "start-here", "hooks", "changelog"] },
-  "start-here": { title: "What start-here asks", description: "The questions start-here asks you, and the route each answer hands off to.", tags: ["start-here", "questions", "areas", "routes", "reference"] },
+  index: { title: "Reference", description: "Every route, what protoform asks, the hooks, and the changelog.", tags: ["reference", "routes", "protoform", "hooks", "changelog"] },
+  "protoform": { title: "What protoform asks", description: "The questions protoform asks you, and the route each answer hands off to.", tags: ["protoform", "questions", "areas", "routes", "reference"] },
   hooks: { title: "Hooks", description: "What runs at each session event, which script runs it, and who owns it.", tags: ["hooks", "session-events", "scripts", "guards", "reference"] },
   changelog: { title: "Changelog", description: "Every release of the plugin, newest first, as each one shipped.", tags: ["changelog", "releases", "versions", "reference"] },
 };
@@ -104,7 +104,7 @@ const mdxPage = ({ title, description, tags }, from, body) => {
 const readOr = (file, fallback) => { try { return readJson(file); } catch { return fallback; } };
 const arrayOf = (value) => (Array.isArray(value) ? value : []);
 
-/** What every reference page reads, once: the manifest, start-here's data, the areas in the order a person is asked about them. */
+/** What every reference page reads, once: the manifest, protoform's data, the areas in the order a person is asked about them. */
 function referenceData(root) {
   const dir = path.join(root, PLUGIN_HOME);
   const manifest = readOr(path.join(dir, ".claude-plugin", "plugin.json"), {});
@@ -129,13 +129,13 @@ function referenceData(root) {
   };
 }
 
-const startHere = `\`/${AREA_PLUGIN}:${ENTRY}\``;
+const startHere = `\`/${ENTRY}\``;
 
 /** The index: what the reference lists, a map of its other pages, and a row per area that sends you to its routes. */
 function indexPage(d) {
   const version = d.manifest.version ? ` ${d.manifest.version}` : "";
-  const cards = [...(d.start && d.front ? ["start-here"] : []), ...(d.hooks ? ["hooks"] : []), ...(d.changelog !== null ? ["changelog"] : [])];
-  return mdxPage(PAGES.index, ["the plugin's manifest", "`start-here.json`", "each area's `door.json`"], [
+  const cards = [...(d.start && d.front ? ["protoform"] : []), ...(d.hooks ? ["hooks"] : []), ...(d.changelog !== null ? ["changelog"] : [])];
+  return mdxPage(PAGES.index, ["the plugin's manifest", "`protoform.json`", "each area's `door.json`"], [
     `The reference lists what \`${AREA_PLUGIN}\`${version} ships, read from the plugin's own files: every area's routes, the questions ${startHere} asks you, the hooks that run in a session, and every release. It is for looking a name up once you know the plugin; what an area is for is on that area's page, and getting the plugin onto your machine is on [Installing](${INSTALLING}).`,
     "",
     ...(cards.length ? ["## The map", "", "<Cards>", ...cards.map((slug) => `<Card title="${PAGES[slug].title}" description="${PAGES[slug].description}" href="./${slug}.mdx" />`), "</Cards>", ""] : []),
@@ -143,7 +143,7 @@ function indexPage(d) {
     "",
     "| If you want to | Read | Routes |",
     "|---|---|---|",
-    // What a person picks the area for, as start-here asks it; the area's lead where start-here has no data.
+    // What a person picks the area for, as protoform asks it; the area's lead where protoform has no data.
     ...d.own.map((a) => `| ${mdxText(a.cue || a.lead, { cell: true })} | [${routesTitle(a.area)}](./routes/${a.area}.mdx) | ${a.routes.length} |`),
     "",
     `You never type an area: ask in plain words or type ${startHere}, and the agent calls the area for you.`,
@@ -162,7 +162,7 @@ function routesPage(a) {
     title: routesTitle(a.area),
     description: `The ${a.area} area's ${plural(n, "route")}, who starts ${n === 1 ? "it, and what it is for" : "each, and what each is for"}.`,
     tags: [...new Set(["routes", a.area, "arguments", "reference"])],
-  }, ["the area's `door.json`", "`start-here.json`", "each route's frontmatter"], [
+  }, ["the area's `door.json`", "`protoform.json`", "each route's frontmatter"], [
     `${reach ? `${reach} ` : ""}An agent calls one of its routes as \`/${AREA_PLUGIN}:${a.area} <route>\`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits${a.default ? `, or \`${a.default}\` when none plainly does` : ""}.`,
     "",
     ...(a.how ? [mdxText(cell(a.how)), ""] : []),
@@ -174,13 +174,13 @@ function routesPage(a) {
   ]);
 }
 
-/** What start-here asks: a table per question, each use's hand-off, and a line for what only you start. */
+/** What protoform asks: a table per question, each use's hand-off, and a line for what only you start. */
 function startHerePage(d) {
   const byName = new Map(d.front.areas.map((a) => [a.name, a]));
   const pages = new Set(d.own.map((a) => a.area));
   const area = (name) => (pages.has(name) ? `[${routesTitle(name)}](./routes/${name}.mdx)` : name);
   const n = d.front.groups.length;
-  return mdxPage(PAGES["start-here"], ["`start-here.json`", "each area's `door.json`"], [
+  return mdxPage(PAGES["protoform"], ["`protoform.json`", "each area's `door.json`"], [
     `When you type ${startHere} with nothing after it in a fresh session, it asks you ${plural(n, "question")}, one per section below, and each answer picks areas. For each area you pick it offers up to four uses, and the one you choose hands the work to a route an agent then runs. Type what you want done after it and there is no menu: it picks from every route the plugin has, and runs several in order when the job needs them.`,
     "",
     ...d.front.groups.flatMap((g) => {
@@ -323,11 +323,11 @@ export function docsTargets(root) {
   return [
     { label: "the reference index", rel: ref("index.mdx"), render: () => indexPage(d) },
     ...d.own.map((a) => ({ label: `the ${a.area} routes page`, rel: ref(`routes/${a.area}.mdx`), render: () => routesPage(a) })),
-    ...(hasStart ? [{ label: "the start-here page", rel: ref("start-here.mdx"), render: () => startHerePage(d) }] : []),
+    ...(hasStart ? [{ label: "the protoform page", rel: ref("protoform.mdx"), render: () => startHerePage(d) }] : []),
     ...(hasLog ? [{ label: "the changelog page", rel: ref("changelog.mdx"), render: () => changelogPage(d.changelog, d.manifest.version) }] : []),
     ...(d.hooks ? [{ label: "the hooks page", rel: ref("hooks.mdx"), render: () => hooksPage(d.hooks) }] : []),
     { label: "the routes menu", rel: ref("routes/meta.json"), render: () => json({ title: "Routes", pages: d.own.map((a) => a.area) }) },
-    { label: "the reference menu", rel: ref("meta.json"), render: () => json({ title: "Reference", pages: ["index", ...(hasStart ? ["start-here"] : []), "routes", ...(d.hooks ? ["hooks"] : []), ...(hasLog ? ["changelog"] : [])] }) },
+    { label: "the reference menu", rel: ref("meta.json"), render: () => json({ title: "Reference", pages: ["index", ...(hasStart ? ["protoform"] : []), "routes", ...(d.hooks ? ["hooks"] : []), ...(hasLog ? ["changelog"] : [])] }) },
   ];
 }
 

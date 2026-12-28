@@ -1,4 +1,4 @@
-# agentic-engineering
+# protoform
 
 Nine fixes for problems that keep turning up when engineering with agents, behind one skill you type.
 
@@ -11,8 +11,8 @@ one thing and an agent sees ten names.
 ## Install
 
 ```text
-/plugin marketplace add NCMcClure/agentic-engineering
-/plugin install agentic-engineering@agentic-engineering
+/plugin marketplace add protospatial/protoform
+/plugin install protoform@protospatial
 ```
 
 If an area is still installed as a plugin of its own, remove it with
@@ -24,15 +24,15 @@ area copies on its first run.
 
 ## Usage
 
-Type `/agentic-engineering:start-here`, or ask for the work in plain words. Given a
-task after its name (`/agentic-engineering:start-here ship this change`), it
+Type `/protoform`, or ask for the work in plain words. Given a
+task after its name (`/protoform ship this change`), it
 picks the routes and starts. The
-[docs](https://www.nmcclure.com/docs/agentic-engineering) have a [Guide](https://www.nmcclure.com/docs/agentic-engineering/guide) and an
-[Admin](https://www.nmcclure.com/docs/agentic-engineering/admin) part.
+[docs](https://www.nmcclure.com/docs/protoform) have a [Guide](https://www.nmcclure.com/docs/protoform/guide) and an
+[Admin](https://www.nmcclure.com/docs/protoform/admin) part.
 
 ## How it works
 
-- **One skill a person types.** `start-here` picks the routes a job needs and
+- **One skill a person types.** `protoform` picks the routes a job needs and
   runs them in order. With no task, a fresh session gets a menu.
 - **Nine areas an agent calls.** An area is a skill named for a body of work,
   called with a route, or with the task alone, and the area picks.
@@ -43,15 +43,15 @@ picks the routes and starts. The
 
 | Area | Use it to |
 |---|---|
-| [planning](https://www.nmcclure.com/docs/agentic-engineering/guide/build/planning) | turn an idea into a spec, a backlog, and issues built test-first |
-| [agents](https://www.nmcclure.com/docs/agentic-engineering/guide/build/agents) | run several tasks at once from a kanban board, and hold what only one session may use |
-| [delivery](https://www.nmcclure.com/docs/agentic-engineering/guide/build/delivery) | set a repo up on the team's git conventions, test across its lanes, ship a pull or merge request, and land it |
-| [code](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/code) | keep new code at the simplest rung that holds, cut what is not needed, and restructure a messy codebase in stages behind its tests |
-| [design](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/design) | check work judged by eye or ear, walk a UI as a first-time visitor, hold front ends to your design system, and make a video |
-| [modeling](https://www.nmcclure.com/docs/agentic-engineering/guide/quality/modeling) | build a 3D model to numbers set first, fit it to a scanned object, and check or repair a model file |
-| [docs](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/docs) | keep user docs, the README, and a system map level with the code, draw how something works as a figure, and build a slide deck |
-| [writing](https://www.nmcclure.com/docs/agentic-engineering/guide/explain/writing) | plan a piece, then write it in your own voice, free of AI tells |
-| [harness](https://www.nmcclure.com/docs/agentic-engineering/guide/harness/harness) | make, score, and fix a plugin, read a session's transcript for what went wrong, build a Claude Code workflow, and keep a repo's agent-facing setup in one home each |
+| [planning](https://www.nmcclure.com/docs/protoform/guide/build/planning) | turn an idea into a spec, a backlog, and issues built test-first |
+| [agents](https://www.nmcclure.com/docs/protoform/guide/build/agents) | run several tasks at once from a kanban board, and hold what only one session may use |
+| [delivery](https://www.nmcclure.com/docs/protoform/guide/build/delivery) | set a repo up on the team's git conventions, test across its lanes, ship a pull or merge request, and land it |
+| [code](https://www.nmcclure.com/docs/protoform/guide/quality/code) | keep new code at the simplest rung that holds, cut what is not needed, and restructure a messy codebase in stages behind its tests |
+| [design](https://www.nmcclure.com/docs/protoform/guide/quality/design) | check work judged by eye or ear, walk a UI as a first-time visitor, hold front ends to your design system, and make a video |
+| [modeling](https://www.nmcclure.com/docs/protoform/guide/quality/modeling) | build a 3D model to numbers set first, fit it to a scanned object, and check or repair a model file |
+| [docs](https://www.nmcclure.com/docs/protoform/guide/explain/docs) | keep user docs, the README, and a system map level with the code, draw how something works as a figure, and build a slide deck |
+| [writing](https://www.nmcclure.com/docs/protoform/guide/explain/writing) | plan a piece, then write it in your own voice, free of AI tells |
+| [harness](https://www.nmcclure.com/docs/protoform/guide/harness/harness) | make, score, and fix a plugin, read a session's transcript for what went wrong, build a Claude Code workflow, and keep a repo's agent-facing setup in one home each |
 
 ## What it runs
 
@@ -65,7 +65,7 @@ All of it is Node unless named, and none of it sends telemetry.
   network connection. Two run the repo's own commands once it turns them on:
   the Stop gate its tests, the TaskCompleted gate its plan verifier.
 - **A mod.** `hooks.json` loads the `/kanban` pane and six
-  `mcp__agentic-engineering__*` board tools.
+  `mcp__protoform__*` board tools.
 - **One MCP server, `miro-browser`.** At session start it runs
   `npx -y chrome-devtools-mcp@1.11.0`, fetched from npm on first start, usage
   statistics off, with a Chrome profile in `~/.cache/system-map`. Chrome opens
@@ -91,7 +91,7 @@ Only when someone asks:
 ## Contributing
 
 Changes go through
-[NCMcClure/agentic-engineering](https://github.com/NCMcClure/agentic-engineering);
+[protospatial/protoform](https://github.com/protospatial/protoform);
 its CONTRIBUTING.md has the dev loop and the rules.
 
 ## License

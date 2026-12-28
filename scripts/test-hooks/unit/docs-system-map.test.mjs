@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { CONFIG as CONFIG_PATH, exitCode, extract, generate, publishBlocker, run } from "../../../plugins/agentic-engineering/skills/docs/scripts/system-map.mjs";
-import { lint, predictedModel } from "../../../plugins/agentic-engineering/skills/docs/routes/miro/scripts/lint.mjs";
-import { sceneFrame, sceneItems } from "../../../plugins/agentic-engineering/skills/docs/routes/miro/scripts/miro.mjs";
-import { kit as miroKit } from "../../../plugins/agentic-engineering/skills/docs/routes/miro/scripts/scene-kit.mjs";
+import { CONFIG as CONFIG_PATH, exitCode, extract, generate, publishBlocker, run } from "../../../plugins/protoform/skills/docs/scripts/system-map.mjs";
+import { lint, predictedModel } from "../../../plugins/protoform/skills/docs/routes/miro/scripts/lint.mjs";
+import { sceneFrame, sceneItems } from "../../../plugins/protoform/skills/docs/routes/miro/scripts/miro.mjs";
+import { kit as miroKit } from "../../../plugins/protoform/skills/docs/routes/miro/scripts/scene-kit.mjs";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const PLUGIN = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
+const PLUGIN = path.join(REPO, "plugins", "protoform", "skills", "docs");
 const CHECK = path.join(PLUGIN, "scripts", "system-map.mjs");
 const BOARD = "https://miro.com/app/board/uXjTEST=/";
 const codes = (report) => report.findings.map((f) => f.code).sort();
@@ -485,7 +485,7 @@ test("a repo without the config gets one line that says who sets the map up, and
   const out = runNode(CHECK, ["--root", dir]);
   assert.equal(out.status, 0);
   assert.equal(out.stdout.trim().split("\n").length, 1);
-  assert.match(out.stdout, /the person asks for \/agentic-engineering:docs map-init to set the map up/);
+  assert.match(out.stdout, /the person asks for \/protoform:docs map-init to set the map up/);
   assert.equal(runNode(CHECK, ["--root", dir, "--can-publish"]).status, 1);
 });
 

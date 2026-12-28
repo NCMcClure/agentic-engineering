@@ -141,15 +141,17 @@ export function namedPaths(line, names) {
 // `routes/<route>/ROUTE.md`. plugins/ holds no other directory.
 
 /** The one plugin, and the skill a person types, which is the one skill of it that is not an area. */
-export const AREA_PLUGIN = "agentic-engineering";
-export const ENTRY_SKILL = "start-here";
+export const AREA_PLUGIN = "protoform";
+export const ENTRY_SKILL = "protoform";
+/** The catalog's name: an install is `<plugin>@<this>`. */
+export const CATALOG_NAME = "protospatial";
 
 /**
  * Where the site serves docs/, written once. A page docs/<path>.mdx is
  * <DOCS_SITE>/<path>, docs/<folder>/index.mdx is <DOCS_SITE>/<folder>, and
  * docs/index.mdx is the base itself. No trailing slash, ever.
  */
-export const DOCS_SITE = "https://www.nmcclure.com/docs/agentic-engineering";
+export const DOCS_SITE = "https://www.nmcclure.com/docs/protoform";
 
 /**
  * An area was a plugin of its own once, under the area's name, bar the two
@@ -235,11 +237,13 @@ export const CHANGELOG_PAGE = "docs/reference/changelog.mdx";
 export const isHistory = (f) => f.split("/").pop() === "CHANGELOG.md" || f === CHANGELOG_PAGE || /(?:^|\/)skills\/[^/]+\/history\/[^/]+\.md$/.test(f);
 
 /**
- * A name the one plugin itself went by before 2.0.0. It is the plugin renamed,
- * not an area that moved in, so nothing maps it to an area: an install line,
- * an address, or an MCP tool name that still carries it names nothing now.
+ * The names the one plugin itself went by before: agentcraft in 1.x, and
+ * agentic-engineering in 2.x. It is the plugin renamed, not an area that moved
+ * in, so nothing maps it to an area: an install line, an address, or an MCP
+ * tool name that still carries one names nothing now. The catalog's `renames`
+ * moves an installed copy from each to the plugin.
  */
-export const OLD_PLUGIN_NAMES = ["agentcraft"];
+export const OLD_PLUGIN_NAMES = ["agentcraft", "agentic-engineering"];
 
 // Files duplicated on purpose: a canonical file, and the copies held
 // hash-equal to it. The plugin keeps one copy of what its areas share (in its

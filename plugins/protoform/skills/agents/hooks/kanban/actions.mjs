@@ -22,7 +22,7 @@ import { SYNC_MS, answer, readBoard, runBoard, signatureOf } from "./host.mjs";
 import { closePreview, lanesOf, nextScope, notStarting, placeAt, plannedFor, scopeOf } from "./model.mjs";
 
 /** The area this pane belongs to, as the host names the skill, and the route that starts a card. */
-export const AREA = "agentic-engineering:agents";
+export const AREA = "protoform:agents";
 export const DISPATCH = "dispatch";
 const BOARD_VIEW = { kind: "board" };
 

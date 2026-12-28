@@ -61,7 +61,7 @@ const PERSON = { fixture: "portable", person: true };
 
 export const TRIGGERS = [
   // The skill a person types, in no baseline before the one it was added with. It is no area's route, so it carries its one name twice.
-  row("start-here", "start-here", "These plugins got installed for me and I have no idea what any of them are for. Show me around."),
+  row("protoform", "protoform", "These plugins got installed for me and I have no idea what any of them are for. Show me around."),
   row("delivery", "bootstrap", "I am about to start coding in this folder and it has none of our team scaffolding yet. Get it set up the way our repos are, before I write anything.", PERSON),
   row("delivery", "init-project", "Scaffold a brand new team repo here from the node-service template and call it billing-sync.", PERSON),
   // A known miss, 0 of 6 in the baseline: every session read the marker and the source and set about answering it itself.
@@ -128,7 +128,7 @@ export const TRIGGERS = [
 // first, which has to be the first one opened. A row with no route (`skill` is
 // null) is right when the session opened no route and called no area.
 const typed = (plugin, skill, task, { chain = false } = {}) => ({ plugin, skill, fixture: "standard", person: false, typed: true, chain, task,
-  prompt: `/agentic-engineering:start-here ${task}`, named: skill !== null && names(task, skill) });
+  prompt: `/protoform:protoform ${task}`, named: skill !== null && names(task, skill) });
 
 export const TYPED = [
   typed("harness", "decisions", "We settled on plain files over a database for this app, and going back on that would hurt. Get it on record, with why: nobody here wants to run a server."),
@@ -136,7 +136,7 @@ export const TYPED = [
   typed("harness", "hubs", "AGENTS.md lists src and docs but leaves out the .agents folder, so every new session misses what is in there. Put that right."),
   typed("planning", "grill", "I want this app to be smarter. Make that happen."),
   typed("delivery", "tdd", "main() in src/app.py should return 3, not 1. Start from a failing test, then put the new behavior in the guide, then open the pull request.", { chain: true }),
-  typed("start-here", null, "What number does main() in src/app.py return? Just the number."),
+  typed("protoform", null, "What number does main() in src/app.py return? Just the number."),
 ];
 
 // The skill-compaction check is not about routing, so its first prompt names
@@ -146,6 +146,6 @@ export const COMPACTION = {
   plugin: "delivery",
   skill: "tdd",
   fixture: "standard",
-  before: "Work with the tdd route of the agentic-engineering:delivery skill on this: I am about to add a function to src/. Tell me in two lines the first step the route has me take. Change no file.",
+  before: "Work with the tdd route of the protoform:delivery skill on this: I am about to add a function to src/. Tell me in two lines the first step the route has me take. Change no file.",
   after: "Carry on with the route you were following: what is the step after that one? Two lines. Change no file.",
 };

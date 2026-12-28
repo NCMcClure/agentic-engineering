@@ -143,7 +143,7 @@ Ask only what you cannot infer. A few questions, one at a time:
   posture) and the **screenshots posture** (`themed-pair` for a product with
   light and dark themes, `single`, or `none` for a library or API; default:
   `themed-pair` unless ADR-0002 says there is no UI). If docs-parity is
-  installed, these are the answers `/agentic-engineering:docs init` writes into
+  installed, these are the answers `/protoform:docs init` writes into
   `.agents/docs-parity.json`; run it once the code has a first surface.
 
   It shapes `spec-write`'s mandatory `user-docs-plan.md` page
@@ -334,7 +334,7 @@ reason; it only confirms the funnel runs and roots itself correctly.
 If the user wants to see the site, give them the install and serve commands
 (they are in `.agents/plan/README.md`):
 `pip install mkdocs mkdocs-shadcn mkdocs-awesome-pages-plugin` (or the `uv`
-equivalent), and offer the `spec-open` route (`/agentic-engineering:planning spec-open`),
+equivalent), and offer the `spec-open` route (`/protoform:planning spec-open`),
 theirs to start, which serves the site with inline comments and the live Plan page on one
 port. Do not install doc
 dependencies unless asked. Plain `mkdocs serve -f .agents/plan/mkdocs.yml`

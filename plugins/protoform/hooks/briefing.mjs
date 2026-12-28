@@ -64,8 +64,8 @@ await run(async (payload) => {
   }
   const copied = await carried();
   if (copied.length) {
-    messages.push(`agentic-engineering copied what ${copied.join(", ")} kept under an earlier install into this one.`);
-    if (left > 0) blocks.push(clip(`agentic-engineering copied what ${copied.join(", ")} kept under an earlier or other install of it into this copy's data directory, once. The old copy is untouched. Mention it only if the person asks.`, left));
+    messages.push(`protoform copied what ${copied.join(", ")} kept under an earlier install into this one.`);
+    if (left > 0) blocks.push(clip(`protoform copied what ${copied.join(", ")} kept under an earlier or other install of it into this copy's data directory, once. The old copy is untouched. Mention it only if the person asks.`, left));
   }
 
   const state = answer(payload);

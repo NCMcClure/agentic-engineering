@@ -11,63 +11,63 @@
       "label": "planning",
       "kind": "area",
       "note": "grills the goal, writes the plan",
-      "source": "plugins/agentic-engineering/skills/planning/door.json:2"
+      "source": "plugins/protoform/skills/planning/door.json:2"
     },
     {
       "id": "agent-works",
       "label": "agents",
       "kind": "area",
       "note": "a board, and a session per card",
-      "source": "plugins/agentic-engineering/skills/agents/door.json:2"
+      "source": "plugins/protoform/skills/agents/door.json:2"
     },
     {
       "id": "delivery",
       "label": "delivery",
       "kind": "area",
       "note": "tests first, then ship and land",
-      "source": "plugins/agentic-engineering/skills/delivery/door.json:2"
+      "source": "plugins/protoform/skills/delivery/door.json:2"
     },
     {
       "id": "code",
       "label": "code",
       "kind": "area",
       "note": "the least code that passes",
-      "source": "plugins/agentic-engineering/skills/code/door.json:2"
+      "source": "plugins/protoform/skills/code/door.json:2"
     },
     {
       "id": "perceptual-loop",
       "label": "design",
       "kind": "area",
       "note": "shots for work judged by eye",
-      "source": "plugins/agentic-engineering/skills/design/door.json:2"
+      "source": "plugins/protoform/skills/design/door.json:2"
     },
     {
       "id": "docs-parity",
       "label": "docs: pages",
       "kind": "area",
       "note": "pages and shots, in the same change",
-      "source": "plugins/agentic-engineering/skills/docs/door.json:2"
+      "source": "plugins/protoform/skills/docs/door.json:2"
     },
     {
       "id": "writing",
       "label": "writing",
       "kind": "area",
       "note": "the prose, in your voice",
-      "source": "plugins/agentic-engineering/skills/writing/door.json:2"
+      "source": "plugins/protoform/skills/writing/door.json:2"
     },
     {
       "id": "system-map",
       "label": "docs: map",
       "kind": "area",
       "note": "a map checked against the imports",
-      "source": "plugins/agentic-engineering/skills/docs/door.json:2"
+      "source": "plugins/protoform/skills/docs/door.json:2"
     },
     {
       "id": "code",
       "label": "code",
       "kind": "area",
       "note": "reorganizes in stages, on green",
-      "source": "plugins/agentic-engineering/skills/code/door.json:2"
+      "source": "plugins/protoform/skills/code/door.json:2"
     }
   ],
   "flows": [
@@ -77,7 +77,7 @@
       "to": "agent-works",
       "kind": "event",
       "label": "issues as cards",
-      "source": "plugins/agentic-engineering/skills/planning/hooks/critical.json:6"
+      "source": "plugins/protoform/skills/planning/hooks/critical.json:6"
     },
     {
       "id": "tdd",
@@ -85,7 +85,7 @@
       "to": "delivery",
       "kind": "event",
       "label": "tdd",
-      "source": "plugins/agentic-engineering/skills/agents/routes/work-card/ROUTE.md:46"
+      "source": "plugins/protoform/skills/agents/routes/work-card/ROUTE.md:46"
     },
     {
       "id": "ladder",
@@ -93,7 +93,7 @@
       "to": "code",
       "kind": "event",
       "label": "ladder",
-      "source": "plugins/agentic-engineering/skills/delivery/routes/tdd/ROUTE.md:18"
+      "source": "plugins/protoform/skills/delivery/routes/tdd/ROUTE.md:18"
     },
     {
       "id": "look",
@@ -101,7 +101,7 @@
       "to": "perceptual-loop",
       "kind": "event",
       "label": "a look label",
-      "source": "plugins/agentic-engineering/skills/agents/hooks/critical.json:9"
+      "source": "plugins/protoform/skills/agents/hooks/critical.json:9"
     },
     {
       "id": "locks",
@@ -109,7 +109,7 @@
       "to": "agent-works",
       "kind": "read",
       "label": "locks",
-      "source": "plugins/agentic-engineering/skills/design/hooks/critical.json:8"
+      "source": "plugins/protoform/skills/design/hooks/critical.json:8"
     },
     {
       "id": "docs",
@@ -117,7 +117,7 @@
       "to": "docs-parity",
       "kind": "event",
       "label": "sync",
-      "source": "plugins/agentic-engineering/skills/planning/routes/build-tdd/ROUTE.md:126"
+      "source": "plugins/protoform/skills/planning/routes/build-tdd/ROUTE.md:126"
     },
     {
       "id": "voice",
@@ -125,7 +125,7 @@
       "to": "writing",
       "kind": "event",
       "label": "prose",
-      "source": "plugins/agentic-engineering/skills/docs/routes/sync/ROUTE.md:47"
+      "source": "plugins/protoform/skills/docs/routes/sync/ROUTE.md:47"
     },
     {
       "id": "review",
@@ -133,7 +133,7 @@
       "to": "code",
       "kind": "query",
       "label": "review",
-      "source": "plugins/agentic-engineering/skills/agents/routes/review-card/ROUTE.md:38"
+      "source": "plugins/protoform/skills/agents/routes/review-card/ROUTE.md:38"
     },
     {
       "id": "land",
@@ -141,7 +141,7 @@
       "to": "delivery",
       "kind": "write",
       "label": "ship, land",
-      "source": "plugins/agentic-engineering/skills/agents/hooks/critical.json:10"
+      "source": "plugins/protoform/skills/agents/hooks/critical.json:10"
     },
     {
       "id": "reorganise",
@@ -149,7 +149,7 @@
       "to": "code",
       "kind": "event",
       "label": "moving code",
-      "source": "plugins/agentic-engineering/skills/harness/routes/hubs/ROUTE.md:13"
+      "source": "plugins/protoform/skills/harness/routes/hubs/ROUTE.md:13"
     },
     {
       "id": "decisions",
@@ -157,7 +157,7 @@
       "to": "agent-works",
       "kind": "write",
       "label": "decisions",
-      "source": "plugins/agentic-engineering/skills/code/routes/deepen/ROUTE.md:40"
+      "source": "plugins/protoform/skills/code/routes/deepen/ROUTE.md:40"
     }
   ],
   "data": {

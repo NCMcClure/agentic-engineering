@@ -29,12 +29,12 @@ In a session the same cards are reachable through six tools, each one run of the
 
 | Tool | The same as |
 |---|---|
-| `mcp__agentic-engineering__surface_task` | `aw board add "<title>" --suggest` |
-| `mcp__agentic-engineering__list_tasks` | `aw board list` |
-| `mcp__agentic-engineering__move_task` | `aw board move <id> <column>` |
-| `mcp__agentic-engineering__plan_task` | `aw board plan <id> --epic <id> --sprint <id\|active\|none>` |
-| `mcp__agentic-engineering__owe_gate` | `aw board owe "<title>" --ref <ref> --needs "<what>"` |
-| `mcp__agentic-engineering__settle_gate` | `aw board settle <id> --evidence "<what ran, what it showed>"` |
+| `mcp__protoform__surface_task` | `aw board add "<title>" --suggest` |
+| `mcp__protoform__list_tasks` | `aw board list` |
+| `mcp__protoform__move_task` | `aw board move <id> <column>` |
+| `mcp__protoform__plan_task` | `aw board plan <id> --epic <id> --sprint <id\|active\|none>` |
+| `mcp__protoform__owe_gate` | `aw board owe "<title>" --ref <ref> --needs "<what>"` |
+| `mcp__protoform__settle_gate` | `aw board settle <id> --evidence "<what ran, what it showed>"` |
 
 | Action | What it does |
 |---|---|
@@ -83,7 +83,7 @@ the text.
 - **The card-sync hook says a card is behind.** It names the move the card is owed (a request opened owes review,
   a merge owes done, work on a backlog card owes in progress) or asks whether a card you worked on still stands
   where it is. Make the move, or `note` where it stands.
-- **The board and the work disagree across many cards.** `/agentic-engineering:agents sync-cards`.
+- **The board and the work disagree across many cards.** `/protoform:agents sync-cards`.
 
 ## Epics and sprints
 

@@ -33,7 +33,7 @@ Close with the counts and, when there are no findings, `On the conventions, noth
 Three findings deserve a sentence rather than a line, because none has a mechanical fix:
 
 - **`secret`**: a credential pattern in the git index. Report the `file:line`, never the value, and say plainly that a credential in the index is compromised: it needs removing *and* rotating.
-- **`live-lane`**: the repo calls a model and has no live lane. That is a gap in what the tests can see, not a formatting problem. Offer to wire one from `/agentic-engineering:delivery tdd`, `references/live-lane.md`.
+- **`live-lane`**: the repo calls a model and has no live lane. That is a gap in what the tests can see, not a formatting problem. Offer to wire one from `/protoform:delivery tdd`, `references/live-lane.md`.
 - **`hooks-path`**: this clone has not turned the pre-commit hook on. It is one clone's setting and the person's call; name the command and leave it to them.
 
 *Done when: every finding appears once and the counts match the script's.*

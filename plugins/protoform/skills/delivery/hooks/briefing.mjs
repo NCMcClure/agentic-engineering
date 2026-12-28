@@ -147,7 +147,7 @@ function briefing(payload, state) {
   const config = loadConfig(root);
   const lines = [];
   if (!config.manifest) {
-    lines.push(`This repo is not on the team conventions yet: no ${MANIFEST}. Before writing code, ask the person whether to put it on them: on their yes that is /agentic-engineering:delivery bootstrap, which works locally and pushes nothing.`);
+    lines.push(`This repo is not on the team conventions yet: no ${MANIFEST}. Before writing code, ask the person whether to put it on them: on their yes that is /protoform:delivery bootstrap, which works locally and pushes nothing.`);
   } else {
     const git = (...args) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
     let branch = "";
@@ -173,7 +173,7 @@ function briefing(payload, state) {
     const why = ownedRuleCopies(root, config.manifest).length
       ? "This repo still carries rule files the plugin now delivers at session start, so they load twice"
       : (lanes ? "" : "This repo's manifest names no lanes yet");
-    if (why) lines.push(`${why}: ask the person whether to upgrade it: on their yes that is /agentic-engineering:delivery init-project with --upgrade, on a branch, then commit what it changes.`);
+    if (why) lines.push(`${why}: ask the person whether to upgrade it: on their yes that is /protoform:delivery init-project with --upgrade, on a branch, then commit what it changes.`);
     const mirror = mirrorLine(root, git);
     if (mirror) lines.push(mirror);
     if (config.unmoved) lines.push(`The git rules are still read from ${FIRST_LAYOUT}: add the contents of ${BLOCK_FILE} to ${MANIFEST} as its \`teamwork\` key.`);

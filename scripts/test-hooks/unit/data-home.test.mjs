@@ -1,20 +1,20 @@
-// plugins/agentic-engineering/lib/data-home.mjs: where an area keeps what outlives an
+// plugins/protoform/lib/data-home.mjs: where an area keeps what outlives an
 // update, and the one-time copy of what it kept as a plugin of its own. Every
 // directory here is a throwaway: the person's own data is never read.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { FORMER_NAMES, KNOWN_ORIGINS, areaHome, formerHome, inherit, previousHome, renamedHome } from "../../../plugins/agentic-engineering/lib/data-home.mjs";
+import { FORMER_NAMES, KNOWN_ORIGINS, areaHome, formerHome, inherit, previousHome, renamedHome } from "../../../plugins/protoform/lib/data-home.mjs";
 import { tempDir, write } from "./helpers.mjs";
 
-const MARKET = "agentic-engineering";
+const MARKET = "protospatial";
 // The plugin's name before 2.0.0, whose data directory is carried over.
 const PREVIOUS = "agent" + "craft";
 /** A `plugins/data` folder as the host lays one out: this plugin's directory, and where an area's own one was. */
 function machine(t, market = MARKET) {
   const data = path.join(tempDir(t, "data-home-"), "plugins", "data");
-  const current = path.join(data, `agentic-engineering-${market}`);
+  const current = path.join(data, `protoform-${market}`);
   return { data, current, env: { CLAUDE_PLUGIN_DATA: current }, former: (area) => path.join(data, `${area}-${market}`), previous: (area) => path.join(data, `${PREVIOUS}-${market}`, area), home: (area) => path.join(current, area) };
 }
 /** Every file under `dir`, with forward slashes, and what it holds. */
@@ -40,7 +40,7 @@ test("the directory an area had as a plugin of its own is beside this plugin's, 
   // A trailing separator is the same directory.
   assert.equal(formerHome("write-like-me", { CLAUDE_PLUGIN_DATA: m.current + path.sep }), path.join(m.data, `write-like-me-${MARKET}`));
   // A data directory that is not named for this plugin (a test's, a person's override) says nothing about a marketplace.
-  for (const data of [path.join(m.data, "somewhere"), path.join(m.data, "agentic-engineering"), path.join(m.data, `write-like-me-${MARKET}`), "", undefined]) {
+  for (const data of [path.join(m.data, "somewhere"), path.join(m.data, "protoform"), path.join(m.data, `write-like-me-${MARKET}`), "", undefined]) {
     assert.equal(formerHome("write-like-me", { CLAUDE_PLUGIN_DATA: data }), null, String(data));
   }
 });
@@ -50,7 +50,7 @@ test("the directory the plugin had under its previous name holds the area's fold
   assert.equal(previousHome("write-like-me", m.env), path.join(m.data, `${PREVIOUS}-${MARKET}`, "write-like-me"));
   const fork = machine(t, "a-fork");
   assert.equal(previousHome("picture-this", fork.env), path.join(fork.data, `${PREVIOUS}-a-fork`, "picture-this"));
-  for (const data of [path.join(m.data, "somewhere"), path.join(m.data, "agentic-engineering"), "", undefined]) {
+  for (const data of [path.join(m.data, "somewhere"), path.join(m.data, "protoform"), "", undefined]) {
     assert.equal(previousHome("write-like-me", { CLAUDE_PLUGIN_DATA: data }), null, String(data));
   }
 });
@@ -148,7 +148,7 @@ test("with nothing to copy it does nothing, and makes no folder", (t) => {
 });
 
 test("loading the module reads and writes nothing", () => {
-  const source = fs.readFileSync(new URL("../../../plugins/agentic-engineering/lib/data-home.mjs", import.meta.url), "utf8");
+  const source = fs.readFileSync(new URL("../../../plugins/protoform/lib/data-home.mjs", import.meta.url), "utf8");
   // Nothing at the top level but imports, constants and functions: no call to fs outside a function body.
   const top = source.split("\n").filter((line) => /^\S/.test(line) && !/^(\/\/|\/\*| \*|import |export (function|const)|const |function |\}|\))/.test(line));
   assert.deepEqual(top, []);
@@ -203,7 +203,7 @@ test("a renamed area copies once, never over its own folder, and never from its 
 });
 
 test("the areas with a data folder copy their old data on first use", () => {
-  const source = (rel) => fs.readFileSync(new URL(`../../../plugins/agentic-engineering/${rel}`, import.meta.url), "utf8");
+  const source = (rel) => fs.readFileSync(new URL(`../../../plugins/protoform/${rel}`, import.meta.url), "utf8");
   for (const [area, rel] of [["writing", "skills/writing/scripts/wlm/paths.mjs"], ["harness", "skills/harness/scripts/launch-studio.mjs"], ["docs", "skills/docs/scripts/lib/home.mjs"], ["design", "skills/design/scripts/lib/system.mjs"]]) {
     const text = source(rel);
     assert.match(text, /\binherit\(AREA\b/, `${rel} calls inherit`);
@@ -214,7 +214,7 @@ test("the areas with a data folder copy their old data on first use", () => {
 test("docs copies the figure studio picture-this kept, once, and pt finds it there", async (t) => {
   const m = machine(t);
   write(m.home("picture-this"), "studio/.install-stamp", "abc");
-  const { dataHome } = await import("../../../plugins/agentic-engineering/skills/docs/scripts/lib/home.mjs");
+  const { dataHome } = await import("../../../plugins/protoform/skills/docs/scripts/lib/home.mjs");
   assert.equal(dataHome(m.env), m.home("docs"));
   assert.deepEqual(tree(m.home("docs")), { "studio/.install-stamp": "abc" });
   assert.deepEqual(tree(m.home("picture-this")), { "studio/.install-stamp": "abc" }, "a copy: the old folder is left as it was");
@@ -230,7 +230,7 @@ test("the origins this plugin is known to install from are the catalog's and the
 
 test("data the catalog's copy kept is copied into a directory install's home once, and the reverse", (t) => {
   const m = machine(t, "synced");
-  const catalog = path.join(m.data, `agentic-engineering-${MARKET}`);
+  const catalog = path.join(m.data, `protoform-${MARKET}`);
   write(path.join(catalog, "design"), "profile.json", '{"source": "catalog"}\n');
   write(path.join(catalog, "writing"), "samples/one.md", "a sample\n");
   assert.deepEqual(inherit("design", m.env), ["profile.json"]);
@@ -242,14 +242,14 @@ test("data the catalog's copy kept is copied into a directory install's home onc
   assert.equal(fs.existsSync(path.join(m.home("design"), "later.json")), false);
 
   const back = machine(t);
-  write(path.join(back.data, "agentic-engineering-synced", "writing"), "observations.jsonl", "from the directory install\n");
+  write(path.join(back.data, "protoform-synced", "writing"), "observations.jsonl", "from the directory install\n");
   assert.deepEqual(inherit("writing", back.env), ["observations.jsonl"]);
   assert.deepEqual(tree(back.home("writing")), { "observations.jsonl": "from the directory install\n" });
 });
 
 test("the other origin's copy of this plugin wins over an older plugin name's leftovers, and this directory's own old folder wins over both", (t) => {
   const m = machine(t, "synced");
-  const catalog = path.join(m.data, `agentic-engineering-${MARKET}`);
+  const catalog = path.join(m.data, `protoform-${MARKET}`);
   write(path.join(catalog, "writing"), "observations.jsonl", "the catalog's copy\n");
   write(path.join(m.data, `${PREVIOUS}-synced`, "write-like-me"), "observations.jsonl", "the plugin's previous name\n");
   write(m.former("write-like-me"), "observations.jsonl", "the area's own plugin\n");
@@ -258,35 +258,35 @@ test("the other origin's copy of this plugin wins over an older plugin name's le
 
   // The other origin under the area's old name comes after its new one there, and still before an older plugin name.
   const renamed = machine(t, "synced");
-  write(path.join(renamed.data, `agentic-engineering-${MARKET}`, "write-like-me"), "changelog.md", "# the catalog's, before the rename\n");
+  write(path.join(renamed.data, `protoform-${MARKET}`, "write-like-me"), "changelog.md", "# the catalog's, before the rename\n");
   write(renamed.former("write-like-me"), "changelog.md", "# own\n");
   assert.deepEqual(inherit("writing", renamed.env), ["changelog.md"]);
   assert.deepEqual(tree(renamed.home("writing")), { "changelog.md": "# the catalog's, before the rename\n" });
   const both = machine(t, "synced");
-  write(path.join(both.data, `agentic-engineering-${MARKET}`, "write-like-me"), "changelog.md", "# old name\n");
-  write(path.join(both.data, `agentic-engineering-${MARKET}`, "writing"), "changelog.md", "# new name\n");
+  write(path.join(both.data, `protoform-${MARKET}`, "write-like-me"), "changelog.md", "# old name\n");
+  write(path.join(both.data, `protoform-${MARKET}`, "writing"), "changelog.md", "# new name\n");
   assert.deepEqual(inherit("writing", both.env), ["changelog.md"]);
   assert.deepEqual(tree(both.home("writing")), { "changelog.md": "# new name\n" });
 
   const own = machine(t, "synced");
   write(own.home("write-like-me"), "changelog.md", "# this directory, before the rename\n");
-  write(path.join(own.data, `agentic-engineering-${MARKET}`, "writing"), "changelog.md", "# the catalog's\n");
+  write(path.join(own.data, `protoform-${MARKET}`, "writing"), "changelog.md", "# the catalog's\n");
   assert.deepEqual(inherit("writing", own.env), ["changelog.md"]);
   assert.deepEqual(tree(own.home("writing")), { "changelog.md": "# this directory, before the rename\n" });
 });
 
 test("a directory that only looks like another origin's, and any copy under an unknown origin, are never read", (t) => {
-  // `agentic-engineering-x-y` is not this plugin under a known origin: it belongs to something else.
+  // `protoform-x-y` is not this plugin under a known origin: it belongs to something else.
   const m = machine(t);
-  write(path.join(m.data, "agentic-engineering-x-y", "design"), "profile.json", "someone else's\n");
-  write(path.join(m.data, "agentic-engineering-synced-fork", "design"), "profile.json", "someone else's\n");
+  write(path.join(m.data, "protoform-x-y", "design"), "profile.json", "someone else's\n");
+  write(path.join(m.data, "protoform-synced-fork", "design"), "profile.json", "someone else's\n");
   assert.deepEqual(inherit("design", m.env), []);
   assert.equal(fs.existsSync(m.current), false);
 
   // Running under an origin nobody listed, no other origin's copy is read.
   const unknown = machine(t, "a-fork");
-  write(path.join(unknown.data, `agentic-engineering-${MARKET}`, "design"), "profile.json", "the catalog's\n");
-  write(path.join(unknown.data, "agentic-engineering-synced", "design"), "profile.json", "the directory's\n");
+  write(path.join(unknown.data, `protoform-${MARKET}`, "design"), "profile.json", "the catalog's\n");
+  write(path.join(unknown.data, "protoform-synced", "design"), "profile.json", "the directory's\n");
   assert.deepEqual(inherit("design", unknown.env), []);
   assert.equal(fs.existsSync(unknown.current), false);
 });

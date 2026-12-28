@@ -20,7 +20,7 @@ Read what already answers questions: any journey in `.agents/perceptual/journeys
 
 ## Step 2: The interview
 
-Follow the method of `/agentic-engineering:planning grill`: one question at a time, each with your recommended answer, and stop when no open question would change the file. Ask in this order:
+Follow the method of `/protoform:planning grill`: one question at a time, each with your recommended answer, and stop when no open question would change the file. Ask in this order:
 
 1. **Who arrives, knowing what** (`arrives`). Assume nothing: no onboarding, no docs, no one to ask.
 2. **What they want** (`goal`), in their words, with no product vocabulary. The blind reader is told this sentence and nothing else.
@@ -29,14 +29,14 @@ Follow the method of `/agentic-engineering:planning grill`: one question at a ti
 5. **The budget** (`budget.steps`). Recommend the count of steps that cannot be removed, and say that a step the visitor could skip is a candidate for removal, not a step to budget for.
 6. **What they already know** at each later step (`knows`): what the earlier steps taught them, never what this one will.
 
-With no person to answer (a headless run, a child session, a subagent), do not invent a journey: the intended path is the person's to say. Say the journey is owed, put it on the board where the repo keeps one (`/agentic-engineering:agents board`), and stop.
+With no person to answer (a headless run, a child session, a subagent), do not invent a journey: the intended path is the person's to say. Say the journey is owed, put it on the board where the repo keeps one (`/protoform:agents board`), and stop.
 
 *Done when: every field of the draft has an answer the person gave or accepted.*
 
 ## Step 3: Screens and targets
 
 - **With `.agents/perceptual/`**: a step names a `shot` and its `target` is a region of that shot's `shot.json`, or a box. Give the shot a `meta.viewport` (`[width, height]` in CSS px): without it the target's size cannot be checked, and a screen taller than its viewport cannot be caught.
-- **Without it**: a step names an `image` by path from the project root, with a box `[x0, y0, x1, y1]` in 0..1 as its target. That serves meanwhile. The screens become reproducible through `/agentic-engineering:design shot-harness`, which the person starts: ask them, and never start it yourself.
+- **Without it**: a step names an `image` by path from the project root, with a box `[x0, y0, x1, y1]` in 0..1 as its target. That serves meanwhile. The screens become reproducible through `/protoform:design shot-harness`, which the person starts: ask them, and never start it yourself.
 
 A box estimated by eye is checked on the strip (step 5) before the person sees it. A step's `knows` and the journey's `goal` never contain a target's words: they would tell the blind reader the answer, and the check warns.
 
@@ -80,10 +80,10 @@ P journey model <name>
 
 It writes `.agents/perceptual/runs/journeys/<name>.model.json`, a picture-this model: the visitor, one screen for each run of steps on the same screen, the value, and a beat per run. After a `first-use` score, `--run <run>` puts the hero frame on the weakest step and each step's numbers in the model's data. A figure tells at most seven runs: past that the command exits 1 and names the step to split at, so the journey becomes two files.
 
-Hand the model's path, and the screens' paths, to `/agentic-engineering:docs figure` to draw the journey, and to `/agentic-engineering:docs stills` for a README. Those routes run their own steps, including asking the person before they install their studio.
+Hand the model's path, and the screens' paths, to `/protoform:docs figure` to draw the journey, and to `/protoform:docs stills` for a README. Those routes run their own steps, including asking the person before they install their studio.
 
 *Done when: the model is written, or the split is agreed and both files pass the check; and the figure is handed over if the person wants one.*
 
 ## Step 7: Next
 
-Measure it: `/agentic-engineering:design first-use <name>`.
+Measure it: `/protoform:design first-use <name>`.

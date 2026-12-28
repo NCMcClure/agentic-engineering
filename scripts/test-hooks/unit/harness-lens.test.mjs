@@ -9,12 +9,12 @@ import http from "node:http";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { test } from "node:test";
-import { buildSession, parseJsonl } from "../../../plugins/agentic-engineering/skills/harness/scripts/transcript.mjs";
-import { attributeHook, loadSources, splitListing } from "../../../plugins/agentic-engineering/skills/harness/scripts/sources.mjs";
-import { renderReport } from "../../../plugins/agentic-engineering/skills/harness/scripts/report.mjs";
+import { buildSession, parseJsonl } from "../../../plugins/protoform/skills/harness/scripts/transcript.mjs";
+import { attributeHook, loadSources, splitListing } from "../../../plugins/protoform/skills/harness/scripts/sources.mjs";
+import { renderReport } from "../../../plugins/protoform/skills/harness/scripts/report.mjs";
 import { REPO, runNode, tempDir, write } from "./helpers.mjs";
 
-const CLI = path.join(REPO, "plugins", "agentic-engineering", "skills", "harness", "scripts", "context-lens.mjs");
+const CLI = path.join(REPO, "plugins", "protoform", "skills", "harness", "scripts", "context-lens.mjs");
 
 // A session recorded before the plugins became areas names a skill by its
 // old address, and the lens still has to read it. Nothing ships at one now,
@@ -28,25 +28,25 @@ const command = (script) => `node "\${CLAUDE_PLUGIN_ROOT}/hooks/${script}"`;
 function claudeDir(t) {
   const dir = tempDir(t, "context-lens-");
   const cache = (mkt, name, version, map) => write(dir, `plugins/cache/${mkt}/${name}/${version}/hooks/hooks.json`, hooksJson(map));
-  cache("agentic-engineering", "delivery", "0.18.2", {
+  cache("protospatial", "delivery", "0.18.2", {
     SessionStart: [{ matcher: "startup|resume|clear|compact", hooks: [{ type: "command", command: command("session-start.mjs"), statusMessage: "Reading the team conventions" }] }],
     SubagentStart: [{ hooks: [{ type: "command", command: command("session-start.mjs") }] }],
     PostToolUse: [{ matcher: "Edit|MultiEdit|Write", hooks: [{ type: "command", command: command("edit-check.mjs") }] }],
     Stop: [{ hooks: [{ type: "command", command: command("stop-gate.mjs") }] }],
   });
-  cache("agentic-engineering", "agent-works", "0.8.0", {
+  cache("protospatial", "agent-works", "0.8.0", {
     SessionStart: [{ matcher: "startup|resume|clear|compact", hooks: [{ type: "command", command: command("session-start.mjs"), statusMessage: "Reading the board" }] }],
     Stop: [{ hooks: [{ type: "command", command: command("card-sync.mjs") }] }],
   });
-  cache("agentic-engineering", "field-notes", "3.1.1", {
+  cache("protospatial", "field-notes", "3.1.1", {
     SessionStart: [{ hooks: [{ type: "command", command: `${command("notes-hook.mjs")} session-start`, statusMessage: "Loading the notes" }] }],
     UserPromptSubmit: [{ hooks: [{ type: "command", command: `${command("notes-hook.mjs")} prompt-submit` }] }],
   });
-  cache("agentic-engineering", "perceptual-loop", "0.4.0", { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: command("guard.mjs") }] }] });
+  cache("protospatial", "perceptual-loop", "0.4.0", { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: command("guard.mjs") }] }] });
   cache("elsewhere", "other-tool", "1.0.0", { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: command("guard.mjs") }] }] });
-  write(dir, "plugins/known_marketplaces.json", JSON.stringify({ "agentic-engineering": { installLocation: path.join(dir, "plugins", "marketplaces", "agentic-engineering") } }));
-  write(dir, "plugins/marketplaces/agentic-engineering/.claude-plugin/marketplace.json", JSON.stringify({
-    name: "agentic-engineering",
+  write(dir, "plugins/known_marketplaces.json", JSON.stringify({ "protospatial": { installLocation: path.join(dir, "plugins", "marketplaces", "protospatial") } }));
+  write(dir, "plugins/marketplaces/protospatial/.claude-plugin/marketplace.json", JSON.stringify({
+    name: "protospatial",
     plugins: [{ name: "delivery" }, { name: "agent-works" }, { name: "field-notes" }, { name: "harness" }],
   }));
   return dir;
@@ -138,7 +138,7 @@ function fixture() {
     combined("SessionStart", ["Team conventions v1. Branch: feat/x."]),
     assistant("r2", 21_000),
     prompt("<task-notification>done</task-notification>", "task-notification"),
-    { type: "attachment", timestamp: at(), attachment: { type: "hook_non_blocking_error", hookName: "Stop", hookEvent: "Stop", stderr: "Error: Cannot find module '/opt/x/.claude/plugins/cache/agentic-engineering/delivery/0.17.1/hooks/stop-gate.mjs'" } },
+    { type: "attachment", timestamp: at(), attachment: { type: "hook_non_blocking_error", hookName: "Stop", hookEvent: "Stop", stderr: "Error: Cannot find module '/opt/x/.claude/plugins/cache/protospatial/delivery/0.17.1/hooks/stop-gate.mjs'" } },
   ];
   return { cwd, entries: entries.map((e) => ({ cwd, sessionId: "abc", ...e })) };
 }
@@ -165,7 +165,7 @@ test("a command two plugins share is reported as either, never guessed", (t) => 
 
 test("an unindexed hook falls back to the plugin cache path in its text", (t) => {
   const sources = loadSources({ claudeDir: claudeDir(t) });
-  const hit = attributeHook(sources, { event: "Stop", command: "", text: "Cannot find module '/opt/x/.claude/plugins/cache/agentic-engineering/delivery/0.17.1/hooks/stop-gate.mjs'" });
+  const hit = attributeHook(sources, { event: "Stop", command: "", text: "Cannot find module '/opt/x/.claude/plugins/cache/protospatial/delivery/0.17.1/hooks/stop-gate.mjs'" });
   assert.equal(hit.plugin, "delivery");
   assert.equal(hit.version, "0.17.1");
   assert.equal(attributeHook(sources, { event: "Stop", command: "callback" }).plugin, "Claude Code");
@@ -363,32 +363,32 @@ test("the report names each plugin's injections by phase and flags what compacti
 // skills/<area>/hooks/, and one session hook that speaks for all of them. The
 // plugin's name is then the same for everything, so the lens names the area.
 const inArea = (area, script) => `node "\${CLAUDE_PLUGIN_ROOT}/skills/${area}/hooks/${script}"`;
-const fromSkill = `node "\${CLAUDE_PLUGIN_ROOT}/skills/start-here/scripts/note.mjs"`;
+const fromSkill = `node "\${CLAUDE_PLUGIN_ROOT}/skills/protoform/scripts/note.mjs"`;
 
 function areasDir(t) {
   const dir = claudeDir(t);
-  const root = "plugins/cache/agentic-engineering/agentic-engineering/1.0.0";
+  const root = "plugins/cache/protospatial/protoform/1.0.0";
   write(dir, `${root}/hooks/hooks.json`, hooksJson({
     SessionStart: [{ matcher: "startup|resume|clear|compact", hooks: [{ type: "command", command: command("session-start.mjs"), statusMessage: "Reading what applies here" }] }],
     Stop: [{ hooks: [{ type: "command", command: inArea("delivery", "stop-gate.mjs") }, { type: "command", command: inArea("docs-parity", "stop-check.mjs") }] }],
     PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: fromSkill }] }],
   }));
   for (const area of ["delivery", "docs"]) write(dir, `${root}/skills/${area}/routes/go/ROUTE.md`, "---\nname: go\n---\n");
-  write(dir, `${root}/skills/start-here/SKILL.md`, "---\nname: start-here\n---\n");
+  write(dir, `${root}/skills/protoform/SKILL.md`, "---\nname: protoform\n---\n");
   return dir;
 }
 
 test("a hook that runs from an area is attributed to the plugin and the area, and any other hook to the plugin alone", (t) => {
   const sources = loadSources({ claudeDir: areasDir(t) });
-  assert.deepEqual([...sources.areas.get("agentic-engineering")].sort(), ["delivery", "docs"]);
+  assert.deepEqual([...sources.areas.get("protoform")].sort(), ["delivery", "docs"]);
   const stop = attributeHook(sources, { event: "Stop", command: inArea("delivery", "stop-gate.mjs") });
-  assert.deepEqual([stop.plugin, stop.area], ["agentic-engineering", "delivery"]);
+  assert.deepEqual([stop.plugin, stop.area], ["protoform", "delivery"]);
   // The plugin's own session hook, by its status message, and a hook run from a skill that is not an area.
-  assert.deepEqual(attributeHook(sources, { event: "SessionStart", command: "Reading what applies here" }), { plugin: "agentic-engineering", candidates: ["agentic-engineering"] });
-  assert.deepEqual(attributeHook(sources, { event: "PreToolUse", command: fromSkill }), { plugin: "agentic-engineering", candidates: ["agentic-engineering"] });
+  assert.deepEqual(attributeHook(sources, { event: "SessionStart", command: "Reading what applies here" }), { plugin: "protoform", candidates: ["protoform"] });
+  assert.deepEqual(attributeHook(sources, { event: "PreToolUse", command: fromSkill }), { plugin: "protoform", candidates: ["protoform"] });
   // A failure names the area by the cache path in its message.
-  const failed = attributeHook(sources, { event: "Stop", command: "", text: "Cannot find module '/opt/x/.claude/plugins/cache/agentic-engineering/agentic-engineering/0.9.0/skills/docs/hooks/stop-check.mjs'" });
-  assert.deepEqual([failed.plugin, failed.area, failed.version], ["agentic-engineering", "docs", "0.9.0"]);
+  const failed = attributeHook(sources, { event: "Stop", command: "", text: "Cannot find module '/opt/x/.claude/plugins/cache/protospatial/protoform/0.9.0/skills/docs/hooks/stop-check.mjs'" });
+  assert.deepEqual([failed.plugin, failed.area, failed.version], ["protoform", "docs", "0.9.0"]);
   // A plugin with no areas reads as it always did.
   assert.equal("area" in attributeHook(sources, { event: "SessionStart", command: "Reading the board" }), false);
   assert.equal(sources.areas.has("agent-works"), false);
@@ -397,20 +397,20 @@ test("a hook that runs from an area is attributed to the plugin and the area, an
 test("a listing entry that names an area is that area's, and the skill a person types stays the plugin's", (t) => {
   const sources = loadSources({ claudeDir: areasDir(t) });
   const lines = [
-    "- agentic-engineering:start-here: Use when a person asks what is here.",
-    "- agentic-engineering:delivery: Use for the team's git conventions.",
+    "- protoform:protoform: Use when a person asks what is here.",
+    "- protoform:delivery: Use for the team's git conventions.",
     "  Routes are its arguments, not skills: ship (open the request).",
-    "- agentic-engineering:docs",
+    "- protoform:docs",
     `- ${old("agent-works", "board")}: Use for the board.`,
   ];
   const parts = splitListing(lines.join("\n"), sources);
   assert.deepEqual(parts.map((p) => [p.plugin, p.area ?? null, p.count, p.bare]),
-    [["agentic-engineering", null, 1, 0], ["agentic-engineering", "delivery", 1, 0], ["agentic-engineering", "docs", 1, 1], ["agent-works", null, 1, 0]]);
+    [["protoform", null, 1, 0], ["protoform", "delivery", 1, 0], ["protoform", "docs", 1, 1], ["agent-works", null, 1, 0]]);
   // Each entry as listed: what it cost runs to the end of its description, and one cut to a name says so.
-  assert.deepEqual(parts[1].entries, [{ name: "agentic-engineering:delivery", chars: lines[1].length + 1 + lines[2].length, bare: false }]);
-  assert.deepEqual(parts[2].entries, [{ name: "agentic-engineering:docs", chars: lines[3].length, bare: true }]);
+  assert.deepEqual(parts[1].entries, [{ name: "protoform:delivery", chars: lines[1].length + 1 + lines[2].length, bare: false }]);
+  assert.deepEqual(parts[2].entries, [{ name: "protoform:docs", chars: lines[3].length, bare: true }]);
   // Without the sources the groups are the plugins.
-  assert.deepEqual(splitListing(lines.join("\n")).map((p) => [p.plugin, p.count, "area" in p]), [["agentic-engineering", 3, false], ["agent-works", 1, false]]);
+  assert.deepEqual(splitListing(lines.join("\n")).map((p) => [p.plugin, p.count, "area" in p]), [["protoform", 3, false], ["agent-works", 1, false]]);
 });
 
 test("one session hook's output is split into each area's block of critical lines, and context is named by area", (t) => {
@@ -419,21 +419,21 @@ test("one session hook's output is split into each area's block of critical line
   const said = ["Nothing is done until it's checked.", "", ...teamwork, "", "Critical, from docs-parity:", "- Docs move with the code."].join("\n");
   const entries = [
     hookRun("SessionStart:startup", "Reading what applies here", additional("SessionStart", said), { toolUseID: "s" }),
-    { type: "attachment", timestamp: at(), attachment: { type: "skill_listing", content: "- agentic-engineering:start-here: Use when a person asks.\n- agentic-engineering:delivery: Use for git conventions." } },
+    { type: "attachment", timestamp: at(), attachment: { type: "skill_listing", content: "- protoform:protoform: Use when a person asks.\n- protoform:delivery: Use for git conventions." } },
     prompt("Ship it."),
     assistant("r1", 50_000),
     hookRun("Stop", inArea("delivery", "stop-gate.mjs"), JSON.stringify({ decision: "block", reason: "Tests did not run." }), { toolUseID: "stop" }),
   ].map((e) => ({ cwd: "/srv/demo", sessionId: "areas", ...e }));
   const session = buildSession(entries, { sources });
   const start = session.events.find((e) => e.kind === "hook" && e.event === "SessionStart");
-  assert.deepEqual([start.source.plugin, "area" in start.source], ["agentic-engineering", false]);
+  assert.deepEqual([start.source.plugin, "area" in start.source], ["protoform", false]);
   // A block's size is its heading and its lines: exact in characters, an estimate in tokens.
   const block = (owner, text) => ({ owner, chars: text.length, tokens: Math.ceil(text.length / 4) });
   assert.deepEqual(start.blocks, [block("delivery", teamwork.join("\n")), block("docs-parity", "Critical, from docs-parity:\n- Docs move with the code.")]);
   assert.ok(start.blocks.reduce((n, b) => n + b.tokens, 0) < start.tokens, "the line every area shares is the hook's own");
   const stop = session.events.find((e) => e.event === "Stop");
-  assert.deepEqual([stop.source.plugin, stop.source.area, stop.source.focus], ["agentic-engineering", "delivery", true]);
-  assert.deepEqual(session.events.filter((e) => e.kind === "skills").map((e) => [e.label, e.source.area ?? null, e.entries.length]), [["skills · agentic-engineering", null, 1], ["skills · delivery", "delivery", 1]]);
+  assert.deepEqual([stop.source.plugin, stop.source.area, stop.source.focus], ["protoform", "delivery", true]);
+  assert.deepEqual(session.events.filter((e) => e.kind === "skills").map((e) => [e.label, e.source.area ?? null, e.entries.length]), [["skills · protoform", null, 1], ["skills · delivery", "delivery", 1]]);
   assert.match(renderReport(session), /Stop\s+delivery\s+model/);
 });
 
@@ -450,9 +450,9 @@ test("the session records each call on the Skill tool and each read of a skill's
     prompt("Set this repo up."),
     toolUse("t1", "Skill", { skill: old("delivery", "bootstrap") }), toolResult("t1", { is_error: true, content: "This skill can only be started by the user." }),
     toolUse("t2", "Skill", { skill: old("delivery", "tdd") }), toolResult("t2"),
-    toolUse("t3", "Read", { file_path: "/srv/plugins/agentic-engineering/skills/delivery/routes/ship/ROUTE.md" }), toolResult("t3"),
+    toolUse("t3", "Read", { file_path: "/srv/plugins/protoform/skills/delivery/routes/ship/ROUTE.md" }), toolResult("t3"),
     toolUse("t4", "Read", { file_path: "/srv/demo/README.md" }), toolResult("t4"),
-    toolUse("t5", "Read", { file_path: "/srv/plugins/agentic-engineering/skills/agents/SKILL.md" }),
+    toolUse("t5", "Read", { file_path: "/srv/plugins/protoform/skills/agents/SKILL.md" }),
   ].map((e) => ({ cwd: "/srv/demo", sessionId: "calls", ...e }));
   const session = buildSession(entries);
   // A call the host refused is a call that did not go through, kept with what the host said in its place.
@@ -516,7 +516,7 @@ test("report --json prints the session with the fields its readers depend on", (
   assert.equal(result.status, 0, result.stderr);
   const report = JSON.parse(result.stdout);
   for (const key of ["id", "cwd", "focus", "events", "requests", "segments", "compactions", "turns", "skillCalls", "reads", "file", "badLines"]) assert.ok(key in report, `report.${key}`);
-  assert.equal(report.focus, "agentic-engineering");
+  assert.equal(report.focus, "protospatial");
   const hook = report.events.find((e) => e.kind === "hook" && e.event === "SessionStart");
   for (const key of ["id", "kind", "event", "hookName", "segment", "phase", "visibility", "text", "tokens", "label", "source"]) assert.ok(key in hook, `event.${key}`);
   assert.deepEqual(Object.keys(hook.source).filter((k) => ["plugin", "focus"].includes(k)).sort(), ["focus", "plugin"]);

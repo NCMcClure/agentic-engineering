@@ -20,7 +20,7 @@ Deliverables go to that folder's `out/`, scratch to `.agents/picture-this/drafts
 
 - **Five slides or fewer, and no plan:** the light path, below.
 - **A plan that is accepted:** `node "L/narrative-plan.mjs" check ".agents/narrative/<name>" --ready` exits 0. Go on.
-- **Anything larger with no plan, or a plan that is not accepted:** offer `/agentic-engineering:writing narrative` and stop there.
+- **Anything larger with no plan, or a plan that is not accepted:** offer `/protoform:writing narrative` and stop there.
 
 Never mark a plan accepted by hand: only `accept` writes it, after the person's own yes.
 
@@ -38,14 +38,14 @@ Read four lines back from the plan's contract: who it is for, what should change
 P deck new <name> --targets web,pptx --delivery live --minutes 20
 ```
 
-It writes a title and a stub slide per beat. Per `references/outline.md`, give every slide a title that states its point, what is seen and said (`notes.seen`, `notes.said`), a treatment, a tier, and its seconds. Plan each mechanism, process, or change as a `figure` (`/agentic-engineering:docs figure` builds it), its `seen` saying what moves, so the yes below covers it.
+It writes a title and a stub slide per beat. Per `references/outline.md`, give every slide a title that states its point, what is seen and said (`notes.seen`, `notes.said`), a treatment, a tier, and its seconds. Plan each mechanism, process, or change as a `figure` (`/protoform:docs figure` builds it), its `seen` saying what moves, so the yes below covers it.
 
 ```
 P deck check <name> --stage plan
 P deck show <name> --titles
 ```
 
-`show --titles` writes `titles.txt`, the ghost deck. Dispatch `agentic-engineering:fresh-reader` with only that file's path and no question about intent, and compare the message it states with the contract's: a different one is a fault in the titles or their order, fixed here.
+`show --titles` writes `titles.txt`, the ghost deck. Dispatch `protoform:fresh-reader` with only that file's path and no question about intent, and compare the message it states with the contract's: a different one is a fault in the titles or their order, fixed here.
 
 Show the plan as `P deck show <name>` prints it, with the reader's sentence above it, and **wait for a yes** on the words. Nothing is designed, installed, or rendered before it.
 
@@ -80,9 +80,9 @@ Write the blocks for every slide. For the web, `references/web.md`; for a .pptx,
 P deck pptx <name>
 ```
 
-- **Each planned figure** goes through `/agentic-engineering:docs figure`, briefed from its `seen`: that route's model, drafts, cold read, and stops with the person are neither skipped nor repeated here. Landed, it is placed by a `figure` block whose `beats` are the slide's reveals. A .pptx needs `P still <figure>` first, and a stepped figure's last beat copied in by hand (`references/pptx.md`).
-- **A film** comes from `/agentic-engineering:design video`, copied into the deck's media folder with a poster frame.
-- **Every line of slide copy and speaker notes** goes through the writing area's voice rules, `/agentic-engineering:writing`.
+- **Each planned figure** goes through `/protoform:docs figure`, briefed from its `seen`: that route's model, drafts, cold read, and stops with the person are neither skipped nor repeated here. Landed, it is placed by a `figure` block whose `beats` are the slide's reveals. A .pptx needs `P still <figure>` first, and a stepped figure's last beat copied in by hand (`references/pptx.md`).
+- **A film** comes from `/protoform:design video`, copied into the deck's media folder with a poster frame.
+- **Every line of slide copy and speaker notes** goes through the writing area's voice rules, `/protoform:writing`.
 
 *Done when: every slide has its blocks, and each target builds.*
 
@@ -101,12 +101,12 @@ Shoot a figure slide at every reveal (`--steps`): fully built, it hides a broken
 
 Then the blind reads, per `references/review.md`:
 
-- **Evidence**, with the titles off: `P deck shots <name> --no-titles`, `P deck sheet <name> --no-titles`, then `agentic-engineering:cold-reader` with only the sheet's path. Compare what it says each slide shows with that slide's title.
-- **Defects**, on the titled pictures (`web/NN.png`, `render/NN.png`): `agentic-engineering:vision-critic` with each as picture `A` at full size, six to a call, and the reference's fixed questions, never the plan or what changed.
+- **Evidence**, with the titles off: `P deck shots <name> --no-titles`, `P deck sheet <name> --no-titles`, then `protoform:cold-reader` with only the sheet's path. Compare what it says each slide shows with that slide's title.
+- **Defects**, on the titled pictures (`web/NN.png`, `render/NN.png`): `protoform:vision-critic` with each as picture `A` at full size, six to a call, and the reference's fixed questions, never the plan or what changed.
 
 With no subagents, say the read was not independent and show the person the sheet.
 
-Fix what was found and re-render only what changed (`--slide`). Two rounds at most: a third tunes the deck to one simulated reader. A repo pinned to a design system also runs `/agentic-engineering:design check`.
+Fix what was found and re-render only what changed (`--slide`). Two rounds at most: a third tunes the deck to one simulated reader. A repo pinned to a design system also runs `/protoform:design check`.
 
 Never write that a deck was looked at when the render did not run. `P deck render` writes which of three things happened into `checks.pptx.json`, and the report repeats it.
 
@@ -120,13 +120,13 @@ What is left is the person's: how dense, which of two plausible slides. Queue ea
 R review build
 ```
 
-Applying the answers is `/agentic-engineering:design judge`'s.
+Applying the answers is `/protoform:design judge`'s.
 
 *Done when: the page is built and the person has its path.*
 
 ## 8. Hand over
 
-Give the person each file's path; how to present (`references/web.md`); the PDF (`P deck pdf <name>`, `--notes` for the speaker's copy); and, on request, `/agentic-engineering:writing audit` of the copy. Then one report: what was checked, what was not run, what is theirs to decide.
+Give the person each file's path; how to present (`references/web.md`); the PDF (`P deck pdf <name>`, `--notes` for the speaker's copy); and, on request, `/protoform:writing audit` of the copy. Then one report: what was checked, what was not run, what is theirs to decide.
 
 *Done when: the person has the paths and a report that claims no more than a check showed.*
 
@@ -143,7 +143,7 @@ Four beats make five slides, the light cap; past that, `deck new` says what to m
 
 ## Changing a deck that exists
 
-Edit `deck.json`. Never edit the plan's accepted structure from here: what the piece says changes through `/agentic-engineering:writing narrative`. After a plan changes, read the slides against the changed beats, then:
+Edit `deck.json`. Never edit the plan's accepted structure from here: what the piece says changes through `/protoform:writing narrative`. After a plan changes, read the slides against the changed beats, then:
 
 ```
 P deck check <name> --rebind

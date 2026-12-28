@@ -34,7 +34,7 @@ skill is the human valve on that loop.
    - **Pause/resume learning** — pause: create the empty file
      `state/refine-disabled` in the data directory; resume: delete it.
      Confirm which state it's now in.
-   - **Full rebuild** — that is the `calibrate` route (`/agentic-engineering:writing calibrate`). The person
+   - **Full rebuild** — that is the `calibrate` route (`/protoform:writing calibrate`). The person
      asked for it, so read that route and follow it instead of reimplementing the interview here.
 
 3. **Write and log.** Any profile change gets a dated changelog entry

@@ -30,7 +30,7 @@ Otherwise save what `node "L/narrative-plan.mjs" skeleton` prints as `P/plan.jso
 
 ## Step 2: The contract
 
-Interview by the method of `/agentic-engineering:planning grill`: read first, then one question at a time, each with the answer you would pick. Stop when the contract holds its `audience`, `intent`, `change`, `afterlife`, one-sentence `message`, `context`, and `limits`.
+Interview by the method of `/protoform:planning grill`: read first, then one question at a time, each with the answer you would pick. Stop when the contract holds its `audience`, `intent`, `change`, `afterlife`, one-sentence `message`, `context`, and `limits`.
 
 Run `check` and clear every contract error, which `accept` refuses. Then read the contract back as plain lines, no JSON, since the person agrees to words, not to a file. **Wait for a yes.** Then:
 
@@ -75,9 +75,9 @@ A refusal writes nothing and says why.
 ## Step 6: Draft, or hand off
 
 - **Prose:** write `P/draft.md` with one beat marker above each section (`<!-- beat: the-ask -->`, or `<!-- frame: sign-off -->` for a section that serves no beat). Write each section from its beat's `telling`, under this area's voice rules.
-- **A deck:** `/agentic-engineering:docs present`.
-- **A film:** `/agentic-engineering:design video`.
-- **A beat that is a mechanism to show:** `/agentic-engineering:docs figure`, with the beat's `summary` as the claim.
+- **A deck:** `/protoform:docs present`.
+- **A film:** `/protoform:design video`.
+- **A beat that is a mechanism to show:** `/protoform:docs figure`, with the beat's `summary` as the claim.
 - **A script or a board:** `references/storyboards.md`. **Fiction:** `references/fiction.md`.
 
 Then check coverage both ways:
@@ -98,7 +98,7 @@ This step is for prose: a deck or a film is read cold by its own route. Follow `
 node "L/narrative-plan.mjs" clean "P/draft.md" --out "P/clean.md"
 ```
 
-Dispatch `agentic-engineering:fresh-reader` with the clean copy's path and the questions, never the plan, the contract, or the answers, because a reader told what to find finds it. Score what comes back against the contract. A missed message is a structure fault: back to the beats and the person. An unclear passage is a sentence fault: the plan stays. Two rounds at most, each a new dispatch: a third tunes the draft to one simulated reader.
+Dispatch `protoform:fresh-reader` with the clean copy's path and the questions, never the plan, the contract, or the answers, because a reader told what to find finds it. Score what comes back against the contract. A missed message is a structure fault: back to the beats and the person. An unclear passage is a sentence fault: the plan stays. Two rounds at most, each a new dispatch: a third tunes the draft to one simulated reader.
 
 On the light path, read `node "L/narrative-plan.mjs" clean "P/draft.md" --skim` yourself, with no subagent.
 

@@ -68,7 +68,7 @@ function text(output) {
  */
 export function observe({ tool = "", input = {}, output } = {}) {
   // The host names a mod's tools by the plugin that loads it.
-  const mcp = /^mcp__(?:plugin_)?agentic-engineering[\w-]*__(\w+)$/.exec(String(tool));
+  const mcp = /^mcp__(?:plugin_)?protoform[\w-]*__(\w+)$/.exec(String(tool));
   if (mcp) {
     const verb = TOOL_VERBS[mcp[1]];
     if (!verb || !input?.id) return null;

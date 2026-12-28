@@ -24,7 +24,7 @@ Every UI is built for a visitor who arrives blind: no onboarding, no docs, nobod
 - **target**: the thing a step uses, as a region of the shot or a box in 0..1 of the frame.
 - **look**: a peak of the saliency model's attention order, numbered from 1. Look 1 is the map's maximum.
 - **strong look**: a look at or above `strongShare` of look 1's strength.
-- **reader**: a blind reader of one step's screen, the `agentic-engineering:first-timer` agent or a person who has never seen the product, told only what the visitor wants and knows.
+- **reader**: a blind reader of one step's screen, the `protoform:first-timer` agent or a person who has never seen the product, told only what the visitor wants and knows.
 - **walk**: the readers' pass over every step, from neutral copies of the pictures.
 - **reach**: how many steps, from the first and without a break, more than `readerMiss` of readers found the target on.
 - **looks to value**: the sum over the steps of the target's look number.

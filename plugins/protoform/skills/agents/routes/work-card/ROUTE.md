@@ -43,14 +43,14 @@ reporting `blocked`.
 ## Step 4: Build test-first
 
 - Write the failing test, make it pass, commit at each green step with a subject that says what changed.
-  `/agentic-engineering:delivery tdd` is that cadence; a plan card built with
-  planning follows `/agentic-engineering:planning build-tdd`.
+  `/protoform:delivery tdd` is that cadence; a plan card built with
+  planning follows `/protoform:planning build-tdd`.
 - A task judged by eye or ear (a `look`, `motion` or `sound` label): load
-  `/agentic-engineering:design` before the first test.
+  `/protoform:design` before the first test.
 - A subagent you start takes the model your brief's Subagents section gives it: one tier below yours and never
   below Sonnet, unless the card is exempt. A judge takes none and inherits yours.
 - Anything only one session can use at a time (a port, a simulator, a database, a timing run) goes through
-  `/agentic-engineering:agents locks`, with `--as card-<id>`.
+  `/protoform:agents locks`, with `--as card-<id>`.
 - A file on your brief's not-yours list belongs to another child right now. Do not edit it; if the task needs it,
   stop and report `blocked`.
 - The card-sync hook watches your work. When it says the card owes a move, make it; when it asks whether the card
@@ -70,7 +70,7 @@ git push -u origin <the card's branch>
 ```
 
 A chained command, another flag, or another refspec is not covered and asks the person. Open the pull or merge
-request (`gh pr create`, `glab mr create`, or `/agentic-engineering:delivery ship`), then:
+request (`gh pr create`, `glab mr create`, or `/protoform:delivery ship`), then:
 
 ```
 node "W/scripts/aw.mjs" board move <id> review --mr <number>

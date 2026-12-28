@@ -25,7 +25,7 @@ front of its paragraph.
 
 Write three to five questions this audience would ask, and the answer you
 expect to each, and keep the answers to yourself. Dispatch the
-`agentic-engineering:fresh-reader` agent with the clean copy's path and the
+`protoform:fresh-reader` agent with the clean copy's path and the
 questions, nothing else: never the plan, the contract, the expected answers,
 or what the piece is for. A reader told what to find finds it. The
 plugin's `agents/fresh-reader.md` has the shape of its answer.

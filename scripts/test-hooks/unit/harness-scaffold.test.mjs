@@ -7,10 +7,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { parseFrontmatter, walk } from "../../lib.mjs";
-import { runScan } from "../../../plugins/agentic-engineering/skills/harness/core/scripts/plugin-scan.mjs";
+import { runScan } from "../../../plugins/protoform/skills/harness/core/scripts/plugin-scan.mjs";
 import { REPO, runNode, tempDir, tree, write } from "./helpers.mjs";
 
-const SCAFFOLD = path.join(REPO, "plugins", "agentic-engineering", "skills", "harness", "routes", "plugin-create", "scripts", "plugin-scaffold.mjs");
+const SCAFFOLD = path.join(REPO, "plugins", "protoform", "skills", "harness", "routes", "plugin-create", "scripts", "plugin-scaffold.mjs");
 const CATALOG = ".claude-plugin/marketplace.json";
 const NAME = "fresh-kit2go";
 

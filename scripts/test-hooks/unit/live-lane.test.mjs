@@ -26,7 +26,7 @@ const recorded = (name) => parseTranscript(fs.readFileSync(path.join(import.meta
 const TDD = { plugin: "agentic-teamwork", skill: "tdd" };
 const SHOT = { plugin: "perceptual-loop", skill: "shot-harness" };
 const ROUTER = { plugin: "perceptual-loop", skill: "perceptual-loop" };
-const CHECKOUT = "/work/agentic-engineering/plugins";
+const CHECKOUT = "/work/protoform/plugins";
 /** The skill session's result when the skill in use came back after the compaction. */
 const KEPT = { skill: "agentic-teamwork tdd", compacted: true, before: "skill", after: "reattached", kept: true };
 
@@ -59,17 +59,17 @@ test("the lane's rows are a plugin's as they were, where each hook's critical bl
 });
 
 test("the lane's rows are an area's where the lens names one, and one session hook's blocks go to the area each names", () => {
-  const inArea = (area) => ({ source: { plugin: "agentic-engineering", area, focus: true } });
+  const inArea = (area) => ({ source: { plugin: "protoform", area, focus: true } });
   const m = measureFixture({ main: lensReport([
-    lensEvent("hook", "agentic-engineering", 200, { event: "SessionStart", blocks: [{ owner: "agent-works", tokens: 80 }, { owner: "docs-parity", tokens: 40 }] }),
-    lensEvent("skills", "agentic-engineering", 90, { names: ["agentic-engineering:agents"], ...inArea("agent-works") }),
-    lensEvent("skills", "agentic-engineering", 30, { names: ["agentic-engineering:start-here"] }),
-    lensEvent("hook", "agentic-engineering", 0, { event: "Stop", phase: 1, visibility: "silent", ...inArea("agent-works") }),
+    lensEvent("hook", "protoform", 200, { event: "SessionStart", blocks: [{ owner: "agent-works", tokens: 80 }, { owner: "docs-parity", tokens: 40 }] }),
+    lensEvent("skills", "protoform", 90, { names: ["protoform:agents"], ...inArea("agent-works") }),
+    lensEvent("skills", "protoform", 30, { names: ["protoform:protoform"] }),
+    lensEvent("hook", "protoform", 0, { event: "Stop", phase: 1, visibility: "silent", ...inArea("agent-works") }),
   ]) });
   // What the hook says for every area at once stays the plugin's.
-  assert.deepEqual(m.sessionStart, { "agent-works": 80, "docs-parity": 40, "agentic-engineering": 80 });
-  assert.deepEqual(m.start, { "agent-works": 170, "docs-parity": 40, "agentic-engineering": 110 });
-  assert.deepEqual(m.skills, { "agent-works": { tokens: 90, skills: 1, bare: 0 }, "agentic-engineering": { tokens: 30, skills: 1, bare: 0 } });
+  assert.deepEqual(m.sessionStart, { "agent-works": 80, "docs-parity": 40, "protoform": 80 });
+  assert.deepEqual(m.start, { "agent-works": 170, "docs-parity": 40, "protoform": 110 });
+  assert.deepEqual(m.skills, { "agent-works": { tokens: 90, skills: 1, bare: 0 }, "protoform": { tokens: 30, skills: 1, bare: 0 } });
   assert.deepEqual(m.stop, { "agent-works": { model: 0, person: 0, silent: 1, error: 0 } });
 });
 
@@ -208,7 +208,7 @@ test("a skill session's arguments leave it four read-only tools and no MCP serve
   assert.ok(!SKILL_SESSION_ARGS.includes("--mcp-config"));
   // A mod registers its tools without an MCP config, so they are denied by
   // name, and the host names them by the plugin that loads the mod.
-  const mod = fs.readFileSync(path.join(REPO, "plugins", "agentic-engineering", "skills", "agents", "hooks", "kanban", "tools.mjs"), "utf8");
+  const mod = fs.readFileSync(path.join(REPO, "plugins", "protoform", "skills", "agents", "hooks", "kanban", "tools.mjs"), "utf8");
   const denied = after("--disallowedTools");
   assert.deepEqual(NO_MCP, ["--strict-mcp-config", "--disallowedTools", denied]);
   assert.ok(mod.includes(`${denied}__`), `${denied} is not the prefix the mod's tools carry`);
@@ -518,25 +518,25 @@ test("the prompt table covers every route the tree refers to five times or more,
   const skills = new Set(TRIGGERS.map((t) => t.skill));
   assert.equal(MOST_REFERENCED.length, 18);
   for (const skill of MOST_REFERENCED) assert.ok(skills.has(skill), `no prompt for ${skill}`);
-  const areas = [...new Set(TRIGGERS.filter((t) => t.skill !== "start-here").map((t) => t.plugin))].sort();
-  assert.deepEqual(areas, fs.readdirSync(path.join(PLUGINS, MERGED, "skills")).filter((name) => name !== "start-here").sort(), "every area has a row");
+  const areas = [...new Set(TRIGGERS.filter((t) => t.skill !== "protoform").map((t) => t.plugin))].sort();
+  assert.deepEqual(areas, fs.readdirSync(path.join(PLUGINS, MERGED, "skills")).filter((name) => name !== "protoform").sort(), "every area has a row");
   assert.equal(areas.length, 9);
   for (const area of areas) {
     assert.ok(TRIGGERS.some((t) => t.plugin === area && !MOST_REFERENCED.includes(t.skill)), `${area} has no prompt beyond the most-referenced`);
   }
   // The rows the bar is read on: every one but the entry skill's, which the first baseline does not hold.
   // Two of them are in no baseline from before the lens left plugin-workbench, and diagnose came after it.
-  assert.ok(skills.has("start-here"));
-  assert.equal(TRIGGERS.filter((t) => t.skill !== "start-here").length, 37);
+  assert.ok(skills.has("protoform"));
+  assert.equal(TRIGGERS.filter((t) => t.skill !== "protoform").length, 37);
 });
 
 test("the entry skill is reached by its own name in the one plugin, called or read", () => {
-  const entry = { plugin: "start-here", skill: "start-here" };
-  assert.equal(reached(invoke(old(MERGED, "start-here")), entry), "skill");
-  assert.equal(reached(read(`${CHECKOUT}/${MERGED}/skills/start-here/SKILL.md`), entry), "read");
+  const entry = { plugin: "protoform", skill: "protoform" };
+  assert.equal(reached(invoke(old(MERGED, "protoform")), entry), "skill");
+  assert.equal(reached(read(`${CHECKOUT}/${MERGED}/skills/protoform/SKILL.md`), entry), "read");
   // Reaching the entry skill is not reaching a skill it would hand off to.
-  assert.equal(reached(invoke(old(MERGED, "start-here")), { plugin: "agentic-teamwork", skill: "ship" }), null);
-  assert.equal(labelOf(entry), "start-here");
+  assert.equal(reached(invoke(old(MERGED, "protoform")), { plugin: "agentic-teamwork", skill: "ship" }), null);
+  assert.equal(labelOf(entry), "protoform");
 });
 
 test("the compaction scenario works inside a real route, named outright with the area it is called through, with a prompt on each side of the compaction", () => {
@@ -624,12 +624,12 @@ test("the trigger check fails a confirmed miss, and passes a miss that a rerun r
 // The typed rows: a task a person gives the entry skill outright, so the host
 // loads its page and what is measured is the route the page sends it to.
 const area = (name) => `${CHECKOUT}/${MERGED}/skills/${name}`;
-const TYPED_IN = [{ type: "user", message: { role: "user", content: `<command-name>/${old(MERGED, "start-here")}</command-name>` } }];
-const NO_ROUTE = { plugin: "start-here", skill: null, typed: true };
+const TYPED_IN = [{ type: "user", message: { role: "user", content: `<command-name>/${old(MERGED, "protoform")}</command-name>` } }];
+const NO_ROUTE = { plugin: "protoform", skill: null, typed: true };
 const CHAIN = { plugin: "delivery", skill: "tdd", typed: true, chain: true };
 
 test("every typed row sends the entry skill a task that names no address, for a real route of an area or for none", () => {
-  const command = `/${old(MERGED, "start-here")} `;
+  const command = `/${old(MERGED, "protoform")} `;
   const descriptions = described().map((file) => [path.relative(PLUGINS, file), runs(frontmatter(file).description)]);
   for (const t of TYPED) {
     const label = labelOf(t);
@@ -657,7 +657,7 @@ test("the row for no route holds when the session opened no route and called no 
   const outcome = (entries, stop = "ended") => measureCell(NO_ROUTE, [...TYPED_IN, ...entries], stop).outcome;
   assert.equal(outcome([]), "no-route");
   // The entry skill, an area's table read as a file, and the repo's own files are looking, not routing.
-  assert.equal(outcome([...invoke(old(MERGED, "start-here")), ...read(`${area("docs")}/SKILL.md`), ...read("/work/src/app.py")]), "no-route");
+  assert.equal(outcome([...invoke(old(MERGED, "protoform")), ...read(`${area("docs")}/SKILL.md`), ...read("/work/src/app.py")]), "no-route");
   assert.equal(outcome(invoke(old(MERGED, "docs"))), "miss");
   assert.equal(outcome(invoke("docs")), "miss");
   assert.equal(outcome(read(`${area("docs")}/routes/sync/ROUTE.md`)), "miss");
