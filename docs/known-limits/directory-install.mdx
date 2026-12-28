@@ -15,9 +15,9 @@ Each line is what the host documents or what the code assumes. Once the plugin i
 | Where | What the code does there |
 |---|---|
 | `KNOWN_ORIGINS` in `plugins/protoform/lib/data-home.mjs` | The one place the code writes the name `synced`. |
-| The data copy | Data is copied only between directories named exactly `protoform-<known origin>`, and only into a copy whose own origin is known. |
-| The catalog's behind notice | Prints only for the catalog's copy or one whose origin cannot be read. |
-| The repo template `plugin-check.mjs` | Counts any enabled `agentic-engineering@<origin>` as installed. |
+| The data copy | Data is copied only from a directory named exactly for this plugin, or an earlier name of it, and a known origin, and only into a copy whose own origin is known. |
+| The catalog's behind notice | Prints only for a copy from the catalog, under whichever name the catalog was added, or one whose origin cannot be read. |
+| The repo template `plugin-check.mjs` | Counts any enabled `protoform@<origin>` as installed, and one under the plugin's earlier name. |
 
 ## What to measure once it is listed
 
