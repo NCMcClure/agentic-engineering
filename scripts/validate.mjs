@@ -159,6 +159,21 @@ async function validate() {
   else ok(`the catalog has exactly one entry, ${ONE_PLUGIN}`);
   if (catalog.name !== CATALOG_NAME) fail(`the catalog is named ${catalog.name}: installs key on ${ONE_PLUGIN}@${CATALOG_NAME}, so its name is ${CATALOG_NAME}`, CATALOG);
 
+  // A copy installed under an earlier name of the plugin fails to load unless
+  // the catalog's `renames` leads that name, directly or through others, to the
+  // plugin. An entry is never removed: there is no knowing who has not updated.
+  {
+    const before = failures();
+    const renames = catalog.renames ?? {};
+    for (const old of OLD_PLUGIN_NAMES) {
+      let now = old;
+      const seen = new Set();
+      while (now !== ONE_PLUGIN && typeof renames[now] === "string" && !seen.has(now)) { seen.add(now); now = renames[now]; }
+      if (now !== ONE_PLUGIN) fail(`the catalog's renames does not take ${old} to ${ONE_PLUGIN}: a copy installed under that name would fail to load`, CATALOG);
+    }
+    if (failures() === before) ok(`the catalog's renames takes each of the plugin's earlier names (${OLD_PLUGIN_NAMES.join(", ")}) to ${ONE_PLUGIN}`);
+  }
+
   const pluginDirs = listDirs(at("plugins"));
 
   // ---- per plugin ------------------------------------------------------

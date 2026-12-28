@@ -17,5 +17,9 @@
       },
       "category": "engineering"
     }
-  ]
+  ],
+  "renames": {
+    "agentcraft": "protoform",
+    "agentic-engineering": "protoform"
+  }
 }

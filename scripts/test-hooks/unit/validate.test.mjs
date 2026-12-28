@@ -116,6 +116,23 @@ test("a second catalog entry fails, an external one included", (t) => {
   assert.match(local.stdout, finding);
 });
 
+// A copy installed under an earlier name fails to load unless the catalog says
+// what it is now.
+test("a catalog whose renames do not lead each old plugin name to the plugin fails", (t) => {
+  const former = [["agent", "craft"].join(""), ["agentic", "engineering"].join("-")];
+  for (const name of former) {
+    const renames = Object.fromEntries(former.filter((n) => n !== name).map((n) => [n, ONE]));
+    for (const broken of [renames, { ...renames, [name]: "somewhere-else" }]) {
+      const result = validate(tree(t, { json: { [CATALOG]: (m) => ({ ...m, renames: broken }) } }));
+      assert.equal(result.status, 1, result.stdout);
+      assert.match(result.stdout, new RegExp(`^FAIL: the catalog's renames does not take ${name} to ${ONE}`, "m"));
+    }
+  }
+  // Through an intermediate name is a way there too.
+  const chained = validate(tree(t, { json: { [CATALOG]: (m) => ({ ...m, renames: { [former[0]]: former[1], [former[1]]: ONE } }) } }));
+  assert.equal(chained.status, 0, chained.stdout);
+});
+
 test("a catalog not named protospatial fails", (t) => {
   const result = validate(tree(t, { json: { [CATALOG]: (m) => ({ ...m, name: "some-other-name" }) } }));
   assert.equal(result.status, 1);

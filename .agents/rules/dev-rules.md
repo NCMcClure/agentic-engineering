@@ -37,7 +37,11 @@ and PR. When a rule changes, change the check in the same commit.
   cache in the tree. LF line endings.
 - The catalog is named `protospatial` and has exactly one entry, `protoform`,
   with `source` `./plugins/protoform`, and never a `version` key; installs key on
-  both names. An area's name, or the name its plugin had before it moved in
+  both names. Its `renames` takes each earlier name of the plugin
+  (`OLD_PLUGIN_NAMES` in `scripts/lib.mjs`: `agentcraft`, 1.x, and
+  `agentic-engineering`, 2.x) to `protoform`: without the entry an installed copy
+  fails to load, so an entry is never removed, and the gate fails a name that has
+  none. An area's name, or the name its plugin had before it moved in
   (`OLD_NAMES`), is not a plugin: nothing tells a reader to install one. An area
   retired in a regroup is in `OLD_NAMES` too, mapped to the area it went into,
   and a route renamed on the way is in `OLD_ROUTES`: an address that still
