@@ -1,4 +1,4 @@
-# protoform dev rules
+# Protoform dev rules
 
 The contract for maintaining this plugin's repository, for humans and agents alike.
 `scripts/validate.mjs` enforces the checkable rules; CI runs it on every push
@@ -139,8 +139,12 @@ and PR. When a rule changes, change the check in the same commit.
 - The mode decides who speaks. `full`: the repo has `.agents/manifest.json`,
   or the person answered `team`. `portable`: an area's marker is committed, or
   the person answered `on`. Otherwise nothing prints and the question is asked
-  once per clone; the answer is `git config --local
-  agentic-engineering.plugins`, and a committed marker outranks an `off`.
+  once per clone; the answer is `git config --local protoform.plugins`, and a
+  committed marker outranks an `off`.
+- What the plugin keeps in a person's git config is spelled with its name:
+  `protoform.plugins`, `protoform.design`, and `branch.<branch>.protoform-push`.
+  It writes those and still reads the 2.x spellings (`agentic-engineering` for
+  `protoform`), which are in clones nobody can reach.
 - A hook judges the work tree of the payload's `cwd`, falling back to
   `CLAUDE_PROJECT_DIR`: a worktree session's project dir is the main checkout.
 
@@ -172,7 +176,7 @@ and PR. When a rule changes, change the check in the same commit.
    the pitch changed. A new area also takes a row in the areas tables of the
    root README and the plugin's README (the same one-line use in both, linked
    to its Guide page on the site); a Guide page, `docs/guide/<section>/<area>.mdx`
-   in the section named for its `protoform` group and listed in that
+   in the section named for its group in `protoform.json` and listed in that
    section's `meta.json`; and an Admin page under `docs/admin/` for each
    command line, config, or guard it adds, linked both ways with the Guide page.
 
@@ -254,7 +258,7 @@ and PR. When a rule changes, change the check in the same commit.
   `guide/` is for anyone who uses the plugin: plain words, the one command
   (`/protoform`, an install line), pictures, and
   contractions; no script, config key, variable, CI step, or source path.
-  Its sections are Getting started and the four `protoform` group headers.
+  Its sections are Getting started and the four group headers in `protoform.json`.
   `admin/` is for people who run the command lines and set a repo or CI up:
   commands, config keys, variables, and paths in the repo and the home
   directory, with contractions used lightly. `reference/` is generated.

@@ -1,4 +1,4 @@
-# Contributing to protoform
+# Contributing to Protoform
 
 Read `AGENTS.md` for the map and `.agents/rules/dev-rules.md` for the
 maintenance contract: the stack, the layout invariants, versioning, and what
