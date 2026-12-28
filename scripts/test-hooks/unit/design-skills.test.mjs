@@ -48,7 +48,7 @@ for (const name of SYSTEM) {
 test("design routes: adopt asks before it installs, records a no, and reports findings as a list to fix", () => {
   const text = AREA.route("adopt").text;
   assert.match(text, /\*\*ask first\*\*: it writes files into the repo and may need their login/);
-  assert.match(text, /git config --local agentic-engineering\.design off/);
+  assert.match(text, /git config --local protoform\.design off/);
   assert.match(text, /not a failure of adoption/);
   assert.match(text, /\/protoform:design check/);
 });

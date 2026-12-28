@@ -51,7 +51,7 @@ const MIGRATED = /agents moved this repo to its current layout/;
 
 test("agent-works migrate: a repo without the config is not touched", (t) => {
   const r = repo(t, { ".agents/board/board.json": "{}\n", ".agents/board/0001-one.md": CARD });
-  r.git("config", "--local", "agentic-engineering.plugins", "on Test 2026-01-01T00:00Z");
+  r.git("config", "--local", "protoform.plugins", "on Test 2026-01-01T00:00Z");
   const out = hook(r);
   assert.doesNotMatch(out.text, MIGRATED);
   assert.equal(out.person, "");

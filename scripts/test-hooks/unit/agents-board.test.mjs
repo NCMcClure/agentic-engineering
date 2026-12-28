@@ -308,7 +308,7 @@ test("lint names what is wrong, card by card", () => {
     ], { sprints: [sprint("s1", "active", { end: "2026-10-18" })] }),
     errors: [{ file: "0020-broken.md", message: "0020-broken.md: no --- fenced frontmatter" }, { file: "board.json", message: "not valid JSON", said: true }],
   };
-  const found = lint(b, NOW, { grants: [{ branch: "feat/x", text: "ok" }, { branch: "feat/gone", text: "left" }] });
+  const found = lint(b, NOW, { grants: [{ branch: "feat/x", keys: ["a"] }, { branch: "feat/gone", keys: ["branch.feat/gone.new", "branch.feat/gone.old"] }] });
   const said = found.map((f) => `${f.code} ${f.level} ${f.file}: ${f.message}`);
   for (const line of [
     "KANBAN_CARD_INVALID warning 0020-broken.md: not a card: no frontmatter block (--- … ---) or no id",
@@ -329,7 +329,7 @@ test("lint names what is wrong, card by card", () => {
     "KANBAN_STALE_START warning 0012-card-0012.md: in in-progress and untouched for 30 days: finish it, hand it back or move it out",
     "GATE_OWED_OLD warning 0013-card-0013.md: owed for #9 for 30 days; needs main",
     "KANBAN_REVIEW_UNLINKED info 0015-card-0015.md: in review with no pull or merge request on the card: {cli} move 0015 review --mr <number>",
-    "KANBAN_GRANT_ORPHAN warning : a push grant with no card in flight on branch feat/gone: git config --unset branch.feat/gone.agentic-engineering-push, unless the person granted it by hand",
+    "KANBAN_GRANT_ORPHAN warning : a push grant with no card in flight on branch feat/gone: git config --unset-all branch.feat/gone.new, then git config --unset-all branch.feat/gone.old, unless the person granted it by hand",
   ]) assert.ok(said.includes(line), `${line}\n  in\n${said.join("\n")}`);
   assert.ok(!said.some((l) => /0014|0016|01_issue_X|feat\/x\b/.test(l)), "a settled gate, a linked review, a plan issue and a grant in use are fine");
   assert.equal(found.length, 20);

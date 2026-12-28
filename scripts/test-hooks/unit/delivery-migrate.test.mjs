@@ -105,7 +105,7 @@ test("a first-layout repo is moved: the manifest written, the old files parked, 
 
   const manifest = json(dir, ".agents/manifest.json");
   assert.deepEqual(Object.keys(manifest), ["standard", "standard_version", "project", "default_branch", "lanes", "owned", "teamwork"]);
-  assert.equal(manifest.standard, "agentic-engineering");
+  assert.equal(manifest.standard, "protoform");
   assert.equal(manifest.standard_version, 1);
   assert.equal(manifest.project, path.basename(dir));
   assert.equal(manifest.default_branch, "main");
@@ -163,7 +163,7 @@ test("a first-layout test command in its own folder becomes a lane that goes the
   const { context } = start(none.dir);
   assert.deepEqual(json(none.dir, ".agents/manifest.json").lanes, {});
   assert.equal(json(none.dir, ".agents/manifest.json").default_branch, "trunk");
-  assert.match(context, /names no lanes yet: ask the person whether to upgrade it: on their yes that is \/protoform:delivery init-project with --upgrade/);
+  assert.match(context, /names no lanes yet\. Ask the person whether to upgrade the repo: on their yes that is \/protoform:delivery init-project with --upgrade/);
 });
 
 test("it runs for the kinds of repo the first layout was used in", (t) => {

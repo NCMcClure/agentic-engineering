@@ -70,9 +70,9 @@ test("no lane named, an unknown lane, and no marker are usage errors", (t) => {
 // ---------------------------------------------------------------------------
 // plugin-check.mjs
 
-const PLUGIN = "agentic-engineering@agentic-engineering";
-// The id the conventions shipped under before they became an area of agentic-engineering.
-const EARLIER = "agentic-teamwork@agentic-engineering";
+const PLUGIN = "protoform@protospatial";
+// What a person who has not updated runs the conventions under: 2.x, and the plugin they were before they became an area of it.
+const EARLIER = ["agentic-engineering@agentic-engineering", "agentic-engineering@synced", "agentic-teamwork@agentic-engineering"];
 const OFFER = "Tell the person once";
 
 /** A repo carrying the script, and a config dir with these settings and install records. */
@@ -105,27 +105,30 @@ test("silent when the plugin is installed and enabled", (t) => {
   assert.equal(check(fixture(t, { enabled: { [PLUGIN]: true }, installed: [PLUGIN] })), null);
 });
 
-test("silent where only the plugin's earlier id is enabled: that machine has the conventions too", (t) => {
-  assert.equal(check(fixture(t, { enabled: { [EARLIER]: true }, installed: [EARLIER] })), null);
-  // Installed under the earlier id and turned off is not the plugin running, and the one offered is agentic-engineering.
-  const line = check(fixture(t, { enabled: { [EARLIER]: false }, installed: [EARLIER] }));
-  assert.ok(line.includes(OFFER));
-  assert.ok(line.includes(`/plugin install ${PLUGIN} `), "the offer names agentic-engineering, never the earlier id");
-  assert.equal(line.includes(EARLIER), false);
+test("silent where only an earlier version of the plugin is enabled: that machine has the conventions too", (t) => {
+  for (const id of EARLIER) {
+    assert.equal(check(fixture(t, { enabled: { [id]: true }, installed: [id] })), null, id);
+    // Installed under an earlier id and turned off is not the plugin running, and the one offered is the plugin of today.
+    const line = check(fixture(t, { enabled: { [id]: false }, installed: [id] }));
+    assert.ok(line.includes(OFFER));
+    assert.ok(line.includes(`/plugin install ${PLUGIN} `), "the offer never names an earlier id");
+    assert.equal(line.includes(id), false);
+  }
 });
 
-test("silent where the plugin is enabled from any origin: the plugin directory's copy is the plugin too", (t) => {
-  const synced = "agentic-engineering@synced";
-  assert.equal(check(fixture(t, { enabled: { [synced]: true }, installed: [synced] })), null);
-  assert.equal(check(fixture(t, { enabled: { [synced]: true } })), null, "enabled is enough, with or without an install record");
-  // Installed from there and turned off: enabling that id is the fix, and the install lines are not offered.
-  const off = check(fixture(t, { enabled: { [synced]: false }, installed: [synced] }));
-  assert.match(off, /It is installed and turned off/);
-  assert.ok(off.includes(`set "${synced}" to true`), off);
-  assert.doesNotMatch(off, /marketplace add/);
+test("silent where the plugin is enabled from any origin: an install from before the rename keeps the catalog's old name, and the plugin directory's copy is the plugin too", (t) => {
+  for (const id of ["protoform@agentic-engineering", "protoform@synced"]) {
+    assert.equal(check(fixture(t, { enabled: { [id]: true }, installed: [id] })), null, id);
+    assert.equal(check(fixture(t, { enabled: { [id]: true } })), null, "enabled is enough, with or without an install record");
+    // Installed from there and turned off: enabling that id is the fix, and the install lines are not offered.
+    const off = check(fixture(t, { enabled: { [id]: false }, installed: [id] }));
+    assert.match(off, /It is installed and turned off/);
+    assert.ok(off.includes(`set "${id}" to true`), off);
+    assert.doesNotMatch(off, /marketplace add/);
+  }
   // A plugin whose name only starts the same is another plugin.
-  const other = check(fixture(t, { enabled: { "agentic-engineering-fork@someone": true }, installed: ["agentic-engineering-fork@someone"] }));
-  assert.match(other, /It is not installed: they type \/plugin marketplace add \S+ and then \/plugin install agentic-engineering@agentic-engineering themselves/);
+  const other = check(fixture(t, { enabled: { "protoform-fork@someone": true }, installed: ["protoform-fork@someone"] }));
+  assert.match(other, /It is not installed: they type \/plugin marketplace add protospatial\/protoform and then \/plugin install protoform@protospatial themselves/);
 });
 
 test("not installed: one line that reaches the model, with the two commands and the way to say no", (t) => {
@@ -133,8 +136,8 @@ test("not installed: one line that reaches the model, with the two commands and 
   assert.ok(line, "an offer");
   assert.equal(line.includes("\n"), false, "one line");
   assert.ok(line.includes(OFFER));
-  assert.match(line, /It is not installed: they type \/plugin marketplace add \S+ and then \/plugin install agentic-engineering@agentic-engineering themselves/);
-  assert.match(line, /git config --local agentic-engineering\.plugins "off Test \d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z"/);
+  assert.match(line, /It is not installed: they type \/plugin marketplace add protospatial\/protoform and then \/plugin install protoform@protospatial themselves/);
+  assert.match(line, /git config --local protoform\.plugins "off Test \d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z"/);
 });
 
 test("installed but not enabled: enabling is the fix", (t) => {
@@ -155,7 +158,7 @@ test("the repo's own settings count, the local file last", (t) => {
 });
 
 test("another plugin being off or absent is none of its business", (t) => {
-  assert.equal(check(fixture(t, { enabled: { [PLUGIN]: true, "code-diet@agentic-engineering": false }, installed: [PLUGIN] })), null);
+  assert.equal(check(fixture(t, { enabled: { [PLUGIN]: true, "code-diet@protospatial": false }, installed: [PLUGIN] })), null);
 });
 
 test("a person with no Claude settings at all gets the offer", (t) => {
@@ -166,9 +169,11 @@ test("a person with no Claude settings at all gets the offer", (t) => {
 test("silent once the person said no in this clone, and only then", (t) => {
   const f = fixture(t);
   f.git("config", "--local", "agentic-engineering.plugins", "off Test 2026-11-09T20:00Z");
+  assert.equal(check(f), null, "said before the plugin was renamed");
+  f.git("config", "--local", "protoform.plugins", "on Test 2026-12-28T20:00Z");
+  assert.ok(check(f), "a yes since then outranks it, and one that did not take still offers");
+  f.git("config", "--local", "protoform.plugins", "off Test 2026-12-28T20:00Z");
   assert.equal(check(f), null);
-  f.git("config", "--local", "agentic-engineering.plugins", "on Test 2026-11-09T20:00Z");
-  assert.ok(check(f), "a yes that did not take still offers");
 });
 
 test("silent in a cloud session, which loads no marketplace plugins", (t) => {

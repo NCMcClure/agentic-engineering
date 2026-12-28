@@ -10,7 +10,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { test } from "node:test";
 import { buildSession, parseJsonl } from "../../../plugins/protoform/skills/harness/scripts/transcript.mjs";
-import { attributeHook, loadSources, splitListing } from "../../../plugins/protoform/skills/harness/scripts/sources.mjs";
+import { attributeHook, hookCandidates, loadSources, splitListing } from "../../../plugins/protoform/skills/harness/scripts/sources.mjs";
 import { renderReport } from "../../../plugins/protoform/skills/harness/scripts/report.mjs";
 import { REPO, runNode, tempDir, write } from "./helpers.mjs";
 
@@ -392,6 +392,39 @@ test("a hook that runs from an area is attributed to the plugin and the area, an
   // A plugin with no areas reads as it always did.
   assert.equal("area" in attributeHook(sources, { event: "SessionStart", command: "Reading the board" }), false);
   assert.equal(sources.areas.has("agent-works"), false);
+});
+
+// The catalog was renamed with 3.0.0, and an install from before keeps its old
+// name for good, with what 2.x left still in the cache beside it.
+test("the default focus covers a copy under either of the catalog's names, and what 2.x left does not blur who spoke", (t) => {
+  const OLD = "agentic-engineering";
+  const hooks = hooksJson({
+    SessionStart: [{ matcher: "startup|resume|clear|compact", hooks: [{ type: "command", command: command("session-start.mjs"), statusMessage: "Reading what applies here" }] }],
+    Stop: [{ hooks: [{ type: "command", command: inArea("delivery", "stop-gate.mjs") }] }],
+  });
+  for (const market of ["protospatial", OLD]) {
+    const dir = tempDir(t, "context-lens-");
+    const cached = (name, version) => {
+      write(dir, `plugins/cache/${market}/${name}/${version}/hooks/hooks.json`, hooks);
+      write(dir, `plugins/cache/${market}/${name}/${version}/skills/delivery/routes/go/ROUTE.md`, "---\nname: go\n---\n");
+    };
+    cached("protoform", "3.0.0");
+    cached(OLD, "2.6.0");
+    const sources = loadSources({ claudeDir: dir });
+    assert.ok(sources.focusNames.has("protoform"), market);
+    assert.deepEqual(attributeHook(sources, { event: "Stop", command: inArea("delivery", "stop-gate.mjs") }), { plugin: "protoform", candidates: ["protoform"], area: "delivery" }, market);
+    assert.deepEqual(attributeHook(sources, { event: "SessionStart", command: "Reading what applies here" }), { plugin: "protoform", candidates: ["protoform"] }, market);
+    assert.deepEqual(hookCandidates(sources, "Stop"), ["protoform"]);
+    // A session from before the update still reads as itself: its listing names 2.x's skills, in focus and by area.
+    assert.deepEqual(splitListing(`- ${old(OLD, "delivery")}: Use for git.`, sources).map((g) => [g.plugin, g.area]), [[OLD, "delivery"]]);
+    assert.ok(sources.focusNames.has(OLD));
+    // Another marketplace asked for by name is that one alone.
+    assert.deepEqual([...loadSources({ claudeDir: dir, focus: "elsewhere" }).focusNames], []);
+  }
+  // With 2.x alone on the machine, its hooks are its own.
+  const before = tempDir(t, "context-lens-");
+  write(before, `plugins/cache/${OLD}/${OLD}/2.6.0/hooks/hooks.json`, hooks);
+  assert.equal(attributeHook(loadSources({ claudeDir: before }), { event: "SessionStart", command: "Reading what applies here" }).plugin, OLD);
 });
 
 test("a listing entry that names an area is that area's, and the skill a person types stays the plugin's", (t) => {

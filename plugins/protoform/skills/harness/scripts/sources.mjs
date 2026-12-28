@@ -8,8 +8,14 @@
 // cache copy). Old versions stay indexed, so an old transcript still resolves.
 //
 // Focus is the plugins the focus marketplace's catalog lists
-// (protoform by default), which is how a plugin released from its
-// own repo still counts as one of ours.
+// (protospatial by default), which is how a plugin released from its
+// own repo still counts as one of ours. That catalog goes by two names, since
+// an install from before it was renamed keeps the old one, and focus on either
+// is focus on both.
+//
+// The plugin was renamed too, and an update leaves the old name's folder in
+// the cache with the same commands in it. A command both hold is the plugin's
+// of today: the one that ran it, or the one that took its name.
 //
 // A plugin may hold areas: skills with a `routes/` directory, each standing
 // for a body of work. Then the plugin's name says little about where context
@@ -22,6 +28,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { MARKETPLACE, OLD_PLUGINS, PLUGIN } from "../../../hooks/critical-context.mjs";
+import { CATALOG_NAMES } from "../../../lib/data-home.mjs";
 
 export const defaultClaudeDir = (env = process.env) => env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
 
@@ -37,7 +45,8 @@ export const areaOfCommand = (command = "") => /\$\{CLAUDE_PLUGIN_ROOT\}["']?\/s
 /** The key a reader groups context by: the area where one is known, else the plugin. */
 export const ownerOf = (source) => source?.area ?? source?.plugin ?? null;
 
-export function loadSources({ claudeDir = defaultClaudeDir(), focus = "protospatial" } = {}) {
+export function loadSources({ claudeDir = defaultClaudeDir(), focus = MARKETPLACE } = {}) {
+  const markets = CATALOG_NAMES.includes(focus) ? CATALOG_NAMES : [focus];
   const sources = { ...emptySources(), focus };
   const index = (name, marketplace, version, hooksFile) => {
     const plugin = sources.plugins.get(name) ?? { name, marketplaces: new Set(), versions: new Set() };
@@ -89,13 +98,16 @@ export function loadSources({ claudeDir = defaultClaudeDir(), focus = "protospat
     if (!location) continue;
     for (const listed of readJson(path.join(location, ".claude-plugin", "marketplace.json"))?.plugins ?? []) {
       if (!listed?.name) continue;
-      if (marketplace === focus) sources.focusNames.add(listed.name);
+      if (markets.includes(marketplace)) sources.focusNames.add(listed.name);
       if (typeof listed.source === "string") index(listed.name, marketplace, "checkout", path.join(location, listed.source, "hooks", "hooks.json"));
     }
   }
-  for (const [name, plugin] of sources.plugins) if (plugin.marketplaces.has(focus)) sources.focusNames.add(name);
+  for (const [name, plugin] of sources.plugins) if (markets.some((m) => plugin.marketplaces.has(m))) sources.focusNames.add(name);
   return sources;
 }
+
+/** Plugin names, sorted, without the names this plugin had before where its name of today is among them. */
+const byToday = (names) => [...names].filter((name) => !(OLD_PLUGINS.includes(name) && names.has(PLUGIN))).sort();
 
 const CACHE_PATH = /plugins\/cache\/([^/\s'"]+)\/([^/\s'"]+)\/([^/\s'"]+)\/(?:skills\/([^/\s'"]+)\/)?/;
 
@@ -111,7 +123,7 @@ export function attributeHook(sources, { event, command = "", text = "" }) {
   const id = `${event}\0${command}`;
   const hit = sources.hookIndex.get(id);
   if (hit?.size) {
-    const candidates = [...hit].sort();
+    const candidates = byToday(hit);
     const area = candidates.length === 1 ? sources.hookAreas?.get(id)?.get(candidates[0]) : null;
     return { plugin: candidates.join(" or "), candidates, ...(area ? { area } : {}) };
   }
@@ -129,7 +141,7 @@ export function hookCandidates(sources, event, tool = "") {
     if (!matches) { try { matches = new RegExp(`^(?:${hook.matcher})$`).test(tool); } catch { matches = hook.matcher === tool; } }
     if (matches) out.add(hook.plugin);
   }
-  return [...out].sort();
+  return byToday(out);
 }
 
 /** True when any of the plugins named is in focus. */

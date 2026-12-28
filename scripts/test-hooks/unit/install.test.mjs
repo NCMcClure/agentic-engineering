@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { AREA_PLUGIN, OLD_NAMES } from "../../lib.mjs";
+import { AREA_PLUGIN, OLD_CATALOG_NAME, OLD_NAMES } from "../../lib.mjs";
 import { REPO, runNode } from "./helpers.mjs";
 
 const MARKET = "protospatial";
@@ -168,8 +168,8 @@ test("--dry-run says what it would retire and writes none of it, and --uninstall
   const dry = run("--dry-run");
   assert.equal(dry.status, 0, dry.stderr);
   assert.ok(dry.stdout.includes(`would remove ${cached}`), dry.stdout);
-  assert.match(dry.stdout, /^would write .*installed_plugins\.json: dropped the user-scope install of agent-works, which moved into protoform$/m);
-  assert.match(dry.stdout, /^would write .*settings\.json: dropped enabledPlugins for agent-works$/m);
+  assert.match(dry.stdout, new RegExp(`^would write .*installed_plugins\\.json: dropped the user-scope install of ${OLD_KEY}, an earlier copy of protoform$`, "m"));
+  assert.match(dry.stdout, new RegExp(`^would write .*settings\\.json: dropped enabledPlugins for ${OLD_KEY}$`, "m"));
   assert.ok(fs.existsSync(cached), "nothing was removed");
   assert.equal(read("settings.json").enabledPlugins[OLD_KEY], true);
   assert.ok(!fs.existsSync(cache(AREA_PLUGIN)));
@@ -179,4 +179,73 @@ test("--dry-run says what it would retire and writes none of it, and --uninstall
   assert.ok(!fs.existsSync(cache(OLD)));
   assert.equal(read("plugins/installed_plugins.json").plugins[OLD_KEY], undefined);
   assert.equal(read("settings.json").enabledPlugins[OLD_KEY], undefined);
+});
+
+// ---- the catalog's old name ------------------------------------------------
+// The plugin and the catalog were both agentic-engineering until 3.0.0. An
+// install made then is under a marketplace of that name, where the host may
+// have given the plugin its new one since. Left beside a new install, every
+// hook it has runs as well.
+const WAS = OLD_CATALOG_NAME;
+const GITHUB = { source: { source: "github", repo: "someone/a-repo" }, installLocation: "their-clone", lastUpdated: "2026-01-01T00:00:00.000Z" };
+const CHECKOUT = { source: { source: "directory", path: "a-checkout" }, installLocation: "a-checkout", lastUpdated: "2026-01-01T00:00:00.000Z" };
+
+/** A config directory where `plugin`, 2.x's by default, is installed for the user from a marketplace under the catalog's old name. */
+function from2x(t, { plugin = WAS, marketplace = CHECKOUT, folders = [plugin] } = {}) {
+  const c = config(t), id = `${plugin}@${WAS}`;
+  const cached = (name) => path.join(c.dir, "plugins", "cache", WAS, name, "2.6.0");
+  for (const name of folders) c.put(path.relative(c.dir, path.join(cached(name), ".claude-plugin", "plugin.json")), { name, version: "2.6.0" });
+  c.put("plugins/installed_plugins.json", { version: 2, plugins: { [id]: [{ scope: "user", installPath: cached(plugin), version: "2.6.0" }] } });
+  c.put("plugins/known_marketplaces.json", { [WAS]: marketplace });
+  c.put("settings.json", { enabledPlugins: { [id]: true } });
+  c.put(`plugins/data/${plugin}-${WAS}/writing/observations.jsonl`, "{}\n");
+  return { ...c, id, kept: `plugins/data/${plugin}-${WAS}/writing/observations.jsonl` };
+}
+
+test("an install retires what 2.x installed from a checkout, whichever name the host has it under, with its marketplace", (t) => {
+  // As the installer left it; once a session has renamed it, which records a folder a local marketplace never fills; and with that folder.
+  for (const options of [{}, { plugin: AREA_PLUGIN, folders: [WAS] }, { plugin: AREA_PLUGIN, folders: [WAS, AREA_PLUGIN] }]) {
+    const c = from2x(t, options);
+    const result = c.run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(Object.keys(c.read("plugins/installed_plugins.json").plugins), [KEY], c.id);
+    assert.deepEqual(c.read("settings.json").enabledPlugins, { [KEY]: true }, "one copy is enabled, so no hook runs twice");
+    assert.deepEqual(Object.keys(c.read("plugins/known_marketplaces.json")), [MARKET]);
+    assert.equal(fs.existsSync(path.join(c.dir, "plugins", "cache", WAS, WAS)), false);
+    assert.ok(fs.existsSync(path.join(c.dir, c.kept)), "its data is what the new one copies from");
+  }
+});
+
+test("taking 2.x's marketplace off puts back the one it had displaced", (t) => {
+  const c = from2x(t);
+  c.put(`plugins/.${WAS}-displaced.json`, GITHUB);
+  assert.equal(c.run().status, 0);
+  assert.deepEqual(c.read("plugins/known_marketplaces.json")[WAS], GITHUB);
+  assert.equal(fs.existsSync(path.join(c.dir, "plugins", `.${WAS}-displaced.json`)), false);
+});
+
+test("a copy the person installed under the old name from a forge is theirs: refused, and taken off only with --force", (t) => {
+  for (const plugin of [WAS, AREA_PLUGIN]) {
+    const c = from2x(t, { plugin, marketplace: GITHUB });
+    const before = c.read("plugins/installed_plugins.json");
+    const refused = c.run();
+    assert.equal(refused.status, 1);
+    assert.ok(refused.stderr.startsWith(`${c.id} is installed already, from\n  ${JSON.stringify(GITHUB.source)}\n`), refused.stderr);
+    assert.match(refused.stderr, /--force/);
+    assert.deepEqual(c.read("plugins/installed_plugins.json"), before);
+    assert.equal(c.run("--uninstall").status, 0);
+    assert.deepEqual(c.read("plugins/installed_plugins.json"), before, "an uninstall of the checkout's copy never takes it");
+    assert.deepEqual(c.read("settings.json").enabledPlugins, { [c.id]: true });
+
+    assert.equal(c.run("--force").status, 0);
+    assert.deepEqual(Object.keys(c.read("plugins/installed_plugins.json").plugins), [KEY]);
+    assert.deepEqual(c.read("settings.json").enabledPlugins, { [KEY]: true });
+    assert.deepEqual(c.read("plugins/known_marketplaces.json")[WAS], GITHUB, "the marketplace stays, to install from again");
+  }
+});
+
+test("a marketplace that has the old name and nothing of this plugin installed is not looked at twice", (t) => {
+  const c = config(t, { "plugins/known_marketplaces.json": { [WAS]: GITHUB } });
+  assert.equal(c.run().status, 0);
+  assert.deepEqual(c.read("plugins/known_marketplaces.json")[WAS], GITHUB);
 });

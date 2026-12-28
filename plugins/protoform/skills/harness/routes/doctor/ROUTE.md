@@ -38,6 +38,7 @@ baseline", record one first with `aw doctor --baseline`.
 | `GEN_TWIN_MISSING`, `CLAUDE_CHAIN` (a missing twin) | `aw twins` |
 | `CONTRACT_MISSING`, `CONTRACT_STALE` (another version) | `aw setup --apply` |
 | `ROOT_PLUGINS` (the root `AGENTS.md` does not introduce the project's plugins, or the section is out of date) | `aw setup --apply`: it writes only the marked § Agent plugins. A plugin the project does not use comes out of `plugins` in the config, not out of the section by hand. |
+| `ROOT_OLD_ADDRESS` (a line of the root `AGENTS.md` names a skill, an agent or a tool under a name the plugin had before) | Write what the finding gives in its place. An agent that follows the old one is told there is no such skill. |
 | `MEM_FRONTMATTER` (the file's date and `updated` differ) | `aw memory touch <slug>` |
 | `MEM_INDEX_PLACEHOLDER` (a folder's index still says `<one line: what belongs in this folder>`) | Write the folder's one line in its place, from what its memories hold; then `aw memory index`. |
 

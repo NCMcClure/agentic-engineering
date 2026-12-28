@@ -45,9 +45,10 @@ node "S/context-lens.mjs" report --all            # every kind of context, not o
 node "S/context-lens.mjs" list                    # recent sessions on this machine
 ```
 
-The default lens is the `protoform` catalog's plugins (`--focus
-<marketplace>` for another, `--focus synced` for a copy installed from
-Anthropic's plugin directory) plus any hook no plugin claimed. Per segment it lists the start
+The default lens is the `protospatial` catalog's plugins, by that name or the
+one the catalog had before 3.0.0 (`--focus <marketplace>` for another,
+`--focus synced` for a copy installed from Anthropic's plugin directory), plus
+any hook no plugin claimed. Per segment it lists the start
 (what every request carries), then each turn the plugins spoke in, then for
 each compaction which channels were kept, lost, new, or have had no turn yet
 to fire. "Lost" is standing context a request went out without; a per-turn

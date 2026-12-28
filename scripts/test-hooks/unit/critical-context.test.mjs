@@ -8,11 +8,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, test } from "node:test";
+import { OLD_PLUGIN_NAMES } from "../../lib.mjs";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 import * as helper from "../../../plugins/protoform/hooks/critical-context.mjs";
 
 const {
-  AREAS, BRIEFING_CHARS, CATALOG_CHARS, CONFIG_KEY, DENYLIST, MARKERS, MARKETPLACE, MIGRATION_CHARS, OLD_MANIFESTS, OLD_MARKERS, PLUGIN, SHARED_LINE,
+  AREAS, BRIEFING_CHARS, CATALOG_CHARS, CONFIG_KEY, DENYLIST, MARKERS, MARKETPLACE, MIGRATION_CHARS, OLD_MANIFESTS, OLD_MARKERS, OLD_PLUGINS, PLUGIN, SHARED_LINE,
   answer, clip, criticalBlocks, modeOf, moveOnce, questionFor,
 } = helper;
 
@@ -110,10 +111,29 @@ test("one helper: the areas in the order they print, and nothing left of the sev
   assert.deepEqual(AREAS, ["delivery", "agents", "harness", "code", "docs", "planning", "design"]);
   for (const gone of ["ORDER", "isAsker", "enabledPlugins", "catalogNews"]) assert.ok(!(gone in helper), `${gone} is still exported`);
   for (const a of BRIEFED) assert.ok(AREAS.includes(a), `${a} has a briefing allowance and is no area`);
-  assert.equal(CONFIG_KEY, "agentic-engineering.plugins", "an answer recorded before the plugins became areas is still read");
+  assert.deepEqual([...OLD_PLUGINS].sort(), [...OLD_PLUGIN_NAMES].sort(), "the plugin and the gate know the same earlier names");
+  assert.equal(CONFIG_KEY, "protoform.plugins");
 });
 
 // ---- the mode ---------------------------------------------------------------
+
+// An answer is the person's, given once for a clone, so one recorded before
+// the plugin was renamed still stands, and a newer one outranks it.
+test("an answer under the plugin's old name is still read, and one under its new name wins, even emptied", (t) => {
+  const OLD_KEY = "agentic-engineering.plugins";
+  for (const [answer, mode] of [["team", "full"], ["on", "portable"], ["off", "none"]]) {
+    const { dir, git } = tempRepo(t, "helper-old-key-");
+    git("config", "--local", OLD_KEY, ANSWER[answer]);
+    assert.deepEqual([helper.choiceOf(dir), modeOf(dir)], [answer, mode], answer);
+    assert.equal(questionFor({ root: dir, mode, choice: helper.choiceOf(dir), subagent: false }), "", "nobody is asked again");
+  }
+  const { dir, git } = tempRepo(t, "helper-both-keys-");
+  git("config", "--local", OLD_KEY, ANSWER.team);
+  git("config", "--local", CONFIG_KEY, ANSWER.off);
+  assert.equal(helper.choiceOf(dir), "off");
+  git("config", "--local", CONFIG_KEY, "");
+  assert.equal(helper.choiceOf(dir), "", "set to nothing is set: the old answer does not come back");
+});
 
 test("mode: the manifest or a team answer is full, a marker or on is portable, off and unanswered are none", (t) => {
   assert.equal(modeOf(repo(t, "manifest")), "full");
@@ -393,13 +413,13 @@ test("the lines command moves nothing: a migration is the briefing command's", (
 
 // ---- the catalog ------------------------------------------------------------
 
-function catalogHome(t, { source = { source: "github", repo: "someone/catalog" }, plugins = [[PLUGIN, "2.0.0", "1.9.0"], ["agent-works", "5.0.0", "4.2.0"], ["code", "1.0.0", "1.0.0"]] } = {}) {
+function catalogHome(t, { market = MARKETPLACE, source = { source: "github", repo: "someone/catalog" }, plugins = [[PLUGIN, "2.0.0", "1.9.0"], ["agent-works", "5.0.0", "4.2.0"], ["code", "1.0.0", "1.0.0"]] } = {}) {
   const config = tempDir(t, "helper-catalog-home-");
   const clone = tempDir(t, "helper-catalog-");
   write(clone, ".claude-plugin/marketplace.json", JSON.stringify({ name: MARKETPLACE, plugins: plugins.map(([name]) => ({ name, source: `./plugins/${name}`, description: `${name}.` })) }));
   for (const [name, version] of plugins) write(clone, `plugins/${name}/.claude-plugin/plugin.json`, JSON.stringify({ name, version }));
-  write(config, "plugins/known_marketplaces.json", JSON.stringify({ [MARKETPLACE]: { source, installLocation: clone } }));
-  write(config, "plugins/installed_plugins.json", JSON.stringify({ version: 2, plugins: Object.fromEntries(plugins.map(([name, , installed]) => [`${name}@${MARKETPLACE}`, [{ scope: "user", version: installed }]])) }));
+  write(config, "plugins/known_marketplaces.json", JSON.stringify({ [market]: { source, installLocation: clone } }));
+  write(config, "plugins/installed_plugins.json", JSON.stringify({ version: 2, plugins: Object.fromEntries(plugins.map(([name, , installed]) => [`${name}@${market}`, [{ scope: "user", version: installed }]])) }));
   return config;
 }
 
@@ -415,6 +435,19 @@ test("the briefing names what is installed behind the catalog: this plugin, and 
   assert.equal(lines(t, dir, { config }).context.includes("catalog"), false, "the lines command carries no notice");
   assert.equal(briefing(t, dir, { config, event: "SubagentStart", agentType: "general-purpose" }).raw, "");
   assert.equal(briefing(t, repo(t, "off"), { config }).raw, "", "and never where the person said no");
+});
+
+// The catalog was renamed with 3.0.0 and an install from before keeps its old
+// name for good: the host's records, and the update command, know no other.
+test("an install under the catalog's old name still hears of an update, with the command that names its own marketplace", (t) => {
+  const [market] = OLD_PLUGINS; // the two had one name
+  const config = catalogHome(t, { market, plugins: [[PLUGIN, "3.1.0", "3.0.0"]] });
+  const env = { CLAUDE_PLUGIN_DATA: path.join(config, "plugins", "data", `${PLUGIN}-${market}`) };
+  assert.equal(briefing(t, repo(t, "on"), { config, env }).context,
+    `Behind the ${market} catalog: ${PLUGIN} 3.0.0 (catalog 3.1.0). Tell the person once: claude plugin update <name>@${market} for each, then a new session.`);
+  // Beside a marketplace registered under the new name, each copy is judged by its own.
+  const both = catalogHome(t, { plugins: [[PLUGIN, "3.1.0", "3.0.0"]] });
+  assert.equal(briefing(t, repo(t, "on"), { config: both, env }).raw, "", "a record under the new name is not this copy's");
 });
 
 test("a long list of plugins behind the catalog is cut to the notice's allowance", (t) => {
@@ -443,7 +476,7 @@ test("installOrigin reads the origin from the name the host gives this copy's da
   }
 });
 
-test("the catalog notice is about the catalog's copy: a copy from another origin never prints it", (t) => {
+test("the catalog notice is about the marketplace a copy came from: one this machine holds no catalog for says nothing", (t) => {
   const config = catalogHome(t);
   const data = (origin) => path.join(config, "plugins", "data", `${PLUGIN}-${origin}`);
   assert.match(briefing(t, repo(t, "on"), { config, env: { CLAUDE_PLUGIN_DATA: data(MARKETPLACE) } }).context, /Behind the/, "the catalog's copy");
@@ -473,6 +506,13 @@ test("the briefing carries writing's and design's data over from another install
   assert.equal(fs.existsSync(path.join(synced, "harness")), false, "and so does harness");
   assert.ok(fs.existsSync(path.join(catalog, "writing", "observations.jsonl")), "a copy: the other install keeps its own");
   assert.equal(briefing(t, dir, { env: { CLAUDE_PLUGIN_DATA: synced } }).raw, "", "and the second session hears nothing");
+  // An update from 2.x: the host renamed the plugin, kept the catalog's old name, and copied nothing.
+  const [second] = OLD_PLUGINS, renamed = path.join(root, `${PLUGIN}-${second}`);
+  write(path.join(root, `${second}-${second}`), "writing/observations.jsonl", "2.x\n");
+  fs.rmSync(catalog, { recursive: true });
+  fs.rmSync(synced, { recursive: true });
+  assert.match(briefing(t, dir, { env: { CLAUDE_PLUGIN_DATA: renamed } }).message, /^protoform copied what writing kept under an earlier install into this one\.$/);
+  assert.equal(fs.readFileSync(path.join(renamed, "writing", "observations.jsonl"), "utf8"), "2.x\n");
 });
 
 // ---- failure ----------------------------------------------------------------

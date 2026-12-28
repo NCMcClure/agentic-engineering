@@ -56,7 +56,7 @@ function repo(t, { config = SURFACES, files = {}, answer } = {}) {
   write(dir, "docs/export.md", "# Export\n\nHow to export.\n");
   if (config) write(dir, CONFIG, typeof config === "string" ? config : JSON.stringify(config));
   for (const [rel, content] of Object.entries(files)) write(dir, rel, content);
-  if (answer) git("config", "--local", "agentic-engineering.plugins", `${answer} test 2026-01-01T00:00Z`);
+  if (answer) git("config", "--local", "protoform.plugins", `${answer} test 2026-01-01T00:00Z`);
   git("add", "-A");
   git("commit", "-q", "-m", "initial");
   return { dir, git };

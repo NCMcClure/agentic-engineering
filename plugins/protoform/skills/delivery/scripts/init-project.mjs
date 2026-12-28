@@ -459,7 +459,7 @@ async function main(argv, { out = (line) => console.log(line) } = {}) {
   const { standard, standard_version, project, description: _d, template: _t, default_branch, forge: _f, lanes: _l, owned: _o, teamwork: _w, ...extras } = before ?? {};
   const gone = new Set([...removed, ...released]);
   const marker = {
-    standard: "agentic-engineering",
+    standard: "protoform",
     standard_version: STANDARD.standard_version,
     project: name,
     description,

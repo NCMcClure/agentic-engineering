@@ -89,7 +89,8 @@ segment 1.
 Two limits to say out loud when they apply:
 
 - **Compaction findings cover the plugins in focus**, the `protospatial`
-  catalog's by default. `--focus <marketplace>` reads another's: for a copy
+  catalog's by default, which an install from before 3.0.0 has under the
+  catalog's old name. `--focus <marketplace>` reads another's: for a copy
   installed from Anthropic's plugin directory, `--focus synced`.
 - **No findings is not a clean bill.** It means nothing here went over a cap,
   was lost, was refused, or reached only the person. A rule the model was

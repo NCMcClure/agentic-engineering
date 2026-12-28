@@ -353,7 +353,7 @@ export function timeOf(stamp) {
  * What is wrong with the board: `[{ code, level, file, message }]`, `file` the card's file (or `board.json`, or ""
  * for the board as a whole). `board.errors` are the files nobody could read, `[{ file, message, said }]`: `said`
  * marks a message worth showing as it is. `now` is a millisecond time; `staleDays` and `owedDays` are the ages lint speaks at;
- * `grants` are the push approvals in git config, `[{ branch, text }]`.
+ * `grants` are the push approvals in git config, `[{ branch, keys }]`.
  */
 export function lint(board, now, { staleDays = STALE_DAYS, owedDays = OWED_DAYS, grants = [] } = {}) {
   const out = [];
@@ -404,7 +404,7 @@ export function lint(board, now, { staleDays = STALE_DAYS, owedDays = OWED_DAYS,
   // A grant outlives its card when the card was finished or abandoned by hand rather than by done or abandon.
   const bound = new Set(board.cards.filter((c) => c.branch && !isFinished(board, c)).map((c) => c.branch));
   for (const g of grants.filter((x) => !bound.has(x.branch))) {
-    warn("KANBAN_GRANT_ORPHAN", "", `a push grant with no card in flight on branch ${g.branch}: git config --unset branch.${g.branch}.agentic-engineering-push, unless the person granted it by hand`);
+    warn("KANBAN_GRANT_ORPHAN", "", `a push grant with no card in flight on branch ${g.branch}: ${g.keys.map((key) => `git config --unset-all ${key}`).join(", then ")}, unless the person granted it by hand`);
   }
   return out;
 }

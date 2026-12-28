@@ -11,7 +11,7 @@ import { REPO, runNode, tempDir, write } from "./helpers.mjs";
 const SCRIPTS = path.join(REPO, "plugins", "protoform", "skills", "delivery", "templates", "common", ".agents", "scripts");
 const WORKFLOW = ".github/workflows/team-conventions.yml";
 const FENCE = "# >>> agentic-teamwork\n.env\n# <<< agentic-teamwork\n";
-const MARKER = { standard: "agentic-engineering", standard_version: 1, project: "fixture", default_branch: "main", forge: "github", lanes: { unit: "true" }, owned: {} };
+const MARKER = { standard: "protoform", standard_version: 1, project: "fixture", default_branch: "main", forge: "github", lanes: { unit: "true" }, owned: {} };
 
 /**
  * A folder that passes: the scripts, the marker, the hub and its one-line
@@ -44,6 +44,11 @@ function finding(t, files, pattern, args = []) {
   assert.match(result.stdout, pattern);
   assert.match(result.stdout, /^1 finding\(s\)$/m, `one finding, for one reason:\n${result.stdout}`);
 }
+
+test("a marker written under the plugin's old name passes as it is", (t) => {
+  const result = verify(repo(t, { ".agents/manifest.json": { ...MARKER, standard: "agentic-engineering" } }));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
 
 test("a repo on the conventions passes, with no git and from any directory", (t) => {
   const dir = repo(t);

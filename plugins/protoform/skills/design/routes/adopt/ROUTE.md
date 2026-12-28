@@ -51,7 +51,7 @@ Add `--exclude <glob>` for each folder the install wrote the system's own compon
 
 ## Step 6: The person says no
 
-A person who does not want this repo on their system is not asked again: `git config --local agentic-engineering.design off` in `P` stops the session briefing from raising it.
+A person who does not want this repo on their system is not asked again: `git config --local protoform.design off` in `P` stops the session briefing from raising it.
 
 ## Step 7: Run the check
 

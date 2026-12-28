@@ -24,7 +24,7 @@ function repo(answer = null) {
   const git = (...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   git("init", "-q", "-b", "main");
   git("config", "core.autocrlf", "false");
-  if (answer) git("config", "--local", "agentic-engineering.plugins", `${answer} test 2026-01-01T00:00Z`);
+  if (answer) git("config", "--local", "protoform.plugins", `${answer} test 2026-01-01T00:00Z`);
   return dir;
 }
 
@@ -112,7 +112,7 @@ function profiled() {
 
 test("a web front end that is not on the person's design system hears it once, and nothing where any condition fails", () => {
   const data = profiled();
-  const NUDGE = /This repo looks like a web front end and is not on the person's design system \(house-ui\)\. Ask them once whether to adopt it: on a yes, \/protoform:design adopt; on a no, git config --local agentic-engineering\.design off\./;
+  const NUDGE = /This repo looks like a web front end and is not on the person's design system \(house-ui\)\. Ask them once whether to adopt it: on a yes, \/protoform:design adopt; on a no, git config --local protoform\.design off\./;
   const app = repo("on");
   write(app, "package.json", json({ dependencies: { react: "19.0.0" } }));
   const heard = session(app, {}, { CLAUDE_PLUGIN_DATA: data }).context;
@@ -129,8 +129,12 @@ test("a web front end that is not on the person's design system hears it once, a
   assert.doesNotMatch(session(api, {}, { CLAUDE_PLUGIN_DATA: data }).context, /design system/, "not a front end");
   assert.doesNotMatch(session(app, { hook_event_name: "SubagentStart", agent_type: "general-purpose" }, { CLAUDE_PLUGIN_DATA: data }).context, /design system/, "a subagent gets no briefing");
 
-  execFileSync("git", ["-C", app, "config", "--local", "agentic-engineering.design", "off"]);
+  execFileSync("git", ["-C", app, "config", "--local", "protoform.design", "off"]);
   assert.doesNotMatch(session(app, {}, { CLAUDE_PLUGIN_DATA: data }).context, /design system/, "the person said no in this clone");
+  // A no said before the plugin was renamed is still a no.
+  execFileSync("git", ["-C", app, "config", "--local", "--unset", "protoform.design"]);
+  execFileSync("git", ["-C", app, "config", "--local", "agentic-engineering.design", "off"]);
+  assert.doesNotMatch(session(app, {}, { CLAUDE_PLUGIN_DATA: data }).context, /design system/, "nor is it asked again under the new name");
 });
 
 test("a repo on a design system is opted in by its pin, hears the design line, and is not asked to adopt", () => {

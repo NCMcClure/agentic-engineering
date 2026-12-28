@@ -179,6 +179,8 @@ tried twice and then listed, never scored as zero.
 - `live/modeling/` - the modeling lane: `run.mjs` the schedule and the lane,
   `arms.mjs` the three copies, `child.mjs` one session, `plasticity.mjs` the
   open document and STEP files, `grade.py`, `report.mjs`, and `tasks/`.
+- `fixtures/older/` - files an earlier release copied into people's repos, byte
+  for byte, for the tests of what an upgrade does with them.
 - `fixtures/live-lane/` - recorded transcripts the reach tests read, cut down
   to the fields the detector uses. They are recordings, and keep the names
   they were made with.

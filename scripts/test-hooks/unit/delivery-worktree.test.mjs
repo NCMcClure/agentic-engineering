@@ -75,7 +75,7 @@ test("the guard still refuses a commit in the main checkout on main", (t) => {
 test("the guard reads a worktree branch's push grant from the shared config", (t) => {
   const { main, git, worktree } = checkoutWithWorktree(t);
   git("remote", "add", "origin", "https://github.com/someone/x.git");
-  git("config", "branch.feat/x.agentic-engineering-push", "Pat 2026-10-28: push and open the request");
+  git("config", "branch.feat/x.protoform-push", "Pat 2026-10-28: push and open the request");
   const out = hook("git-guard.mjs", bash('git push -u origin "$(git branch --show-current)"', worktree), { main, cwd: worktree });
   assert.equal(out.hookSpecificOutput.permissionDecision, "allow", JSON.stringify(out));
   assert.match(out.hookSpecificOutput.permissionDecisionReason, /Pat 2026-10-28/);

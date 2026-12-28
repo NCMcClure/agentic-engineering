@@ -18,7 +18,8 @@
 // repo is judged by its own mode and its own settings (lib/config.mjs). A repo
 // in mode none, or a path that is no repo, gets no decision at all.
 //
-// The grant is `git config branch.<b>.agentic-engineering-push "<who> <when>: <what>"`.
+// The grant is `git config branch.<b>.protoform-push "<who> <when>: <what>"`,
+// or the same under the key it had before 3.0.0 (pushKeys).
 // It allows a push only when the whole command is plain `cd`s and pushes, and
 // every push sends the current branch, nothing else, to one configured remote
 // from a branch that is not protected and carries a non-empty grant.
@@ -35,7 +36,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { readPayload, repoRoot } from "../../../hooks/critical-context.mjs";
+import { pushKeys, readPayload, repoRoot, setting } from "../../../hooks/critical-context.mjs";
 import { ENV_EXAMPLE, MANIFEST, SECRET_PATTERNS, anyOf, loadConfig, modeFor } from "./lib/config.mjs";
 import { TEST_COMMAND, lanesIn, recordTestRun, runTests } from "./lib/gate.mjs";
 import { assignments, baseName, commandWords, gitCommand, splitCommand, textOf, trackCwd, unwrap } from "../../../lib/shell-words.mjs";
@@ -242,11 +243,11 @@ function plainPushCommand(command, segments) {
 }
 
 /**
- * The grant text when this push sends only the current branch to one
- * configured remote and the person approved that branch ahead of time, else
- * null. `shellBranch` is what the shell substitutes for CURRENT_BRANCH.
+ * The grant, `{ key, value }`, when this push sends only the current branch to
+ * one configured remote and the person approved that branch ahead of time,
+ * else null. `shellBranch` is what the shell substitutes for CURRENT_BRANCH.
  */
-function grantFor(call, { git, branch, mode, config }, shellBranch) {
+function grantFor(call, { root, git, branch, mode, config }, shellBranch) {
   if (!branch || (mode === "full" && config.protectedBranches.includes(branch))) return null;
   const words = call.args.map((word) => (word === CURRENT_BRANCH_WORD ? shellBranch ?? "" : word));
   if (words.some((word) => word.startsWith("-") && word !== "-u" && word !== "--set-upstream")) return null;
@@ -254,7 +255,8 @@ function grantFor(call, { git, branch, mode, config }, shellBranch) {
   if (!remote || !configValue(git, `remote.${remote}.url`)) return null;
   const own = new Set(["HEAD", branch, `HEAD:${branch}`, `${branch}:${branch}`]);
   if (!specs.every((spec) => own.has(spec))) return null;
-  return configValue(git, `branch.${branch}.agentic-engineering-push`);
+  const grant = setting(root, pushKeys(branch));
+  return grant?.value ? grant : null;
 }
 
 // ---- the decision --------------------------------------------------------
@@ -298,7 +300,7 @@ function judgePush(call, state, plain, shellBranch) {
   if (noVerify && rules.blockNoVerify) return deny("git push --no-verify bypasses the checks this repo runs. Run it without the flag.");
   if (target && rules.blockPushToProtected) return deny(`Pushing to ${target} is not allowed: it moves only through a reviewed ${requestNoun(state)}. Push your branch instead and open one with /protoform:delivery ship.`);
   const grant = plain ? grantFor(call, state, shellBranch) : null;
-  if (grant) return { decision: "allow", reason: `Pushing ${branch} without asking: the person approved it ahead of time (branch.${branch}.agentic-engineering-push: "${grant}").` };
+  if (grant) return { decision: "allow", reason: `Pushing ${branch} without asking: the person approved it ahead of time (${grant.key}: "${grant.value}").` };
   if (!rules.askBeforePush) return null;
   return { decision: "ask", reason: `About to push from ${branch || "a detached HEAD"}. Pushing is the point where work leaves this machine, so confirm it is what you asked for.` };
 }

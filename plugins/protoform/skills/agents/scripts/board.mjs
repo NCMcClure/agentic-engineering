@@ -40,6 +40,7 @@ import {
   cardFacts, detectRemote, dropGrant, ensureBoard, findings, locate, planBase, readFullBoard, readPlan, remoteStatus, remoteSync, runFunnel, sleepSync,
   stamp, withBoardLock, writeChange, writeGrant, writeShadow,
 } from "./io.mjs";
+import { pushKeys } from "../../../hooks/critical-context.mjs";
 
 const EXIT = { ok: 0, finding: 1, usage: 2, waiting: 3 };
 const AW = path.join(import.meta.dirname, "aw.mjs");
@@ -612,7 +613,7 @@ const ACTIONS = {
       const said = card.source === "plan" && !card.worktree ? runFunnel(loc, loc.toplevel, card.plan, "in-progress", ctx.io.stderr) : "";
       ctx.start(b, card, { branch, worktree: loc.toplevel, updated: stamp() });
       if (card.grant) writeGrant(loc, branch, card.grant);
-      const grant = card.grant ? `; push grant written to branch.${branch}.agentic-engineering-push` : "; it carries no push grant, so the push asks the person";
+      const grant = card.grant ? `; push grant written to ${pushKeys(branch)[0]}` : "; it carries no push grant, so the push asks the person";
       return ctx.done(values, { id: card.id, branch, worktree: loc.toplevel, granted: Boolean(card.grant) }, `Card ${card.id} is claimed on ${branch} in ${loc.toplevel}${grant}${said ? `: ${said}` : ""}`);
     },
   },

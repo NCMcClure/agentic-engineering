@@ -34,6 +34,7 @@ import {
 import { DEFAULTS, OLD_BOARD, boardDir as configuredDir, configPath, loadConfig } from "../lib/config.mjs";
 import { PLAN_PATHS, SHADOW_FILE, isPlanSource, planCards, planHome, shadowEmpty, shadowFile } from "../lib/plan.mjs";
 import * as forge from "../../../lib/provider.mjs";
+import { pushKeys } from "../../../hooks/critical-context.mjs";
 import {
   GITHUB_PROJECT_QUERY, cardFromIssue, decide, epicOfIssue, githubHad, githubIssue, githubIssuesQuery, githubLabels, githubParent, githubProject,
   gitlabBoard, gitlabFields, gitlabIssue, isEpicUrl, isLocalOnly, issueOfForge, linked, milestoneTitle, parentKeys, planOf, pulled, remoteHash,
@@ -372,25 +373,31 @@ export function runFunnel(loc, worktree, coords, status, stderr = process.stderr
 
 // ---- push grants --------------------------------------------------------
 
-const GRANT = "agentic-engineering-push";
+const unset = (loc, key) => git(["config", "--unset-all", key], loc.toplevel);
 
-/** Take back the push approval a claim gave the branch. Nothing set is fine. */
+/** Take back the push approval a claim gave the branch, under every key it may be in. Nothing set is fine. */
 export function dropGrant(loc, branch) {
-  if (branch && loc.git) git(["config", "--unset", `branch.${branch}.${GRANT}`], loc.toplevel);
+  if (branch && loc.git) for (const key of pushKeys(branch)) unset(loc, key);
 }
 
-/** Give a branch the push approval its card carries: what `claim` writes, and a push guard reads. */
+/**
+ * Give a branch the push approval its card carries: what `claim` writes, and a push guard reads. One under the older
+ * key goes, so whoever later takes this one back by hand does not bring that one back.
+ */
 export function writeGrant(loc, branch, text) {
-  if (git(["config", `branch.${branch}.${GRANT}`, text], loc.toplevel)[0] !== 0) throw new BoardError("refused", `git could not record the push grant for ${branch}`);
+  const [key, ...older] = pushKeys(branch);
+  if (git(["config", "--replace-all", key, text], loc.toplevel)[0] !== 0) throw new BoardError("refused", `git could not record the push grant for ${branch}`);
+  for (const old of older) unset(loc, old);
 }
 
-/** Every push approval in the repo's git config, `[{ branch, text }]`. None is an empty list. */
+/** Every branch with a push approval in the repo's git config, and the keys that hold it: `[{ branch, keys }]`. */
 export function readGrants(loc) {
   if (!loc.git) return [];
-  const [code, out] = git(["config", "--get-regexp", `^branch\\..*\\.${GRANT}$`], loc.toplevel);
+  const [code, out] = git(["config", "--name-only", "--get-regexp", "^branch\\..*-push$"], loc.toplevel);
   if (code !== 0) return [];
-  return out.split("\n").map((line) => new RegExp(`^branch\\.(.+)\\.${GRANT}(?: (.*))?$`).exec(line)).filter(Boolean)
-    .map(([, branch, text]) => ({ branch, text: text ?? "" }));
+  const set = new Set(out.split("\n"));
+  const branches = new Set([...set].map((key) => /^branch\.(.+)\.[\w-]+$/.exec(key)?.[1]).filter(Boolean));
+  return [...branches].map((branch) => ({ branch, keys: pushKeys(branch).filter((key) => set.has(key)) })).filter((g) => g.keys.length);
 }
 
 // ---- lint ---------------------------------------------------------------

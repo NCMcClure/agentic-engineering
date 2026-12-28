@@ -109,7 +109,10 @@ function planOf(opts, tasks) {
 const remove = (dir) => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); return true; } catch { return false; } };
 const fresh = () => fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), `${crypto.randomBytes(4).toString("hex")}-`)));
 
-/** The folder a session works in: a repo that has turned the plugin on for itself, in every arm, and the supplied files. */
+/**
+ * The folder a session works in: a repo that has turned the plugin on for itself, in every arm, and the supplied files.
+ * The answer is under the plugin's old name, the one key an arm of any version reads.
+ */
 function makeFolder(dir, task, supplied) {
   fs.mkdirSync(dir);
   git(dir, "init", "-q", "-b", "main");

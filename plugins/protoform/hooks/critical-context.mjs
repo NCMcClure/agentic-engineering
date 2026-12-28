@@ -44,6 +44,10 @@ import path from "node:path";
 
 export const MARKETPLACE = "protospatial";
 export const PLUGIN = "protoform";
+// What this plugin was called before, newest first: 2.x, then 1.x. The host
+// moves an install to today's name; what still says an old one is a data
+// directory or a cached copy it left behind, a board card, an AGENTS.md.
+export const OLD_PLUGINS = ["agentic-engineering", "agentcraft"];
 // The areas that keep critical lines, in the order their blocks print.
 export const AREAS = ["delivery", "agents", "harness", "code", "docs", "planning", "design"];
 // Agents that must not get the lines: read-only searchers and planners that
@@ -54,10 +58,18 @@ export const SHARED_LINE = "Nothing is done until it's checked, and a claim isn'
 export const MODES = ["full", "portable", "any"];
 export const AUDIENCES = ["main", "all"];
 export const CHOICES = ["team", "on", "off"];
-// The catalog's old name, spelled out and kept: an answer recorded under it
-// is still the answer.
-// It is a key in a person's repo, not an install's: the same under any origin.
-export const CONFIG_KEY = "agentic-engineering.plugins";
+// What a person settles for one clone is kept in its git config: whether the
+// plugin speaks here, whether to ask about a design system, and which branch
+// may be pushed without asking. A setting is written under the plugin's name,
+// the first of its keys. The second is where every version before 3.0.0 wrote
+// it, and it still holds in the clones it was written in, so it is read where
+// the first is not set, and cleared wherever the first is.
+const keysOf = (key) => [key(PLUGIN), key(OLD_PLUGINS[0])];
+export const CONFIG_KEYS = keysOf((name) => `${name}.plugins`);
+export const DECLINE_KEYS = keysOf((name) => `${name}.design`);
+/** The keys a branch's push grant is under. The grant is leave to push without asking, so to take it back is to clear both. */
+export const pushKeys = (branch) => keysOf((name) => `branch.${branch}.${name}-push`);
+export const [CONFIG_KEY] = CONFIG_KEYS;
 // The repo-wide marker: a repo that carries it runs every area in full.
 export const MANIFEST = ".agents/manifest.json";
 // One area's own marker: a repo that committed any of these chose the plugin,
@@ -104,10 +116,22 @@ export function repoRoot(payload, env = process.env) {
   return (cwd && toplevel(cwd)) || env.CLAUDE_PROJECT_DIR || toplevel(process.cwd()) || cwd || null;
 }
 
+/**
+ * The setting `keys` name, `{ key, value }` from the first of them that is
+ * set, or null where none is. One set to nothing is set: it outranks the older
+ * key, so emptying the newer one is never a way back to the old value.
+ * `scope` is a flag for git config, such as `--local`.
+ */
+export function setting(root, keys, ...scope) {
+  for (const key of keys) {
+    try { return { key, value: git(root, "config", ...scope, "--get", key) }; } catch { /* not set */ }
+  }
+  return null;
+}
+
 /** The person's answer for this clone, `team`, `on`, or `off`, or "" when nothing is recorded. */
 export function choiceOf(root) {
-  if (!root) return "";
-  try { return git(root, "config", "--local", CONFIG_KEY).match(/^(team|on|off)\b/)?.[1] ?? ""; } catch { return ""; }
+  return (root && setting(root, CONFIG_KEYS, "--local")?.value.match(/^(team|on|off)\b/)?.[1]) || "";
 }
 
 export function modeOf(root, choice = choiceOf(root)) {
@@ -225,8 +249,15 @@ export function installOrigin(env = process.env) {
 const configDir = (env) => env.CLAUDE_CONFIG_DIR || path.join(env.HOME || os.homedir(), ".claude");
 const pluginsDir = (env) => env.CLAUDE_CODE_PLUGIN_CACHE_DIR || path.join(configDir(env), "plugins");
 
+/**
+ * The name this copy's marketplace goes by on this machine: where the copy was
+ * installed from, which for an install from before 3.0.0 is the catalog's old
+ * name. A copy that does not say is read as the catalog's.
+ */
+const marketplace = (env) => installOrigin(env) ?? MARKETPLACE;
+
 function catalog(env) {
-  const entry = readJson(path.join(pluginsDir(env), "known_marketplaces.json"))?.[MARKETPLACE];
+  const entry = readJson(path.join(pluginsDir(env), "known_marketplaces.json"))?.[marketplace(env)];
   const dir = entry?.installLocation;
   const listing = dir && readJson(path.join(dir, ".claude-plugin", "marketplace.json"));
   if (!listing) return null;
@@ -238,20 +269,17 @@ function catalog(env) {
 }
 
 /**
- * Installed copies older than the catalog: this plugin, and any other the
- * catalog lists. A marketplace registered from a local checkout is never
- * behind. A copy installed from another origin (the plugin directory) is not
- * the catalog's, so the catalog says nothing about it; one whose origin is
- * unknown is read as the catalog's, as it always was.
+ * Installed copies older than the catalog this one came from: this plugin, and
+ * any other that catalog lists. A marketplace registered from a local checkout
+ * is never behind, and an origin with no catalog on this machine (the plugin
+ * directory) has nothing to be behind.
  */
 export function behindCatalog(env = process.env) {
-  const origin = installOrigin(env);
-  if (origin !== null && origin !== MARKETPLACE) return [];
   const cat = catalog(env);
   if (!cat || cat.inPlace) return [];
   const installed = readJson(path.join(pluginsDir(env), "installed_plugins.json"))?.plugins ?? {};
   return cat.plugins.flatMap((p) => {
-    const record = (installed[`${p.name}@${MARKETPLACE}`] ?? []).find((r) => r.scope === "user");
+    const record = (installed[`${p.name}@${marketplace(env)}`] ?? []).find((r) => r.scope === "user");
     return record?.version && p.version && record.version !== p.version ? [{ name: p.name, installed: record.version, available: p.version }] : [];
   });
 }
@@ -261,7 +289,7 @@ export function catalogNotice(env = process.env) {
   try {
     const behind = behindCatalog(env);
     if (!behind.length) return "";
-    return clip(`Behind the ${MARKETPLACE} catalog: ${behind.map((b) => `${b.name} ${b.installed} (catalog ${b.available})`).join(", ")}. Tell the person once: claude plugin update <name>@${MARKETPLACE} for each, then a new session.`, CATALOG_CHARS);
+    return clip(`Behind the ${marketplace(env)} catalog: ${behind.map((b) => `${b.name} ${b.installed} (catalog ${b.available})`).join(", ")}. Tell the person once: claude plugin update <name>@${marketplace(env)} for each, then a new session.`, CATALOG_CHARS);
   } catch { return ""; /* fail open */ }
 }
 
