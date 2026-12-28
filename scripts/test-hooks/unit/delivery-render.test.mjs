@@ -102,6 +102,17 @@ test("a file edited since it was written is kept, and keeps its recorded hash", 
   assert.equal(result.hashes["r.md"], recorded);
 });
 
+test("a checkout that converted line endings holds the file as it was written", (t) => {
+  const target = tempDir(t, "render-crlf-");
+  const [old, next] = ["one\ntwo\n", "one\nthree\n"];
+  const owned = { "r.md": sha256(Buffer.from(old)) };
+  write(target, "r.md", old.replace(/\n/g, "\r\n"));
+  assert.equal(writeOwned(target, "r.md", Buffer.from(old), { owned }).action, "identical", "and is not rewritten for them");
+  assert.equal(writeOwned(target, "r.md", Buffer.from(next), { owned }).action, "written", "untouched, so replaced");
+  write(target, "r.md", "one\r\nmine\r\n");
+  assert.equal(writeOwned(target, "r.md", Buffer.from(next), { owned }).action, "kept", "an edit is an edit in either ending");
+});
+
 test("force overwrites an edited file", (t) => {
   const source = tempDir(t, "render-src-");
   const target = tempDir(t, "render-dst-");

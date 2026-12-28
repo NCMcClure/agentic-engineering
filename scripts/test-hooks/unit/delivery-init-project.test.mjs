@@ -53,7 +53,7 @@ test("a fresh scaffold writes the marker, the hub and its link, the scripts, the
   const m = marker(dir);
   assert.deepEqual(Object.keys(m), ["standard", "standard_version", "project", "description", "template", "default_branch", "forge", "lanes", "owned"]);
   assert.deepEqual({ ...m, owned: null }, {
-    standard: "protoform", standard_version: 2, project: "zz-fresh", description: "A scaffold for the tests.",
+    standard: "protoform", standard_version: 3, project: "zz-fresh", description: "A scaffold for the tests.",
     template: "library", default_branch: "main", forge: "github",
     lanes: {
       unit: "npm test",
@@ -184,7 +184,7 @@ test("--json prints one object on stdout and the progress on stderr", (t) => {
   const out = JSON.parse(run.stdout);
   assert.deepEqual({ ...out, written: null }, {
     ok: true, target: dir, project: "zz-fresh", template: "library", forge: "github", default_branch: "main",
-    standard_version: 2, written: null, kept: [], removed: [], unchanged: false,
+    standard_version: 3, written: null, kept: [], removed: [], unchanged: false,
   });
   assert.ok(out.written.includes(".agents/scripts/lane.mjs"));
   assert.match(run.stderr, /write AGENTS\.md/);
@@ -322,7 +322,7 @@ test("a second --upgrade changes nothing", (t) => {
   git("commit", "-q", "-m", "the conventions");
   const second = upgrade(dir);
   assert.equal(second.status, 0, both(second));
-  assert.match(second.stdout, /nothing to do: already on conventions v2, 1 file\(s\) kept as they are/);
+  assert.match(second.stdout, /nothing to do: already on conventions v3, 1 file\(s\) kept as they are/);
   assert.match(second.stdout, /verify-standard\.mjs: conventions ok/);
   assert.equal(git("status", "--porcelain"), "");
 
@@ -331,7 +331,7 @@ test("a second --upgrade changes nothing", (t) => {
   const before = marker(made.dir);
   const again = upgrade(made.dir);
   assert.equal(again.status, 0, both(again));
-  assert.match(again.stdout, /nothing to do: already on conventions v2$/m);
+  assert.match(again.stdout, /nothing to do: already on conventions v3$/m);
   assert.deepEqual(marker(made.dir), before);
 });
 
@@ -382,6 +382,40 @@ test("--upgrade replaces a file it wrote and nobody touched, and keeps an edited
   const forced = upgrade(dir, ["--force"]);
   assert.equal(forced.status, 0, both(forced));
   assert.doesNotMatch(read(dir, GATE.github), /# our own addition/);
+});
+
+// The session hook 2.x committed into a repo offers the plugin under its old
+// name, so an upgrade has to replace it, and hold its hand where it was edited.
+const CHECK = ".agents/scripts/plugin-check.mjs";
+const CHECK_2X = fs.readFileSync(path.join(REPO, "scripts", "test-hooks", "fixtures", "older", "plugin-check.2.6.0.mjs"), "utf8");
+/** A repo 2.x put on the conventions, holding `text` as its plugin-check.mjs. */
+function from2x(t, text) {
+  const { dir } = fresh(t, ["--forge", "github"]);
+  write(dir, CHECK, text);
+  const m = marker(dir);
+  saveMarker(dir, { ...m, standard: "agentic-engineering", standard_version: 2, owned: { ...m.owned, [CHECK]: sha(CHECK_2X) } });
+  return dir;
+}
+
+test("--upgrade replaces the plugin check 2.x wrote, whatever line endings the checkout gave it", (t) => {
+  for (const text of [CHECK_2X, CHECK_2X.replace(/\n/g, "\r\n")]) {
+    const dir = from2x(t, text);
+    const run = upgrade(dir);
+    assert.equal(run.status, 0, both(run));
+    assert.equal(read(dir, CHECK), fs.readFileSync(path.join(TEMPLATES, "common", CHECK), "utf8"));
+    assert.deepEqual([marker(dir).standard, marker(dir).standard_version], ["protoform", 3]);
+    assert.match(upgrade(dir).stdout, /nothing to do: already on conventions v3$/m);
+  }
+});
+
+test("--upgrade keeps a plugin check the repo edited, and shows what the new one says", (t) => {
+  const dir = from2x(t, `${CHECK_2X}// ours\n`);
+  const run = upgrade(dir);
+  assert.equal(run.status, 0, both(run));
+  assert.match(run.stdout, /keep {2}\.agents\/scripts\/plugin-check\.mjs: edited since it was written/);
+  assert.match(run.stdout, /^ {4}-\/\/ ours$/m);
+  assert.match(run.stdout, /^ {4}\+const SOURCE = "protospatial\/protoform";$/m, "the diff holds the line to bring over");
+  assert.match(read(dir, CHECK), /\/\/ ours/);
 });
 
 test("--upgrade removes an untouched script or rule it no longer ships, and lets an edited one go", (t) => {

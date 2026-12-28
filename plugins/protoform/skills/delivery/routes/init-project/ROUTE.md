@@ -58,6 +58,7 @@ Other flags, when the person asks for what they do:
 
 - A repo whose instructions live in `CLAUDE.md` keeps every word: the file is renamed to `AGENTS.md` and `CLAUDE.md` becomes the link to it.
 - A repo on the plugin's first layout (`.claude/teamwork.json`) has every rule that file enforced written into the marker's `teamwork` block, so nothing loosens. Its shell pre-commit hook is replaced by the one-file hook and parked under `.agents/retired/agentic-teamwork/`, in case the team added steps to it. The next session with the plugin enabled retires the rest of the old files.
+- `.agents/scripts/plugin-check.mjs`, the session hook that offers the plugin, knew only its old name before 3.0.0, so it offers what is already running. Untouched, it is replaced. Edited, it is kept: bring over by hand what the diff shows.
 - A script or rule the marker owns that this version no longer ships is removed if untouched, and kept as the repo's own if edited.
 - The second run prints `nothing to do`. If it writes something, the first run left the repo in a shape worth reading before going on.
 

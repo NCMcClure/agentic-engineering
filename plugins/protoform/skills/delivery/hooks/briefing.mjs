@@ -16,7 +16,8 @@
 // A briefing, main session only, in a repo on the team conventions (about a
 // hundred tokens): the branch, whether it is protected or behind its base as
 // last fetched, the lane commands from the manifest, and one line each for a
-// repo that should run the upgrade, a committed pre-commit mirror git would
+// repo that should run the upgrade (its own session hook offers the plugin
+// under a name it no longer has, its rules load twice, it names no lanes), a committed pre-commit mirror git would
 // skip, rules still read from the first layout, and a forge CLI that is not
 // on PATH (a PATH lookup: nothing is started).
 // A repo whose person answered `team` and has no manifest yet is told to
@@ -28,12 +29,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { PLUGIN } from "../../../hooks/critical-context.mjs";
 import { FORGES, cliPath, detect } from "../../../lib/provider.mjs";
+import { holds } from "../scripts/render.mjs";
 import { FIRST_LAYOUT, MANIFEST, blockFromFirstLayout, firstLayout, loadConfig, notWired } from "./lib/config.mjs";
 
 const RETIRED = ".agents/retired/agentic-teamwork";
 const BLOCK_FILE = `${RETIRED}/teamwork-block.json`;
 const OLD_RULES = ".claude/rules/team-workflow.md";
 const MIRROR = ".githooks/pre-commit";
+const PLUGIN_CHECK = ".agents/scripts/plugin-check.mjs";
+// Where every plugin-check.mjs from before 3.0.0 sends a person for the plugin, and no later one does.
+const OLD_SOURCE = "NCMcClure/agentic-engineering";
 const OLD_MIRROR_LIB = ".githooks/lib-guard.sh";
 const NEW_MIRROR = path.join(import.meta.dirname, "..", "templates", "githooks", "pre-commit");
 // Files that tend to name the old paths, and what to look for in them.
@@ -117,6 +122,22 @@ function ownedRuleCopies(root, manifest) {
   return Object.keys(manifest.owned ?? {}).filter((rel) => /^\.agents\/rules\/[^/]+\.md$/.test(rel) && fs.existsSync(path.join(root, rel)));
 }
 
+/**
+ * What to say of a repo whose own session hook is from before the plugin was
+ * renamed: `why` it needs the upgrade, and an `after` where the upgrade will
+ * not replace it. That hook looks for the plugin under its old name alone, so
+ * it tells every session to install what is running. It is the repo's file, and
+ * no hook of the plugin's edits one: the briefing is what can answer it.
+ */
+function staleOffer(root, manifest) {
+  const file = path.join(root, PLUGIN_CHECK);
+  if (!readText(file)?.includes(OLD_SOURCE)) return {};
+  return {
+    why: `This repo's ${PLUGIN_CHECK} knows this plugin only by an old name, so its offer to install it from agentic-engineering is out of date: the plugin is running, renamed ${PLUGIN}. Do not pass the offer on`,
+    after: holds(file, manifest.owned?.[PLUGIN_CHECK]) ? "" : " The repo edited that script, so the upgrade keeps it and shows a diff to merge by hand.",
+  };
+}
+
 /** One line when the CLI for this repo's forge is not on PATH, else "". */
 function forgeLine(root, config) {
   try {
@@ -171,10 +192,13 @@ function briefing(payload, state) {
     }
     const lanes = lanesLine(config.lanes);
     if (lanes) lines.push(lanes);
-    const why = ownedRuleCopies(root, config.manifest).length
-      ? "This repo still carries rule files the plugin now delivers at session start, so they load twice"
-      : (lanes ? "" : "This repo's manifest names no lanes yet");
-    if (why) lines.push(`${why}: ask the person whether to upgrade it: on their yes that is /protoform:delivery init-project with --upgrade, on a branch, then commit what it changes.`);
+    const offer = staleOffer(root, config.manifest);
+    const whys = [
+      offer.why,
+      ownedRuleCopies(root, config.manifest).length && "This repo still carries rule files the plugin now delivers at session start, so they load twice",
+      !lanes && "This repo's manifest names no lanes yet",
+    ].filter(Boolean);
+    if (whys.length) lines.push(`${whys.join(". ")}. Ask the person whether to upgrade the repo: on their yes that is /protoform:delivery init-project with --upgrade, on a branch, then commit what it changes.${offer.after ?? ""}`);
     const mirror = mirrorLine(root, git);
     if (mirror) lines.push(mirror);
     if (config.unmoved) lines.push(`The git rules are still read from ${FIRST_LAYOUT}: add the contents of ${BLOCK_FILE} to ${MANIFEST} as its \`teamwork\` key.`);

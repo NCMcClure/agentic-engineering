@@ -17,6 +17,16 @@ const BINARY = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".woff
 
 export const sha256 = (buffer) => crypto.createHash("sha256").update(buffer).digest("hex");
 
+/**
+ * Whether `file` holds what `hash` was taken of. The scaffold writes LF and
+ * records that, and a checkout may have converted the line endings since
+ * (git's default on Windows), which is no edit.
+ */
+export function holds(file, hash) {
+  const bytes = fs.readFileSync(file);
+  return [bytes, Buffer.from(bytes.toString("utf8").replace(/\r\n/g, "\n"), "utf8")].some((b) => sha256(b) === hash);
+}
+
 /** Replace every {{TOKEN}}. An unknown token is left alone and reported. */
 export function renderText(text, tokens) {
   const unknown = new Set();
@@ -51,7 +61,7 @@ export function walk(dir, base = dir) {
  *
  * `owned` is the previous marker's hash map, or null on a fresh scaffold,
  * where everything is written. With a map, a file already in the target is
- * treated one of three ways: identical bytes are left alone; a file the map
+ * treated one of three ways: one that holds the same already is left alone; a file the map
  * does not name is the repo's own and is never overwritten; a file whose hash
  * differs from the recorded one was edited, so it is kept and keeps its
  * recorded hash, which makes the next upgrade flag it again instead of quietly
@@ -61,12 +71,11 @@ export function writeOwned(target, rel, buffer, { dryRun = false, owned = null, 
   const to = path.join(target, rel);
   const hash = sha256(buffer);
   if (owned && fs.existsSync(to)) {
-    const current = sha256(fs.readFileSync(to));
-    if (current === hash) return { action: "identical", hash };
+    if (holds(to, hash)) return { action: "identical", hash };
     if (!force) {
       const recorded = owned[rel];
       if (recorded === undefined) return { action: "kept", hash: null, reason: "exists and the scaffold does not own it" };
-      if (current !== recorded) return { action: "kept", hash: recorded, reason: "edited since it was written" };
+      if (!holds(to, recorded)) return { action: "kept", hash: recorded, reason: "edited since it was written" };
     }
   }
   if (!dryRun) {

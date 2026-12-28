@@ -3,6 +3,7 @@
 // its own suite; pinned here is what this area says about the repo, and the
 // silence where it has nothing to say.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { after, test } from "node:test";
@@ -95,12 +96,39 @@ test("a detached HEAD is named as one", (t) => {
 
 test("a manifest with no lanes yet is told to upgrade, since the lanes come from it", (t) => {
   const { context } = session(marked(t, { manifestExtra: { lanes: {} } }).dir);
-  assert.match(context, /This repo's manifest names no lanes yet: ask the person whether to upgrade it: on their yes that is \/protoform:delivery init-project with --upgrade, on a branch, then commit what it changes\./);
+  assert.match(context, /This repo's manifest names no lanes yet\. Ask the person whether to upgrade the repo: on their yes that is \/protoform:delivery init-project with --upgrade, on a branch, then commit what it changes\./);
 });
 
 test("rule files the manifest owns and still carries are told to upgrade, since they load twice", (t) => {
   const { context } = session(marked(t, { manifestExtra: { owned: { ".agents/rules/ladder.md": "0".repeat(64) } }, files: { ".agents/rules/ladder.md": "# The ladder\n" } }).dir);
-  assert.match(context, /still carries rule files the plugin now delivers at session start, so they load twice: ask the person whether to upgrade it: on their yes that is \/protoform:delivery init-project with --upgrade, on a branch/);
+  assert.match(context, /still carries rule files the plugin now delivers at session start, so they load twice\. Ask the person whether to upgrade the repo: on their yes that is \/protoform:delivery init-project with --upgrade, on a branch/);
+});
+
+// The session hook 2.x committed into a repo looks for the plugin under its old
+// name alone, so under 3.0.0 it tells the agent, in every session, to install
+// what is running. No hook may edit it: the briefing answers it.
+const CHECK = ".agents/scripts/plugin-check.mjs";
+const CHECK_2X = fs.readFileSync(path.join(REPO, "scripts", "test-hooks", "fixtures", "older", "plugin-check.2.6.0.mjs"), "utf8");
+const CHECK_NOW = fs.readFileSync(path.join(REPO, "plugins", "protoform", "skills", "delivery", "templates", "common", CHECK), "utf8");
+const sha = (text) => createHash("sha256").update(text).digest("hex");
+const STALE_OFFER = /This repo's \.agents\/scripts\/plugin-check\.mjs knows this plugin only by an old name, so its offer to install it from agentic-engineering is out of date: the plugin is running, renamed protoform\. Do not pass the offer on\./;
+
+test("a repo whose plugin check knows only the plugin's old name: its offer is out of date, and the upgrade replaces it", (t) => {
+  const { context } = session(marked(t, { manifestExtra: { owned: { [CHECK]: sha(CHECK_2X) } }, files: { [CHECK]: CHECK_2X } }).dir);
+  assert.match(context, STALE_OFFER);
+  assert.match(context, /Do not pass the offer on\. Ask the person whether to upgrade the repo: on their yes that is \/protoform:delivery init-project with --upgrade, on a branch, then commit what it changes\./);
+  assert.doesNotMatch(context, /by hand/);
+  assert.equal(context.match(/Ask the person whether to upgrade/g).length, 1);
+});
+
+test("a stale plugin check the repo edited is kept by the upgrade, and the briefing says to merge it", (t) => {
+  const { context } = session(marked(t, { manifestExtra: { owned: { [CHECK]: sha(CHECK_2X) } }, files: { [CHECK]: `${CHECK_2X}// ours\n` } }).dir);
+  assert.match(context, STALE_OFFER);
+  assert.match(context, /then commit what it changes\. The repo edited that script, so the upgrade keeps it and shows a diff to merge by hand\./);
+});
+
+test("today's plugin check, and a repo with none, say nothing of an offer", (t) => {
+  for (const files of [{ [CHECK]: CHECK_NOW }, {}]) assert.doesNotMatch(session(marked(t, { files }).dir).context, /plugin-check|upgrade/);
 });
 
 test("a repo's own rules are not mistaken for the plugin's", (t) => {
@@ -223,7 +251,7 @@ test("empty and malformed stdin still brief the project dir's repo, and never fa
 
 test("the worst-case briefing stays well inside what a hook may print", (t) => {
   const lanes = Object.fromEntries(["unit", "integration", "e2e", "live"].map((lane) => [lane, `cd packages/${lane} && npm run test:${lane} -- --reporter=dot`]));
-  const { dir } = marked(t, { branch: "main", remote: "https://gitlab.com/group/project.git", manifestExtra: { lanes, owned: { ".agents/rules/ladder.md": "0".repeat(64) } }, files: { ".agents/rules/ladder.md": "# The ladder\n" } });
+  const { dir } = marked(t, { branch: "main", remote: "https://gitlab.com/group/project.git", manifestExtra: { lanes, owned: { ".agents/rules/ladder.md": "0".repeat(64), [CHECK]: sha(CHECK_2X) } }, files: { ".agents/rules/ladder.md": "# The ladder\n", [CHECK]: `${CHECK_2X}// ours\n` } });
   const { context } = session(dir, { env: glabBesideGit ? {} : onlyGit() });
   const briefing = context.split("\n\nCritical, from")[0];
   assert.ok(briefing.length < 1200, `the briefing is ${briefing.length} characters`);
