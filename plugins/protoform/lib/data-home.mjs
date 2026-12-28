@@ -37,8 +37,10 @@ const OLD_MARKETPLACE = "agentic-engineering";
 /** The plugin directory's, as the host is documented to name it (not yet measured: docs/known-limits/directory-install.mdx). */
 const DIRECTORY = "synced";
 
+/** The names the one catalog goes by on people's machines, today's first. */
+export const CATALOG_NAMES = [MARKETPLACE, OLD_MARKETPLACE];
 /** Where this plugin installs from: the catalog, by either name, and the plugin directory. The one place an origin is written. */
-export const KNOWN_ORIGINS = [MARKETPLACE, OLD_MARKETPLACE, DIRECTORY];
+export const KNOWN_ORIGINS = [...CATALOG_NAMES, DIRECTORY];
 
 /**
  * The names an area's data was kept under before it took the one it has:
