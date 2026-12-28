@@ -203,7 +203,8 @@ function from2x(t, { plugin = WAS, marketplace = CHECKOUT, folders = [plugin] } 
 }
 
 test("an install retires what 2.x installed from a checkout, whichever name the host has it under, with its marketplace", (t) => {
-  for (const options of [{}, { plugin: AREA_PLUGIN, folders: [WAS, AREA_PLUGIN] }]) {
+  // As the installer left it; once a session has renamed it, which records a folder a local marketplace never fills; and with that folder.
+  for (const options of [{}, { plugin: AREA_PLUGIN, folders: [WAS] }, { plugin: AREA_PLUGIN, folders: [WAS, AREA_PLUGIN] }]) {
     const c = from2x(t, options);
     const result = c.run();
     assert.equal(result.status, 0, result.stderr);

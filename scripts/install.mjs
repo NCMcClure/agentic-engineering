@@ -141,15 +141,15 @@ function drop(list, market, why = "") {
   return remaining;
 }
 
+const EARLIER = `, an earlier copy of ${all.join(", ")}`;
 /**
  * Drop what an earlier run of this installer, or the host, left under each old
- * name. Only for a name that has a directory under the marketplace's cache; a
- * name with none is not touched, so an enable flag set by hand stays. Gives
- * what drop gives, or null when there was nothing to retire.
+ * name. Only for a name that has a directory under this marketplace's cache; a
+ * name with none is not touched, so an enable flag set by hand stays.
  */
-function retire(list, market = NAME) {
-  const left = list.filter((plugin) => exists(cacheOf(plugin, market)));
-  return left.length ? drop(left, market, `, an earlier copy of ${all.join(", ")}`) : null;
+function retire(list) {
+  const left = list.filter((plugin) => exists(cacheOf(plugin)));
+  if (left.length) drop(left, NAME, EARLIER);
 }
 
 /**
@@ -180,18 +180,27 @@ function dropMarketplace(market, remaining, ours) {
 // forge is the marketplace the person added themselves.
 const UNDER_OLD_NAME = [...old, ...all];
 const fromCheckout = (entry) => entry?.source?.source === "directory";
+/** The plugin's names that have a user-scope install under the catalog's old name. */
+const recorded = () => {
+  const records = readOr(FILES.installed, {}).plugins ?? {};
+  return UNDER_OLD_NAME.filter((plugin) => (records[`${plugin}@${OLD_CATALOG_NAME}`] ?? []).some((e) => e.scope === "user"));
+};
 
-/** Take the plugin off the catalog's old name, and that marketplace with it where a checkout put it there. */
+/**
+ * Take the plugin off the catalog's old name, and that marketplace with it
+ * where a checkout put it there. By its record as well as its folder: a plugin
+ * the host renamed has no folder, since one from a checkout loads in place.
+ */
 function retireOldCatalog() {
-  const remaining = retire(UNDER_OLD_NAME, OLD_CATALOG_NAME);
-  if (remaining) dropMarketplace(OLD_CATALOG_NAME, remaining, fromCheckout);
+  const named = recorded();
+  const left = UNDER_OLD_NAME.filter((plugin) => named.includes(plugin) || exists(cacheOf(plugin, OLD_CATALOG_NAME)));
+  if (left.length) dropMarketplace(OLD_CATALOG_NAME, drop(left, OLD_CATALOG_NAME, EARLIER), fromCheckout);
 }
 
 /** The id of a copy the person installed for themselves under the catalog's old name, or undefined. */
 function ownCopy(known) {
-  if (!known[OLD_CATALOG_NAME] || fromCheckout(known[OLD_CATALOG_NAME])) return undefined;
-  const records = readOr(FILES.installed, {}).plugins ?? {};
-  return UNDER_OLD_NAME.map((plugin) => `${plugin}@${OLD_CATALOG_NAME}`).find((id) => (records[id] ?? []).some((e) => e.scope === "user"));
+  const entry = known[OLD_CATALOG_NAME], [plugin] = recorded();
+  return entry && !fromCheckout(entry) && plugin ? `${plugin}@${OLD_CATALOG_NAME}` : undefined;
 }
 
 function install(list) {
