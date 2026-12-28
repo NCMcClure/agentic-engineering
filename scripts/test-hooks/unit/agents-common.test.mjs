@@ -419,7 +419,7 @@ test("agent-works common: sortFindings puts the gravest first, then code, path a
 });
 
 test("agent-works common: the finding codes are a sorted list without repeats, and two are never accepted", () => {
-  assert.equal(CODES.length, 60);
+  assert.equal(CODES.length, 61);
   assert.deepEqual([...CODES], [...new Set(CODES)].sort());
   for (const code of ["HUB_MISSING", "HUB_SIZE", "KANBAN_STALE_START", "KANBAN_REVIEW_UNLINKED", "KANBAN_GRANT_ORPHAN", "GATE_OWED_OLD", "TASKS_TWO_HOMES", "ROOT_PLUGINS"]) assert.ok(CODES.includes(code), code);
   assert.deepEqual([...NEVER_ACCEPTED], ["CONFIG_INVALID", "ACCEPT_UNUSED"]);

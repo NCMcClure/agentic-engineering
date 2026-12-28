@@ -146,6 +146,13 @@ test("agent-works setup: the plugins section of the root file", async (t) => {
   assert.ok(!(await findingCodes(p)).includes("ROOT_PLUGINS"));
   p.write("AGENTS.md", p.read("AGENTS.md").replace("Work judged by eye or ear", "Old words"));
   assert.ok((await findingCodes(p)).includes("ROOT_PLUGINS"));
+  // as 2.x wrote it, with every address under the plugin's old name: said once, as the section's, and rewritten
+  p.write("AGENTS.md", p.read("AGENTS.md").replaceAll("protoform", "agentic-engineering"));
+  const old = await findingCodes(p);
+  assert.ok(old.includes("ROOT_PLUGINS") && !old.includes("ROOT_OLD_ADDRESS"), old.join(", "));
+  await p.aw("setup", "--apply");
+  assert.ok(p.read("AGENTS.md").includes(block) && !p.read("AGENTS.md").includes("agentic-engineering"));
+  p.write("AGENTS.md", p.read("AGENTS.md").replace("Work judged by eye or ear", "Old words"));
   // the config's list decides the rows, and a name from before the regroup still selects its areas'
   p.write(".agents/agent-works.json", JSON.stringify({ version: 1, plugins: [["agent", "works"].join("-")] }));
   await p.aw("setup", "--apply");

@@ -10,6 +10,7 @@
 // the text recorded as the person's approval.
 //
 // Pure: the template text and the card in, the brief out.
+import { OLD_PLUGINS, PLUGIN } from "../../../hooks/critical-context.mjs";
 import { BoardError, byPlace, roleIds } from "./board.mjs";
 import { DONE_HEADINGS, MODEL_FLOORS, MODEL_PINS, MODEL_TIERS, doneCriteria, orList, sections, slugify, stepDown, tierName } from "./cards.mjs";
 import { conflictConfig, locksFor } from "./conflicts.mjs";
@@ -84,12 +85,12 @@ function syncOf(config) {
 // The one plugin and its areas. An area takes a route as the first word of
 // its arguments, and a route is a document, not a skill: nothing is at its
 // own address, so a brief never prints one.
-const PLUGIN = "protoform";
 const AREAS = ["agents", "code", "delivery", "design", "docs", "harness", "modeling", "planning", "writing"];
 // The areas retired when the thirteen were regrouped: the area each went
 // into, the routes renamed on the way, and the routes that went to another
 // area than the rest. A card written before keeps the old name, and is
-// briefed with the new one.
+// briefed with the new one. Last, the one skill a person types, which took
+// the plugin's name when the plugin was renamed.
 const RENAMED = {
   "but-first-planning": ["planning"], "agentic-teamwork": ["delivery"], "write-like-me": ["writing"],
   "code-diet": ["code", { "reuse-first": "reuse", "review-diet": "review", "capture-reusable": "capture" }],
@@ -102,6 +103,7 @@ const RENAMED = {
   "picture-this": ["docs", { visualize: "figure", "export-stills": "stills" }],
   "perceptual-loop": ["design", { "iterate-shots": "iterate", "judge-and-queue": "judge", "probe-the-source": "probe", "calibrate-gate": "calibrate", "check-motion": "motion", "check-audio": "audio" }],
   "agent-works": ["agents", { "resource-locks": "locks" }, { hubs: "harness", guard: "harness", doctor: "harness", setup: "harness", memory: "harness", decisions: "harness" }],
+  "start-here": [PLUGIN],
 };
 /** An area and its arguments by today's names: a retired area becomes the one it went into (or the one its route went to), and its route, the first word, the route's name there. */
 function current(area, args) {
@@ -112,12 +114,13 @@ function current(area, args) {
 
 /**
  * A card's skill as the address a child can load. Cards live outside git and
- * outlast a release, so one may still name a skill the way it was named when
- * each area was a plugin: by its own address (`<area>:<route>`), or by the
- * skill that carried the plugin's name (`<area>:<area>`). Both, and today's
- * form, come out as `/protoform:<area> <route>`, for good: the old forms are
- * never retired here, because an old card can be briefed at any time. Anything
- * else is another plugin's and is left as written.
+ * outlast a release, so one may still name a skill under a name the plugin had
+ * before (OLD_PLUGINS), or the way it was named when each area was a plugin: by
+ * its own address (`<area>:<route>`), or by the skill that carried the
+ * plugin's name (`<area>:<area>`). Each, and today's form, comes out as
+ * `/protoform:<area> <route>`, for good: the old forms are never retired here,
+ * because an old card can be briefed at any time. Anything else is another
+ * plugin's and is left as written.
  */
 export function areaForm(skill) {
   const text = String(skill).trim().replace(/^\//, "");
@@ -126,16 +129,27 @@ export function areaForm(skill) {
   const [, plugin, name, rest = ""] = m;
   const to = (area, args) => { const [now, said] = current(area, args); return `/${PLUGIN}:${now}${said ? ` ${said}` : ""}`; };
   // Today's form: the area, or a skill of the one plugin that is not an area.
-  if (plugin === PLUGIN) return to(name, rest);
+  if (plugin === PLUGIN || OLD_PLUGINS.includes(plugin)) return to(name, rest);
   if (!AREAS.includes(plugin) && !RENAMED[plugin]) return `/${text}`;
   return name === plugin ? to(plugin, rest) : to(plugin, [name, rest].filter(Boolean).join(" "));
 }
 
+const OLD = `(?:${OLD_PLUGINS.join("|")})`, WORD = "[a-z0-9]+(?:-[a-z0-9]+)*";
+const OLD_ADDRESS = new RegExp(`(?<![\\w@./-])(?:/${OLD}:${WORD}(?: ${WORD})?|${OLD}:${WORD}|mcp__${OLD}__\\w+)`, "g");
+/**
+ * The addresses in `text` under a name the plugin had before, each with today's: `{ text, now }`. The word after a
+ * slash-led one goes with it, as its route; a tool of the plugin's mod is `mcp__<plugin>__<tool>`.
+ */
+export const oldAddresses = (text) => [...text.matchAll(OLD_ADDRESS)].map(([found]) => {
+  if (found.startsWith("mcp__")) return { text: found, now: found.replace(/__.+?__/, `__${PLUGIN}__`) };
+  return { text: found, now: areaForm(found).slice(found.startsWith("/") ? 0 : 1) };
+});
+
 function firstOf(card) {
   const out = [];
   const skills = card.skills ?? [];
-  // A look card's skill, by today's name or the one it had before the regroup.
-  const look = (s) => s.includes("perceptual-loop") || /^\/?protoform:design(?![\w-])/.test(String(s).trim());
+  // A look card's skill, by today's name or any it had before.
+  const look = (s) => s.includes("perceptual-loop") || /^\/protoform:design(?![\w-])/.test(areaForm(s));
   if (card.labels?.some((l) => PERCEPTUAL_LABELS.includes(l)) || skills.some(look)) {
     out.push("This task is judged by eye or ear: load `/protoform:design iterate` before the first test, so the check is measured rather than eyeballed.");
   }

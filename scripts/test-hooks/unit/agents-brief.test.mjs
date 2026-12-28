@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BoardError, boardConfig } from "../../../plugins/protoform/skills/agents/lib/board.mjs";
+import { OLD_PLUGINS } from "../../../plugins/protoform/hooks/critical-context.mjs";
 import { BRANCH, BRIEF_TEMPLATE as TEMPLATE, areaForm, defaultBranch, grantText, renderBrief, stepsDown } from "../../../plugins/protoform/skills/agents/lib/brief.mjs";
 import { conflictConfig } from "../../../plugins/protoform/skills/agents/lib/conflicts.mjs";
 
@@ -20,6 +21,8 @@ const card = (id, over = {}) => ({
 const board = (cards) => ({ ...boardConfig(), cards });
 /** A skill as a card named it when each area was a plugin of its own; with no route, the skill that carried the plugin's name. Built from its parts, so this file prints no address that is no longer one. */
 const was = (area, route = area) => `${area}:${route}`;
+/** What the one plugin was called before: 2.x, then 1.x. */
+const [SECOND, FIRST] = OLD_PLUGINS;
 const brief = (c, cards, extra = {}) => renderBrief(TEMPLATE, {
   card: c, board: board(cards), config: conflictConfig(), cli: CLI, cardPath: `/repo/.agents/kanban/${c.file}`, base: "main", ...extra,
 });
@@ -100,7 +103,7 @@ test("a task judged by eye or ear loads perceptual-loop first, and a card's own 
   assert.match(text, /Load first: `\/protoform:docs shots`\./);
   assert.doesNotMatch(brief(card("0008", { files: ["src/"] }), []), /perceptual-loop/);
   // A card that names the area's skill, in either form, is judged by eye or ear too, and the skill is not named twice.
-  for (const skill of [was("perceptual-loop", "iterate-shots"), "protoform:design iterate"]) {
+  for (const skill of [was("perceptual-loop", "iterate-shots"), "protoform:design iterate", `/${was(SECOND, "design")} iterate`, `${was(FIRST, "perceptual-loop")} iterate-shots`]) {
     const named = brief(card("0009", { files: ["src/"], skills: [skill] }), []);
     assert.match(named, /load `\/protoform:design iterate` before the first test/, skill);
     assert.doesNotMatch(named, /Load first/, skill);
@@ -129,6 +132,15 @@ test("a card's skill is named by the area and its route, however the card wrote 
     // The skill that carried its plugin's name is the area itself.
     [was("picture-this"), "/protoform:docs"],
     [was("write-like-me"), "/protoform:writing"],
+    // The one plugin by its earlier names, with an area of today or one retired since.
+    [`/${was(SECOND, "delivery")} ship`, "/protoform:delivery ship"],
+    [`${was(SECOND, "agents")} dispatch 0007 --serial`, "/protoform:agents dispatch 0007 --serial"],
+    [was(SECOND, "docs"), "/protoform:docs"],
+    [`/${was(SECOND, "agent-works")} hubs`, "/protoform:harness hubs"],
+    [`/${was(FIRST, "code-diet")} reuse-first`, "/protoform:code reuse"],
+    [`${was(FIRST, "agent-works")} board`, "/protoform:agents board"],
+    // The skill a person types took the plugin's name when the plugin was renamed.
+    [`/${was(SECOND, "start-here")}`, "/protoform:protoform"],
     // Today's form, with and without its slash, and with what follows the route.
     ["protoform:docs shots", "/protoform:docs shots"],
     ["/protoform:agents dispatch 0007 --serial", "/protoform:agents dispatch 0007 --serial"],

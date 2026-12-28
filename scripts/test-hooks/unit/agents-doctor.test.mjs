@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { OLD_PLUGINS } from "../../../plugins/protoform/hooks/critical-context.mjs";
 import { HAS_GIT, PLUGIN, common, config, project, script } from "./agents-homes.mjs";
 
 const doctor = await script("doctor.mjs");
@@ -64,6 +65,26 @@ test("agent-works doctor: a legacy repository gets its report without a config",
     assert.ok(codesOf(doc).includes("KANBAN_OLD_FOLDER"));
     assert.ok(text.includes("Tasks and briefs"));
   }
+});
+
+// The person's own lines in the root file are theirs to edit, and an address
+// in them under a name the plugin had before reaches nothing now.
+test("agent-works doctor: an old address in the root file is named with what to write", async (t) => {
+  const [second, first] = OLD_PLUGINS;
+  const p = project(t);
+  p.write("AGENTS.md", [
+    "# Root", "",
+    `Ship with \`/${second}:delivery ship\`, and judge with ${second}:vision-critic.`,
+    `File it with mcp__${second}__surface_task, or /${first}:agent-works board.`,
+    `See https://github.com/someone/${second} and \`/plugin uninstall ${second}@${second}\`.`,
+    "Tidy with `/protoform:code organize`.", "",
+  ].join("\n"));
+  const [code, doc] = await runJson(p);
+  assert.equal(code, 1);
+  assert.deepEqual(doc.findings.filter((f) => f.code === "ROOT_OLD_ADDRESS").map((f) => [f.level, f.path, f.line, f.message]), [
+    ["warning", "AGENTS.md", 3, `names the plugin by a name it had before, which reaches nothing: /${second}:delivery ship is /protoform:delivery ship, ${second}:vision-critic is protoform:vision-critic`],
+    ["warning", "AGENTS.md", 4, `names the plugin by a name it had before, which reaches nothing: mcp__${second}__surface_task is mcp__protoform__surface_task, /${first}:agent-works board is /protoform:agents board`],
+  ]);
 });
 
 test("agent-works doctor: a config that is not valid is critical", async (t) => {
