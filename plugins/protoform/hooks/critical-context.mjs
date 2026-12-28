@@ -44,6 +44,10 @@ import path from "node:path";
 
 export const MARKETPLACE = "protospatial";
 export const PLUGIN = "protoform";
+// What this plugin was called before, newest first: 2.x, then 1.x. The host
+// moves an install to today's name; what still says an old one is a data
+// directory or a cached copy it left behind, a board card, an AGENTS.md.
+export const OLD_PLUGINS = ["agentic-engineering", "agentcraft"];
 // The areas that keep critical lines, in the order their blocks print.
 export const AREAS = ["delivery", "agents", "harness", "code", "docs", "planning", "design"];
 // Agents that must not get the lines: read-only searchers and planners that

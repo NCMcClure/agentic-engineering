@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { isLive, lintDocs, lintFigureSources, lintProfile } from "./docs-lint.mjs";
-import { AREA_PLUGIN, CATALOG_NAME, HASH_PAIRS, NEVER_PLUGINS, OLD_NAMES, OLD_PLUGIN_NAMES, addressFinder, fail, failures, gitLsFiles, isHistory, isRecording, isTemplateCopy, namedDirs, namedPaths, note, ok, oldRouteIn, outsideDirs, parseFrontmatter, parseHookCommand, pluginRootPaths, pngSize, readJson, renamedRoute, sha256, skillBody, stringSet } from "./lib.mjs";
+import { AREA_PLUGIN, CATALOG_NAME, HASH_PAIRS, NEVER_PLUGINS, OLD_CATALOG_NAME, OLD_NAMES, OLD_PLUGIN_NAMES, addressFinder, fail, failures, gitLsFiles, isHistory, isRecording, isTemplateCopy, namedDirs, namedPaths, note, ok, oldRouteIn, outsideDirs, parseFrontmatter, parseHookCommand, pluginRootPaths, pngSize, readJson, renamedRoute, sha256, skillBody, stringSet } from "./lib.mjs";
 
 const here = import.meta.dirname;
 const argv = process.argv.slice(2);
@@ -63,7 +63,7 @@ const EXIT_CALL = /^(?!\s*(?:\/\/|\/?\*)).*\bprocess\.exit\(/;
 // KNOWN_ORIGINS, in the one file that lists them.
 const ORIGIN_FILE = new RegExp(`^plugins/${AREA_PLUGIN}/.*\\.mjs$`);
 const ORIGINS_HOME = `plugins/${AREA_PLUGIN}/lib/data-home.mjs`;
-const ORIGIN_LITERAL = new RegExp(`@synced\\b|${AREA_PLUGIN}-synced\\b|(["'\`])synced\\1|${AREA_PLUGIN}@${CATALOG_NAME}\\b`);
+const ORIGIN_LITERAL = new RegExp(`@synced\\b|${AREA_PLUGIN}-synced\\b|(["'\`])synced\\1|${AREA_PLUGIN}@(?:${CATALOG_NAME}|${OLD_CATALOG_NAME})\\b`);
 // Critical lines are paid for on every request of every session, so each
 // area's lines stay under its own cap, all of them together under the
 // combined target, and each session command's worst case under the host's

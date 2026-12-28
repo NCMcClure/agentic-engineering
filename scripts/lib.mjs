@@ -145,6 +145,8 @@ export const AREA_PLUGIN = "protoform";
 export const ENTRY_SKILL = "protoform";
 /** The catalog's name: an install is `<plugin>@<this>`. */
 export const CATALOG_NAME = "protospatial";
+/** The catalog's name until 3.0.0, which an install made then keeps: the host renames the plugin and never the marketplace. */
+export const OLD_CATALOG_NAME = "agentic-engineering";
 
 /**
  * Where the site serves docs/, written once. A page docs/<path>.mdx is

@@ -8,11 +8,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, test } from "node:test";
+import { OLD_PLUGIN_NAMES } from "../../lib.mjs";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 import * as helper from "../../../plugins/protoform/hooks/critical-context.mjs";
 
 const {
-  AREAS, BRIEFING_CHARS, CATALOG_CHARS, CONFIG_KEY, DENYLIST, MARKERS, MARKETPLACE, MIGRATION_CHARS, OLD_MANIFESTS, OLD_MARKERS, PLUGIN, SHARED_LINE,
+  AREAS, BRIEFING_CHARS, CATALOG_CHARS, CONFIG_KEY, DENYLIST, MARKERS, MARKETPLACE, MIGRATION_CHARS, OLD_MANIFESTS, OLD_MARKERS, OLD_PLUGINS, PLUGIN, SHARED_LINE,
   answer, clip, criticalBlocks, modeOf, moveOnce, questionFor,
 } = helper;
 
@@ -110,6 +111,7 @@ test("one helper: the areas in the order they print, and nothing left of the sev
   assert.deepEqual(AREAS, ["delivery", "agents", "harness", "code", "docs", "planning", "design"]);
   for (const gone of ["ORDER", "isAsker", "enabledPlugins", "catalogNews"]) assert.ok(!(gone in helper), `${gone} is still exported`);
   for (const a of BRIEFED) assert.ok(AREAS.includes(a), `${a} has a briefing allowance and is no area`);
+  assert.deepEqual([...OLD_PLUGINS].sort(), [...OLD_PLUGIN_NAMES].sort(), "the plugin and the gate know the same earlier names");
   assert.equal(CONFIG_KEY, "agentic-engineering.plugins", "an answer recorded before the plugins became areas is still read");
 });
 
@@ -473,6 +475,13 @@ test("the briefing carries writing's and design's data over from another install
   assert.equal(fs.existsSync(path.join(synced, "harness")), false, "and so does harness");
   assert.ok(fs.existsSync(path.join(catalog, "writing", "observations.jsonl")), "a copy: the other install keeps its own");
   assert.equal(briefing(t, dir, { env: { CLAUDE_PLUGIN_DATA: synced } }).raw, "", "and the second session hears nothing");
+  // An update from 2.x: the host renamed the plugin, kept the catalog's old name, and copied nothing.
+  const [second] = OLD_PLUGINS, renamed = path.join(root, `${PLUGIN}-${second}`);
+  write(path.join(root, `${second}-${second}`), "writing/observations.jsonl", "2.x\n");
+  fs.rmSync(catalog, { recursive: true });
+  fs.rmSync(synced, { recursive: true });
+  assert.match(briefing(t, dir, { env: { CLAUDE_PLUGIN_DATA: renamed } }).message, /^protoform copied what writing kept under an earlier install into this one\.$/);
+  assert.equal(fs.readFileSync(path.join(renamed, "writing", "observations.jsonl"), "utf8"), "2.x\n");
 });
 
 // ---- failure ----------------------------------------------------------------
