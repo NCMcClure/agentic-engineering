@@ -214,7 +214,7 @@ function install(list) {
     console.error([
       `${own} is installed already, from`,
       `  ${JSON.stringify(known[OLD_CATALOG_NAME].source)}`,
-      `"${OLD_CATALOG_NAME}" is the name this catalog had until 3.0.0, so this checkout's copy would be a second one beside it.`,
+      `"${OLD_CATALOG_NAME}" is the name this catalog had until 3.0.0. Beside that copy this checkout's would not load, or every hook would run twice.`,
       "Re-run with --force to take that one off first. Its data and its marketplace stay, so /plugin install puts it back.",
     ].join("\n"));
     process.exitCode = 1;

@@ -17,9 +17,10 @@
 // hundred tokens): the branch, whether it is protected or behind its base as
 // last fetched, the lane commands from the manifest, and one line each for a
 // repo that should run the upgrade (its own session hook offers the plugin
-// under a name it no longer has, its rules load twice, it names no lanes), a committed pre-commit mirror git would
-// skip, rules still read from the first layout, and a forge CLI that is not
-// on PATH (a PATH lookup: nothing is started).
+// under a name it no longer has, its rules load twice, it names no lanes), a
+// committed pre-commit mirror git would skip, rules still read from the first
+// layout, and a forge CLI that is not on PATH (a PATH lookup: nothing is
+// started).
 // A repo whose person answered `team` and has no manifest yet is told to
 // bootstrap before writing code.
 //
