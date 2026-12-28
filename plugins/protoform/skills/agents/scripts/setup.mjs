@@ -19,6 +19,7 @@ import {
   AwError, PLUGIN_ROOT, atomicWrite, emit, fail, ioOf, lineCount, parseArgs, pluginVersion, pluginsBlock, posix, projectName, readText, rel,
   repoRoot, runMain, splitLines, template, today, withPluginsBlock,
 } from "../lib/common.mjs";
+import { PLUGIN } from "../../../hooks/critical-context.mjs";
 import { CONFIG, OLD_BOARD, budget, configPath, findConfig, loadConfig } from "../lib/config.mjs";
 import * as decisions from "./decisions.mjs";
 import * as memory from "./memory.mjs";
@@ -256,13 +257,11 @@ export function apply(root, doc) {
 
 const homeOf = (env) => (process.platform === "win32" ? env.USERPROFILE : env.HOME) || os.homedir();
 
-// What a launcher says of itself, and the plugin and area a current one looks in first. A launcher written
-// before agent-works became an area of that plugin, or before the area was renamed agents, looks only where
-// the command line no longer is.
+// What a launcher says of itself, and the one plugin and area a current one looks in. A launcher an older version
+// wrote looks under a name the plugin had then, where the host may have left that version's folder behind.
 const LAUNCHER_MARK = "aw: launcher of the agent-works command line";
-const LAUNCHER_PLUGIN = "agentic-engineering";
 const LAUNCHER_AREA = "agents";
-const LAUNCHER_LOOKS = `${JSON.stringify(LAUNCHER_PLUGIN)}, "skills", ${JSON.stringify(LAUNCHER_AREA)}`;
+const LAUNCHER_LOOKS = `${JSON.stringify(PLUGIN)}, "skills", ${JSON.stringify(LAUNCHER_AREA)}`;
 
 /** The launcher's code: finds the area's `scripts/aw.mjs` on each run, so an update needs no reinstall. */
 function launcherCode(baked) {
@@ -278,16 +277,14 @@ const list = (dir) => { try { return fs.readdirSync(dir); } catch { return []; }
 const cache = path.join(os.homedir(), ".claude", "plugins", "cache");
 let found = [process.env.AGENT_WORKS_CLI, ${JSON.stringify(baked)}].find((p) => p && isFile(p));
 if (!found) {
-  // The newest installed copy: one folder per marketplace, then per version. The command line is in the
-  // ${LAUNCHER_AREA} area of the ${LAUNCHER_PLUGIN} plugin, so it is looked for there first, then in the area's
-  // former name, then where it was as a plugin of its own.
-  const newest = (plugin, ...below) => list(cache).flatMap((market) => list(path.join(cache, market, plugin))
-    .map((version) => path.join(cache, market, plugin, version, ...below, "scripts", "aw.mjs"))).filter(isFile)
-    .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
-  found = newest(${LAUNCHER_LOOKS}) ?? newest(${JSON.stringify(LAUNCHER_PLUGIN)}, "skills", "agent-works") ?? newest("agent-works");
+  // The newest installed copy of ${PLUGIN}: one folder per marketplace, then per version. Not one of a name
+  // the plugin had before: that folder is a leftover, and running it would be the old tool with nobody told.
+  const [plugin, ...below] = [${LAUNCHER_LOOKS}, "scripts", "aw.mjs"];
+  found = list(cache).flatMap((market) => list(path.join(cache, market, plugin)).map((version) => path.join(cache, market, plugin, version, ...below)))
+    .filter(isFile).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
 }
 if (!found) {
-  process.stderr.write("aw: agent-works is not installed (no scripts/aw.mjs under ~/.claude/plugins/cache)\\n");
+  process.stderr.write("aw: ${PLUGIN} is not installed (no skills/${LAUNCHER_AREA}/scripts/aw.mjs of it under ~/.claude/plugins/cache)\\n");
   process.exitCode = 1;
 } else {
   import(pathToFileURL(found).href).then(({ cli }) => cli());
@@ -296,11 +293,11 @@ if (!found) {
 }
 
 /**
- * The `aw` launcher on the PATH that was written before the command line moved to where it is, or null: its path,
- * as the session briefing names it. Such a launcher looks only under the old plugin's cache folder, or the area's
- * former folder, which no update fills, so it answers "not installed" until `aw setup --install-launcher` writes
- * it again. Reads one small file
- * per PATH folder at most, and stops at the first `aw` it finds: that is the one a shell runs.
+ * The `aw` launcher on the PATH that an older version of the plugin wrote, or null: its path, as the session
+ * briefing names it. Such a launcher looks only under a name the plugin had then, whose cache folder no update
+ * fills. Where the host left that folder it runs the old version for good, and where it did not it answers "not
+ * installed", until `aw setup --install-launcher` writes it again. Reads one small file per PATH folder at most,
+ * and stops at the first `aw` it finds: that is the one a shell runs.
  */
 export function staleLauncher(env = process.env) {
   for (const dir of String(env.PATH ?? env.Path ?? "").split(path.delimiter).filter(Boolean)) {

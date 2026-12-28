@@ -90,7 +90,8 @@ Both change the owner's own machine. **Ask before each; do neither unasked.**
 
 - `aw setup --install-launcher [DIR]` writes `aw` and `aw.cmd` into a folder on the PATH (default `~/.local/bin`),
   so plain `aw` runs in the owner's terminal and in PowerShell. The skills need none: they call the script by its
-  path.
+  path. So must you here: a launcher an older version wrote answers to `aw` with that version, which would write the
+  same launcher again.
 - One allow rule lets agents and sub-agents run `aw` without a prompt: `Bash(aw:*)` in `permissions.allow` of the
   owner's Claude Code settings, for sessions where `aw` is on the PATH. Everything outside the repository goes
   through that one command, so one rule covers it. Show the owner the line; add it only on a yes.

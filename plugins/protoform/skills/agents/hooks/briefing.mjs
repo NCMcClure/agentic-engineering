@@ -32,9 +32,9 @@
 //     cleared or compacted session gets its orchestration back. Where the
 //     lines above leave no room for the file's path the line goes without it,
 //     and where they leave none at all it is left out;
-//   - in a repo with the config, where the `aw` on the PATH is a launcher
-//     written before this area moved into the one plugin: one line, last,
-//     that has the model ask the person to rerun the setup route. It is left
+//   - in a repo with the config, where the `aw` on the PATH is a launcher an
+//     older version of the plugin wrote: one line, last, that has the model
+//     ask the person to rerun the setup route. It is left
 //     out when the lines above have used the area's allowance.
 // No board folder, or no cards: nothing about the board. No approved plan, or
 // one no longer in force: nothing about a plan.
@@ -185,9 +185,9 @@ async function mayHaveBoard(cwd) {
 }
 
 /**
- * One line where the `aw` a shell would run is a launcher written before this area moved into the one plugin:
- * it looks under the old plugin's cache folder, which holds nothing of it now, so it answers "not installed". Only in a
- * repo set up for agent work, where `aw` is what a session and its person type. "" otherwise.
+ * One line where the `aw` a shell would run is a launcher an older version wrote: it looks under a name the plugin
+ * had then, so it goes on running the version the host left there, or finds none. Only in a repo set up for agent
+ * work, where `aw` is what a session and its person type. "" otherwise.
  */
 async function launcherLine(cwd) {
   const { loadConfig } = await import("../lib/config.mjs");
@@ -195,7 +195,7 @@ async function launcherLine(cwd) {
   const { staleLauncher } = await import("../scripts/setup.mjs");
   const file = staleLauncher(process.env);
   return file
-    ? `The \`aw\` launcher at ${file} was written before agent-works moved into protoform, so it finds no plugin: ask the person to rerun the setup route (/protoform:harness setup), which writes it again.`
+    ? `The \`aw\` launcher at ${file} was written by an older version of this plugin, so in a terminal \`aw\` runs that old copy, or finds none: ask the person to rerun the setup route (/protoform:harness setup), which writes it again.`
     : "";
 }
 

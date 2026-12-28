@@ -220,7 +220,9 @@ test("agent-works session: the briefing stays a few lines however full the board
 // The launcher as it was written before agent-works was an area: the same first lines, and only the old plugin's folder looked in.
 const OLD_LAUNCHER = '#!/usr/bin/env node\n// aw: launcher of the agent-works command line (written by `aw setup --install-launcher`).\n'
   + 'const copies = list(cache).flatMap((market) => list(path.join(cache, market, "agent-works")));\n';
-const LAUNCHER_LINE = /The `aw` launcher at (\S+) was written before agent-works moved into protoform, so it finds no plugin: ask the person to rerun the setup route \(\/protoform:harness setup\), which writes it again\.$/;
+// And as 2.x wrote it: it finds the folder 2.x left in the plugin cache, and runs that.
+const SECOND_LAUNCHER = OLD_LAUNCHER.replace('"agent-works")));', '"agentic-engineering", "skills", "agents")));');
+const LAUNCHER_LINE = /The `aw` launcher at (\S+) was written by an older version of this plugin, so in a terminal `aw` runs that old copy, or finds none: ask the person to rerun the setup route \(\/protoform:harness setup\), which writes it again\.$/;
 
 test("agent-works session: a launcher from before the area moved in is named last, with the route that writes it again", (t) => {
   const r = repoWithWorktree(t, { config: SETTLED });
@@ -230,6 +232,9 @@ test("agent-works session: a launcher from before the area moved in is named las
   const said = briefing(hook(r, start(r.main), { env: { PATH: onPath(old) } }));
   assert.match(said, /^Board: .* The board is the record: \S+ orchestrate resumes it\. The `aw` launcher at /);
   assert.equal(LAUNCHER_LINE.exec(said)?.[1], path.join(old, "aw").split(path.sep).join("/"));
+  const second = tempDir(t, "aw-second-launcher-");
+  write(second, "aw", SECOND_LAUNCHER);
+  assert.equal(LAUNCHER_LINE.exec(briefing(hook(r, start(r.main), { env: { PATH: onPath(second) } })))?.[1], path.join(second, "aw").split(path.sep).join("/"), "2.x's");
   // The line asks: setup is the person's to start, never the session's.
   assert.doesNotMatch(said, /\brun (the )?setup\b/i);
 
@@ -244,7 +249,7 @@ test("agent-works session: a current launcher, another program called aw, and a 
   const old = tempDir(t, "aw-old-launcher-");
   write(old, "aw", OLD_LAUNCHER);
   const current = tempDir(t, "aw-current-launcher-");
-  write(current, "aw", OLD_LAUNCHER.replace('"agent-works")));', '"agentic-engineering", "skills", "agents")));'));
+  write(current, "aw", OLD_LAUNCHER.replace('"agent-works")));', '"protoform", "skills", "agents")));'));
   // The first aw on the PATH is the one a shell runs: a current one, or another program's, ahead of the old one settles it.
   for (const first of [current, path.join(r.home, "bin")]) {
     assert.doesNotMatch(briefing(hook(r, start(r.main), { env: { PATH: onPath(first, old) } })), /launcher/, first);
