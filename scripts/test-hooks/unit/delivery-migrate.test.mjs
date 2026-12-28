@@ -105,7 +105,7 @@ test("a first-layout repo is moved: the manifest written, the old files parked, 
 
   const manifest = json(dir, ".agents/manifest.json");
   assert.deepEqual(Object.keys(manifest), ["standard", "standard_version", "project", "default_branch", "lanes", "owned", "teamwork"]);
-  assert.equal(manifest.standard, "agentic-engineering");
+  assert.equal(manifest.standard, "protoform");
   assert.equal(manifest.standard_version, 1);
   assert.equal(manifest.project, path.basename(dir));
   assert.equal(manifest.default_branch, "main");

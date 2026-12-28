@@ -53,7 +53,7 @@ test("a fresh scaffold writes the marker, the hub and its link, the scripts, the
   const m = marker(dir);
   assert.deepEqual(Object.keys(m), ["standard", "standard_version", "project", "description", "template", "default_branch", "forge", "lanes", "owned"]);
   assert.deepEqual({ ...m, owned: null }, {
-    standard: "agentic-engineering", standard_version: 2, project: "zz-fresh", description: "A scaffold for the tests.",
+    standard: "protoform", standard_version: 2, project: "zz-fresh", description: "A scaffold for the tests.",
     template: "library", default_branch: "main", forge: "github",
     lanes: {
       unit: "npm test",
@@ -430,13 +430,14 @@ test("--upgrade keeps what a marker carries that this script does not write", (t
   assert.equal(Object.keys(m).at(-1), "owned");
 });
 
-test("--upgrade gives a marker with no lanes the test command it finds", (t) => {
+test("--upgrade gives a marker with no lanes the test command it finds, and the plugin's name of today", (t) => {
   const { dir } = adoptable(t);
   saveMarker(dir, { standard: "agentic-engineering", standard_version: 1, project: "adoptable", default_branch: "trunk", lanes: {}, owned: {} });
   const run = upgrade(dir);
   assert.equal(run.status, 0, both(run));
   assert.equal(marker(dir).lanes.unit, "npm test");
   assert.equal(marker(dir).default_branch, "trunk", "the recorded default branch is kept");
+  assert.equal(marker(dir).standard, "protoform");
 });
 
 test("--upgrade merges the shared settings and never rewrites what is there", (t) => {

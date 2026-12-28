@@ -26,6 +26,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { PLUGIN } from "../../../hooks/critical-context.mjs";
 import { FORGES, cliPath, detect } from "../../../lib/provider.mjs";
 import { FIRST_LAYOUT, MANIFEST, blockFromFirstLayout, firstLayout, loadConfig, notWired } from "./lib/config.mjs";
 
@@ -62,7 +63,7 @@ function migrate({ root, move, write }) {
 
   if (!fs.existsSync(at(MANIFEST))) {
     write(MANIFEST, json({
-      standard: "agentic-engineering", standard_version: 1, project: path.basename(root),
+      standard: PLUGIN, standard_version: 1, project: path.basename(root),
       default_branch: typeof old.baseBranch === "string" && old.baseBranch ? old.baseBranch : "main",
       lanes: lanesFrom(old), owned: {}, teamwork: block,
     }));
