@@ -1,12 +1,12 @@
 # protoform
 
-Nine fixes for problems that keep turning up when engineering with agents, behind one skill you type.
+A Claude Code plugin that takes work from its first form, a rough idea, to something you'd sign off on.
 
-The same problems keep coming back: code written before the spec was settled,
-parallel work that dies with its conversation, docs that ship after the code, a
-picture nobody looked at. As twelve plugins the fixes listed about eighty skills,
-and a job does not say which one it needs. In one plugin, a person remembers
-one thing and an agent sees ten names.
+The same problems keep turning up when you build with agents: code written
+before the spec was settled, parallel work that dies with its conversation, docs
+that ship after the code, a picture nobody looked at. As twelve plugins the fixes
+listed about eighty skills, and a job does not say which one it needs. In one
+plugin, a person remembers one thing and an agent sees ten names.
 
 ## Install
 
@@ -15,24 +15,27 @@ one thing and an agent sees ten names.
 /plugin install protoform@protospatial
 ```
 
-If an area is still installed as a plugin of its own, remove it with
-`/plugin uninstall <old-name>@agentic-engineering`.
+Coming from an earlier name, `agentic-engineering` or `agentcraft`, run these
+instead:
 
-Version 1.x was named `agentcraft`: open one session with this one before
-`/plugin uninstall agentcraft@agentic-engineering`, which deletes the data each
-area copies on its first run.
+```text
+/plugin marketplace update agentic-engineering
+/plugin install protoform@agentic-engineering
+```
+
+Without the second one the new name is on with no plugin behind it.
+[Upgrading](https://www.nmcclure.com/docs/protoform/guide/getting-started/upgrading) covers what carries over. Either way, start a
+new session after.
 
 ## Usage
 
-Type `/protoform`, or ask for the work in plain words. Given a
-task after its name (`/protoform ship this change`), it
-picks the routes and starts. The
-[docs](https://www.nmcclure.com/docs/protoform) have a [Guide](https://www.nmcclure.com/docs/protoform/guide) and an
+Type `/protoform` with what you want (`/protoform ship this change`), or ask in
+plain words. The [docs](https://www.nmcclure.com/docs/protoform) have a [Guide](https://www.nmcclure.com/docs/protoform/guide) and an
 [Admin](https://www.nmcclure.com/docs/protoform/admin) part.
 
 ## How it works
 
-- **One skill a person types.** `protoform` picks the routes a job needs and
+- **One command a person types.** `/protoform` picks the routes a job needs and
   runs them in order. With no task, a fresh session gets a menu.
 - **Nine areas an agent calls.** An area is a skill named for a body of work,
   called with a route, or with the task alone, and the area picks.

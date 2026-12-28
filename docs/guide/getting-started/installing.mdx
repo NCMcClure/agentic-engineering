@@ -4,7 +4,7 @@ description: Add the catalog, install the plugin, and keep it up to date.
 tags: [install, catalog, update, plugin, hooks]
 ---
 
-`protoform` installs from this repo's catalog as one Claude Code plugin. You add the catalog once, install the plugin, and from then on you type one command, `/protoform`, or ask for the work in plain words. Its hooks run local Node on your machine and send no telemetry. In each repo the plugin stays quiet until you answer one question about whether to use it there, so installing it changes nothing in a repo you haven't said yes to.
+Protoform installs from its own catalog as one Claude Code plugin. You add the catalog once, install the plugin, and from then on you type one command, `/protoform`, or ask for the work in plain words. Its hooks run local Node on your machine and send no telemetry. In each repo the plugin stays quiet until you answer one question about whether to use it there, so installing it changes nothing in a repo you haven't said yes to.
 
 ## Before you start
 
@@ -65,7 +65,7 @@ Run `/plugin marketplace update` to refresh the catalog. When your installed cop
 claude plugin update protoform@protospatial
 ```
 
-Then start a new session, which loads the updated copy.
+Then start a new session, which loads the updated copy. If you had the plugin before it was called Protoform, your copy is listed as `protoform@agentic-engineering`, so use that name in the command; [Upgrading](./upgrading.mdx) says why.
 
 ## When something goes wrong
 
@@ -75,4 +75,4 @@ Then start a new session, which loads the updated copy.
 | An area's name typed after the slash is refused | Claude Code keeps the nine areas out of the slash menu by design. | Type `/protoform` with what you want, or ask in plain words. |
 | No question in a folder you opened | The folder has files but no git, so there's nowhere to keep an answer, and the plugin never asks there. | Run `git init` if it's a project, then start a new session. |
 
-The plugin isn't in Anthropic's plugin directory yet, so the catalog is the way to install it; [Upgrading](./upgrading.mdx) has what changes once it is.
+Already have it as `agentic-engineering` or `agentcraft`? Don't add the catalog again: [Upgrading](./upgrading.mdx) has the two commands to run instead. The plugin isn't in Anthropic's plugin directory yet, so the catalog is the way to install it.

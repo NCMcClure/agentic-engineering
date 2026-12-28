@@ -1,14 +1,17 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner.dark.gif">
-  <img alt="Nick McClure. I build superpowers, creative bridges, for tomorrow. Agentic Engineering: one plugin of nine areas for Claude Code." src="docs/assets/banner.gif" width="100%">
+  <img alt="Nick McClure. I build superpowers, creative bridges, for tomorrow. Protoform: one plugin of nine areas for Claude Code." src="docs/assets/banner.gif" width="100%">
 </picture>
 
 # Protoform
 
+Protoform is a Claude Code plugin that takes work from its first form, a rough
+idea, to something you'd sign off on.
+
 Agents can write the code. What they don't do on their own is keep a project
-something you can scale, maintain, understand, and hand to a user. `protoform`
-is one Claude Code plugin whose nine areas each hold one of those lines, so
-what an agent ships is software you would have signed off on.
+something you can scale, maintain, understand, and hand to a user. Protoform is
+nine areas that each hold one of those lines, from the first question about an
+idea to the merge.
 
 **It scales.** [planning](https://www.nmcclure.com/docs/protoform/guide/build/planning) settles what is being built before
 anyone builds it. [agents](https://www.nmcclure.com/docs/protoform/guide/build/agents) runs many pieces of that work in
@@ -52,10 +55,22 @@ goes wrong, and the sum is a project that reaches the goal you set for it.
 /plugin install protoform@protospatial
 ```
 
-Then type `/protoform`, or just ask for the work in words.
+Start a new session, then type `/protoform`, or just ask for the work in words.
 [Installing](https://www.nmcclure.com/docs/protoform/guide/getting-started/installing) covers the question each repo is asked once and
-keeping the plugin current; [Upgrading](https://www.nmcclure.com/docs/protoform/guide/getting-started/upgrading) covers moving from the
-separate plugins or from `agentcraft`, and the plugin directory.
+keeping the plugin current.
+
+Already have it as `agentic-engineering` or `agentcraft`? It's the same plugin
+with a new name. Run these two instead, then start a new session:
+
+```text
+/plugin marketplace update agentic-engineering
+/plugin install protoform@agentic-engineering
+```
+
+The second one matters: without it Claude Code has the new name switched on and
+no copy of the plugin, so it stays off without telling you.
+[Upgrading](https://www.nmcclure.com/docs/protoform/guide/getting-started/upgrading) covers what carries over, and moving from the
+separate plugins that came before it.
 
 ## How the areas work together
 
@@ -130,4 +145,5 @@ you do, and [CONTRIBUTING.md](CONTRIBUTING.md) has the dev loop.
 
 ## License
 
-MIT; see [LICENSE](LICENSE).
+MIT; see [LICENSE](LICENSE). Protoform is made by
+[Protospatial](https://github.com/protospatial), which also makes NodeToCode.
