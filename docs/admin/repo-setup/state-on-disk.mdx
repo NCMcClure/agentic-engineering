@@ -8,7 +8,7 @@ The plugin's own folder is a cached copy that Claude Code replaces on every upda
 
 ## The plugin's data directory
 
-Claude Code gives the plugin one data directory, named for the plugin and where it was installed from: `~/.claude/plugins/data/protoform-protospatial/` for an install from this catalog. Each area keeps to a folder of its own in it:
+Claude Code gives the plugin one data directory, named for the plugin and where it was installed from: `~/.claude/plugins/data/protoform-protospatial/` for an install from this catalog. A copy upgraded from 2.x or 1.x keeps the name its catalog was added under, so its directory is `protoform-agentic-engineering/`. Each area keeps to a folder of its own in it:
 
 | Path | What it holds | Who writes it |
 |---|---|---|
@@ -22,7 +22,7 @@ Claude Code gives the plugin one data directory, named for the plugin and where 
 | `docs/pptx/` | The .pptx builder's install: pptxgenjs and what it needs | `pt setup --pptx --yes` |
 | `harness/app/` | The workflow studio's install, with its `node_modules` | The workflow studio's launcher |
 
-The writing and design folders are irreplaceable and small, so they are copied from an older or other install at session start. The docs and harness folders are app installs, installed afresh when missing, so they are copied only on first use. A copy never overwrites: it runs only into an empty folder.
+The writing and design folders are irreplaceable and small, so they are copied at session start from the directory an earlier name or another install of the plugin left. The docs and harness folders are app installs, installed afresh when missing, so they are copied only on first use. A copy never overwrites: it runs only into an empty folder.
 
 ## Your home directory
 
@@ -65,7 +65,7 @@ A variable has to be set where the hook or script runs, which for a hook means t
 
 ## What uninstalling removes
 
-`claude plugin uninstall protoform@protospatial` deletes the plugin's data directory with it. Everything outside that directory stays: your voice profile, the machine store, the caches and every file in your repos.
+`claude plugin uninstall protoform@protospatial` (`protoform@agentic-engineering` for an upgraded copy) deletes the plugin's data directory with it. Everything outside that directory stays: your voice profile, the machine store, the caches and every file in your repos.
 
 <Callout type="warn" title="Uninstalling deletes your writing samples and design profile">
 The writing area's samples and changelog and the design area's profile live in the data directory, and nothing else holds a copy. Pass `--keep-data` to the uninstall to keep the directory, or copy `writing/` and `design/` out first.

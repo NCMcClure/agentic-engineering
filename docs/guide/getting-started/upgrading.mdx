@@ -1,62 +1,106 @@
 ---
 title: Upgrading
-description: Move from an older plugin or another install and keep what you had.
-tags: [upgrade, migration, plugin-directory, catalog, versions]
+description: Move an older copy to Protoform and keep what you had in it.
+tags: [upgrade, migration, rename, plugin-directory, catalog]
 ---
 
-If you used `agentcraft`, the plugin's name in 1.x, or one of the separate plugins the areas grew out of, you install `protoform` beside it, open one session, and only then remove the old one. The order matters because uninstalling a plugin deletes its data folder, and your writing voice and design-system profile are copied out of it when a session of the new plugin starts. Your repos need nothing from you: an older layout is moved at the next session start, and the agent is told what moved.
+If you have `agentic-engineering` (2.x) or `agentcraft` (1.x), it's the same plugin under an older name, and two commands and a new session turn your copy into Protoform. There's nothing to uninstall. Your settings carry over, and your voice samples and design-system profile are copied when the first session starts. The one thing to get right is the second command, since without it Claude Code has the new name switched on and no plugin behind it.
 
-<Callout type="warn" title="Uninstall the old plugin last">
-Uninstalling deletes that plugin's data folder for good. Open one session of `protoform` first, so the writing and design areas can copy what you kept there.
-</Callout>
-
-## Moving from 1.x
+## From agentic-engineering or agentcraft
 
 <Steps>
 <Step>
 
-**Install `protoform`.** Add the catalog if you haven't, then install it, as on [Installing](./installing.mdx).
-
-</Step>
-<Step>
-
-**Open one session, in any folder.** At its start the writing and design areas copy what they kept under `agentcraft` into the new plugin, once, and never over anything already there. The old copy is left as it was.
-
-</Step>
-<Step>
-
-**Uninstall the old plugin.** Run this in Claude Code:
+**Refresh the catalog.** In Claude Code, run:
 
 ```text
-/plugin uninstall agentcraft@agentic-engineering
+/plugin marketplace update agentic-engineering
+```
+
+`agentic-engineering` is the name your machine added the catalog under. It stays, here and in the next command, even though the plugin and its repo have moved.
+
+</Step>
+<Step>
+
+**Install the plugin under its new name.**
+
+```text
+/plugin install protoform@agentic-engineering
 ```
 
 </Step>
 <Step>
 
-**Set back what didn't carry over.** Settings you chose when you installed `agentcraft` start from their defaults. If you'd installed the `aw` launcher in your shell, ask for `setup` again ("set up the aw launcher").
+**Start a new session.** Type `/protoform` to check it's there. That's the command from now on.
 
 </Step>
 </Steps>
 
-What each area keeps in the plugin's data folder, and when it's copied:
+<Callout type="warn" title="Updated, and the plugin is gone? Run the install">
+Refreshing the catalog switches the new name on, but it doesn't fetch the plugin. Until you run the install there's no copy to load, so the plugin is off without a word about it, however many sessions you open. Run the second command, then start a new session.
+</Callout>
 
-| Area | What it keeps there | When it's copied |
-| --- | --- | --- |
-| Writing | Your voice samples and the revisions it learned | At session start |
-| Design | Your design-system profile | At session start |
-| Docs | The figure studio's install | The first time you open the studio; installed again if it's lost |
-| Harness | The workflow studio's install | The first time you open the studio; installed again if it's lost |
+## What changes and what stays
 
-The other five areas keep nothing there: their state lives in your repos and your home folder, which an uninstall doesn't touch.
+| What | After the upgrade |
+| --- | --- |
+| The command you type | `/protoform`. It was `start-here`, with the plugin's old name in front of it. |
+| The areas and their routes | The same names as in 2.x. Coming from 1.x, find yours in the table of older plugins below. |
+| How your copy is listed | `protoform@agentic-engineering`, where a new install is `protoform@protospatial`. Both are the same plugin and get the same updates, so there's no need to switch. |
+| Your settings | They carry over, and so does your answer to [The one question](./one-question.mdx) in each repo. |
+| Your voice samples and design-system profile | The plugin copies them itself as a session starts, once, and never over anything already there. |
+| The two studios | Installed again the first time you open one, if there's nothing to copy. |
+| The `aw` launcher, if you had it added to your shell | It still points at the old copy. Ask for setup again ("set up the aw launcher"). |
+| A repo on the team conventions | The agent offers to upgrade its conventions. Until then the repo's own check may say the plugin is missing, and you can ignore that. |
+
+Everything else the plugin keeps lives in your repos and your home folder, and an upgrade doesn't touch it.
+
+## Moving to the new address
+
+You don't have to do this: the old address leads to the new one and keeps getting updates. If you'd still like your copy listed as `protoform@protospatial`, finish the steps above first, then go in this order, because removing a catalog also uninstalls its plugins and deletes their data.
+
+<Steps>
+<Step>
+
+**Add the new catalog and install from it.**
+
+```text
+/plugin marketplace add protospatial/protoform
+/plugin install protoform@protospatial
+```
+
+</Step>
+<Step>
+
+**Turn the old copy off.** With both on, only the old one runs, and the new one never gets its turn to copy your data.
+
+```text
+/plugin disable protoform@agentic-engineering
+```
+
+</Step>
+<Step>
+
+**Open a session, in any folder.** The new copy brings your voice samples and design-system profile across as it starts.
+
+</Step>
+<Step>
+
+**Remove the old catalog.** Its copy of the plugin goes with it.
+
+```text
+/plugin marketplace remove agentic-engineering
+```
+
+</Step>
+</Steps>
 
 ## From the separate plugins
 
-The areas were plugins of their own once. The catalog no longer lists them, so none of them updates into this one. For each one you still have, install `protoform`, open one session, then run `/plugin uninstall <old-name>@agentic-engineering`:
+Before 1.0 the areas were plugins of their own. The catalog no longer lists those, so none of them updates into Protoform. Run the two commands at the top, open one session so the writing and design areas can copy what you kept, and only then remove each old one with `/plugin uninstall <old-name>@agentic-engineering`, since uninstalling a plugin deletes its data for good.
 
 | You had | It is now | What to know |
 | --- | --- | --- |
-| `agentcraft` | `protoform` | Follow the steps above. |
 | but-first-planning | Planning | An older plan workspace is moved to the current layout at the next session start. |
 | agent-works | Agents and Harness | The board, its cards and the machine's locks keep working; the session tells the agent which settings to update. |
 | claudeban | The board in Agents | Never enable both. Uninstall claudeban. |
@@ -71,4 +115,4 @@ Renamed settings, commands and files are listed with each [Admin](../../admin/in
 
 ## Not yet: the plugin directory
 
-The plugin is written to install from Anthropic's plugin directory as well as this catalog, but the listing isn't live, so the catalog is the path to follow. Once it is, keep one copy enabled, not both: with both on, the catalog's copy is documented to win and the other to report it isn't loaded. Moving from one to the other copies your writing and design data at session start, as above. What's documented and not yet measured is on [A directory install](../../known-limits/directory-install.mdx).
+Protoform is written to install from Anthropic's plugin directory as well as this catalog, but the listing isn't live, so the catalog is the path to follow. Once it is, keep one copy enabled, not both. What's documented and not yet measured is on [A directory install](../../known-limits/directory-install.mdx).

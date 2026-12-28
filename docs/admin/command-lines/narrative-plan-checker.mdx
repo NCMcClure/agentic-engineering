@@ -45,7 +45,7 @@ node "$PLUGIN/lib/narrative-plan.mjs" cover .agents/narrative/staging-freeze .ag
 node "$PLUGIN/lib/narrative-plan.mjs" clean .agents/narrative/staging-freeze/draft.md --out .agents/narrative/staging-freeze/clean.md
 ```
 
-`<version>` is the folder name under that path, which changes with every update. Output is `error:`, `warning:` and `note:` lines, then the pass sentence or `<file>: N error(s)`; with `--json` it is one object with `ok`, `pass`, `errors`, `warnings`, `notes`, and `states`.
+`<version>` is the folder name under that path, which changes with every update, and a copy upgraded from 2.x has `agentic-engineering` where the path says `protospatial`. Output is `error:`, `warning:` and `note:` lines, then the pass sentence or `<file>: N error(s)`; with `--json` it is one object with `ok`, `pass`, `errors`, `warnings`, `notes`, and `states`.
 
 ## What a pass means
 

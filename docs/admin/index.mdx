@@ -50,4 +50,5 @@ Each route's own cue, and who starts it, is in [Reference](../reference/index.md
 | Hub | An `AGENTS.md` in a code directory that has subdirectories, listing what is where in at most 40 lines. |
 | Gate | A check that has to pass or be settled before work counts as done: the CI gate, the plan gate, or a gate card on the board that records a check still owed. |
 | Worktree | A second checkout of the same git repo; each card is built in its own, and every hook judges the work tree it runs in. |
-| The plugin's data directory | `~/.claude/plugins/data/protoform-protospatial/`, one folder per area, kept across updates and deleted on uninstall. |
+| The installed copy | `~/.claude/plugins/cache/protospatial/protoform/<version>/`, which the commands on these pages are written with. A copy upgraded from 2.x or 1.x has `agentic-engineering` where the path says `protospatial`, since its catalog keeps the name it was added under. |
+| The plugin's data directory | `~/.claude/plugins/data/protoform-protospatial/`, or `protoform-agentic-engineering/` for an upgraded copy: one folder per area, kept across updates and deleted on uninstall. |

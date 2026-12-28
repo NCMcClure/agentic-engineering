@@ -4,7 +4,7 @@ description: The git config key, committed markers, and the full and portable mo
 tags: [opt-in, git-config, markers, modes, manifest]
 ---
 
-The plugin decides what it says in a repo from two things: the files in the work tree, and one personal answer kept in the clone's git config under `agentic-engineering.plugins`. Files outrank the answer, so a repo that carries the manifest or an area's marker speaks whatever you answered. A session reads both when it starts, and a change takes effect from the next session. The plain-language version is [The one question](../../guide/getting-started/one-question.mdx).
+The plugin decides what it says in a repo from two things: the files in the work tree, and one personal answer kept in the clone's git config under `protoform.plugins`. Files outrank the answer, so a repo that carries the manifest or an area's marker speaks whatever you answered. A session reads both when it starts, and a change takes effect from the next session. The plain-language version is [The one question](../../guide/getting-started/one-question.mdx).
 
 ## What decides the mode
 
@@ -38,20 +38,22 @@ Four paths from older layouts count the same until their area's migration moves 
 The agent records the answer as one string: the choice, who answered, and when. Only the first word is read, and it must be `team`, `on` or `off`; anything else counts as no answer. To read the answer in a clone:
 
 ```bash
-git config --local agentic-engineering.plugins
+git config --local protoform.plugins
 ```
 
 To set it yourself, with your own name and date in place of the placeholders:
 
 ```bash
-git config --local agentic-engineering.plugins "off <your name> <iso date>"
+git config --local protoform.plugins "off <your name> <iso date>"
 ```
 
 To be asked again, remove it:
 
 ```bash
-git config --local --unset agentic-engineering.plugins
+git config --local --unset protoform.plugins
 ```
+
+Before 3.0 the key was `agentic-engineering.plugins`. An answer kept there is still read, so nobody is asked twice, and a new answer goes under the new key. In a clone that has both, remove both to be asked again.
 
 The key is local to the clone, so a teammate's answer never reaches you and a fresh clone asks again.
 
