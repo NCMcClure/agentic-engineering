@@ -13,6 +13,7 @@
 //   npm run test:live -- --keep                    leave the temp fixtures and transcripts for a look
 //   npm run test:live -- --only adopted            one fixture (no baseline is written from a partial run)
 //   npm run test:live -- --typed                   the typed rows alone: no fixture session, no other prompt, no compaction
+//   npm run test:live -- --baseline <file>         check against, and write, another baseline than the one beside this file
 //
 // The lane runs under the person's own login and keeps their config clean:
 // each session's transcripts are moved out of ~/.claude/projects into the
@@ -71,11 +72,11 @@ import { acrossCompaction, listingSizes } from "./reach.mjs";
 import { FIXTURES, MODEL, REPO, SKILL_TOOLS, WINDOWS, claudeVersion, collect, makeFixture, makeLensDir, pool, readTranscripts, runSession, runSkillSession, runTrigger, sessionEntries, tempRoot } from "./session.mjs";
 import { COMPACTION, TRIGGERS, TYPED, keyOf, labelOf } from "./triggers.mjs";
 
-const BASELINE = path.join(import.meta.dirname, "baseline.json");
 const BASELINE_PASSES = 3; // over the trigger prompts, when the skills part is recorded
 const AT_ONCE = 4; // trigger sessions running together
 const ATTEMPTS = 3; // sessions a cell may take before it is left not measured
 const argv = process.argv.slice(2);
+const BASELINE = argv.includes("--baseline") ? path.resolve(argv[argv.indexOf("--baseline") + 1]) : path.join(import.meta.dirname, "baseline.json");
 const only = argv.includes("--only") ? argv[argv.indexOf("--only") + 1] : null;
 const typedOnly = argv.includes("--typed");
 const PROMPTS = typedOnly ? TYPED : [...TRIGGERS, ...TYPED];

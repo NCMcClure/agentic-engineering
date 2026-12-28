@@ -730,7 +730,8 @@ test("--typed starts a session for each typed row at each window and no other", 
   write(home, "bin/claude", STAND_IN);
   fs.chmodSync(path.join(home, "bin", "claude"), 0o755);
   const env = { ...process.env, HOME: home, PATH: [path.join(home, "bin"), process.env.PATH].join(path.delimiter) };
-  const lane = (...args) => runNode("scripts/test-hooks/live/live.mjs", args, { env });
+  // Its own baseline, and none in it: against the one in the repo, what that one says was reached decides what is run again.
+  const lane = (...args) => runNode("scripts/test-hooks/live/live.mjs", [...args, "--baseline", path.join(home, "baseline.json")], { env });
   const r = lane("--typed");
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const sent = fs.readFileSync(path.join(home, "prompts.log"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
