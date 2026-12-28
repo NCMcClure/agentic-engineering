@@ -14,7 +14,7 @@ const HOUR_AGO = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
 function repoWithWorktree(t, { answer = "on" } = {}) {
   const main = tempRepo(t, "aw-card-sync-");
-  if (answer) main.git("config", "--local", "agentic-engineering.plugins", `${answer} Test 2026-01-01T00:00Z`);
+  if (answer) main.git("config", "--local", "protoform.plugins", `${answer} Test 2026-01-01T00:00Z`);
   write(main.dir, "README.md", "fixture\n");
   write(main.dir, ".gitignore", ".claude/\n");
   main.git("add", "-A");

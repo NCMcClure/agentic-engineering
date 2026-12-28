@@ -22,13 +22,13 @@
 // front end (a components.json, or a package.json that depends on a web
 // framework), has no .agents/design.json, and the person has declared a
 // system in their profile, one sentence: ask them whether to adopt it. No
-// profile, or a `git config --local agentic-engineering.design off` in the
-// clone, and it says nothing.
+// profile, or a `git config --local protoform.design off` in the clone, and it
+// says nothing.
 //
 // Fail open, always exit 0. A session must never be blocked by this hook.
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { DECLINE_KEYS, setting } from "../../../hooks/critical-context.mjs";
 import { OLD_DIR_NAME, allShots, loadConfig, oldPathKeys } from "../scripts/lib/project.mjs";
 import { shellOnly } from "../scripts/lib/render.mjs";
 import { PIN, dataDir, isWebFrontEnd, readProfile } from "../scripts/lib/system.mjs";
@@ -93,8 +93,7 @@ function migrate({ root, move }) {
 // ---- briefing ------------------------------------------------------------
 
 // The clone's answer to "put this repo on your design system?", where the person said no.
-export const DECLINE_KEY = "agentic-engineering.design";
-const declined = (root) => { try { return /^off\b/.test(execFileSync("git", ["-C", root, "config", "--local", DECLINE_KEY], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim()); } catch { return false; } };
+const declined = (root) => /^off\b/.test(setting(root, DECLINE_KEYS, "--local")?.value ?? "");
 
 /** One sentence where a web front end is not on the person's design system, or "". */
 export function systemNudge(root, env = process.env) {
@@ -102,7 +101,7 @@ export function systemNudge(root, env = process.env) {
   const profile = readProfile(dataDir({ env }));
   if (!profile || declined(root)) return "";
   const name = profile.manifest?.name ?? profile.source;
-  return `This repo looks like a web front end and is not on the person's design system (${name}). Ask them once whether to adopt it: on a yes, /protoform:design adopt; on a no, git config --local ${DECLINE_KEY} off.`;
+  return `This repo looks like a web front end and is not on the person's design system (${name}). Ask them once whether to adopt it: on a yes, /protoform:design adopt; on a no, git config --local ${DECLINE_KEYS[0]} off.`;
 }
 
 function briefing(payload, state) {

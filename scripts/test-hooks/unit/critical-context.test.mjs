@@ -112,10 +112,28 @@ test("one helper: the areas in the order they print, and nothing left of the sev
   for (const gone of ["ORDER", "isAsker", "enabledPlugins", "catalogNews"]) assert.ok(!(gone in helper), `${gone} is still exported`);
   for (const a of BRIEFED) assert.ok(AREAS.includes(a), `${a} has a briefing allowance and is no area`);
   assert.deepEqual([...OLD_PLUGINS].sort(), [...OLD_PLUGIN_NAMES].sort(), "the plugin and the gate know the same earlier names");
-  assert.equal(CONFIG_KEY, "agentic-engineering.plugins", "an answer recorded before the plugins became areas is still read");
+  assert.equal(CONFIG_KEY, "protoform.plugins");
 });
 
 // ---- the mode ---------------------------------------------------------------
+
+// An answer is the person's, given once for a clone, so one recorded before
+// the plugin was renamed still stands, and a newer one outranks it.
+test("an answer under the plugin's old name is still read, and one under its new name wins, even emptied", (t) => {
+  const OLD_KEY = "agentic-engineering.plugins";
+  for (const [answer, mode] of [["team", "full"], ["on", "portable"], ["off", "none"]]) {
+    const { dir, git } = tempRepo(t, "helper-old-key-");
+    git("config", "--local", OLD_KEY, ANSWER[answer]);
+    assert.deepEqual([helper.choiceOf(dir), modeOf(dir)], [answer, mode], answer);
+    assert.equal(questionFor({ root: dir, mode, choice: helper.choiceOf(dir), subagent: false }), "", "nobody is asked again");
+  }
+  const { dir, git } = tempRepo(t, "helper-both-keys-");
+  git("config", "--local", OLD_KEY, ANSWER.team);
+  git("config", "--local", CONFIG_KEY, ANSWER.off);
+  assert.equal(helper.choiceOf(dir), "off");
+  git("config", "--local", CONFIG_KEY, "");
+  assert.equal(helper.choiceOf(dir), "", "set to nothing is set: the old answer does not come back");
+});
 
 test("mode: the manifest or a team answer is full, a marker or on is portable, off and unanswered are none", (t) => {
   assert.equal(modeOf(repo(t, "manifest")), "full");

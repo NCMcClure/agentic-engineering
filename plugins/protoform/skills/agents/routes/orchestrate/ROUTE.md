@@ -182,9 +182,8 @@ that fails becomes a card for the task that caused it.
 
 ## Step 8: Close the round
 
-- Every card is in review or done; `aw board lint` is clean; every claim is landed or released (`aw claims`);
-  every lock and lease is free (`aw lock status`, `aw leases`); `git config --get-regexp agentic-engineering-push`
-  shows no grant for a finished card.
+- Every card is in review or done; `aw board lint` is clean, so no push grant is left on a finished card's branch;
+  every claim is landed or released (`aw claims`); every lock and lease is free (`aw lock status`, `aw leases`).
 - Rulings the person made that bind later work are decision records or rules in `AGENTS.md`; what the round
   learned goes into memory (the `memory` route), not into the next brief. A round's brief is the record once the
   round closes, not a place the next round reads rules from.

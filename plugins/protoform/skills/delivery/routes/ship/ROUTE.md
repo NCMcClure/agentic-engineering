@@ -41,7 +41,7 @@ Stage deliberately (`git add <path>`, never `git add -A` unless you have read `g
 Pushing is the point where work leaves the machine. First look for a push the person approved ahead of time:
 
 ```bash
-git config --get "branch.$(git branch --show-current).agentic-engineering-push"
+git config --get-regexp "^branch\.$(git branch --show-current)\.(protoform|agentic-engineering)-push"
 ```
 
 If it prints a grant, say so in one line, quoting it, and push: the guard lets this branch's own push through without asking. Otherwise ask, in one line, naming the branch and the remote, and wait for a yes. Then:
@@ -52,7 +52,7 @@ git push -u origin "$(git branch --show-current)"
 
 The grant covers that push and nothing wider: any other flag, refspec, remote, or a command chained onto it asks again, and a force push or a push to the default branch is still denied.
 
-A person grants a branch in their own terminal: `git config branch.<b>.agentic-engineering-push "<who> <iso date>: push and open the change request"`; `git config --unset branch.<b>.agentic-engineering-push` takes it back. Granting is the person's call: never record a grant the person did not give.
+A person grants a branch in their own terminal: `git config branch.<b>.protoform-push "<who> <iso date>: push and open the change request"`. Taking it back clears that key and the one an older version wrote, which still counts: `git config --unset-all branch.<b>.protoform-push`, then `git config --unset-all branch.<b>.agentic-engineering-push`. Granting is the person's call: never record a grant the person did not give.
 
 *Done when: the branch is on the remote, after a yes or under a grant.*
 

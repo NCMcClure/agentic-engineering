@@ -263,9 +263,9 @@ test("modeFor is the kernel's mode, with a first-layout repo counted as full", (
   const { dir, git } = tempRepo(t, "tw-config-");
   assert.equal(modeFor(dir), "none");
   assert.equal(modeFor(null), "none");
-  git("config", "--local", "agentic-engineering.plugins", "on Test 2026-01-01T00:00Z");
+  git("config", "--local", "protoform.plugins", "on Test 2026-01-01T00:00Z");
   assert.equal(modeFor(dir), "portable");
-  git("config", "--local", "agentic-engineering.plugins", "off Test 2026-01-01T00:00Z");
+  git("config", "--local", "protoform.plugins", "off Test 2026-01-01T00:00Z");
   assert.equal(modeFor(dir), "none");
   write(dir, FIRST_LAYOUT, "{}");
   assert.equal(modeFor(dir), "full", "a repo that set the plugin up keeps it on");

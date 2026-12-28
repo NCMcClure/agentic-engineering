@@ -22,7 +22,7 @@ function repo(t, { manifest = true, teamwork, choice, old, prefix = "tw-edit-" }
   const { dir, git } = tempRepo(t, prefix);
   if (manifest) write(dir, ".agents/manifest.json", JSON.stringify({ ...MANIFEST, ...(teamwork ? { teamwork } : {}) }, null, 2));
   if (old) write(dir, ".claude/teamwork.json", JSON.stringify(old, null, 2));
-  if (choice) git("config", "--local", "agentic-engineering.plugins", `${choice} Test 2026-01-01T00:00Z`);
+  if (choice) git("config", "--local", "protoform.plugins", `${choice} Test 2026-01-01T00:00Z`);
   write(dir, LINTER, LINTER_SOURCE);
   write(dir, "README.md", "# fixture\n");
   git("add", "-A");

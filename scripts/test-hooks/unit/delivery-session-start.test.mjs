@@ -133,7 +133,7 @@ test("a hook the team wrote itself, and a mirror not committed yet, are not this
 
 test("answered team with no manifest: bootstrap before writing code", (t) => {
   const { dir, git } = tempRepo(t, "tw-start-team-");
-  git("config", "--local", "agentic-engineering.plugins", "team Test 2026-01-01T00:00Z");
+  git("config", "--local", "protoform.plugins", "team Test 2026-01-01T00:00Z");
   const { context } = session(dir);
   assert.match(context, /^This repo is not on the team conventions yet: no \.agents\/manifest\.json\. Before writing code, ask the person whether to put it on them: on their yes that is \/protoform:delivery bootstrap, which works locally and pushes nothing\./);
   assert.match(context, /Critical, from delivery:/);
@@ -141,7 +141,7 @@ test("answered team with no manifest: bootstrap before writing code", (t) => {
 
 test("answered on: the portable lines and no briefing at all", (t) => {
   const { dir, git } = tempRepo(t, "tw-start-on-");
-  git("config", "--local", "agentic-engineering.plugins", "on Test 2026-01-01T00:00Z");
+  git("config", "--local", "protoform.plugins", "on Test 2026-01-01T00:00Z");
   const { context } = session(dir);
   assert.match(context, /^Critical, from delivery:\n/);
   assert.match(context, /Test with the project's own test command/);
@@ -157,7 +157,7 @@ test("nobody answered: the question, never the bootstrap nudge", (t) => {
 
 test("answered off: nothing", (t) => {
   const { dir, git } = tempRepo(t, "tw-start-off-");
-  git("config", "--local", "agentic-engineering.plugins", "off Test 2026-01-01T00:00Z");
+  git("config", "--local", "protoform.plugins", "off Test 2026-01-01T00:00Z");
   assert.equal(session(dir).json, null);
 });
 

@@ -32,7 +32,7 @@ const BARE = "# Plan\n\n1. Do the thing.\n";
 function fixture(t) {
   const repo = tempRepo(t, "plan-gate-");
   // Answered, so what the hook says does not depend on the machine's own settings.
-  repo.git("config", "--local", "agentic-engineering.plugins", "on Test 2026-01-01T00:00Z");
+  repo.git("config", "--local", "protoform.plugins", "on Test 2026-01-01T00:00Z");
   write(repo.dir, "README.md", "fixture\n");
   repo.git("add", "-A");
   repo.git("commit", "-q", "-m", "fixture");

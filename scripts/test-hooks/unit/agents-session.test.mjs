@@ -21,7 +21,7 @@ const SETTLED = { version: 1, claude: { twins: "link" }, guard: { locks: "warn" 
 function repoWithWorktree(t, { answer = "on", config = null } = {}) {
   const main = tempRepo(t, "aw-session-");
   // Answered, so what the hook says does not depend on the machine's own settings.
-  if (answer) main.git("config", "--local", "agentic-engineering.plugins", `${answer} Test 2026-01-01T00:00Z`);
+  if (answer) main.git("config", "--local", "protoform.plugins", `${answer} Test 2026-01-01T00:00Z`);
   write(main.dir, "README.md", "fixture\n");
   write(main.dir, ".gitignore", ".claude/\n");
   if (config) write(main.dir, CONFIG, `${JSON.stringify(config, null, 2)}\n`);

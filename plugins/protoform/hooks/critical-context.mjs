@@ -58,10 +58,18 @@ export const SHARED_LINE = "Nothing is done until it's checked, and a claim isn'
 export const MODES = ["full", "portable", "any"];
 export const AUDIENCES = ["main", "all"];
 export const CHOICES = ["team", "on", "off"];
-// The catalog's old name, spelled out and kept: an answer recorded under it
-// is still the answer.
-// It is a key in a person's repo, not an install's: the same under any origin.
-export const CONFIG_KEY = "agentic-engineering.plugins";
+// What a person settles for one clone is kept in its git config: whether the
+// plugin speaks here, whether to ask about a design system, and which branch
+// may be pushed without asking. A setting is written under the plugin's name,
+// the first of its keys. The second is where every version before 3.0.0 wrote
+// it, and it still holds in the clones it was written in, so it is read where
+// the first is not set, and cleared wherever the first is.
+const keysOf = (key) => [key(PLUGIN), key(OLD_PLUGINS[0])];
+export const CONFIG_KEYS = keysOf((name) => `${name}.plugins`);
+export const DECLINE_KEYS = keysOf((name) => `${name}.design`);
+/** The keys a branch's push grant is under. The grant is leave to push without asking, so to take it back is to clear both. */
+export const pushKeys = (branch) => keysOf((name) => `branch.${branch}.${name}-push`);
+export const [CONFIG_KEY] = CONFIG_KEYS;
 // The repo-wide marker: a repo that carries it runs every area in full.
 export const MANIFEST = ".agents/manifest.json";
 // One area's own marker: a repo that committed any of these chose the plugin,
@@ -108,10 +116,22 @@ export function repoRoot(payload, env = process.env) {
   return (cwd && toplevel(cwd)) || env.CLAUDE_PROJECT_DIR || toplevel(process.cwd()) || cwd || null;
 }
 
+/**
+ * The setting `keys` name, `{ key, value }` from the first of them that is
+ * set, or null where none is. One set to nothing is set: it outranks the older
+ * key, so emptying the newer one is never a way back to the old value.
+ * `scope` is a flag for git config, such as `--local`.
+ */
+export function setting(root, keys, ...scope) {
+  for (const key of keys) {
+    try { return { key, value: git(root, "config", ...scope, "--get", key) }; } catch { /* not set */ }
+  }
+  return null;
+}
+
 /** The person's answer for this clone, `team`, `on`, or `off`, or "" when nothing is recorded. */
 export function choiceOf(root) {
-  if (!root) return "";
-  try { return git(root, "config", "--local", CONFIG_KEY).match(/^(team|on|off)\b/)?.[1] ?? ""; } catch { return ""; }
+  return (root && setting(root, CONFIG_KEYS, "--local")?.value.match(/^(team|on|off)\b/)?.[1]) || "";
 }
 
 export function modeOf(root, choice = choiceOf(root)) {

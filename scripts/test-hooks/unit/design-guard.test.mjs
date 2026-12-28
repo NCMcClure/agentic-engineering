@@ -378,9 +378,9 @@ test("with no config the hook counts camera renders against the default budget, 
   // a person who answered off is left alone here too
   const off = tempDir("pl-bare-off-");
   execFileSync("git", ["-C", off, "init", "-q", "-b", "main"], { stdio: "pipe" });
-  execFileSync("git", ["-C", off, "config", "--local", "agentic-engineering.plugins", "off test 2026-01-01T00:00Z"], { stdio: "pipe" });
+  execFileSync("git", ["-C", off, "config", "--local", "protoform.plugins", "off test 2026-01-01T00:00Z"], { stdio: "pipe" });
   assert.equal(hook({ tool_name: "Bash", tool_input: { command: fourCameras }, cwd: off }).stdout, "");
-  execFileSync("git", ["-C", off, "config", "--local", "agentic-engineering.plugins", "on test 2026-01-01T00:00Z"], { stdio: "pipe" });
+  execFileSync("git", ["-C", off, "config", "--local", "protoform.plugins", "on test 2026-01-01T00:00Z"], { stdio: "pipe" });
   assert.match(hook({ tool_name: "Bash", tool_input: { command: fourCameras }, cwd: off }).stdout, /renders 4 shots/);
 });
 
@@ -393,15 +393,15 @@ test("where the person turned the plugins off and the state lives outside the re
   const payload = { tool_name: "Bash", tool_input: { command: `${CLI} iterate --all` }, cwd: repo };
   const env = { PL_DIR: stateDir, PL_SHOTS_DIR: path.join(stateDir, "shots") };
   assert.equal(hook(payload, { env }).stdout, "", "unanswered: nothing has opted this repo in");
-  git("config", "--local", "agentic-engineering.plugins", "off test 2026-01-01T00:00Z");
+  git("config", "--local", "protoform.plugins", "off test 2026-01-01T00:00Z");
   assert.deepEqual((({ status, stdout, stderr }) => [status, stdout, stderr])(hook(payload, { env })), [0, "", ""]);
-  git("config", "--local", "agentic-engineering.plugins", "on test 2026-01-01T00:00Z");
+  git("config", "--local", "protoform.plugins", "on test 2026-01-01T00:00Z");
   assert.match(hook(payload, { env }).stdout, /renders 9 shots/);
   // a committed marker outranks a personal off: the state folder in the repo is that marker
-  git("config", "--local", "agentic-engineering.plugins", "off test 2026-01-01T00:00Z");
+  git("config", "--local", "protoform.plugins", "off test 2026-01-01T00:00Z");
   const marked = project();
   execFileSync("git", ["-C", marked, "init", "-q", "-b", "main"], { stdio: "pipe" });
-  execFileSync("git", ["-C", marked, "config", "--local", "agentic-engineering.plugins", "off test 2026-01-01T00:00Z"], { stdio: "pipe" });
+  execFileSync("git", ["-C", marked, "config", "--local", "protoform.plugins", "off test 2026-01-01T00:00Z"], { stdio: "pipe" });
   assert.match(hook({ ...payload, cwd: marked }).stdout, /renders 9 shots/);
 });
 
