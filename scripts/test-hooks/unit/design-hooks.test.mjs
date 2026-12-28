@@ -112,7 +112,7 @@ function profiled() {
 
 test("a web front end that is not on the person's design system hears it once, and nothing where any condition fails", () => {
   const data = profiled();
-  const NUDGE = /This repo looks like a web front end and is not on the person's design system \(house-ui\)\. Ask them once whether to adopt it: on a yes, \/protoform:design adopt; on a no, git config --local protoform\.design off\./;
+  const NUDGE = /This repo looks like a web front end and is not on the person's design system \(house-ui\)\. Ask them once whether to adopt it: on a yes, \/protoform:design adopt; on a no, git config --local agentic-engineering\.design off\./;
   const app = repo("on");
   write(app, "package.json", json({ dependencies: { react: "19.0.0" } }));
   const heard = session(app, {}, { CLAUDE_PLUGIN_DATA: data }).context;

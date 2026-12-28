@@ -240,7 +240,7 @@ test("plugin code that writes an install origin anywhere but KNOWN_ORIGINS fails
   const synced = ["syn", "ced"].join("");
   const result = validate(tree(t, { write: {
     [`${HOME}/skills/code/scripts/where.mjs`]: `const DIR = "${synced}";\n`,
-    [`${HOME}/skills/code/scripts/id.mjs`]: `export const ID = "${ONE}@${ONE}";\n`,
+    [`${HOME}/skills/code/scripts/id.mjs`]: `export const ID = "${ONE}@protospatial";\n`,
     [`${HOME}/skills/code/scripts/fine.mjs`]: `export const ID = \`${ONE}@\${origin}\`; // this skill ${synced} the board\n`,
   } }));
   assert.equal(result.status, 1);
