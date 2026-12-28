@@ -63,7 +63,7 @@ enforces.
   the doors: `pt still <figure> --gif --dark --out docs/assets` retakes one),
   and the picture-this worked example's GIF (`iso-flow`), which a figures
   page shows. The banner is the `banner` figure, with its avatar and fonts
-  beside it: `pt still banner --gif --dark --width 1600 --fps 24 --out
+  beside it: `pt still banner --gif --dark --width 1600 --fps 22 --out
   docs/assets` retakes it.
 - `.github/workflows/validate.yml` - CI: the gate, the unit lane on three
   operating systems, and the tag check. `docs-notify.yml` tells the docs
