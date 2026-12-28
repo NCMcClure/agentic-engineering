@@ -17,7 +17,7 @@
 //   and written in the writing profile's Reference shape (both in
 //   scripts/docs-lint.mjs). An index (what the reference lists, a map of its
 //   pages, a row per area that sends you to its routes), a page of routes per
-//   area, the questions protoform asks, the hooks, the changelog carried
+//   area, the questions Protoform asks, the hooks, the changelog carried
 //   over, and the meta.json files that order them.
 //
 // Usage: node scripts/gen-guide.mjs [--write] [--root <dir>]
@@ -76,8 +76,8 @@ const AREA_PAGES = { planning: "build/planning", agents: "build/agents", deliver
 // The pages that are not an area's, each with what its frontmatter says; the
 // index's Cards describe each by its own description.
 const PAGES = {
-  index: { title: "Reference", description: "Every route, what protoform asks, the hooks, and the changelog.", tags: ["reference", "routes", "protoform", "hooks", "changelog"] },
-  "protoform": { title: "What protoform asks", description: "The questions protoform asks you, and the route each answer hands off to.", tags: ["protoform", "questions", "areas", "routes", "reference"] },
+  index: { title: "Reference", description: "Every route, what Protoform asks, the hooks, and the changelog.", tags: ["reference", "routes", "protoform", "hooks", "changelog"] },
+  "protoform": { title: "What Protoform asks", description: "The questions Protoform asks you, and the route each answer hands off to.", tags: ["protoform", "questions", "areas", "routes", "reference"] },
   hooks: { title: "Hooks", description: "What runs at each session event, which script runs it, and who owns it.", tags: ["hooks", "session-events", "scripts", "guards", "reference"] },
   changelog: { title: "Changelog", description: "Every release of the plugin, newest first, as each one shipped.", tags: ["changelog", "releases", "versions", "reference"] },
 };
@@ -143,7 +143,7 @@ function indexPage(d) {
     "",
     "| If you want to | Read | Routes |",
     "|---|---|---|",
-    // What a person picks the area for, as protoform asks it; the area's lead where protoform has no data.
+    // What a person picks the area for, as Protoform asks it; the area's lead where protoform has no data.
     ...d.own.map((a) => `| ${mdxText(a.cue || a.lead, { cell: true })} | [${routesTitle(a.area)}](./routes/${a.area}.mdx) | ${a.routes.length} |`),
     "",
     `You never type an area: ask in plain words or type ${startHere}, and the agent calls the area for you.`,
@@ -174,7 +174,7 @@ function routesPage(a) {
   ]);
 }
 
-/** What protoform asks: a table per question, each use's hand-off, and a line for what only you start. */
+/** What Protoform asks: a table per question, each use's hand-off, and a line for what only you start. */
 function startHerePage(d) {
   const byName = new Map(d.front.areas.map((a) => [a.name, a]));
   const pages = new Set(d.own.map((a) => a.area));

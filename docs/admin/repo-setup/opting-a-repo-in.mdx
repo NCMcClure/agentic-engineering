@@ -50,7 +50,7 @@ git config --local protoform.plugins "off <your name> <iso date>"
 To be asked again, remove it:
 
 ```bash
-git config --local --unset protoform.plugins
+git config --local --unset-all protoform.plugins
 ```
 
 Before 3.0 the key was `agentic-engineering.plugins`. An answer kept there is still read, so nobody is asked twice, and a new answer goes under the new key. In a clone that has both, remove both to be asked again.

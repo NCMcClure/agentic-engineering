@@ -39,6 +39,9 @@ name there is refused with where it moved.
 If you already installed this plugin from GitHub, the installer stops and
 says so: Claude Code allows one source per marketplace name. `--force` repoints
 the name at your checkout and parks the old entry; `--uninstall` puts it back.
+It also stops for a copy installed under the catalog's name before 3.0,
+`agentic-engineering`. There `--force` takes that copy off and leaves its data
+and its marketplace, so `/plugin install` brings it back.
 
 ```bash
 node scripts/install.mjs --uninstall

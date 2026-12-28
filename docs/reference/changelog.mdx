@@ -4,7 +4,13 @@ description: "Every release of the plugin, newest first, as each one shipped."
 tags: [changelog, releases, versions, reference]
 ---
 
-Each release of the plugin has one entry, newest first; the current version is 2.6.0. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
+Each release of the plugin has one entry, newest first; the current version is 3.0.0. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
+
+## Version 3
+
+### 3.0.0
+
+The plugin is now Protoform, by Protospatial. What you type is `/protoform`, alone or with what you want done; it was `start-here`, behind the plugin's old name. An agent calls `/protoform:<area> <route>`, the plugin's agents are `protoform:<name>`, and its tools are `mcp__protoform__<tool>`. The nine areas and their routes keep their names. The repo is `protospatial/protoform`, and a new install is `protoform@protospatial`. A copy installed as `agentic-engineering` or `agentcraft` takes two commands and a new session: `/plugin marketplace update agentic-engineering`, then `/plugin install protoform@agentic-engineering`. The second is not optional: without it Claude Code has the new name switched on and no copy to load, and says nothing about it. Voice samples, learned revisions and the design-system profile are copied from the older name's folder at session start, once and never over anything. A clone's answer to whether it uses the plugin, its design opt-out, and a branch's push approval are written under `protoform` keys in git config; the old spellings are still read, and the board clears both when it takes an approval back. An `aw` launcher that an older version wrote goes on running that version, so a session names it and says to ask for setup again. The team conventions are v3, for one reason: the `plugin-check.mjs` an earlier version put in a repo offers the plugin under its old name, so a session says that offer is out of date and asks whether to upgrade the repo. `init-project --upgrade` no longer takes every file for an edited one on a Windows checkout. `aw doctor` reports an old address in the root `AGENTS.md` (`ROOT_OLD_ADDRESS`), and one on a board card is briefed as today's.
 
 ## Version 2
 

@@ -53,7 +53,7 @@ function fixture(t, door = ROUTES) {
   write(dir, "docs/guide/getting-started/meta.json", JSON.stringify({ title: "Getting started", pages: ["installing"] }));
   return dir;
 }
-// What protoform asks about the fixture's one area, and the skill it belongs to.
+// What Protoform asks about the fixture's one area, and the skill it belongs to.
 const START = {
   groups: [{ title: "Work it through", header: "Work", areas: ["demo"] }],
   areas: { demo: { cue: "do demo work in two steps", how: "Alpha starts the work; beta sets it up first, once.", uses: [
@@ -350,10 +350,10 @@ test("the reference index opens on what it lists and where to install, maps its 
   const dir = withStart(fixture(t));
   gen(dir, "--write");
   const index = page(dir, "index.mdx");
-  assert.match(index, /^---\ntitle: "Reference"\ndescription: "Every route, what protoform asks, the hooks, and the changelog\."\ntags: \[[a-z-]+(, [a-z-]+)+\]\n---\n\nThe reference lists what `/);
+  assert.match(index, /^---\ntitle: "Reference"\ndescription: "Every route, what Protoform asks, the hooks, and the changelog\."\ntags: \[[a-z-]+(, [a-z-]+)+\]\n---\n\nThe reference lists what `/);
   assert.match(index, new RegExp(`^The reference lists what \`${ONE}\` 0\\.1\\.0 ships, .*\\[Installing\\]\\(\\.\\./guide/getting-started/installing\\.mdx\\)\\.$`, "m"));
   assert.deepEqual(headings(index, 2), ["The map", "Find an area's routes"]);
-  for (const [title, href] of [["What protoform asks", "./protoform.mdx"], ["Hooks", "./hooks.mdx"], ["Changelog", "./changelog.mdx"]]) {
+  for (const [title, href] of [["What Protoform asks", "./protoform.mdx"], ["Hooks", "./hooks.mdx"], ["Changelog", "./changelog.mdx"]]) {
     assert.match(index, new RegExp(`^<Card title="${title}" description="[^"]+\\." href="${exact(href)}" />$`, "m"), title);
   }
   has(index, "| If you want to | Read | Routes |");
@@ -367,7 +367,7 @@ test("the reference index opens on what it lists and where to install, maps its 
 test("with no protoform data the index routes by each area's lead and maps no protoform page", (t) => {
   const index = page(written(t).dir, "index.mdx");
   has(index, "| Does demo work in two steps. | [Demo routes](./routes/demo.mdx) | 2 |");
-  assert.doesNotMatch(index, /What protoform asks/);
+  assert.doesNotMatch(index, /What Protoform asks/);
 });
 
 test("a routes page opens on what you reach for the area to do and how an agent calls a route, then tabulates the routes", (t) => {
@@ -410,7 +410,7 @@ test("the protoform page has a table per question, its label in bold, and a line
   const dir = withStart(fixture(t));
   gen(dir, "--write");
   const text = page(dir, "protoform.mdx");
-  assert.match(text, /^---\ntitle: "What protoform asks"\ndescription: "The questions protoform asks you, and the route each answer hands off to\."\ntags: \[.+\]\n---\n\nWhen you type `/);
+  assert.match(text, /^---\ntitle: "What Protoform asks"\ndescription: "The questions Protoform asks you, and the route each answer hands off to\."\ntags: \[.+\]\n---\n\nWhen you type `/);
   assert.match(text, /^When you type `\/protoform` with nothing after it in a fresh session, it asks you one question, /m);
   assert.deepEqual(headings(text, 2), ["Work it through"]);
   assert.deepEqual(headings(text, 3), [], "no heading per area");
