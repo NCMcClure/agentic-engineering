@@ -8,6 +8,8 @@ The git guard is a hook that judges every `git commit` and `git push` before it 
 
 The plain-language version is [Delivery](../../guide/build/delivery.mdx). The keys that make it stricter live on [Team rules](../repo-setup/team-rules.mdx).
 
+<Figure src="../../assets/figures/four-commands-one-answer.gif" alt="One shell call chains a commit whose quoted message mentions git push, a push from a docs repo, a change into a site repo, and a push there. The guard splits it, follows the folder, raises nothing against the commit, asks about the docs push, refuses the push to main and stops the whole call." caption="Follow the folder: git -C moves one command, cd moves every one after it, and the strictest answer decides." />
+
 ## What it refuses, asks about, and lets through
 
 | You try to | The guard | Why |
