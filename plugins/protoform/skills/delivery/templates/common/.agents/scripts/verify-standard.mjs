@@ -99,7 +99,7 @@ const pipeline = read(GITLAB_PIPELINE);
 const included = [...(pipeline ?? "").matchAll(/[A-Za-z0-9_.\/-]+\.ya?ml/g)].map((m) => m[0].replace(/^\/+/, ""));
 const onGitlab = pipeline !== null && (pipeline.includes(SELF) || included.some((f) => (read(...f.split("/")) ?? "").includes(SELF)));
 const forge = ["github", "gitlab"].includes(manifest?.forge) ? manifest.forge : null;
-const fix = "/agentic-teamwork:init-project --upgrade writes it";
+const fix = "the conventions upgrade writes it (ask an agent for it: /protoform:delivery init-project --upgrade)";
 if (forge === "github" && !onGithub) add("ci-gate", `no workflow under .github/workflows/ runs ${SELF}; ${fix}`);
 else if (forge === "gitlab" && !onGitlab) add("ci-gate", pipeline === null ? `${GITLAB_PIPELINE} is missing; ${fix}` : `${GITLAB_PIPELINE} neither runs ${SELF} nor includes a local file that does; ${fix}`);
 else if (!forge && !onGithub && !onGitlab) warn("ci-gate", `no CI runs ${SELF} yet: the marker names no forge. Once the repo has a remote, ${fix}`);

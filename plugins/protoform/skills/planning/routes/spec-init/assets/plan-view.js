@@ -204,7 +204,7 @@
   const render = (mount, data) => {
     mount.textContent = "";
     if (!data.planExists || data.epics.length === 0) {
-      mount.appendChild(el("p", "pv-empty", "No plan tree yet. Run /but-first-planning:plan-decompose to turn the spec into epics, sprints, and issues."));
+      mount.appendChild(el("p", "pv-empty", "No plan tree yet. Ask the agent to break the spec into epics, sprints, and issues."));
     } else {
       mount.appendChild(renderSummary(data));
       mount.appendChild(renderNext(data));

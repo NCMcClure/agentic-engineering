@@ -4,9 +4,13 @@ description: "Every release of the plugin, newest first, as each one shipped."
 tags: [changelog, releases, versions, reference]
 ---
 
-Each release of the plugin has one entry, newest first; the current version is 3.0.0. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
+Each release of the plugin has one entry, newest first; the current version is 3.0.1. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
 
 ## Version 3
+
+### 3.0.1
+
+The conventions upgrade works in a repo with a long description. `init-project --upgrade` refused any over 120 characters, the one the repo's marker already had included, so the upgrade 3.0.0 offers could not run there; the limit now holds only a description given with the command. Four messages in files the plugin copies into a repo named commands that went away in 1.2.3, and now say what to ask for: the conventions check when no CI runs it, two on the spec site's plan page, and a note in the voice profile. What was copied before keeps what it says until it is written again; for the first, that is the next upgrade.
 
 ### 3.0.0
 

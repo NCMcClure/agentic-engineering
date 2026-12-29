@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { render, walk } from "../../../plugins/protoform/skills/delivery/scripts/render.mjs";
+import { OLD_NAMES, OLD_PLUGIN_NAMES, gitLsFiles, isTemplateCopy } from "../../lib.mjs";
 import { REPO, runNode, tempDir } from "./helpers.mjs";
 
 const PLUGIN = path.join(REPO, "plugins", "protoform", "skills", "delivery");
@@ -156,4 +157,14 @@ test("the conventions' version and floor are whole numbers, the floor no higher"
   const standard = JSON.parse(fs.readFileSync(path.join(PLUGIN, "standard.json"), "utf8"));
   assert.ok(Number.isInteger(standard.standard_version) && Number.isInteger(standard.floor));
   assert.ok(standard.floor >= 1 && standard.floor <= standard.standard_version);
+});
+
+// The gate leaves a template copy alone, since what one names is in the repo it was copied into. The plugin is not:
+// an address of it that a copy prints is read by people whose plugin has only today's names.
+test("no file a route copies into a repo sends anyone to an address the plugin no longer has", () => {
+  const old = new RegExp(`(?<![\\w/.-]|<!-- )/(?:${[...Object.keys(OLD_NAMES), ...OLD_PLUGIN_NAMES].join("|")}):[a-z][\\w-]*`, "g");
+  const copies = gitLsFiles(REPO).filter(isTemplateCopy);
+  assert.ok(copies.length > 20, `${copies.length} template copies found`);
+  const dead = copies.flatMap((f) => (fs.readFileSync(path.join(REPO, f), "utf8").match(old) ?? []).map((address) => `${f}: ${address}`));
+  assert.deepEqual(dead, []);
 });

@@ -464,6 +464,20 @@ test("--upgrade keeps what a marker carries that this script does not write", (t
   assert.equal(Object.keys(m).at(-1), "owned");
 });
 
+test("--upgrade keeps the description a marker already has, however long, and holds a new one to the limit", (t) => {
+  const dir = tempDir(t, "delivery-long-description-");
+  const long = `${"What this repo is, said at length. ".repeat(6)}It has "quotes" too.`;
+  assert.ok(long.length > 120);
+  write(dir, ".agents/manifest.json", JSON.stringify({ standard: "agentic-engineering", standard_version: 2, project: "zz-long", description: long, default_branch: "main", lanes: { unit: "npm test" }, owned: {} }));
+  const run = runNode(INIT, ["--upgrade", "--target", dir]);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const marker = JSON.parse(read(dir, ".agents/manifest.json"));
+  assert.deepEqual([marker.description, marker.standard_version], [long, 3]);
+  const given = runNode(INIT, ["--upgrade", "--target", dir, "--description", "x".repeat(121)]);
+  assert.notEqual(given.status, 0);
+  assert.match(given.stdout + given.stderr, /121 characters; keep it to 120/);
+});
+
 test("--upgrade gives a marker with no lanes the test command it finds, and the plugin's name of today", (t) => {
   const { dir } = adoptable(t);
   saveMarker(dir, { standard: "agentic-engineering", standard_version: 1, project: "adoptable", default_branch: "trunk", lanes: {}, owned: {} });
