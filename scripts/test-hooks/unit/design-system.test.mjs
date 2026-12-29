@@ -10,8 +10,8 @@ import path from "node:path";
 import test from "node:test";
 import { REPO } from "../fixtures.mjs";
 import { tempDir, write } from "./design-fixtures.mjs";
-import { main } from "../../../plugins/agentic-engineering/skills/design/scripts/design.mjs";
-import { CHECKER_ASSET, buildPin, fetchFile, isWebFrontEnd, manifestProblems, parseSource, readProfile } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/system.mjs";
+import { main } from "../../../plugins/protoform/skills/design/scripts/design.mjs";
+import { CHECKER_ASSET, buildPin, fetchFile, isWebFrontEnd, manifestProblems, parseSource, readProfile } from "../../../plugins/protoform/skills/design/scripts/lib/system.mjs";
 
 const FIXTURES = path.join(REPO, "scripts", "test-hooks", "fixtures", "design-system");
 const HOUSE = path.join(FIXTURES, "house-ui");
@@ -76,8 +76,8 @@ test("profile: the data directory defaults to the plugin's, under the area's nam
 
 test("profile: the one another install of this plugin kept is carried into this one's data directory, once", async () => {
   const root = path.join(tempDir("ds-plugin-root-"), "plugins", "data");
-  const catalog = path.join(root, "agentic-engineering-agentic-engineering");
-  const synced = path.join(root, "agentic-engineering-synced");
+  const catalog = path.join(root, "protoform-protospatial");
+  const synced = path.join(root, "protoform-synced");
   write(catalog, "design/profile.json", `${JSON.stringify({ source: "house/ui", ref: "v0.2.0" })}\n`);
   const r = await design(["profile", "show"], { env: { CLAUDE_PLUGIN_DATA: synced } });
   assert.equal(r.code, 0, r.err);

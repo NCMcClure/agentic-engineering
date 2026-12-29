@@ -1,15 +1,15 @@
 ---
 title: "Reference"
-description: "Every route, what start-here asks, the hooks, and the changelog."
-tags: [reference, routes, start-here, hooks, changelog]
+description: "Every route, what Protoform asks, the hooks, and the changelog."
+tags: [reference, routes, protoform, hooks, changelog]
 ---
 
-The reference lists what `agentic-engineering` 2.6.0 ships, read from the plugin's own files: every area's routes, the questions `/agentic-engineering:start-here` asks you, the hooks that run in a session, and every release. It is for looking a name up once you know the plugin; what an area is for is on that area's page, and getting the plugin onto your machine is on [Installing](../guide/getting-started/installing.mdx).
+The reference lists what `protoform` 3.0.0 ships, read from the plugin's own files: every area's routes, the questions `/protoform` asks you, the hooks that run in a session, and every release. It is for looking a name up once you know the plugin; what an area is for is on that area's page, and getting the plugin onto your machine is on [Installing](../guide/getting-started/installing.mdx).
 
 ## The map
 
 <Cards>
-<Card title="What start-here asks" description="The questions start-here asks you, and the route each answer hands off to." href="./start-here.mdx" />
+<Card title="What Protoform asks" description="The questions Protoform asks you, and the route each answer hands off to." href="./protoform.mdx" />
 <Card title="Hooks" description="What runs at each session event, which script runs it, and who owns it." href="./hooks.mdx" />
 <Card title="Changelog" description="Every release of the plugin, newest first, as each one shipped." href="./changelog.mdx" />
 </Cards>
@@ -28,6 +28,6 @@ The reference lists what `agentic-engineering` 2.6.0 ships, read from the plugin
 | plan what a piece says, then write it in your own voice | [Writing routes](./routes/writing.mdx) | 4 |
 | make plugins, read what a session got, build workflows | [Harness routes](./routes/harness.mdx) | 13 |
 
-You never type an area: ask in plain words or type `/agentic-engineering:start-here`, and the agent calls the area for you.
+You never type an area: ask in plain words or type `/protoform`, and the agent calls the area for you.
 
-This page is generated from the plugin's manifest, `start-here.json`, and each area's `door.json` by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.
+This page is generated from the plugin's manifest, `protoform.json`, and each area's `door.json` by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.

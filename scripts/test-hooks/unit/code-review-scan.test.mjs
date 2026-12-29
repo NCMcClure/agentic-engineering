@@ -6,11 +6,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { STDLIB_DUPES, ended, extract, langOf, shouldSkip } from "../../../plugins/agentic-engineering/skills/code/scripts/review-scan.mjs";
+import { STDLIB_DUPES, ended, extract, langOf, shouldSkip } from "../../../plugins/protoform/skills/code/scripts/review-scan.mjs";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const SCAN = path.join(REPO, "plugins", "agentic-engineering", "skills", "code", "scripts", "review-scan.mjs");
-const WORKFLOW = path.join(REPO, "plugins", "agentic-engineering", "skills", "code", "routes", "review", "workflows", "review.js");
+const SCAN = path.join(REPO, "plugins", "protoform", "skills", "code", "scripts", "review-scan.mjs");
+const WORKFLOW = path.join(REPO, "plugins", "protoform", "skills", "code", "routes", "review", "workflows", "review.js");
 
 const APP_PY = `import requests
 import os

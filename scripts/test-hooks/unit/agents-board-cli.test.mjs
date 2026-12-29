@@ -11,13 +11,13 @@ import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { cardView, parseCard } from "../../../plugins/agentic-engineering/skills/agents/lib/cards.mjs";
-import { bufferedIo } from "../../../plugins/agentic-engineering/skills/agents/lib/common.mjs";
-import { main as board } from "../../../plugins/agentic-engineering/skills/agents/scripts/board.mjs";
-import { LOCK_FILE, findings, readBoard } from "../../../plugins/agentic-engineering/skills/agents/scripts/io.mjs";
+import { cardView, parseCard } from "../../../plugins/protoform/skills/agents/lib/cards.mjs";
+import { bufferedIo } from "../../../plugins/protoform/skills/agents/lib/common.mjs";
+import { main as board } from "../../../plugins/protoform/skills/agents/scripts/board.mjs";
+import { LOCK_FILE, findings, readBoard } from "../../../plugins/protoform/skills/agents/scripts/io.mjs";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const AW = path.join(REPO, "plugins", "agentic-engineering", "skills", "agents", "scripts", "aw.mjs");
+const AW = path.join(REPO, "plugins", "protoform", "skills", "agents", "scripts", "aw.mjs");
 const GOLDEN = path.join(REPO, "scripts", "test-hooks", "cases", "agents", "cards");
 const OLD = "2020-01-01T00:00:00.000Z";
 const QUIET = { CLAUDECODE: "", AW_AGENT: "", PL_AGENT: "", CLAUDE_AGENT_NAME: "" };
@@ -532,8 +532,8 @@ test("propose, grant, bind, claim, wait, done and abandon carry a card through a
   p.git("worktree", "add", "-q", "-b", "feat/add-kebab-case", tree);
   r = b("claim", "2", { cwd: tree });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /^Card 0002 is claimed on feat\/add-kebab-case in .*kebab; push grant written to branch\.feat\/add-kebab-case\.agentic-engineering-push\n$/);
-  assert.equal(p.git("config", "--get", "branch.feat/add-kebab-case.agentic-engineering-push"), "Pat, 2026-10-28: push feat/add-kebab-case and open the pull or merge request (card 0002)");
+  assert.match(r.out, /^Card 0002 is claimed on feat\/add-kebab-case in .*kebab; push grant written to branch\.feat\/add-kebab-case\.protoform-push\n$/);
+  assert.equal(p.git("config", "--get", "branch.feat/add-kebab-case.protoform-push"), "Pat, 2026-10-28: push feat/add-kebab-case and open the pull or merge request (card 0002)");
   assert.deepEqual([p.cards()["0002"].branch, real(p.cards()["0002"].worktree)], ["feat/add-kebab-case", tree]);
   assert.match(b("claim", "3", { cwd: tree }).err, /0003's grant covers feat\/add-snake-case, and this worktree is on feat\/add-kebab-case/);
 
@@ -550,7 +550,7 @@ test("propose, grant, bind, claim, wait, done and abandon carry a card through a
   r = b("done", "2", "--merged", "4f2c9e1aa0b1");
   assert.equal(r.out, "Card 0002 is done at 4f2c9e1aa0b1; the push grant for feat/add-kebab-case is revoked.\nEpic 0001 is done: its last card closed.\n");
   assert.deepEqual([p.cards()["0002"].status, p.cards()["0002"].merged, p.cards()["0001"].status], ["done", "4f2c9e1aa0b1", "done"]);
-  assert.throws(() => p.git("config", "--get", "branch.feat/add-kebab-case.agentic-engineering-push"));
+  assert.throws(() => p.git("config", "--get", "branch.feat/add-kebab-case.protoform-push"));
 
   b("bind", "3", "--terminal");
   r = b("abandon", "3");
@@ -560,8 +560,62 @@ test("propose, grant, bind, claim, wait, done and abandon carry a card through a
   assert.equal(b("abandon", "2").code, 1);
 
   // A grant left on a branch no card works is named by lint.
-  p.git("config", "branch.feat/gone.agentic-engineering-push", "Pat: by hand");
+  p.git("config", "branch.feat/gone.protoform-push", "Pat: by hand");
   assert.ok(findings(p.dir).some((f) => f.code === "KANBAN_GRANT_ORPHAN" && f.message.includes("feat/gone")));
+});
+
+// A grant is leave to push without asking. Until 3.0.0 it was written under
+// the plugin's old name, which the push guard still reads, so whatever takes a
+// grant back takes back both: one left standing would let the next push through.
+test("a revoked grant is gone under both names, however it was written and whichever command revokes it", (t) => {
+  const NOW = "protoform-push", BEFORE = "agentic-engineering-push", branch = "feat/one";
+  const p = project(t);
+  p.write("README.md", "x\n");
+  p.git("add", "README.md");
+  p.git("commit", "-q", "-m", "first");
+  const b = (args, options) => { const r = p.aw("board", ...args, ...(options ? [options] : [])); assert.equal(r.code, 0, r.err); return r; };
+  const held = () => [NOW, BEFORE].filter((key) => { try { p.git("config", "--get-all", `branch.${branch}.${key}`); return true; } catch { return false; } });
+  const tree = path.join(real(tempDir(t, "aw-wt-")), "one");
+  p.git("worktree", "add", "-q", "-b", branch, tree);
+  b(["add", "One", "--details", "## Done when\n\n- [ ] ok"]);
+  const claimed = () => {
+    b(["grant", "1", "--by", "Pat, 2026-12-28", "--branch", branch]);
+    b(["claim", "1"], { cwd: tree });
+  };
+
+  // The claim writes the new name, and the old one goes: taken back by hand later, the new one leaves nothing behind.
+  p.git("config", `branch.${branch}.${BEFORE}`, "Pat: from before");
+  claimed();
+  assert.deepEqual(held(), [NOW]);
+
+  for (const revoke of [["abandon", "1"], ["move", "1", "done"]]) {
+    // As a clone last worked under 2.x has it, once with the old key twice over, which a plain --unset refuses.
+    p.git("config", `branch.${branch}.${BEFORE}`, "Pat: from before");
+    p.git("config", "--add", `branch.${branch}.${BEFORE}`, "Pat: and again");
+    p.git("config", "--add", `branch.${branch}.${NOW}`, "Pat: and again");
+    assert.deepEqual(held(), [NOW, BEFORE]);
+    b(revoke);
+    assert.deepEqual(held(), [], revoke.join(" "));
+    if (revoke[0] === "abandon") claimed();
+  }
+
+  b(["add", "Two", "--details", "## Done when\n\n- [ ] ok"]);
+  b(["grant", "2", "--by", "Pat, 2026-12-28", "--branch", branch]);
+  b(["claim", "2"], { cwd: tree });
+  p.git("config", `branch.${branch}.${BEFORE}`, "Pat: from before");
+  b(["done", "2", "--merged", "4f2c9e1aa0b1"]);
+  assert.deepEqual(held(), [], "done");
+});
+
+test("lint names a grant left under the plugin's old name, by every key that holds it", (t) => {
+  const p = project(t);
+  p.aw("board", "add", "One");
+  const said = () => findings(p.dir).filter((f) => f.code === "KANBAN_GRANT_ORPHAN").map((f) => f.message);
+  p.git("config", "branch.feat/gone.agentic-engineering-push", "Pat: from before");
+  assert.match(said().join("\n"), /^a push grant with no card in flight on branch feat\/gone: git config --unset-all branch\.feat\/gone\.agentic-engineering-push, unless/);
+  p.git("config", "branch.feat/gone.protoform-push", "Pat: by hand");
+  assert.equal(said().length, 1, "one branch, one finding");
+  assert.match(said()[0], /git config --unset-all branch\.feat\/gone\.protoform-push, then git config --unset-all branch\.feat\/gone\.agentic-engineering-push, unless/);
 });
 
 test("a model pin goes on the card at add or with the grant, covers every card granted, and step takes it off", (t) => {
@@ -855,8 +909,8 @@ test("a tracker nobody can reach fails the pass with what to do, and writes noth
 });
 
 test("bind records a card built by a subagent, and takes exactly one way of working it", async (t) => {
-  const { main } = await import("../../../plugins/agentic-engineering/skills/agents/scripts/board.mjs");
-  const { bufferedIo } = await import("../../../plugins/agentic-engineering/skills/agents/lib/common.mjs");
+  const { main } = await import("../../../plugins/protoform/skills/agents/scripts/board.mjs");
+  const { bufferedIo } = await import("../../../plugins/protoform/skills/agents/lib/common.mjs");
   const { tempRepo } = await import("./helpers.mjs");
   const { dir } = tempRepo(t, "aw-bind-subagent-");
   const run = async (...argv) => { const io = bufferedIo({ cwd: dir, env: { ...process.env } }); const code = await main(argv, io); return { code, out: io.out(), err: io.err() }; };

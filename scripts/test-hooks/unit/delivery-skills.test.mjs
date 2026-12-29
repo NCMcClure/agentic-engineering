@@ -46,7 +46,7 @@ for (const route of routes) {
   });
 
   test(`delivery routes: every route of this area ${route.name} hands on to exists`, () => {
-    for (const m of route.text.matchAll(/(?<![\w/.-])\/agentic-engineering:delivery ([a-z][a-z-]*)\b/g)) assert.ok(names.includes(m[1]), m[0]);
+    for (const m of route.text.matchAll(/(?<![\w/.-])\/protoform:delivery ([a-z][a-z-]*)\b/g)) assert.ok(names.includes(m[1]), m[0]);
     assert.doesNotMatch(route.text, /(?<![\w/.-])\/agentic-teamwork:[a-z]/, "an address under the plugin's old name");
   });
 }

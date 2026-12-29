@@ -133,7 +133,7 @@ function everyMarker(dir) {
 /** The repo-wide marker. `teamwork` is the opt-in block of stricter git rules; without it the defaults apply. */
 function manifest(dir, teamwork) {
   writeJson(dir, ".agents/manifest.json", {
-    standard: "agentic-engineering", standard_version: 1, project: "fixture", default_branch: "main",
+    standard: "protoform", standard_version: 1, project: "fixture", default_branch: "main",
     lanes: { unit: "true" }, owned: {}, ...(teamwork ? { teamwork } : {}),
   });
 }
@@ -188,7 +188,7 @@ export function makeFixture(root, kind) {
   if (kind === "teamwork-only") teamworkMarker(dir);
   if (kind === "standard") currentMarkers(dir);
   if (kind === "strict") currentMarkers(dir, STRICT);
-  if (kind in ANSWERS) git(dir, "config", "--local", "agentic-engineering.plugins", `${ANSWERS[kind]} fixture 2026-01-01T00:00Z`);
+  if (kind in ANSWERS) git(dir, "config", "--local", "protoform.plugins", `${ANSWERS[kind]} fixture 2026-01-01T00:00Z`);
   commit(dir);
   git(dir, "switch", "-q", "-c", "feat/live");
   if (worked) dirty(dir);

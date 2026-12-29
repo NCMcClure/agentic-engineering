@@ -1,4 +1,4 @@
-# Contributing to agentic-engineering
+# Contributing to Protoform
 
 Read `AGENTS.md` for the map and `.agents/rules/dev-rules.md` for the
 maintenance contract: the stack, the layout invariants, versioning, and what
@@ -16,11 +16,11 @@ macOS and Windows under Node 22 and 24.
 
 ## The dev loop
 
-Everything that ships is in `plugins/agentic-engineering/`. Edit it in this checkout,
+Everything that ships is in `plugins/protoform/`. Edit it in this checkout,
 then:
 
 ```bash
-node scripts/refresh.mjs             # validate, then install agentic-engineering for your user
+node scripts/refresh.mjs             # validate, then install protoform for your user
 node scripts/install.mjs --dry-run   # print every write, touch nothing
 ```
 
@@ -29,7 +29,7 @@ runs `claude plugin validate --strict` on the plugin, under a throwaway config
 folder, and installs nothing when that is red. Claude Code loads plugins at
 session start, so start a new session to see the change.
 
-The installer copies `agentic-engineering`, the one plugin. If an earlier run left one
+The installer copies `protoform`, the one plugin. If an earlier run left one
 of the old plugins installed under the name an area had as a plugin of its
 own, the installer retires that copy first (its cache folder, its install
 record, its enable flag), so no hook runs twice. It leaves the old plugin's
@@ -39,6 +39,9 @@ name there is refused with where it moved.
 If you already installed this plugin from GitHub, the installer stops and
 says so: Claude Code allows one source per marketplace name. `--force` repoints
 the name at your checkout and parks the old entry; `--uninstall` puts it back.
+It also stops for a copy installed under the catalog's name before 3.0,
+`agentic-engineering`. There `--force` takes that copy off and leaves its data
+and its marketplace, so `/plugin install` brings it back.
 
 ```bash
 node scripts/install.mjs --uninstall
@@ -55,7 +58,7 @@ Three things are written from the tree and never by hand:
   `door.json` beside it and each route's own frontmatter.
 - The entry skill's two sections: the directory of every route in its
   `SKILL.md`, from each area's `door.json`, and the menu in `guided.md`, from
-  `start-here.json`.
+  `protoform.json`.
 
 After a version bump, a new or renamed route, or a reworded description or cue:
 
@@ -67,7 +70,7 @@ The gate fails a stale copy of any of them.
 
 ## One copy of a shared file
 
-What several areas use lives once, in `plugins/agentic-engineering/lib/`, and each area
+What several areas use lives once, in `plugins/protoform/lib/`, and each area
 imports it from there. There is nothing to sync.
 
 One file is still held as a copy, because a user's repo gets it:
@@ -103,7 +106,7 @@ A `note:` line from the profile is a guess (heading case, a list that reads
 as a procedure): look, and change the page only if the guess is right.
 
 The site serves a page `docs/<path>.mdx` at
-`https://www.nmcclure.com/docs/agentic-engineering/<path>`, and a folder's
+`https://www.nmcclure.com/docs/protoform/<path>`, and a folder's
 `index.mdx` at the folder. Outside `docs/` (the READMEs, this file, the
 manifest, a route) a page is linked by that URL, and the lint fails one that
 names no page. Pictures live under `docs/assets/`: a figure's stills and GIFs
@@ -127,18 +130,18 @@ npm run test:live -- --write-baseline=skills   # record only what each prompt re
 
 ## Releasing
 
-There is one version, in `plugins/agentic-engineering/.claude-plugin/plugin.json`, and
-`plugins/agentic-engineering/CHANGELOG.md` has it as its top entry. An area has no
+There is one version, in `plugins/protoform/.claude-plugin/plugin.json`, and
+`plugins/protoform/CHANGELOG.md` has it as its top entry. An area has no
 version and no changelog of its own: `history/<old-name>.md` beside it holds
 the changelog of each plugin it was made from, and takes no new line.
 
-`plugins/agentic-engineering/` is also what Anthropic's plugin directory
+`plugins/protoform/` is also what Anthropic's plugin directory
 lists, and the gate fails what the directory refuses. CI has no `claude`, so
 before a release run the host's own validator on the plugin and on the
 catalog, each under a throwaway config folder:
 
 ```bash
-CLAUDE_CONFIG_DIR="$(mktemp -d)" claude plugin validate --strict plugins/agentic-engineering
+CLAUDE_CONFIG_DIR="$(mktemp -d)" claude plugin validate --strict plugins/protoform
 CLAUDE_CONFIG_DIR="$(mktemp -d)" claude plugin validate --strict .
 ```
 
@@ -150,9 +153,9 @@ A change is released the moment it reaches `main` with a version bump:
 one form, on the commit that carries the version:
 
 ```bash
-git tag agentic-engineering/v1.0.1 main
-git push origin agentic-engineering/v1.0.1
+git tag protoform/v1.0.1 main
+git push origin protoform/v1.0.1
 ```
 
 CI checks the tag against that `plugin.json` and fails on a mismatch, and on a
-tag that names anything but `agentic-engineering`.
+tag that names anything but `protoform`.

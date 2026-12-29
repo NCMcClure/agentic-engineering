@@ -7,11 +7,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { walk } from "../../lib.mjs";
-import { readBrief } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/brief.mjs";
-import { ADAPTERS } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/adapters.mjs";
-import { CHECKS } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/catalogue.mjs";
-import { VERBS } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/contract.mjs";
-import { profileNames } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/profile.mjs";
+import { readBrief } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/brief.mjs";
+import { ADAPTERS } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/adapters.mjs";
+import { CHECKS } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/catalogue.mjs";
+import { VERBS } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/contract.mjs";
+import { profileNames } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/profile.mjs";
 import { area, code, routeBasics } from "./area-routes.mjs";
 import { runNode } from "./helpers.mjs";
 

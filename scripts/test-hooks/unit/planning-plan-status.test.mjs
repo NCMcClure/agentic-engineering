@@ -12,7 +12,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { REPO, runNode, tempDir, write } from "./helpers.mjs";
 
-const { scaffold } = await import(pathToFileURL(path.join(REPO, "plugins", "agentic-engineering", "skills", "planning", "routes", "spec-init", "scaffold.mjs")).href);
+const { scaffold } = await import(pathToFileURL(path.join(REPO, "plugins", "protoform", "skills", "planning", "routes", "spec-init", "scaffold.mjs")).href);
 
 const P = ".agents/plan";
 const LOCAL = "# Issue tracker: local markdown\n\nThe plan tree is the only source of truth.\n";

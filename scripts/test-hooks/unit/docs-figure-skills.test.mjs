@@ -7,10 +7,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { parseFrontmatter, pluginRootPaths } from "../../lib.mjs";
-import { COMMANDS } from "../../../plugins/agentic-engineering/skills/docs/scripts/pt.mjs";
-import { STATEMENT, studies } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/draft.mjs";
-import { LENSES } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/model-check.mjs";
-import { THREE_PACKAGES } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/owned.mjs";
+import { COMMANDS } from "../../../plugins/protoform/skills/docs/scripts/pt.mjs";
+import { STATEMENT, studies } from "../../../plugins/protoform/skills/docs/scripts/commands/draft.mjs";
+import { LENSES } from "../../../plugins/protoform/skills/docs/scripts/lib/model-check.mjs";
+import { THREE_PACKAGES } from "../../../plugins/protoform/skills/docs/scripts/lib/owned.mjs";
 import { AGENTCRAFT, area, routeBasics } from "./area-routes.mjs";
 
 const AREA = area("docs");
@@ -47,7 +47,7 @@ for (const skill of skills) {
 }
 
 test("docs figure routes: a figure for a slide is planned from the model on and placed by the present route", () => {
-  const address = "`/agentic-engineering:docs present`";
+  const address = "`/protoform:docs present`";
   assert.ok(fs.existsSync(path.join(PLUGIN, "routes", "present", "ROUTE.md")));
   const deliver = visualize.text.slice(visualize.text.indexOf("## 7. Deliver"), visualize.text.indexOf("## Changing a figure"));
   assert.ok(deliver.includes(address), "the route names the present route where delivery is decided");
@@ -88,8 +88,8 @@ test("docs figure routes: the documents name the commands, studies, agent and li
   const agent = parseFrontmatter(fs.readFileSync(agentFile, "utf8"));
   assert.equal(agent.name, "cold-reader");
   assert.equal(agent.tools, "Read", "the reader opens the picture and nothing else");
-  assert.match(visualize.text, /`agentic-engineering:cold-reader`/);
-  assert.match(read("routes/figure/references/review.md"), /`agentic-engineering:cold-reader`/);
+  assert.match(visualize.text, /`protoform:cold-reader`/);
+  assert.match(read("routes/figure/references/review.md"), /`protoform:cold-reader`/);
   assert.match(read("routes/figure/references/review.md"), /sheet\.nocap\.png/);
 
   const model = read("routes/figure/references/model.md");

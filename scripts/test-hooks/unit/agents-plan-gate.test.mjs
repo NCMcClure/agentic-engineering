@@ -7,12 +7,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { instructions, pointer } from "../../../plugins/agentic-engineering/skills/agents/lib/planmode.mjs";
-import { locate, planStateDir, readPlanState } from "../../../plugins/agentic-engineering/skills/agents/scripts/io.mjs";
+import { instructions, pointer } from "../../../plugins/protoform/skills/agents/lib/planmode.mjs";
+import { locate, planStateDir, readPlanState } from "../../../plugins/protoform/skills/agents/scripts/io.mjs";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const HOOK = path.join(REPO, "plugins", "agentic-engineering", "skills", "agents", "hooks", "plan-gate.mjs");
-const AW = path.join(REPO, "plugins", "agentic-engineering", "skills", "agents", "scripts", "aw.mjs");
+const HOOK = path.join(REPO, "plugins", "protoform", "skills", "agents", "hooks", "plan-gate.mjs");
+const AW = path.join(REPO, "plugins", "protoform", "skills", "agents", "scripts", "aw.mjs");
 const RECORDED = JSON.parse(fs.readFileSync(path.join(REPO, "scripts", "test-hooks", "cases", "agents", "plan-mode", "payloads.json"), "utf8")).payloads;
 
 const TABLE = [
@@ -32,7 +32,7 @@ const BARE = "# Plan\n\n1. Do the thing.\n";
 function fixture(t) {
   const repo = tempRepo(t, "plan-gate-");
   // Answered, so what the hook says does not depend on the machine's own settings.
-  repo.git("config", "--local", "agentic-engineering.plugins", "on Test 2026-01-01T00:00Z");
+  repo.git("config", "--local", "protoform.plugins", "on Test 2026-01-01T00:00Z");
   write(repo.dir, "README.md", "fixture\n");
   repo.git("add", "-A");
   repo.git("commit", "-q", "-m", "fixture");
@@ -204,7 +204,7 @@ test("a plan with a session unit is handed the board's own command, the route th
   assert.equal(hook(r, exit(r, withSession)), null, "the gate takes it");
   const text = context(hook(r, approve(r, withSession)));
   assert.ok(text.includes(`node "${AW}" board epic "<plan title>"`), "the launcher, by its absolute path");
-  assert.match(text, /\/agentic-engineering:agents dispatch/);
+  assert.match(text, /\/protoform:agents dispatch/);
   assert.doesNotMatch(text, /PLUGIN_ROOT/);
   assert.match(hook(r, exit(r, withSession.replace(/\nApproval:.*\n/, "\n"), { session_id: "s2" })).hookSpecificOutput.permissionDecisionReason, /opens its pull or merge request without asking/);
 });

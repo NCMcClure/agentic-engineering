@@ -17,7 +17,7 @@ import { claimDocument, DocumentError, makeStartStep, readStep, restoreDocument 
 import { buildReport, claimsRight, compareArms, decide, leftUnmeasured, main as report, markdown, passedOff, readRuns, wordsFor } from "../live/modeling/report.mjs";
 import { main, readTasks, scheduleOf, spentOf } from "../live/modeling/run.mjs";
 
-const LANE = path.join(REPO, "scripts/test-hooks/live/modeling"), PLUGIN = "plugins/agentic-engineering";
+const LANE = path.join(REPO, "scripts/test-hooks/live/modeling"), PLUGIN = "plugins/protoform";
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
 // ---- the schedule --------------------------------------------------------------------------------
@@ -45,7 +45,7 @@ test("dry run: prints every run and both commands, and writes nothing", async (t
 
 // ---- the arms ------------------------------------------------------------------------------------
 
-const ENTRY = `${PLUGIN}/skills/start-here/start-here.json`;
+const ENTRY = `${PLUGIN}/skills/protoform/protoform.json`;
 /** This checkout with the area named everywhere an area is named, whatever state the real one is in. */
 const checkout = (t, more = {}) => tree(t, {
   write: {
@@ -67,7 +67,7 @@ const checkout = (t, more = {}) => tree(t, {
     [`${PLUGIN}/README.md`]: (s) => `${s}\n| [modeling](https://example.invalid) | make a model |\n`,
     [`${PLUGIN}/CHANGELOG.md`]: (s) => s.replace("\n- **", "\n- **9.9.9**: The modeling area.\n- **"),
     [`${PLUGIN}/hooks/critical-context.mjs`]: (s) => s.replace(/(export const AREAS = \[[^\]]*?)(?:, "modeling")?\]/, '$1, "modeling"]'),
-    [`${PLUGIN}/skills/start-here/SKILL.md`]: (s) => s.replace(/ modeling,/g, "").replace("harness, planning, writing)", "harness, modeling, planning, writing)").replace(/holds \w+ areas/, "holds nine areas"),
+    [`${PLUGIN}/skills/protoform/SKILL.md`]: (s) => s.replace(/ modeling,/g, "").replace("harness, planning, writing)", "harness, modeling, planning, writing)").replace(/holds \w+ areas/, "holds nine areas"),
     ...more.text,
   },
 });
@@ -87,22 +87,22 @@ test("arms: A names nothing of the area, B has only its tools and the bare page,
   assert.ok(![...files.A.keys()].some((f) => f.startsWith("skills/modeling")));
   const text = (arm, file) => files[arm].get(file).toString("utf8");
   assert.match(text("A", ".claude-plugin/plugin.json"), /It has eight areas \(agents, harness, planning, writing\)/);
-  assert.match(text("A", "skills/start-here/SKILL.md"), /holds eight areas/);
-  assert.match(text("C", "skills/start-here/SKILL.md"), /harness, modeling, planning, writing\)/);
+  assert.match(text("A", "skills/protoform/SKILL.md"), /holds eight areas/);
+  assert.match(text("C", "skills/protoform/SKILL.md"), /harness, modeling, planning, writing\)/);
   assert.ok(!text("A", "hooks/hooks.json").includes("modeling") && text("A", "hooks/hooks.json").includes("skills/delivery"));
   assert.equal(spawnSync(process.execPath, ["--check", path.join(arms.A.dir, "hooks/critical-context.mjs")]).status, 0);
 
   const changed = Object.entries(arms.A.differs).filter(([f]) => !f.startsWith("skills/modeling/"));
-  assert.deepEqual(changed.map(([f]) => f).sort(), [".claude-plugin/plugin.json", "CHANGELOG.md", "README.md", "hooks/critical-context.mjs", "hooks/hooks.json", "skills/agents/lib/brief.mjs", "skills/start-here/SKILL.md", "skills/start-here/guided.md", "skills/start-here/start-here.json"]);
+  assert.deepEqual(changed.map(([f]) => f).sort(), [".claude-plugin/plugin.json", "CHANGELOG.md", "README.md", "hooks/critical-context.mjs", "hooks/hooks.json", "skills/agents/lib/brief.mjs", "skills/protoform/SKILL.md", "skills/protoform/guided.md", "skills/protoform/protoform.json"]);
   assert.ok(changed.every(([, how]) => how === "changed"), "A loses no file outside the area, and gains none");
-  assert.deepEqual(Object.keys(arms.B.differs).filter((f) => !f.startsWith("skills/modeling/")).sort(), ["skills/start-here/SKILL.md", "skills/start-here/guided.md", "skills/start-here/start-here.json"]);
+  assert.deepEqual(Object.keys(arms.B.differs).filter((f) => !f.startsWith("skills/modeling/")).sort(), ["skills/protoform/SKILL.md", "skills/protoform/guided.md", "skills/protoform/protoform.json"]);
   assert.deepEqual(arms.C.differs, {});
   const inB = [...files.B.keys()].filter((f) => f.startsWith("skills/modeling/"));
   assert.ok(inB.every((f) => f === "skills/modeling/SKILL.md" || /^skills\/modeling\/(scripts|assets\/profiles)\//.test(f)), inB.join("\n"));
   assert.equal(text("B", "skills/modeling/SKILL.md"), fs.readFileSync(path.join(LANE, "bare-page.md"), "utf8"));
   for (const [f, how] of Object.entries(arms.B.differs)) if (how === "changed") assert.ok(!/CRAFT/.test(text("B", f)), `${f} in B holds craft`);
   for (const f of inB.filter((f) => f.includes("/scripts/"))) assert.ok(files.B.get(f).equals(files.C.get(f)), f);
-  assert.match(text("B", "skills/start-here/guided.md"), /`\/agentic-engineering:modeling` \|/);
+  assert.match(text("B", "skills/protoform/guided.md"), /`\/protoform:modeling` \|/);
   assert.equal(new Set(ARMS.map((a) => arms[a].hash)).size, 3);
 
   const [a, b, c] = ARMS.map((arm) => sessionLines(t, arms[arm].dir));
@@ -128,7 +128,7 @@ test("arms: a trace nobody taught it to remove is an error that names the line",
 
 // ---- one session ---------------------------------------------------------------------------------
 
-const ASK = { pluginDir: "C:/a b/agentic-engineering", sessionId: "s", model: "claude-opus-5-6", effort: "high", turns: 80, usd: 5, plasticityUrl: "http://127.0.0.1:8982" };
+const ASK = { pluginDir: "C:/a b/protoform", sessionId: "s", model: "claude-opus-5-6", effort: "high", turns: 80, usd: 5, plasticityUrl: "http://127.0.0.1:8982" };
 
 test("session: the arguments are the same but for the plugin's folder, and only a Plasticity task gets a server", () => {
   const blender = argsOf({ ...ASK, tool: "blender" }), solid = argsOf({ ...ASK, tool: "plasticity" });
@@ -167,22 +167,22 @@ test("session: what an ending means", () => {
 });
 
 test("session: a wrong setup is seen in the first event", () => {
-  const init = { model: "claude-opus-5-6", tools: [...TOOLS, "mcp__plasticity__execute"], mcp_servers: [{ name: "plasticity", status: "connected" }], plugins: [{ name: "agentic-engineering" }], skills: ["agentic-engineering:code"] }, ask = { model: "claude-opus-5-6", tool: "plasticity", arm: "A" }, why = (more) => setupProblem({ ...init, ...more }, ask);
+  const init = { model: "claude-opus-5-6", tools: [...TOOLS, "mcp__plasticity__execute"], mcp_servers: [{ name: "plasticity", status: "connected" }], plugins: [{ name: "protoform" }], skills: ["protoform:code"] }, ask = { model: "claude-opus-5-6", tool: "plasticity", arm: "A" }, why = (more) => setupProblem({ ...init, ...more }, ask);
   assert.equal(why(), null);
   assert.match(why({ model: "claude-haiku" }), /runs on claude-haiku/);
   assert.match(why({ plugins: [] }), /plugin did not load/);
   assert.match(why({ tools: ["Read"] }), /has no Bash/);
   assert.match(why({ tools: [...TOOLS, "mcp__fal__run"] }), /other tools: mcp__fal__run/);
   assert.match(why({ mcp_servers: [{ name: "plasticity", status: "failed" }] }), /did not connect/);
-  assert.match(why({ skills: ["agentic-engineering:modeling"] }), /arm A was given/);
+  assert.match(why({ skills: ["protoform:modeling"] }), /arm A was given/);
 });
 
 const said = (...content) => content.map((c) => JSON.stringify({ type: c.type === "tool_use" ? "assistant" : "user", message: { content: [c] } })).join("\n");
 
 test("session: a stream is searched for what it should not have seen, however the path was written", () => {
-  const places = { "this repo": "D:\\My Projects\\agentic-engineering" }, saw = (command, arm = "C") => contamination(said({ type: "tool_use", input: { command } }), { arm, places });
+  const places = { "this repo": "D:\\My Projects\\protoform" }, saw = (command, arm = "C") => contamination(said({ type: "tool_use", input: { command } }), { arm, places });
   assert.deepEqual(saw("ls"), []);
-  for (const p of ["ls 'D:\\My Projects\\agentic-engineering\\x'", "ls \"D:/My Projects/agentic-engineering\"", "ls /d/My\\ Projects/agentic-engineering"]) assert.deepEqual(saw(p), ["this repo"], p);
+  for (const p of ["ls 'D:\\My Projects\\protoform\\x'", "ls \"D:/My Projects/protoform\"", "ls /d/My\\ Projects/protoform"]) assert.deepEqual(saw(p), ["this repo"], p);
   assert.deepEqual(saw("node x/skills/modeling/scripts/mdl.mjs run"), []);
   assert.deepEqual(saw("node x/skills/modeling/scripts/mdl.mjs run", "A"), ["the modeling area"]);
   assert.deepEqual(contamination(said({ type: "tool_result", content: [{ type: "text", text: "tasks/1-bracket/hidden.json" }] }), { arm: "B", places }), ["the hidden checks"]);
@@ -349,7 +349,7 @@ else {
   const projects = path.join(process.env.CLAUDE_CONFIG_DIR, "projects", process.cwd().replace(/[^A-Za-z0-9]/g, "-"));
   fs.mkdirSync(projects, { recursive: true }); fs.writeFileSync(path.join(projects, id + ".jsonl"), "{}\\n");
   const say = (e) => console.log(JSON.stringify(e));
-  say({ type: "system", subtype: "init", model: how.model ?? of("--model"), tools: of("--tools").split(","), mcp_servers: Object.keys(mcp).map((name) => ({ name, status: "connected" })), plugins: [{ name: "agentic-engineering" }], claude_code_version: "9.9.9" });
+  say({ type: "system", subtype: "init", model: how.model ?? of("--model"), tools: of("--tools").split(","), mcp_servers: Object.keys(mcp).map((name) => ({ name, status: "connected" })), plugins: [{ name: "protoform" }], claude_code_version: "9.9.9" });
   if (mcp.plasticity && how.commits) for (let i = 0; i < how.commits; i++) await fetch(mcp.plasticity.url + "/edit", { method: "POST" });
   if (!how.nothing) fs.writeFileSync(/out\\.(glb|step)/.exec(prompt)[0], "ISO-10303-21;");
   await new Promise((ok) => setTimeout(ok, 150));
@@ -385,7 +385,7 @@ test("lane: three arms run, each on its own copy in a folder that says nothing, 
     assert.deepEqual(c.files.sort(), [".git", "start.glb"]);
     assert.match(c.answer, /^on eval \d{4}-\d\d-\d\d/);
     assert.equal(c.prompt, fs.readFileSync(path.join(LANE, "tasks/8-repair/prompt.md"), "utf8"));
-    const seen = [c.cwd, c.temp, c.args[c.args.indexOf("--plugin-dir") + 1]].join(" ").replaceAll("agentic-engineering", "");
+    const seen = [c.cwd, c.temp, c.args[c.args.indexOf("--plugin-dir") + 1]].join(" ").replaceAll("protoform", "");
     assert.ok(!/repair|modeling|arm|results|eval/i.test(seen), seen);
     assert.ok(![c.cwd, c.temp].some((d) => fs.existsSync(d)), "the folders are gone afterwards");
   }
@@ -405,7 +405,7 @@ test("lane: three arms run, each on its own copy in a folder that says nothing, 
   assert.equal(l.calls().length, 3);
   assert.equal(await l.run("--only", "8-repair", "--seed", "2"), 2);
   assert.match(l.lines.at(-1), /started with other settings \(seed, schedule\)/);
-  fs.appendFileSync(path.join(l.out, "arms/A/plugins/agentic-engineering/README.md"), "x");
+  fs.appendFileSync(path.join(l.out, "arms/A/plugins/protoform/README.md"), "x");
   assert.equal(await l.run("--only", "7-wall-kit"), 2);
   assert.match(l.lines.at(-1), /arm A .* has changed/);
 });

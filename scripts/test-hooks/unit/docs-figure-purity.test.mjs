@@ -11,7 +11,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { REPO } from "./helpers.mjs";
 
-const KIT = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs", "kit");
+const KIT = path.join(REPO, "plugins", "protoform", "skills", "docs", "kit");
 /** The files that own a frame loop: the figure's clock, and a deck's arrival motion and presenter clock. */
 const FRAME_LOOP = ["stage.tsx", "deck/deck.tsx"];
 /** The deck tier: a deck draws with the kit, and nothing outside it draws with a deck. */

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "protoform",
+  "displayName": "Protoform",
+  "version": "3.0.0",
+  "description": "Protoform is a Claude Code plugin that takes work from its first form, a rough idea, to something you'd sign off on. Agents can write the code; its nine areas (agents, code, delivery, design, docs, harness, modeling, planning, writing) keep the project something you can scale, understand, and hand to a user. A person types /protoform and says what they want in their own words, an agent calls an area by name, and each area routes to its own procedures, read as documents that cost nothing until one is taken.",
+  "author": {
+    "name": "Nicholas McClure",
+    "email": "contact@protospatial.com"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/protospatial/protoform",
+  "repository": "https://github.com/protospatial/protoform",
+  "documentationUrl": "https://www.nmcclure.com/docs/protoform",
+  "supportUrl": "https://github.com/protospatial/protoform/issues",
+  "network": {
+    "hosts": [
+      "registry.npmjs.org",
+      "github.com",
+      "api.github.com",
+      "gitlab.com",
+      "miro.com",
+      "cdn.playwright.dev",
+      "pypi.org",
+      "files.pythonhosted.org",
+      "storage.googleapis.com",
+      "huggingface.co",
+      "download.pytorch.org",
+      "cdn.jsdelivr.net",
+      "cdn.tailwindcss.com"
+    ]
+  },
+  "keywords": [
+    "agents",
+    "orchestration",
+    "kanban",
+    "planning",
+    "spec",
+    "git",
+    "tdd",
+    "docs",
+    "diagrams",
+    "visual-qa",
+    "3d-modeling",
+    "plasticity",
+    "plugins",
+    "context-window",
+    "workflows",
+    "writing"
+  ],
+  "userConfig": {
+    "syncIntervalSeconds": {
+      "type": "number",
+      "title": "Remote sync interval",
+      "description": "Seconds between runs of `aw board remote sync` while the /kanban pane is open on a board with remote sync on (30 at least).",
+      "default": 120
+    }
+  }
+}

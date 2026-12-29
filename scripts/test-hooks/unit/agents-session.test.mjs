@@ -12,8 +12,8 @@ import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
 // The area's part alone, run through the plugin's helper (area-session.mjs says why).
 const HOOK = path.join(import.meta.dirname, "area-session.mjs");
-const PART = path.join(REPO, "plugins", "agentic-engineering", "skills", "agents", "hooks", "briefing.mjs");
-const AW = path.join(REPO, "plugins", "agentic-engineering", "skills", "agents", "scripts", "aw.mjs");
+const PART = path.join(REPO, "plugins", "protoform", "skills", "agents", "hooks", "briefing.mjs");
+const AW = path.join(REPO, "plugins", "protoform", "skills", "agents", "scripts", "aw.mjs");
 const CONFIG = ".agents/agent-works.json";
 const STAMP = new Date().toISOString();
 const SETTLED = { version: 1, claude: { twins: "link" }, guard: { locks: "warn" } };
@@ -21,7 +21,7 @@ const SETTLED = { version: 1, claude: { twins: "link" }, guard: { locks: "warn" 
 function repoWithWorktree(t, { answer = "on", config = null } = {}) {
   const main = tempRepo(t, "aw-session-");
   // Answered, so what the hook says does not depend on the machine's own settings.
-  if (answer) main.git("config", "--local", "agentic-engineering.plugins", `${answer} Test 2026-01-01T00:00Z`);
+  if (answer) main.git("config", "--local", "protoform.plugins", `${answer} Test 2026-01-01T00:00Z`);
   write(main.dir, "README.md", "fixture\n");
   write(main.dir, ".gitignore", ".claude/\n");
   if (config) write(main.dir, CONFIG, `${JSON.stringify(config, null, 2)}\n`);
@@ -80,7 +80,7 @@ test("agent-works session: the main checkout gets the board in one line", (t) =>
   card(r.kanban, "0003", "Live lane", "status: backlog\norder: 2\nkind: gate\nneeds: the person\nref: !12\n");
   const out = hook(r, start(r.main));
   assert.equal(out.hookSpecificOutput.hookEventName, "SessionStart");
-  assert.equal(briefing(out), "Board: 1 in progress (0001 card-0001 !12), 0 in review, 1 ready, 1 gate owed. The board is the record: /agentic-engineering:agents orchestrate resumes it.");
+  assert.equal(briefing(out), "Board: 1 in progress (0001 card-0001 !12), 0 in review, 1 ready, 1 gate owed. The board is the record: /protoform:agents orchestrate resumes it.");
 });
 
 test("agent-works session: the board line is the one `aw board status --brief` prints", (t) => {
@@ -97,7 +97,7 @@ test("agent-works session: a worktree whose branch a card names is told which ca
   // A worktree session is handed the main checkout as its project dir; the payload's cwd is what counts.
   const out = hook(r, start(r.worktree), { cwd: r.main, env: { CLAUDE_PROJECT_DIR: r.main } });
   assert.equal(briefing(out), `You are working card 0007 "Claim the push grant". Done when: the grant is in git config; a second claim is refused. `
-    + `Its brief: node "${AW}" board brief 0007. Cadence: /agentic-engineering:agents work-card; end your final message with the CARD line.`);
+    + `Its brief: node "${AW}" board brief 0007. Cadence: /protoform:agents work-card; end your final message with the CARD line.`);
 });
 
 test("agent-works session: a card written before `## Done when` is read by its old heading, and one without criteria is still named", (t) => {
@@ -135,7 +135,7 @@ test("agent-works session: a subagent gets the lines for every agent and no brie
   card(r.kanban, "0001", "Cards", "status: backlog\norder: 1\n");
   const text = context(hook(r, { hook_event_name: "SubagentStart", agent_type: "general-purpose", session_id: "s", cwd: r.main }));
   assert.match(text, /^Critical, from agents:/);
-  assert.match(text, /\/agentic-engineering:agents locks/);
+  assert.match(text, /\/protoform:agents locks/);
   // The hubs line went to harness with its route, and reaches a subagent from there.
   assert.match(context(hook(r, { hook_event_name: "SubagentStart", agent_type: "general-purpose", session_id: "s", cwd: r.main }, { area: "harness" })), /Hubs: a directory with an AGENTS\.md/);
   assert.doesNotMatch(text, /Board:|orchestrate/);
@@ -220,7 +220,9 @@ test("agent-works session: the briefing stays a few lines however full the board
 // The launcher as it was written before agent-works was an area: the same first lines, and only the old plugin's folder looked in.
 const OLD_LAUNCHER = '#!/usr/bin/env node\n// aw: launcher of the agent-works command line (written by `aw setup --install-launcher`).\n'
   + 'const copies = list(cache).flatMap((market) => list(path.join(cache, market, "agent-works")));\n';
-const LAUNCHER_LINE = /The `aw` launcher at (\S+) was written before agent-works moved into agentic-engineering, so it finds no plugin: ask the person to rerun the setup route \(\/agentic-engineering:harness setup\), which writes it again\.$/;
+// And as 2.x wrote it: it finds the folder 2.x left in the plugin cache, and runs that.
+const SECOND_LAUNCHER = OLD_LAUNCHER.replace('"agent-works")));', '"agentic-engineering", "skills", "agents")));');
+const LAUNCHER_LINE = /The `aw` launcher at (\S+) was written by an older version of this plugin, so in a terminal `aw` runs that old copy, or finds none: ask the person to rerun the setup route \(\/protoform:harness setup\), which writes it again\.$/;
 
 test("agent-works session: a launcher from before the area moved in is named last, with the route that writes it again", (t) => {
   const r = repoWithWorktree(t, { config: SETTLED });
@@ -230,6 +232,9 @@ test("agent-works session: a launcher from before the area moved in is named las
   const said = briefing(hook(r, start(r.main), { env: { PATH: onPath(old) } }));
   assert.match(said, /^Board: .* The board is the record: \S+ orchestrate resumes it\. The `aw` launcher at /);
   assert.equal(LAUNCHER_LINE.exec(said)?.[1], path.join(old, "aw").split(path.sep).join("/"));
+  const second = tempDir(t, "aw-second-launcher-");
+  write(second, "aw", SECOND_LAUNCHER);
+  assert.equal(LAUNCHER_LINE.exec(briefing(hook(r, start(r.main), { env: { PATH: onPath(second) } })))?.[1], path.join(second, "aw").split(path.sep).join("/"), "2.x's");
   // The line asks: setup is the person's to start, never the session's.
   assert.doesNotMatch(said, /\brun (the )?setup\b/i);
 
@@ -244,7 +249,7 @@ test("agent-works session: a current launcher, another program called aw, and a 
   const old = tempDir(t, "aw-old-launcher-");
   write(old, "aw", OLD_LAUNCHER);
   const current = tempDir(t, "aw-current-launcher-");
-  write(current, "aw", OLD_LAUNCHER.replace('"agent-works")));', '"agentic-engineering", "skills", "agents")));'));
+  write(current, "aw", OLD_LAUNCHER.replace('"agent-works")));', '"protoform", "skills", "agents")));'));
   // The first aw on the PATH is the one a shell runs: a current one, or another program's, ahead of the old one settles it.
   for (const first of [current, path.join(r.home, "bin")]) {
     assert.doesNotMatch(briefing(hook(r, start(r.main), { env: { PATH: onPath(first, old) } })), /launcher/, first);
@@ -276,7 +281,7 @@ test("agent-works session: the launcher line is left out whole where the rest ha
 
 // ---- a plan approved in plan mode, still in force ------------------------------
 
-const AREA = path.join(REPO, "plugins", "agentic-engineering", "skills", "agents");
+const AREA = path.join(REPO, "plugins", "protoform", "skills", "agents");
 const { parseOrchestration, stateOf } = await import(pathToFileURL(path.join(AREA, "lib", "planmode.mjs")).href);
 const { locate, writePlanState } = await import(pathToFileURL(path.join(AREA, "scripts", "io.mjs")).href);
 const ORCHESTRATION = [
@@ -301,7 +306,7 @@ test("agent-works session: a board and an approved plan are both told, the board
   const r = repoWithWorktree(t);
   card(r.kanban, "0001", "Cards", "status: backlog\norder: 1\n");
   approve(r.main);
-  assert.equal(briefing(hook(r, start(r.main))), `Board: 0 in progress, 0 in review, 1 ready. The board is the record: /agentic-engineering:agents orchestrate resumes it. ${PLAN_LINE}`);
+  assert.equal(briefing(hook(r, start(r.main))), `Board: 0 in progress, 0 in review, 1 ready. The board is the record: /protoform:agents orchestrate resumes it. ${PLAN_LINE}`);
 });
 
 test("agent-works session: a plan is its own work tree's, and one no longer in force is not told", (t) => {
@@ -348,6 +353,6 @@ test("agent-works session: alone in a repo nobody answered for, it asks the ques
   const r = repoWithWorktree(t, { answer: null });
   card(r.kanban, "0001", "Cards", "status: backlog\norder: 1\n");
   const text = context(hook(r, start(r.main)));
-  assert.match(text, /ask the person once whether to use the agentic-engineering plugin in this repo/);
+  assert.match(text, /ask the person once whether to use the protoform plugin in this repo/);
   assert.doesNotMatch(text, /Board:|Critical/);
 });

@@ -10,14 +10,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { boardConfig, listing, ready, summary } from "../../../plugins/agentic-engineering/skills/agents/lib/board.mjs";
-import { parseCard } from "../../../plugins/agentic-engineering/skills/agents/lib/cards.mjs";
-import { SHADOW_FILE, isPlanSource, parseIssue, planCards, planHome, shadowFile } from "../../../plugins/agentic-engineering/skills/agents/lib/plan.mjs";
+import { boardConfig, listing, ready, summary } from "../../../plugins/protoform/skills/agents/lib/board.mjs";
+import { parseCard } from "../../../plugins/protoform/skills/agents/lib/cards.mjs";
+import { SHADOW_FILE, isPlanSource, parseIssue, planCards, planHome, shadowFile } from "../../../plugins/protoform/skills/agents/lib/plan.mjs";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const AW = path.join(REPO, "plugins", "agentic-engineering", "skills", "agents", "scripts", "aw.mjs");
-const FUNNEL = path.join(REPO, "plugins", "agentic-engineering", "skills", "planning", "routes", "spec-init", "assets", "plan-status.mjs");
-const { scaffoldNamed } = await import(pathToFileURL(path.join(REPO, "plugins", "agentic-engineering", "skills", "planning", "routes", "spec-init", "scaffold.mjs")).href);
+const AW = path.join(REPO, "plugins", "protoform", "skills", "agents", "scripts", "aw.mjs");
+const FUNNEL = path.join(REPO, "plugins", "protoform", "skills", "planning", "routes", "spec-init", "assets", "plan-status.mjs");
+const { scaffoldNamed } = await import(pathToFileURL(path.join(REPO, "plugins", "protoform", "skills", "planning", "routes", "spec-init", "scaffold.mjs")).href);
 const P = ".agents/plan/plan";
 const S1 = `${P}/01-foundations/01-skeleton`;
 const S2 = `${P}/01-foundations/02-polish`;
@@ -363,14 +363,14 @@ test("a move to done is refused, and an unbound move asks for a dispatch", (t) =
 test("abandon sets the issue back to not-started in its worktree and unbinds the card", (t) => {
   const r = planRepo(t);
   bind(r, "01-01-01", `session: card-0003\nbranch: feat/plan-setup\nworktree: ${r.worktree}\n`);
-  r.git("config", "branch.feat/plan-setup.agentic-engineering-push", "the person 2026-10-28: card 01-01-01");
+  r.git("config", "branch.feat/plan-setup.protoform-push", "the person 2026-10-28: card 01-01-01");
   assert.equal(board(r.main, "move", "01-01-01", "in-progress").status, 0);
   const out = board(r.main, "abandon", "01-01-01");
   assert.equal(out.status, 0, out.stderr);
   assert.equal(issueStatus(r.worktree, `${S1}/issues/01_issue_SETUP.md`), "not-started");
   assert.ok(!fs.existsSync(path.join(r.kanban, "plan-01-01-01.md")), "nothing is left to shadow");
   assert.equal(listJson(r.main, "list", "--scope", "plan", "--json").find((c) => c.id === "01-01-01").status, "backlog");
-  assert.throws(() => r.git("config", "--get", "branch.feat/plan-setup.agentic-engineering-push"), "the push grant goes with the binding");
+  assert.throws(() => r.git("config", "--get", "branch.feat/plan-setup.protoform-push"), "the push grant goes with the binding");
   assert.equal(board(r.main, "abandon", "01-01-01").status, 1, "nothing left to abandon");
 });
 
@@ -401,12 +401,12 @@ test("plan cards are never written as loose cards", (t) => {
 test("grant, claim, and done on a plan card: the funnel runs in the worktree, the shadow holds the binding, the grant comes and goes", (t) => {
   const r = planRepo(t);
   const rel = `${S1}/issues/01_issue_SETUP.md`;
-  const grantKey = "branch.feat/plan-setup.agentic-engineering-push";
+  const grantKey = "branch.feat/plan-setup.protoform-push";
   const granted = board(r.main, "grant", "01-01-01", "--by", "Pat 2026-10-28T09:00Z", "--branch", "feat/plan-setup");
   assert.equal(granted.status, 0, granted.stderr);
   const brief = board(r.main, "brief", "01-01-01");
   assert.equal(brief.status, 0, brief.stderr);
-  assert.match(brief.stdout, /`\/agentic-engineering:planning build-tdd`/);
+  assert.match(brief.stdout, /`\/protoform:planning build-tdd`/);
   assert.match(brief.stdout, /- \[ \] Setup works/);
 
   const claimed = board(r.worktree, "claim", "01-01-01");

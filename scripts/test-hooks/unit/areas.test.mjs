@@ -17,14 +17,14 @@ const AREAS = [
 const SKILLS = path.join(AGENTCRAFT, "skills");
 const dirs = (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
 
-test("agentic-engineering: its only skills are start-here and the nine areas", () => {
+test("protoform: its only skills are protoform and the nine areas", () => {
   assert.equal(path.basename(AGENTCRAFT), AREA_PLUGIN);
   assert.deepEqual(dirs(SKILLS), [...AREAS, ENTRY_SKILL].sort());
   for (const name of AREAS) assert.ok(fs.existsSync(path.join(SKILLS, name, "routes")), `${name} holds routes/, which is what makes a skill an area`);
   assert.equal(fs.existsSync(path.join(SKILLS, ENTRY_SKILL, "routes")), false, "the entry skill is not an area");
 });
 
-test("agentic-engineering: a person can type the entry skill and nothing else", () => {
+test("protoform: a person can type the entry skill and nothing else", () => {
   const entry = parseFrontmatter(fs.readFileSync(path.join(SKILLS, ENTRY_SKILL, "SKILL.md"), "utf8"));
   assert.equal(entry.name, ENTRY_SKILL);
   assert.notEqual(entry["user-invocable"], "false");
@@ -32,8 +32,8 @@ test("agentic-engineering: a person can type the entry skill and nothing else", 
   for (const name of AREAS) assert.equal(area(name).skill.fields["user-invocable"], "false", `${name} is in the slash menu`);
 });
 
-test("agentic-engineering: the entry skill asks about every area once, and names each to an agent", () => {
-  const entry = JSON.parse(fs.readFileSync(path.join(SKILLS, ENTRY_SKILL, "start-here.json"), "utf8"));
+test("protoform: the entry skill asks about every area once, and names each to an agent", () => {
+  const entry = JSON.parse(fs.readFileSync(path.join(SKILLS, ENTRY_SKILL, "protoform.json"), "utf8"));
   assert.deepEqual(entry.groups.flatMap((g) => g.areas).sort(), AREAS, "each area is in exactly one group");
   assert.deepEqual(Object.keys(entry.areas).sort(), AREAS);
   for (const [name, said] of Object.entries(entry.areas)) {
@@ -46,7 +46,7 @@ test("agentic-engineering: the entry skill asks about every area once, and names
 });
 
 // An agent routes any prompt from the entry skill's own page, so every route is on it. What only the menu needs is a file away.
-test("agentic-engineering: the entry skill's directory holds every route once, with who starts it, and the menu is a file apart", () => {
+test("protoform: the entry skill's directory holds every route once, with who starts it, and the menu is a file apart", () => {
   const text = fs.readFileSync(path.join(SKILLS, ENTRY_SKILL, "SKILL.md"), "utf8").replace(/\r\n/g, "\n");
   const directory = text.slice(text.indexOf("\n## The areas\n"));
   for (const name of AREAS) {
@@ -61,7 +61,7 @@ test("agentic-engineering: the entry skill's directory holds every route once, w
   assert.match(fs.readFileSync(path.join(SKILLS, ENTRY_SKILL, "guided.md"), "utf8"), /^\| They want to \| Hand off to \| Starts it \|$/m);
 });
 
-test("agentic-engineering: it is the only directory under plugins/, and the only plugin the catalog lists", () => {
+test("protoform: it is the only directory under plugins/, and the only plugin the catalog lists", () => {
   assert.deepEqual(dirs(path.join(REPO, "plugins")), [AREA_PLUGIN]);
   const catalog = JSON.parse(fs.readFileSync(path.join(REPO, ".claude-plugin", "marketplace.json"), "utf8"));
   assert.deepEqual(catalog.plugins.map((p) => p.name), [AREA_PLUGIN]);

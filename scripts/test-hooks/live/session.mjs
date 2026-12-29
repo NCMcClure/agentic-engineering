@@ -17,7 +17,7 @@ const PLUGIN_DIR = path.join(REPO, "plugins", PLUGIN);
 // The lens is the one the harness area ships, so the lane reads
 // transcripts exactly as a person asking for the route does.
 const LENS = path.join(PLUGIN_DIR, "skills", "harness", "scripts", "context-lens.mjs");
-export const MARKETPLACE = "agentic-engineering";
+export const MARKETPLACE = "protospatial";
 
 export const MODEL = "haiku";
 export const BUDGET_USD = "0.50"; // per claude -p call; three calls per fixture

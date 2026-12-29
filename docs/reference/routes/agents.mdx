@@ -4,7 +4,7 @@ description: "The agents area's eight routes, who starts each, and what each is 
 tags: [routes, agents, arguments, reference]
 ---
 
-You reach for agents to run several tasks at once, each in its own session. An agent calls one of its routes as `/agentic-engineering:agents <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `board` when none plainly does.
+You reach for agents to run several tasks at once, each in its own session. An agent calls one of its routes as `/protoform:agents <route>`: the first word of the arguments is the route and the rest is the task, and with no route it takes the one that fits, or `board` when none plainly does.
 
 The session becomes the orchestrator: it turns a goal into cards on a kanban board, asks before starting anything, has a subagent build each card in its own worktree (or a child session, when you ask for sessions), and reviews what comes back.
 
@@ -23,6 +23,6 @@ The session becomes the orchestrator: it turns a goal into cards on a kanban boa
 
 What the area is for, and when to reach for it, is on [Agents](../../guide/build/agents.mdx).
 
-The area keeps the history of the plugin it was made from: [agent-works](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/agents/history/agent-works.md).
+The area keeps the history of the plugin it was made from: [agent-works](https://github.com/protospatial/protoform/blob/main/plugins/protoform/skills/agents/history/agent-works.md).
 
-This page is generated from the area's `door.json`, `start-here.json`, and each route's frontmatter by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.
+This page is generated from the area's `door.json`, `protoform.json`, and each route's frontmatter by `node scripts/gen-guide.mjs --write`; change those files, never this page, since `npm run validate` fails a copy that has drifted.

@@ -6,13 +6,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { accept, sealOf, skeleton, STRUCTURES } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
-import { ERRORS, FAMILIES, GROUNDS, LIMITS, MARKS, MECHANISM, NOTES, SUGGESTED, TITLINGS, boundOf, checkDeck, foldSuggestions, ghostTitles, newDeck, passSentence, planRows } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs";
-import { SUBCOMMANDS, run } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/deck.mjs";
-import { COMMANDS } from "../../../plugins/agentic-engineering/skills/docs/scripts/pt.mjs";
+import { accept, sealOf, skeleton, STRUCTURES } from "../../../plugins/protoform/lib/narrative-plan.mjs";
+import { ERRORS, FAMILIES, GROUNDS, LIMITS, MARKS, MECHANISM, NOTES, SUGGESTED, TITLINGS, boundOf, checkDeck, foldSuggestions, ghostTitles, newDeck, passSentence, planRows } from "../../../plugins/protoform/skills/docs/scripts/lib/deck.mjs";
+import { SUBCOMMANDS, run } from "../../../plugins/protoform/skills/docs/scripts/commands/deck.mjs";
+import { COMMANDS } from "../../../plugins/protoform/skills/docs/scripts/pt.mjs";
 import { REPO, runNode, tempDir, write } from "./helpers.mjs";
 
-const DOCS = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
+const DOCS = path.join(REPO, "plugins", "protoform", "skills", "docs");
 const PT = path.join(DOCS, "scripts", "pt.mjs");
 const ON = "2026-12-01";
 const NAME = "q3-pricing";

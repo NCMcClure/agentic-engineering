@@ -9,9 +9,9 @@ import test from "node:test";
 import { PL, runNode, tempDir, write } from "./design-fixtures.mjs";
 import { CTA, grid, lone, savePng, screen, shouted, speckled, tiles, upscaled } from "./design-ui-fixtures.mjs";
 
-import { attentionSheet, boxCells, measureAttention } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/attention.mjs";
-import { MODEL } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/saliency.mjs";
-import { decodePng, encodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
+import { attentionSheet, boxCells, measureAttention } from "../../../plugins/protoform/skills/design/scripts/lib/attention.mjs";
+import { MODEL } from "../../../plugins/protoform/skills/design/scripts/lib/saliency.mjs";
+import { decodePng, encodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
 
 const W = 640, H = 400;
 const ENV = { PL_RUN: "", PL_DIR: "", PL_SHOTS_DIR: "" };

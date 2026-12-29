@@ -4,14 +4,14 @@ description: Add the catalog, install the plugin, and keep it up to date.
 tags: [install, catalog, update, plugin, hooks]
 ---
 
-`agentic-engineering` installs from this repo's catalog as one Claude Code plugin. You add the catalog once, install the plugin, and from then on you type one command, `/agentic-engineering:start-here`, or ask for the work in plain words. Its hooks run local Node on your machine and send no telemetry. In each repo the plugin stays quiet until you answer one question about whether to use it there, so installing it changes nothing in a repo you haven't said yes to.
+Protoform installs from its own catalog as one Claude Code plugin. You add the catalog once, install the plugin, and from then on you type one command, `/protoform`, or ask for the work in plain words. Its hooks run local Node on your machine and send no telemetry. In each repo the plugin stays quiet until you answer one question about whether to use it there, so installing it changes nothing in a repo you haven't said yes to.
 
 ## Before you start
 
 | You need | Why |
 | --- | --- |
 | Claude Code | The plugin installs into it and runs inside its sessions. |
-| Node 22 on your PATH | Every hook is a small Node script. Without Node the hooks stay off, and a session starts with "Node 22 is not on PATH, so agentic-engineering hooks are off." |
+| Node 22 on your PATH | Every hook is a small Node script. Without Node the hooks stay off, and a session starts with "Node 22 is not on PATH, so protoform hooks are off." |
 | git | The plugin reads each repo's git config, and remembers your answer to its one question there. |
 
 ## Setting it up
@@ -22,8 +22,8 @@ tags: [install, catalog, update, plugin, hooks]
 **Add the catalog and install the plugin.** In Claude Code, run these two commands:
 
 ```text
-/plugin marketplace add NCMcClure/agentic-engineering
-/plugin install agentic-engineering@agentic-engineering
+/plugin marketplace add protospatial/protoform
+/plugin install protoform@protospatial
 ```
 
 </Step>
@@ -34,7 +34,7 @@ tags: [install, catalog, update, plugin, hooks]
 </Step>
 <Step>
 
-**Type `/agentic-engineering:start-here`, or ask for the work in plain words.** With a task after it, in your own words, it picks the route that fits, or a few in order, and starts; it asks a question only when your answer would change the work. With nothing after it, a fresh session gets a menu of the areas, and a session with work under way carries on with that work. How that works is on [How it works](./how-it-works.mdx).
+**Type `/protoform`, or ask for the work in plain words.** With a task after it, in your own words, it picks the route that fits, or a few in order, and starts; it asks a question only when your answer would change the work. With nothing after it, a fresh session gets a menu of the areas, and a session with work under way carries on with that work. How that works is on [How it works](./how-it-works.mdx).
 
 </Step>
 <Step>
@@ -62,17 +62,17 @@ Every hook, with what it runs and when, is listed in [Hooks](../../reference/hoo
 Run `/plugin marketplace update` to refresh the catalog. When your installed copy is behind it, the agent tells you at the start of a session, with the command to run in a terminal:
 
 ```bash
-claude plugin update agentic-engineering@agentic-engineering
+claude plugin update protoform@protospatial
 ```
 
-Then start a new session, which loads the updated copy.
+Then start a new session, which loads the updated copy. If you had the plugin before it was called Protoform, your copy is listed as `protoform@agentic-engineering`, so use that name in the command; [Upgrading](./upgrading.mdx) says why.
 
 ## When something goes wrong
 
 | You see | Why | What to do |
 | --- | --- | --- |
-| "Node 22 is not on PATH, so agentic-engineering hooks are off." | The hooks can't find Node, so they stay silent rather than fail. | Install Node 22, make sure `node` is on your PATH, and start a new session. |
-| An area's name typed after the slash is refused | Claude Code keeps the nine areas out of the slash menu by design. | Type `/agentic-engineering:start-here` with what you want, or ask in plain words. |
+| "Node 22 is not on PATH, so protoform hooks are off." | The hooks can't find Node, so they stay silent rather than fail. | Install Node 22, make sure `node` is on your PATH, and start a new session. |
+| An area's name typed after the slash is refused | Claude Code keeps the nine areas out of the slash menu by design. | Type `/protoform` with what you want, or ask in plain words. |
 | No question in a folder you opened | The folder has files but no git, so there's nowhere to keep an answer, and the plugin never asks there. | Run `git init` if it's a project, then start a new session. |
 
-The plugin isn't in Anthropic's plugin directory yet, so the catalog is the way to install it; [Upgrading](./upgrading.mdx) has what changes once it is.
+Already have it as `agentic-engineering` or `agentcraft`? Don't add the catalog again: [Upgrading](./upgrading.mdx) has the two commands to run instead. The plugin isn't in Anthropic's plugin directory yet, so the catalog is the way to install it.

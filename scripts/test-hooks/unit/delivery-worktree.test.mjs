@@ -9,7 +9,7 @@ import path from "node:path";
 import { after, test } from "node:test";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const HOOKS = path.join(REPO, "plugins", "agentic-engineering", "skills", "delivery", "hooks");
+const HOOKS = path.join(REPO, "plugins", "protoform", "skills", "delivery", "hooks");
 const suite = { after };
 const HOME = tempDir(suite, "tw-worktree-home-");
 const TMP = tempDir(suite, "tw-worktree-tmp-");
@@ -75,7 +75,7 @@ test("the guard still refuses a commit in the main checkout on main", (t) => {
 test("the guard reads a worktree branch's push grant from the shared config", (t) => {
   const { main, git, worktree } = checkoutWithWorktree(t);
   git("remote", "add", "origin", "https://github.com/someone/x.git");
-  git("config", "branch.feat/x.agentic-engineering-push", "Pat 2026-10-28: push and open the request");
+  git("config", "branch.feat/x.protoform-push", "Pat 2026-10-28: push and open the request");
   const out = hook("git-guard.mjs", bash('git push -u origin "$(git branch --show-current)"', worktree), { main, cwd: worktree });
   assert.equal(out.hookSpecificOutput.permissionDecision, "allow", JSON.stringify(out));
   assert.match(out.hookSpecificOutput.permissionDecisionReason, /Pat 2026-10-28/);

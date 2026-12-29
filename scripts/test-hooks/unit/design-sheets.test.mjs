@@ -9,11 +9,11 @@ import path from "node:path";
 import test from "node:test";
 import { scene, tempDir, u8 } from "./design-fixtures.mjs";
 
-import * as font from "../../../plugins/agentic-engineering/skills/design/scripts/lib/font.mjs";
-import * as raster from "../../../plugins/agentic-engineering/skills/design/scripts/lib/raster.mjs";
-import * as sheets from "../../../plugins/agentic-engineering/skills/design/scripts/lib/sheets.mjs";
-import { encodeJpeg, quantTable } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/jpeg.mjs";
-import { decodePng, encodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
+import * as font from "../../../plugins/protoform/skills/design/scripts/lib/font.mjs";
+import * as raster from "../../../plugins/protoform/skills/design/scripts/lib/raster.mjs";
+import * as sheets from "../../../plugins/protoform/skills/design/scripts/lib/sheets.mjs";
+import { encodeJpeg, quantTable } from "../../../plugins/protoform/skills/design/scripts/lib/jpeg.mjs";
+import { decodePng, encodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
 
 const bits = (rows) => rows.map((r) => parseInt(r, 2));

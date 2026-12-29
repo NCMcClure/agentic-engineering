@@ -1,7 +1,7 @@
 # plugins: what the agents load
 
-One plugin ships everything: `agentic-engineering`, installed as
-`agentic-engineering@agentic-engineering`. It is the only directory here: what is new
+One plugin ships everything: `protoform`, installed as
+`protoform@protospatial`. It is the only directory here: what is new
 goes in as one of its areas.
 
 A plugin never references a file outside its own directory: installs are
@@ -9,13 +9,13 @@ cached copies, so `../` paths out of it break.
 
 ## Layout
 
-- `agentic-engineering/` - the plugin. `.claude-plugin/plugin.json` carries the one
+- `protoform/` - the plugin. `.claude-plugin/plugin.json` carries the one
   version, and `CHANGELOG.md` has it as its top entry.
-  - `skills/start-here/` - the entry skill, the only one a person types. It
+  - `skills/protoform/` - the entry skill, the only one a person types. It
     routes any prompt to one route or a short ordered chain, from the
     directory of every route in its `SKILL.md`. `guided.md` beside it is the
     menu a person gets with no task in a fresh session. The directory is
-    generated from each area's `door.json`, the menu from `start-here.json`.
+    generated from each area's `door.json`, the menu from `protoform.json`.
     Descend to change how a task is routed, what a person is asked, or where
     a use hands off.
   - `skills/<area>/` - an area: a skill an agent calls with a route as the
@@ -44,7 +44,7 @@ cached copies, so `../` paths out of it break.
 
 ## The areas
 
-Each is `agentic-engineering/skills/<name>/`.
+Each is `protoform/skills/<name>/`.
 
 - `agents` - a kanban board the person and the agents share, a goal run from
   it as subagents or child sessions in their own worktrees, machine-wide
@@ -113,7 +113,7 @@ Each is `agentic-engineering/skills/<name>/`.
 
 ## The harness area: the vendored studio
 
-The workflow studio, `agentic-engineering/skills/harness/app/` (a Vite app,
+The workflow studio, `protoform/skills/harness/app/` (a Vite app,
 launched by `scripts/launch-studio.mjs`), was vendored from
 `github.com/NCMcClure/workflow-editor`, branch `studio-overhaul`, commit
 `8c65333534077e44cced1bc37beb3fc937512195` (workflow-studio 0.1.0, in
@@ -125,7 +125,7 @@ blind re-copy over `app/`.
 
 ## The agents area: layout
 
-Paths are under `agentic-engineering/skills/agents/` unless they say otherwise.
+Paths are under `protoform/skills/agents/` unless they say otherwise.
 
 | Path | Holds |
 |---|---|
@@ -135,6 +135,6 @@ Paths are under `agentic-engineering/skills/agents/` unless they say otherwise.
 | `scripts/` | `aw.mjs` and one module per command; `scripts/coord/` is the machine's store |
 | `lib/` | the rules as functions: config, cards, the board, the loop, card sync, the guard's rules, a plan approved in plan mode |
 | `hooks/` | the guard, card-sync, `plan-gate` and `plan-follow` (plan mode), the briefing, the critical lines, and `hooks/kanban/` (the pane) |
-| `agentic-engineering/bin/` | the `aw` launchers (the plugin's own, beside `skills/`) |
+| `protoform/bin/` | the `aw` launchers (the plugin's own, beside `skills/`) |
 
 Its tests are the `agents-*` suites in `scripts/test-hooks/unit/` and the hook cases in `scripts/test-hooks/cases/agents/`, run by this repo's unit lane (`npm test` at the root).

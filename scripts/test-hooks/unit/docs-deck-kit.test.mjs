@@ -11,7 +11,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { REPO } from "./helpers.mjs";
 
-const DECK = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs", "kit", "deck");
+const DECK = path.join(REPO, "plugins", "protoform", "skills", "docs", "kit", "deck");
 const read = (rel) => fs.readFileSync(path.join(DECK, rel), "utf8");
 /** Source with comments removed, so a rule is matched against code only. */
 const bare = (source) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
@@ -240,7 +240,7 @@ test("a clipped element is reported once: the innermost one, not its region as w
 const STYLES = ["deck.css", "leaderboard.css", "galley.css"];
 
 test("a look differs in kind: the root says its family, ground, titling and mark, and each family is the checker's", async () => {
-  const { FAMILIES, GROUNDS, TITLINGS, MARKS } = await import("../../../plugins/agentic-engineering/skills/docs/scripts/lib/deck.mjs");
+  const { FAMILIES, GROUNDS, TITLINGS, MARKS } = await import("../../../plugins/protoform/skills/docs/scripts/lib/deck.mjs");
   const deck = bare(read("deck.tsx")), slide = bare(read("slide.tsx"));
   for (const attr of ["family", "ground", "titling", "mark"]) assert.match(deck, new RegExp(`data-pt-${attr}=\\{kind\\.${attr}\\}`), `the root carries data-pt-${attr}`);
   assert.deepEqual(literalKeys(deck, "FAMILIES").sort(), [...FAMILIES].sort(), "a layout family for every family the checker takes");

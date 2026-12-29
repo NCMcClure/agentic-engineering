@@ -13,12 +13,12 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { PLUGIN, runNode, squareFrame, tempDir, write } from "./design-fixtures.mjs";
 
-import { accept, checkPlan, skeleton } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
+import { accept, checkPlan, skeleton } from "../../../plugins/protoform/lib/narrative-plan.mjs";
 import {
   buildAssembly, checkEdit, drawCard, drawTitle, FINDINGS, HANDOFF_HEADING, handoff, joinTiles, measureFindings, MEASURED, timeline,
-} from "../../../plugins/agentic-engineering/skills/design/scripts/lib/cut.mjs";
-import { encodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
-import { probe } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/ffmpeg.mjs";
+} from "../../../plugins/protoform/skills/design/scripts/lib/cut.mjs";
+import { encodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
+import { probe } from "../../../plugins/protoform/skills/design/scripts/lib/ffmpeg.mjs";
 
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
 const ENV = { PL_DIR: "", PL_SHOTS_DIR: "", PL_FFMPEG: "", PL_FFPROBE: "" };

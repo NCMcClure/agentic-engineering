@@ -80,7 +80,7 @@ test("agents routes: none is the person's to start, and a route that names harne
   assert.deepEqual(routes.map((r) => r.name).filter((name) => AREA.starts(name) === "person"), []);
   for (const { name, text } of routes) {
     assert.doesNotMatch(text, /`setup` skill/, name);
-    for (const m of text.matchAll(/[^.\n]*\/agentic-engineering:harness setup[^\n]*/g)) assert.match(m[0], /ask (the person|them)/, `${name}: ${m[0]}`);
+    for (const m of text.matchAll(/[^.\n]*\/protoform:harness setup[^\n]*/g)) assert.match(m[0], /ask (the person|them)/, `${name}: ${m[0]}`);
   }
 });
 

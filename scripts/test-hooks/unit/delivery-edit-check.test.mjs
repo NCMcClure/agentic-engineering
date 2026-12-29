@@ -7,7 +7,7 @@ import path from "node:path";
 import { after, test } from "node:test";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const HOOK = path.join(REPO, "plugins", "agentic-engineering", "skills", "delivery", "hooks", "edit-check.mjs");
+const HOOK = path.join(REPO, "plugins", "protoform", "skills", "delivery", "hooks", "edit-check.mjs");
 const suite = { after };
 const HOME = tempDir(suite, "tw-edit-home-");
 
@@ -22,7 +22,7 @@ function repo(t, { manifest = true, teamwork, choice, old, prefix = "tw-edit-" }
   const { dir, git } = tempRepo(t, prefix);
   if (manifest) write(dir, ".agents/manifest.json", JSON.stringify({ ...MANIFEST, ...(teamwork ? { teamwork } : {}) }, null, 2));
   if (old) write(dir, ".claude/teamwork.json", JSON.stringify(old, null, 2));
-  if (choice) git("config", "--local", "agentic-engineering.plugins", `${choice} Test 2026-01-01T00:00Z`);
+  if (choice) git("config", "--local", "protoform.plugins", `${choice} Test 2026-01-01T00:00Z`);
   write(dir, LINTER, LINTER_SOURCE);
   write(dir, "README.md", "# fixture\n");
   git("add", "-A");

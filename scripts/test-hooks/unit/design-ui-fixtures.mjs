@@ -5,7 +5,7 @@
 // shot.json region has.
 import fs from "node:fs";
 import path from "node:path";
-import { encodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
+import { encodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
 import { mulberry32 } from "./design-fixtures.mjs";
 
 export const PAGE = [244, 244, 242]; // a light page

@@ -11,11 +11,11 @@ import { after, test } from "node:test";
 import { hookCommand } from "../../lib.mjs";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const PLUGIN = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
+const PLUGIN = path.join(REPO, "plugins", "protoform", "skills", "docs");
 const SESSION = path.join(import.meta.dirname, "area-session.mjs");
 const STOP = path.join(PLUGIN, "hooks", "stop-check.mjs");
 const CONFIG = ".agents/docs-parity.json";
-const MARKETPLACE = "agentic-engineering";
+const MARKETPLACE = "protospatial";
 const DOCS_LINE = "User docs move in the same change";
 const line = JSON.parse(fs.readFileSync(path.join(PLUGIN, "hooks", "critical.json"), "utf8")).lines[0];
 
@@ -56,7 +56,7 @@ function repo(t, { config = SURFACES, files = {}, answer } = {}) {
   write(dir, "docs/export.md", "# Export\n\nHow to export.\n");
   if (config) write(dir, CONFIG, typeof config === "string" ? config : JSON.stringify(config));
   for (const [rel, content] of Object.entries(files)) write(dir, rel, content);
-  if (answer) git("config", "--local", `${MARKETPLACE}.plugins`, `${answer} test 2026-01-01T00:00Z`);
+  if (answer) git("config", "--local", "protoform.plugins", `${answer} test 2026-01-01T00:00Z`);
   git("add", "-A");
   git("commit", "-q", "-m", "initial");
   return { dir, git };
@@ -72,7 +72,7 @@ test("the rule is one line, for every agent that acts, in any mode, only where t
 });
 
 test("the line says what the rule asks: same change, the harness, the Docs: line, the skill, the contract", () => {
-  for (const part of ["same change", "capture harness", "never by hand", "`Docs: <pages>`", "`Docs: none, <why>`", "/agentic-engineering:docs sync", ".agents/docs-contract.md"]) {
+  for (const part of ["same change", "capture harness", "never by hand", "`Docs: <pages>`", "`Docs: none, <why>`", "/protoform:docs sync", ".agents/docs-contract.md"]) {
     assert.ok(line.text.includes(part), part);
   }
 });
@@ -81,7 +81,7 @@ test("a second line sends a README to its route, in the main session, only where
   // At the default window the live lane reached the readme route 0 of 3 without it and 3 of 3 with it.
   const readme = JSON.parse(fs.readFileSync(path.join(PLUGIN, "hooks", "critical.json"), "utf8")).lines[1];
   assert.deepEqual([readme.for, readme.mode, readme.when], ["main", "any", CONFIG]);
-  assert.ok(readme.text.includes("/agentic-engineering:docs readme"));
+  assert.ok(readme.text.includes("/protoform:docs readme"));
   assert.ok(!readme.text.includes("\n"));
 });
 
@@ -100,8 +100,8 @@ test("the long form ships beside it, under fifty lines", () => {
 });
 
 test("the plugin's hook map runs the Stop check behind the quiet guard, and the area has no session hook of its own", () => {
-  const { hooks } = JSON.parse(fs.readFileSync(path.join(REPO, "plugins", "agentic-engineering", "hooks", "hooks.json"), "utf8"));
-  const stop = hookCommand("agentic-engineering", "skills/docs/hooks/stop-check.mjs");
+  const { hooks } = JSON.parse(fs.readFileSync(path.join(REPO, "plugins", "protoform", "hooks", "hooks.json"), "utf8"));
+  const stop = hookCommand("protoform", "skills/docs/hooks/stop-check.mjs");
   assert.equal(hooks.Stop.flatMap((g) => g.hooks).filter((h) => h.command === stop).length, 1);
   assert.deepEqual(fs.readdirSync(path.join(PLUGIN, "hooks")).filter((f) => f.endsWith(".mjs") || f.endsWith(".json")).sort(), ["briefing.mjs", "critical.json", "map-stop-check.mjs", "stop-check.mjs"]);
   assert.doesNotMatch(JSON.stringify(Object.entries(hooks).filter(([event]) => event !== "Stop")), /skills\/docs\//, "the plugin's two session commands speak for it");
@@ -242,7 +242,7 @@ test("a surface's code changed without its docs: the agent is told, and the pers
   assert.equal(r.context, [
     "Docs parity, before you finish:",
     "- surface export changed (1 file(s)) but none of its pages (docs/export.md) or shots changed (capture group export).",
-    "Update the pages and retake the shots in this change (/agentic-engineering:docs sync), or write `Docs: none, <why>` in the commit message.",
+    "Update the pages and retake the shots in this change (/protoform:docs sync), or write `Docs: none, <why>` in the commit message.",
   ].join("\n"));
   assert.equal(r.out.systemMessage, "docs-parity told the agent the docs fell behind this turn: 1 surface changed without its docs.");
   assert.equal(r.out.decision, undefined, "a warning, never a refusal");
@@ -277,7 +277,7 @@ test("tree findings are reported only on files this turn changed", (t) => {
   assert.equal(r.context, [
     "Docs parity, before you finish:",
     "- LINK_BROKEN docs/export.md:3: missing.md resolves to no page.",
-    "Update the pages and retake the shots in this change (/agentic-engineering:docs sync), or write `Docs: none, <why>` in the commit message.",
+    "Update the pages and retake the shots in this change (/protoform:docs sync), or write `Docs: none, <why>` in the commit message.",
   ].join("\n"));
   assert.equal(r.out.systemMessage, "docs-parity told the agent the docs fell behind this turn: 1 finding on changed pages.");
 });
@@ -345,7 +345,7 @@ test("a changed README is checked only in a repo whose config carries a readme b
   write(opted, "README.md", README.replace("## Install", "## Installation"));
   const r = stop(t, opted);
   assert.match(r.context, /^A README this turn changed does not pass readme-check:\n- readme-sections: README\.md: no `## Install` section/);
-  assert.match(r.context, /\/agentic-engineering:docs readme/);
+  assert.match(r.context, /\/protoform:docs readme/);
   assert.equal(r.out.systemMessage, "docs-parity told the agent the docs fell behind this turn: 2 README findings.");
 });
 

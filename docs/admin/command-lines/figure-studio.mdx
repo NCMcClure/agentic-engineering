@@ -11,11 +11,11 @@ The figure studio is where the docs area renders its animated figures: a Vite ap
 The agent runs `pt` for you whenever you ask for a figure or its stills, and that is the usual way. To run it yourself, there's no launcher: you call the installed copy by its path, from inside the repo, and point `PT_HOME` at the studio the agent installed, because the plugin's data folder is only set inside a session:
 
 ```bash
-export PT_HOME=~/.claude/plugins/data/agentic-engineering-agentic-engineering/docs
-node ~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/docs/scripts/pt.mjs setup --check
+export PT_HOME=~/.claude/plugins/data/protoform-protospatial/docs
+node ~/.claude/plugins/cache/protospatial/protoform/<version>/skills/docs/scripts/pt.mjs setup --check
 ```
 
-`<version>` is the folder name under that path, which changes with every update. Without `PT_HOME` or a session, `pt` refuses rather than install the studio into the folder you're standing in. Any other folder works as `PT_HOME` too; it gets a studio of its own. The commands below are written as `pt <command>`.
+`<version>` is the folder name under that path, which changes with every update, and a copy upgraded from 2.x has `agentic-engineering` where the path says `protospatial`. Without `PT_HOME` or a session, `pt` refuses rather than install the studio into the folder you're standing in. Any other folder works as `PT_HOME` too; it gets a studio of its own. The commands below are written as `pt <command>`.
 
 ## Opening the studio
 

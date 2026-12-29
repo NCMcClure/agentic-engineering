@@ -1,4 +1,4 @@
-// plugins/agentic-engineering/lib/narrative-plan.mjs: what a plan.json must be,
+// plugins/protoform/lib/narrative-plan.mjs: what a plan.json must be,
 // who may mark it accepted, and whether a deck, a cut or a draft serves its
 // beats. Every case is the factory's plan with one edit, the reason in the
 // title, and no plan is read from a fixture file. The rules are tested on the
@@ -11,10 +11,10 @@ import { test } from "node:test";
 import {
   COMMANDS, CONTEXTS, KINDS, LIMITS, NEEDS_SOURCE, PASS_COVERAGE, PASS_SHAPE, SCALES, STATES, STATUSES, STRUCTURES,
   accept, checkPlan, cleanProse, coverage, covers, main, markerProblems, planStates, proseUnits, readPlan, sealOf, skeleton, unitsOf,
-} from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
+} from "../../../plugins/protoform/lib/narrative-plan.mjs";
 import { REPO, runNode, tempDir, write } from "./helpers.mjs";
 
-const SCRIPT = "plugins/agentic-engineering/lib/narrative-plan.mjs";
+const SCRIPT = "plugins/protoform/lib/narrative-plan.mjs";
 const ON = "2026-01-15";
 const SEAL = /^\d{4}-\d{2}-\d{2}:[0-9a-f]{12}$/;
 // What no line this checker prints may say: it checks shape, and never calls a story good.

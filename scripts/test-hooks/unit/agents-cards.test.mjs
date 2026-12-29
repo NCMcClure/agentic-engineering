@@ -16,7 +16,7 @@ import path from "node:path";
 import { test } from "node:test";
 import {
   KNOWN_KEYS, MODEL_FLOORS, MODEL_PINS, MODEL_TIERS, MODEL_USES, appendToSection, cardFile, cardView, doneCriteria, newCard, nextId, orList, parseCard, section, sections, serializeCard, slugify, stepDown, tierName,
-} from "../../../plugins/agentic-engineering/skills/agents/lib/cards.mjs";
+} from "../../../plugins/protoform/skills/agents/lib/cards.mjs";
 import { REPO } from "./helpers.mjs";
 
 const FIXTURES = path.join(REPO, "scripts", "test-hooks", "cases", "agents", "cards");

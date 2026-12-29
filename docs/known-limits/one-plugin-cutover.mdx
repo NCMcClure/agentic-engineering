@@ -1,14 +1,14 @@
 ---
 title: The one-plugin cutover
-description: Findings 1 to 7, what Claude Code 2.1.325 does as plugins become one.
-tags: [known-limits, cutover, stubs, plugin-data, claude-code]
+description: Findings 1 to 7 and 14 to 21, as plugins merge and change name.
+tags: [known-limits, cutover, stubs, renames, plugin-data, claude-code]
 ---
 
-Moving twelve plugins into one leaned on seven host behaviors nobody here had run, so each was run on 2026-11-15 on Claude Code 2.1.325, in a throwaway marketplace against scratch config, never a person's own. Findings 1 to 4 cover what an installed plugin gets: its `bin/` on PATH, its variables, an area a person cannot type, and its `userConfig`. Findings 5 to 7 cover a stub, a plugin's data directory, and a plugin the catalog drops, which is what an install under an old name meets today.
+Moving twelve plugins into one leaned on seven host behaviors nobody here had run, so each was run on 2026-11-15 on Claude Code 2.1.325, in a throwaway marketplace against scratch config, never a person's own. Findings 1 to 4 cover what an installed plugin gets: its `bin/` on PATH, its variables, an area a person cannot type, and its `userConfig`. Findings 5 to 7 cover a stub, a plugin's data directory, and a plugin the catalog drops. Findings 14 to 21, run on 2026-12-28 on Claude Code 2.1.330, cover a plugin that changes its name.
 
 ## The scratch plugin
 
-The twelve plugins became areas of one plugin, then named `agentcraft` and renamed `agentic-engineering` in 2.0.0. For a time each old name stayed in the catalog as a stub, a manifest that depended on `agentcraft` and shipped nothing else; the stubs are gone now, and the catalog lists the one plugin. The runs below keep the name the plugin had when they were made. How the runs were made, and what that leaves unproven, is the test setup in [Known limits](./index.mdx#the-test-setup).
+The twelve plugins became areas of one plugin, then named `agentcraft`, renamed `agentic-engineering` in 2.0.0 and `protoform` in 3.0.0. For a time each old name stayed in the catalog as a stub, a manifest that depended on `agentcraft` and shipped nothing else; the stubs are gone now, and the catalog lists the one plugin. The runs below keep the name the plugin had when they were made. How the runs were made, and what that leaves unproven, is the test setup in [Known limits](./index.mdx#the-test-setup).
 
 The scratch plugin `agentcraft` held these parts:
 
@@ -58,10 +58,41 @@ The stubs are deleted now. So an install under an old name reports `not found` u
 
 7. **An update of a stub installs and enables the plugin it depends on in the same step, unless non-essential traffic is turned off.** With `old-b` at 1.0.0 installed and a 2.0.0 published that adds `"dependencies": ["core-b"]`, `claude plugin update old-b@spike-mkt` printed `updated from 1.0.0 to 2.0.0 ... (+ 1 dependency: core-b)`, and `core-b@spike-mkt` was in `installed_plugins.json` and `enabledPlugins`. The same update run with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` in the environment printed `1 dependency still unresolved ... Dependencies are not installed while non-essential traffic is turned off`, and `claude plugin list` showed the stub as `failed to load: Dependency "agentcraft@spike-mkt" is not installed`. Running the update again without the variable resolved it. Builds before 2.1.321 were not run here; measured elsewhere, the dependency arrives a session late on them.
 
+## What happens to a renamed plugin
+
+These ran on 2026-12-28 on Claude Code 2.1.330, against a throwaway config, in headless sessions unless a line says interactive. The scratch plugin is `oldp` in a marketplace `oldm`, renamed to `newp`. Findings that name 2.6.0 or 1.4.0 ran this plugin's own releases, updated to a build of the rename. What was read back is the host's settings, its install record, its data directories, and which hooks ran.
+
+14. **A `renames` entry carries an installed plugin to its new name, still enabled.** With `"renames": { "oldp": "newp" }` in the catalog, `oldp@oldm` became `newp@oldm`. On a marketplace added from a local folder, the enabled flag, the `pluginConfigs` value, and the entry in a project's `.claude/settings.json` were all rewritten. Over git, the enabled flag and the install record were, and the other two were not checked. A 1.4.0 `agentcraft` install went to `protoform@agentic-engineering` through the same map.
+
+15. **Without a `renames` entry, the installed plugin fails to load.** `claude plugin list` reported `failed to load: Plugin oldp not found in marketplace oldm`, and a session after it changed nothing. So the catalog's entries are never removed.
+
+16. **A marketplace follows a repository that moved, and keeps the name and address it was added under.** Served over smart HTTP git, with the old URL answering 301 to a GET and 307 to a POST, the marketplace update and the session both followed the redirect. The marketplace kept its old key and its old URL. Changing the marketplace's own `name` in the same update changed nothing for the existing install, which still became `newp@oldm`.
+
+17. **The rewrite happens when a session starts, not when the marketplace updates.** Straight after `claude plugin marketplace update oldm`, `claude plugin list` still showed `oldp@oldm`, and `claude plugin update oldp@oldm` failed with `Plugin "oldp" not found`. The next session made the change.
+
+18. **Over git, the renamed plugin is enabled and recorded as installed, but not cached, so it does not load.** After `claude plugin marketplace update`, the first session rewrote the enabled flag and the install record to `protoform@agentic-engineering`, and its log said `Plugin "protoform" not cached at <path> - run /plugin to refresh`, with the error type `plugin-cache-miss`. What was run next decided when it loaded:
+
+| After the marketplace update | What the sessions did |
+|---|---|
+| Sessions alone | Five in a row stayed that way, with no hooks run. |
+| A session, then any one of `claude plugin install protoform@agentic-engineering`, `claude plugin update protoform@agentic-engineering`, or `claude plugin list` | The cache was filled, and the next session loaded the plugin. |
+| The same `install`, before any session | The first session loaded the plugin. |
+| `claude plugin list`, before any session | The first session still missed, and the second loaded the plugin. |
+| An interactive session, then `/reload-plugins` typed in it | It opened with no notice of the missing plugin, and `/proto` matched no command. The reload filled the cache and loaded the plugin into that same session. |
+| An interactive session, then `/plugin` opened in it | Its Errors tab counted one error, and the cache was still empty seconds later. |
+
+So the steps on [Upgrading](../guide/getting-started/upgrading.mdx) run the install before a session. An earlier, smaller run read as though a second session was enough: a `claude plugin list` sat between its two sessions, and that is what filled the cache.
+
+19. **The new name gets a data directory of its own, and the old one is left in place.** `newp-oldm` started empty beside `oldp-oldm`, which still held its file. So the host carries none of a plugin's data to its new name, and the plugin copies what has to last.
+
+20. **With the renamed copy and a new install both enabled, only the renamed copy runs.** `newp@oldm` and `newp@newm` both showed as enabled, and each session ran the SessionStart hook once, from the `oldm` copy. The other copy got no data directory, so it never had a turn to copy anything. After `claude plugin disable newp@oldm`, the `newm` copy's hook ran and its directory appeared. `claude plugin marketplace remove oldm` then uninstalled `newp@oldm` and deleted its data directory. So a person who moves to the new address disables the old copy, opens a session, and only then removes the old marketplace.
+
+21. **A skill whose frontmatter `name` is its plugin's own name answers to the bare `/name`.** A headless prompt that opened with `/name` ran the skill, with the rest of the line as its arguments. In an interactive session, typing `/proto` listed `protoform:protoform` in the slash menu, and `/protoform fix the login page` ran as `/protoform:protoform fix the login page`.
+
 ## A plugin named after its marketplace
 
 A plugin may carry its marketplace's name. On build 2.1.330, in an empty config directory, `claude plugin marketplace add <checkout>` and then `claude plugin install agentic-engineering@agentic-engineering` both succeeded, and `claude plugin list` showed the plugin enabled at its version. Not run there: a session, so its skill names and its data directory (`agentic-engineering-agentic-engineering` by finding 6) were not seen.
 
 ## Not tested yet
 
-Not tested: an interactive session's slash menu; a signed-in account; a real model; the background auto-update pass; a `renames` entry; and how a mod reads `userConfig`.
+Not tested: a signed-in account; a real model; the background auto-update pass; and how a mod reads `userConfig`.

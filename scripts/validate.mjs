@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Structural gate for the agentic-engineering plugin's repository. Every rule here is stated in
+// Structural gate for the protoform plugin's repository. Every rule here is stated in
 // .agents/rules/dev-rules.md; change both together. Node 22 stdlib only.
 //
-// Usage: node scripts/validate.mjs [--root <dir>] [--tag agentic-engineering/v<version>]
+// Usage: node scripts/validate.mjs [--root <dir>] [--tag protoform/v<version>]
 //
 // --root points the checks at another checkout, which is how they get tested
 // against a tree that is meant to fail. --tag checks one thing only: that the
@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { isLive, lintDocs, lintFigureSources, lintProfile } from "./docs-lint.mjs";
-import { AREA_PLUGIN, HASH_PAIRS, NEVER_PLUGINS, OLD_NAMES, OLD_PLUGIN_NAMES, addressFinder, fail, failures, gitLsFiles, isHistory, isRecording, isTemplateCopy, namedDirs, namedPaths, note, ok, oldRouteIn, outsideDirs, parseFrontmatter, parseHookCommand, pluginRootPaths, pngSize, readJson, renamedRoute, sha256, skillBody, stringSet } from "./lib.mjs";
+import { AREA_PLUGIN, CATALOG_NAME, HASH_PAIRS, NEVER_PLUGINS, OLD_CATALOG_NAME, OLD_NAMES, OLD_PLUGIN_NAMES, addressFinder, fail, failures, gitLsFiles, isHistory, isRecording, isTemplateCopy, namedDirs, namedPaths, note, ok, oldRouteIn, outsideDirs, parseFrontmatter, parseHookCommand, pluginRootPaths, pngSize, readJson, renamedRoute, sha256, skillBody, stringSet } from "./lib.mjs";
 
 const here = import.meta.dirname;
 const argv = process.argv.slice(2);
@@ -63,7 +63,7 @@ const EXIT_CALL = /^(?!\s*(?:\/\/|\/?\*)).*\bprocess\.exit\(/;
 // KNOWN_ORIGINS, in the one file that lists them.
 const ORIGIN_FILE = new RegExp(`^plugins/${AREA_PLUGIN}/.*\\.mjs$`);
 const ORIGINS_HOME = `plugins/${AREA_PLUGIN}/lib/data-home.mjs`;
-const ORIGIN_LITERAL = new RegExp(`@synced\\b|${AREA_PLUGIN}-synced\\b|(["'\`])synced\\1|${AREA_PLUGIN}@${AREA_PLUGIN}\\b`);
+const ORIGIN_LITERAL = new RegExp(`@synced\\b|${AREA_PLUGIN}-synced\\b|(["'\`])synced\\1|${AREA_PLUGIN}@(?:${CATALOG_NAME}|${OLD_CATALOG_NAME})\\b`);
 // Critical lines are paid for on every request of every session, so each
 // area's lines stay under its own cap, all of them together under the
 // combined target, and each session command's worst case under the host's
@@ -152,12 +152,27 @@ async function validate() {
   if (versioned.length) fail(`entries carry a version key (version lives only in plugin.json): ${versioned.join(", ")}`, CATALOG);
   else ok("no version key on any catalog entry");
 
-  // One entry, and it is the plugin. The catalog is named for it too: an install
-  // is `<plugin>@<catalog>`, so installs key on both names and neither changes.
+  // One entry, and it is the plugin. An install is `<plugin>@<catalog>`, so
+  // installs key on both names and neither changes without a `renames` entry.
   const listed = catalog.plugins.map((p) => p.name ?? "(no name)").join(", ");
   if (catalog.plugins.length !== 1 || catalog.plugins[0].name !== ONE_PLUGIN) fail(`the catalog has exactly one entry, ${ONE_PLUGIN}: it lists ${listed}; an external entry is no exception, and what is new goes in as an area`, CATALOG);
   else ok(`the catalog has exactly one entry, ${ONE_PLUGIN}`);
-  if (catalog.name !== ONE_PLUGIN) fail(`the catalog is named ${catalog.name}: installs key on ${ONE_PLUGIN}@${ONE_PLUGIN}, so its name is ${ONE_PLUGIN}`, CATALOG);
+  if (catalog.name !== CATALOG_NAME) fail(`the catalog is named ${catalog.name}: installs key on ${ONE_PLUGIN}@${CATALOG_NAME}, so its name is ${CATALOG_NAME}`, CATALOG);
+
+  // A copy installed under an earlier name of the plugin fails to load unless
+  // the catalog's `renames` leads that name, directly or through others, to the
+  // plugin. An entry is never removed: there is no knowing who has not updated.
+  {
+    const before = failures();
+    const renames = catalog.renames ?? {};
+    for (const old of OLD_PLUGIN_NAMES) {
+      let now = old;
+      const seen = new Set();
+      while (now !== ONE_PLUGIN && typeof renames[now] === "string" && !seen.has(now)) { seen.add(now); now = renames[now]; }
+      if (now !== ONE_PLUGIN) fail(`the catalog's renames does not take ${old} to ${ONE_PLUGIN}: a copy installed under that name would fail to load`, CATALOG);
+    }
+    if (failures() === before) ok(`the catalog's renames takes each of the plugin's earlier names (${OLD_PLUGIN_NAMES.join(", ")}) to ${ONE_PLUGIN}`);
+  }
 
   const pluginDirs = listDirs(at("plugins"));
 
@@ -406,7 +421,7 @@ async function validate() {
   // ---- the entry skill ----------------------------------------------------
   // The one skill a person types. Its flow is written by hand; its
   // directory of routes, and the menu in guided.md beside it, are generated
-  // from start-here.json and the tree, so every address handed out is one that
+  // from protoform.json and the tree, so every address handed out is one that
   // exists, and every area is asked about.
   try {
     const entry = await import(pathToFileURL(at("scripts", "gen-guide.mjs")).href);
@@ -839,9 +854,9 @@ async function validate() {
   try {
     const checker = at("plugins", AREA_PLUGIN, "skills", "docs", "scripts", "readme-check.mjs");
     const { checkReadme } = await import(pathToFileURL(checker).href);
-    // The root README is named for the plugin, which the catalog states: a checkout's folder can be called anything.
+    // The root README is named for the plugin, not the catalog: a checkout's folder can be called anything.
     const landing = [
-      { file: "README.md", name: catalog.name, hasLicense: exists(at("LICENSE")), voiceOnly: true },
+      { file: "README.md", name: AREA_PLUGIN, hasLicense: exists(at("LICENSE")), voiceOnly: true },
       { file: `plugins/${AREA_PLUGIN}/README.md`, name: AREA_PLUGIN, hasLicense: exists(at("plugins", AREA_PLUGIN, "LICENSE")) },
     ];
     const before = failures();

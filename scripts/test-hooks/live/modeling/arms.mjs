@@ -6,10 +6,10 @@
 //   C  the plugin as it is
 //
 // What may differ is small and known, and everything else is byte-equal:
-//   A  loses skills/modeling/, its entry in start-here, its hooks, and each
+//   A  loses skills/modeling/, its entry in protoform, its hooks, and each
 //      place a list, a table row or a changelog line names it
 //   B  keeps skills/modeling/scripts/ and assets/profiles/, takes bare-page.md
-//      as the area's SKILL.md, and a bare entry in start-here, since the real
+//      as the area's SKILL.md, and a bare entry in protoform, since the real
 //      one hands off to routes B does not have
 // A trace this does not know how to take out is an error that names the line,
 // never an arm that quietly knows about the area.
@@ -108,7 +108,7 @@ function makeA(dir) {
     delete doc.areas[AREA];
     // The group's title says models too, which no trace of the area's name would show.
     doc.groups = doc.groups.map((g) => (g.areas.includes(AREA) ? { ...g, title: g.title.replace(", the look, and the models ", " and the look "), areas: g.areas.filter((a) => a !== AREA) } : g)).filter((g) => g.areas.length);
-    if (doc.groups.some((g) => /\bmodels?\b/i.test(g.title))) throw new Error("arm A's start-here still has a group whose title names models");
+    if (doc.groups.some((g) => /\bmodels?\b/i.test(g.title))) throw new Error("arm A's protoform still has a group whose title names models");
   });
   const plugin = path.join(dir, PLUGIN), count = fs.readdirSync(path.join(plugin, "skills"), { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(plugin, "skills", e.name, "routes"))).length;
   for (const [rel, bytes] of readPlugin(plugin)) {

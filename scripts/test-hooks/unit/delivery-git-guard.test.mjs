@@ -6,7 +6,7 @@ import path from "node:path";
 import { after, test } from "node:test";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const GUARD = path.join(REPO, "plugins", "agentic-engineering", "skills", "delivery", "hooks", "git-guard.mjs");
+const GUARD = path.join(REPO, "plugins", "protoform", "skills", "delivery", "hooks", "git-guard.mjs");
 const suite = { after };
 // An empty home, so no developer setting or git config reaches a fixture, and
 // a temp directory of its own, so the session records land nowhere shared.
@@ -28,7 +28,7 @@ function guardRepo(t, { branch = "feat/topic", staged = { "src/a.mjs": "export c
   const { dir, git } = tempRepo(t, "tw-guard-");
   if (manifest) write(dir, ".agents/manifest.json", JSON.stringify({ ...MANIFEST, ...(teamwork ? { teamwork } : {}) }, null, 2));
   if (old) write(dir, ".claude/teamwork.json", JSON.stringify(old, null, 2));
-  if (choice) git("config", "--local", "agentic-engineering.plugins", `${choice} Test 2026-01-01T00:00Z`);
+  if (choice) git("config", "--local", "protoform.plugins", `${choice} Test 2026-01-01T00:00Z`);
   if (remote) git("remote", "add", "origin", remote);
   write(dir, "README.md", "# fixture\n");
   for (const [rel, content] of Object.entries(tracked)) write(dir, rel, content);
@@ -204,7 +204,7 @@ test("a push that breaks no rule asks rather than denying", (t) => {
 
 // ---- the push grant ------------------------------------------------------
 // A person can approve a branch's push ahead of time, recorded on the branch
-// as branch.<b>.agentic-engineering-push. That branch's own plain push then
+// as branch.<b>.protoform-push. That branch's own plain push then
 // goes through without a prompt, and nothing else changes: every rule that
 // denies still denies, and every other push still asks.
 
@@ -213,7 +213,7 @@ const ORIGIN = "https://github.com/someone/x.git";
 
 function grantedRepo(t, { branch = "feat/topic", granted = branch, grant = GRANT, ...rest } = {}) {
   const repo = guardRepo(t, { branch, remote: ORIGIN, ...rest });
-  if (granted) repo.git("config", `branch.${granted}.agentic-engineering-push`, grant);
+  if (granted) repo.git("config", `branch.${granted}.protoform-push`, grant);
   return repo;
 }
 
@@ -250,6 +250,25 @@ test("with no grant, or an empty one, the push asks", (t) => {
   for (const repo of [grantedRepo(t, { granted: null }), grantedRepo(t, { grant: "" })]) {
     assert.equal(decisionOf(guard("git push -u origin feat/topic", repo)), "ask");
   }
+});
+
+// Until 3.0.0 the grant was written under the plugin's old name. One given then
+// still stands, and one taken back under the new name does not leave it standing.
+test("a grant under the plugin's old name is honored, and the reason names the key it is in", (t) => {
+  const repo = grantedRepo(t, { granted: null });
+  repo.git("config", "branch.feat/topic.agentic-engineering-push", GRANT);
+  const out = guard("git push -u origin feat/topic", repo);
+  assert.equal(decisionOf(out), "allow", out.stdout);
+  assert.ok(reasonOf(out).includes(`branch.feat/topic.agentic-engineering-push: "${GRANT}"`), reasonOf(out));
+});
+
+test("where a branch has a grant under both names the new one is the one read, and one set to nothing is no grant", (t) => {
+  const repo = grantedRepo(t);
+  repo.git("config", "branch.feat/topic.agentic-engineering-push", "Pat, last month: something else");
+  const out = guard("git push -u origin feat/topic", repo);
+  assert.ok(reasonOf(out).includes(`branch.feat/topic.protoform-push: "${GRANT}"`), reasonOf(out));
+  repo.git("config", "branch.feat/topic.protoform-push", "");
+  assert.equal(decisionOf(guard("git push -u origin feat/topic", repo)), "ask", "emptied is taken back: the old grant does not come back to life");
 });
 
 test("a grant on one branch does nothing for another", (t) => {
@@ -290,7 +309,7 @@ test("a command that pushes twice asks unless both branches are granted", (t) =>
   const other = grantedRepo(t, { branch: "feat/other", granted: null });
   const twice = `git push origin feat/topic && git -C ${other.dir} push origin feat/other`;
   assert.equal(decisionOf(guard(twice, repo)), "ask", "one ungranted push makes the command ask");
-  other.git("config", "branch.feat/other.agentic-engineering-push", GRANT);
+  other.git("config", "branch.feat/other.protoform-push", GRANT);
   assert.equal(decisionOf(guard(twice, repo)), "allow", "both granted");
 });
 

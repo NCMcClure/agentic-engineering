@@ -9,9 +9,9 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { REPO } from "../fixtures.mjs";
-import { DEFAULT_INCLUDE, check, classTokens, colorValues, filesFor, globToRegExp, main, utilityOf } from "../../../plugins/agentic-engineering/lib/design-check.mjs";
+import { DEFAULT_INCLUDE, check, classTokens, colorValues, filesFor, globToRegExp, main, utilityOf } from "../../../plugins/protoform/lib/design-check.mjs";
 
-const CHECKER = path.join(REPO, "plugins", "agentic-engineering", "lib", "design-check.mjs");
+const CHECKER = path.join(REPO, "plugins", "protoform", "lib", "design-check.mjs");
 const CONSUMER = path.join(REPO, "scripts", "test-hooks", "fixtures", "design-system", "consumer");
 const BANNED = { values: ["color"], classes: [{ name: "radius", pattern: "^rounded(-.+)?$" }, { name: "shadow", pattern: "^shadow(-.+)?$" }] };
 const PIN = { schema: 1, system: "house-ui", version: "0.2.0", source: "house/ui", ref: "v0.2.0", tokens: ["src/styles/tokens.css"], banned: BANNED, allow: "design-allow.json", include: DEFAULT_INCLUDE, exclude: [] };
@@ -168,7 +168,7 @@ test("the command: an allow file is read at the pin's path, and a missing or bro
 });
 
 test("the copy a repo gets is byte for byte the plugin's checker, and it needs nothing but Node", () => {
-  const copy = path.join(REPO, "plugins", "agentic-engineering", "skills", "design", "routes", "adopt", "assets", "design-check.mjs");
+  const copy = path.join(REPO, "plugins", "protoform", "skills", "design", "routes", "adopt", "assets", "design-check.mjs");
   assert.equal(fs.readFileSync(copy, "utf8"), fs.readFileSync(CHECKER, "utf8"));
   for (const m of fs.readFileSync(CHECKER, "utf8").matchAll(/^import .* from "([^"]+)";$/gm)) assert.match(m[1], /^node:/, m[1]);
 });

@@ -7,10 +7,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { pythonRunner, runExtra } from "../../../plugins/agentic-engineering/skills/design/scripts/commands/extras.mjs";
-import { encodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
-import * as project from "../../../plugins/agentic-engineering/skills/design/scripts/lib/project.mjs";
-import { describe, renderCommand, shellOnly, startFailure } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/render.mjs";
+import { pythonRunner, runExtra } from "../../../plugins/protoform/skills/design/scripts/commands/extras.mjs";
+import { encodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
+import * as project from "../../../plugins/protoform/skills/design/scripts/lib/project.mjs";
+import { describe, renderCommand, shellOnly, startFailure } from "../../../plugins/protoform/skills/design/scripts/lib/render.mjs";
 import { PL, PLUGIN, runNode, tempDir, write } from "./design-fixtures.mjs";
 
 const ENV = { PL_RUN: "", PL_DIR: "", PERCEPTUAL_LOOP_DIR: "", PL_SHOTS_DIR: "", PL_PYTHON: "" };

@@ -12,7 +12,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const PLUGIN = path.join(REPO, "plugins", "agentic-engineering", "skills", "agents");
+const PLUGIN = path.join(REPO, "plugins", "protoform", "skills", "agents");
 const common = await import(pathToFileURL(path.join(PLUGIN, "lib", "common.mjs")).href);
 const {
   AwError, CODES, Finding, LEVELS, NEVER_ACCEPTED, PLUGINS_BLOCK,
@@ -419,7 +419,7 @@ test("agent-works common: sortFindings puts the gravest first, then code, path a
 });
 
 test("agent-works common: the finding codes are a sorted list without repeats, and two are never accepted", () => {
-  assert.equal(CODES.length, 60);
+  assert.equal(CODES.length, 61);
   assert.deepEqual([...CODES], [...new Set(CODES)].sort());
   for (const code of ["HUB_MISSING", "HUB_SIZE", "KANBAN_STALE_START", "KANBAN_REVIEW_UNLINKED", "KANBAN_GRANT_ORPHAN", "GATE_OWED_OLD", "TASKS_TWO_HOMES", "ROOT_PLUGINS"]) assert.ok(CODES.includes(code), code);
   assert.deepEqual([...NEVER_ACCEPTED], ["CONFIG_INVALID", "ACCEPT_UNUSED"]);
@@ -658,7 +658,7 @@ Not installed: say so once.
 test("agent-works common: template fills the places it is given and leaves the others visible", async (t) => {
   const { dir, lib } = await pluginCopy(t, {
     "assets/templates/decision.md": "# {{number}}. {{title}}\r\n\r\n{{status}} since {{number}}\r\n",
-    ".claude-plugin/plugin.json": '{ "name": "agentic-engineering", "version": "9.8.7" }',
+    ".claude-plugin/plugin.json": '{ "name": "protoform", "version": "9.8.7" }',
     // A manifest in the area itself is nobody's: the version is the plugin's.
     "plugin.json": '{ "name": "agent-works", "version": "1.1.1" }',
   });

@@ -1,8 +1,8 @@
 "use client";
-// names-and-routes: the plugin as a table. Inside the frame, the ten
+// routes-behind-names: the plugin as a table. Inside the frame, the ten
 // names a session lists; outside it, one tile per route, to the real counts.
-// A person's typed line reaches start-here, which picks a route and calls its area; an
-// agent's call reaches the same row. The row opens into its named routes,
+// A person's typed line reaches the entry skill, protoform, which picks a route
+// and calls its area; an agent's call reaches the same row. The row opens into its named routes,
 // and one of them fills: the only document read.
 import type { Model, Row } from "../kit/model";
 import { entity, flow, rows } from "../kit/model";
@@ -32,7 +32,7 @@ const [PREFIX, ROUTE_WORD] = (flow(model, "call").label ?? "").split(" ");
 // ── The page ────────────────────────────────────────────────────────────────
 const FS = 10, CW = FS * 0.6; // code type: mono, so a character is 0.6 of its size
 const LIST_X = 294, LIST_W = 140; // the areas' frame
-const DOOR: Box = { x: 244, y: 44, width: LIST_X + LIST_W - 244, height: 24 }; // start-here sticks out to the left
+const DOOR: Box = { x: 244, y: 44, width: LIST_X + LIST_W - 244, height: 24 }; // the entry skill sticks out to the left
 const Y0 = DOOR.y + DOOR.height / 2;
 const PITCH = 22, FIRST = Y0 + 32, OPEN = 24; // an opened row gains a second line
 const TILES_X = 450, TILE = { w: 12, h: 15, pitch: 19, ear: 4 };
@@ -85,7 +85,7 @@ function Scene() {
       <text className="pt-tag" x={DOOR.x + 126} y={28}>{AREAS.length + 1} names</text>
       <rect className="pt-panel" x={DOOR.x} y={DOOR.y} width={DOOR.width} height={DOOR.height} rx={6}
         style={{ stroke: mix("var(--pt-accent)", mix("var(--pt-line)", "var(--pt-line-2)", f.on("listed")), f.on("listed", "typed", "handoff")), fill: mix("var(--pt-accent-soft)", "var(--pt-top)", f.on("typed", "handoff")) }} />
-      <text className="pt-tag" x={DOOR.x + 10} y={Y0 + 3.5} style={{ ...code, fill: "var(--pt-ink)", fontWeight: 700, ["--pt-halo" as string]: "transparent" }}>start-here</text>
+      <text className="pt-tag" x={DOOR.x + 10} y={Y0 + 3.5} style={{ ...code, fill: "var(--pt-ink)", fontWeight: 700, ["--pt-halo" as string]: "transparent" }}>protoform</text>
       <text className="pt-tag" x={DOOR.x + DOOR.width - 8} y={Y0 + 3.5} textAnchor="end" style={{ ["--pt-halo" as string]: "transparent" }}>typed by a person</text>
       <Panel box={LIST} radius={6} accent={f.on("listed")}>
         {AREAS.map((a, i) => {
@@ -151,7 +151,7 @@ function Scene() {
       ) : null}
       <Line from={[PROMPT.x + PROMPT.width, Y0]} to={[DOOR.x - 1, Y0]} progress={typed} head quiet={false} accent={f.on("typed")} lit={f.lit("person")} />
 
-      {/* The hand-off: start-here calls the area whose route it picked. */}
+      {/* The hand-off: the entry skill calls the area whose route it picked. */}
       <Elbow from={[DROP_X, DOOR.y + DOOR.height]} to={[LIST_X - 1, Y2]} first="v" via={Y2} radius={7} progress={hand} accent={f.on("handoff")} lit={f.on("handoff", "rest") > 0 ? 1 : 0.4} />
 
       {hand > 0 ? <text className="pt-tag" x={DROP_X - 7} y={CALL.y - 8} textAnchor="end" opacity={r3(hand * dim(f.on("handoff", "rest")))}>{flow(model, "handoff").label}: calls the area</text> : null}

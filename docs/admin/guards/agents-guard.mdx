@@ -43,7 +43,7 @@ A refusal or a question reaches the agent as the reason for the decision, with t
 To see what the guard would decide and how it read a command, ask the agent "why did the guard refuse that?" (the `guard` route), or run the hook from the installed copy yourself:
 
 ```bash
-G=~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/agents/hooks/guard.mjs
+G=~/.claude/plugins/cache/protospatial/protoform/<version>/skills/agents/hooks/guard.mjs
 node "$G" --explain 'git add -A'                    # a shell command
 node "$G" --explain --file src/gen/layout.h         # an edit of a path
 node "$G" --explain 'npm run e2e' --cwd <repo> --json
@@ -70,7 +70,7 @@ Every key is optional; what is left out takes the default. Each level is `deny`,
 | `resources.<name>` | Something one session runs at a time, and the commands that start it | none |
 | `runs` | Budgets for expensive runs: `match`, `free`, `reasonVar` | none |
 
-A file that does not parse never blocks work: the guard falls back to the defaults, and `aw doctor` reports it as `CONFIG_INVALID`. Every key, with examples, is in [the guard's config reference](https://github.com/NCMcClure/agentic-engineering/blob/main/plugins/agentic-engineering/skills/agents/references/guard-config.md).
+A file that does not parse never blocks work: the guard falls back to the defaults, and `aw doctor` reports it as `CONFIG_INVALID`. Every key, with examples, is in [the guard's config reference](https://github.com/protospatial/protoform/blob/main/plugins/protoform/skills/agents/references/guard-config.md).
 
 ## Where the git guard takes over
 

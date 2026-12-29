@@ -11,11 +11,11 @@ The harness area has three tools of its own you can run with Node 22: the plugin
 The agent runs these by path during its harness routes, and the plugin ships no launcher for them. In your terminal, set the installed copy's folder once per shell:
 
 ```bash
-H=~/.claude/plugins/cache/agentic-engineering/agentic-engineering/<version>/skills/harness
+H=~/.claude/plugins/cache/protospatial/protoform/<version>/skills/harness
 node "$H/scripts/context-lens.mjs" list
 ```
 
-`<version>` is the folder name under that path, which changes with every update. Every command below assumes `$H` is set. None of them needs a session or changes the plugin they read.
+`<version>` is the folder name under that path, which changes with every update, and a copy upgraded from 2.x has `agentic-engineering` where the path says `protospatial`. Every command below assumes `$H` is set. None of them needs a session or changes the plugin they read.
 
 ## The plugin scanner and scaffold
 
@@ -44,7 +44,7 @@ The scanner exits 0 with its JSON, 1 when the plugin folder or the grades can't 
 The agent opens the studio with its launcher, and you can run the same command. It takes three arguments, the harness folder, the studio root where projects persist, and the plugin's data directory:
 
 ```bash
-node "$H/scripts/launch-studio.mjs" "$H" "$PWD/.claude/workflow-studio" ~/.claude/plugins/data/agentic-engineering-agentic-engineering
+node "$H/scripts/launch-studio.mjs" "$H" "$PWD/.claude/workflow-studio" ~/.claude/plugins/data/protoform-protospatial
 ```
 
 It copies the app into `harness/app` in the data directory, runs `npm ci` there when the lockfile changed, and starts the dev server, which prints the `Local:` URL to open. A studio already running for that root prints its URL instead, and exits 0. It exits 1 when npm is missing or Node is older than 20, and 2 on a usage error; otherwise it lives as long as the server. **Publish** writes only inside one folder: `WORKFLOW_EXPORT_ROOT` (the launcher fills it from `CLAUDE_PROJECT_DIR` when it is unset), else the project that holds a `.claude/workflow-studio` root. What the buttons do is on [The workflow studio](../../guide/harness/workflow-studio.mdx), and where the projects live on [State on disk](../repo-setup/state-on-disk.mdx).
@@ -53,7 +53,7 @@ It copies the app into `harness/app` in the data directory, runs `npm ci` there 
 
 - **The transcripts.** It reads `<claude-dir>/projects`, where `<claude-dir>` is `--claude-dir`, else `CLAUDE_CONFIG_DIR`, else `~/.claude`.
 - **The session.** With no session named, `diagnose` and `report` take the newest transcript for the working folder, or for the nearest parent folder that has one, which is the running session when an agent calls it.
-- **The plugin.** Entries are credited to the marketplace `--focus` names, `agentic-engineering` by default.
+- **The plugin.** Entries are credited to the marketplace `--focus` names, `protospatial` by default.
 - **The page.** `serve` binds 127.0.0.1, answers only a loopback host, and serves no file outside `<claude-dir>/projects`, since a transcript holds everything its session saw.
 
 `diagnose` and `report` exit 1 when there is no transcript to read and 2 on an unknown command. A finding never changes the exit code: the findings are a reading, not a gate.

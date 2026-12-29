@@ -11,7 +11,7 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { PL, PLUGIN, runNode, scene, tempDir, u8, write } from "./design-fixtures.mjs";
 
-import { decodePng, encodePng } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/png.mjs";
+import { decodePng, encodePng } from "../../../plugins/protoform/skills/design/scripts/lib/png.mjs";
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
 
 const SHOTS = ["sky_0", "sky_1", "sky_2", "sky_3", "road_a"];

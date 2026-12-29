@@ -13,7 +13,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { area, routeBasics } from "./area-routes.mjs";
 import { PL, runNode, tempDir, write } from "./design-fixtures.mjs";
-import { accept, skeleton } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
+import { accept, skeleton } from "../../../plugins/protoform/lib/narrative-plan.mjs";
 
 const AREA = area("design");
 const SYSTEM = ["adopt", "check", "system"];
@@ -48,9 +48,9 @@ for (const name of SYSTEM) {
 test("design routes: adopt asks before it installs, records a no, and reports findings as a list to fix", () => {
   const text = AREA.route("adopt").text;
   assert.match(text, /\*\*ask first\*\*: it writes files into the repo and may need their login/);
-  assert.match(text, /git config --local agentic-engineering\.design off/);
+  assert.match(text, /git config --local protoform\.design off/);
   assert.match(text, /not a failure of adoption/);
-  assert.match(text, /\/agentic-engineering:design check/);
+  assert.match(text, /\/protoform:design check/);
 });
 
 test("design routes: check installs a missing component from the system, sends a new look to the system, and allows only on a yes", () => {
@@ -209,10 +209,10 @@ test("design routes: video stops three times for the person, renders nothing bef
 
 test("design routes: video hands on to routes that exist, names the blind critic, and carries no file name of a script a tool runs", () => {
   for (const [area, route] of [["writing", "narrative"], ["docs", "present"], ["docs", "figure"], ["design", "motion"], ["design", "audio"], ["design", "judge"], ["design", "define-success"], ["agents", "locks"]]) {
-    assert.ok(VIDEO.text.includes(`/agentic-engineering:${area} ${route}`), `${area} ${route}`);
+    assert.ok(VIDEO.text.includes(`/protoform:${area} ${route}`), `${area} ${route}`);
     assert.ok(fs.existsSync(path.join(AREA.dir, "..", area, "routes", route, "ROUTE.md")), `${area}/routes/${route}/ROUTE.md`);
   }
-  assert.match(VIDEO.text, /Dispatch `agentic-engineering:vision-critic` with only the sheets/);
+  assert.match(VIDEO.text, /Dispatch `protoform:vision-critic` with only the sheets/);
   assert.match(VIDEO.text, /`W` as the design area's directory it crops with/);
   assert.ok(fs.existsSync(path.join(AREA.dir, "scripts", "pl.mjs")), "which is where the critic's one command is");
   // the critic is handed the design area's directory under that name, by this route, by judge, and by judge's workflow

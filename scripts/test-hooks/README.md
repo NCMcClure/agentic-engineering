@@ -16,7 +16,7 @@ checkout once per case; run one suite while you work on it
 
 `hooks.test.mjs` spawns each hook through the command the plugin's `hooks.json`
 registers, with one JSON payload on stdin, and checks stdout and the exit code.
-A case is one file, `cases/<owner>/<hook>.<n>.json`: `cases/agentic-engineering/` for the
+A case is one file, `cases/<owner>/<hook>.<n>.json`: `cases/protoform/` for the
 plugin's own two session commands, `cases/<area>/` for a hook in an area's
 `hooks/` folder. The format is at the top of `hooks.test.mjs`. Every Node hook
 the hook map runs needs three: a real payload, empty stdin, and malformed JSON.
@@ -29,7 +29,7 @@ delete the line.
 
 `unit/` holds the rest:
 
-- `areas.test.mjs` pins the plugin's skills: `start-here` and the nine
+- `areas.test.mjs` pins the plugin's skills: `protoform` and the nine
   areas, and that no other directory sits under `plugins/`.
 - `<area>-skills.test.mjs` pins one area's route list and what its routes say,
   through `area-routes.mjs`, which reads an area as a model does (its
@@ -37,7 +37,7 @@ delete the line.
   `<area>-*.test.mjs` suites test that area's scripts and hooks.
 - `validate.test.mjs`, `gen-guide.test.mjs` and `install.test.mjs` test the
   repo's own tooling, each against a throwaway copy or a fixture catalog.
-- One suite per file in `plugins/agentic-engineering/lib/`, and
+- One suite per file in `plugins/protoform/lib/`, and
   `critical-context.test.mjs` for the session helper and its two commands.
   `area-session.mjs` runs one area's part of those commands alone, for the
   suites about a single area.
@@ -51,9 +51,9 @@ too, and holds every address written out to what the plugin ships.
 ## Live lane: `npm run test:live`
 
 Starts real headless Claude Code sessions with this checkout's plugin
-(`claude -p --plugin-dir plugins/agentic-engineering`, on haiku), one
+(`claude -p --plugin-dir plugins/protoform`, on haiku), one
 per fixture repo: a prompt, a forced `/compact`, then a prompt that starts
-three kinds of subagent, the plugin's own `agentic-engineering:vision-critic` among
+three kinds of subagent, the plugin's own `protoform:vision-critic` among
 them. It reads each transcript back through the harness area's lens and
 prints, per area, what reached the model at the start, after the compaction,
 and in each subagent. The plugin speaks through one command for every area, so
@@ -68,7 +68,7 @@ called the area and read the route's `ROUTE.md`, or, for the entry skill and
 an area's own page, called or read that. One more session works inside a
 route, compacts, and carries on, to see that its instructions come back.
 The `TYPED` rows of the same file go the other way in: a task sent as
-`/agentic-engineering:start-here <task>`, where the entry skill's page picks
+`/protoform:protoform <task>`, where the entry skill's page picks
 the route. One is a chain, whose first route has to be the first one opened,
 and one is a job for no area, which is right only when the session opens no
 route and calls no area. They have their own table and totals, so the numbers
@@ -76,7 +76,7 @@ of the other prompts still compare with an older baseline, and until a
 baseline holds them they can fail only by not being measured.
 
 All of these sessions get four read-only tools and no MCP server (the plugin's own
-tools are denied by name, `mcp__agentic-engineering`), because the prompts ask for work
+tools are denied by name, `mcp__protoform`), because the prompts ask for work
 with side effects.
 
 It spends model quota, so it is opt-in and never runs in CI: about 20 cents
@@ -175,10 +175,12 @@ tried twice and then listed, never scored as zero.
 - `live/live.mjs` - the lane; `session.mjs` its side effects, `measure.mjs` its
   arithmetic, `checks/` one file per check, `triggers.mjs` the prompts, and
   `reach.mjs` what counts as reaching a route. The transcript reader is
-  `plugins/agentic-engineering/skills/harness/scripts/`.
+  `plugins/protoform/skills/harness/scripts/`.
 - `live/modeling/` - the modeling lane: `run.mjs` the schedule and the lane,
   `arms.mjs` the three copies, `child.mjs` one session, `plasticity.mjs` the
   open document and STEP files, `grade.py`, `report.mjs`, and `tasks/`.
+- `fixtures/older/` - files an earlier release copied into people's repos, byte
+  for byte, for the tests of what an upgrade does with them.
 - `fixtures/live-lane/` - recorded transcripts the reach tests read, cut down
   to the fields the detector uses. They are recordings, and keep the names
   they were made with.

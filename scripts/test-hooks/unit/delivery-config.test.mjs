@@ -9,9 +9,9 @@ import { REPO, tempRepo, write } from "./helpers.mjs";
 import {
   DEFAULTS, ENV_EXAMPLE, FIRST_LAYOUT, MANIFEST, RULES, SECRET_PATTERNS, SOURCE_FILE,
   anyOf, blockFromFirstLayout, globTest, loadConfig, modeFor, notWired, settings, toRegExp,
-} from "../../../plugins/agentic-engineering/skills/delivery/hooks/lib/config.mjs";
+} from "../../../plugins/protoform/skills/delivery/hooks/lib/config.mjs";
 
-const PLUGIN = path.join(REPO, "plugins", "agentic-engineering", "skills", "delivery");
+const PLUGIN = path.join(REPO, "plugins", "protoform", "skills", "delivery");
 const manifest = (extra = {}) => JSON.stringify({ standard: "agentic-engineering", standard_version: 1, project: "fixture", default_branch: "main", lanes: { unit: "npm test" }, owned: {}, ...extra }, null, 2);
 
 // ---- the defaults --------------------------------------------------------
@@ -263,9 +263,9 @@ test("modeFor is the kernel's mode, with a first-layout repo counted as full", (
   const { dir, git } = tempRepo(t, "tw-config-");
   assert.equal(modeFor(dir), "none");
   assert.equal(modeFor(null), "none");
-  git("config", "--local", "agentic-engineering.plugins", "on Test 2026-01-01T00:00Z");
+  git("config", "--local", "protoform.plugins", "on Test 2026-01-01T00:00Z");
   assert.equal(modeFor(dir), "portable");
-  git("config", "--local", "agentic-engineering.plugins", "off Test 2026-01-01T00:00Z");
+  git("config", "--local", "protoform.plugins", "off Test 2026-01-01T00:00Z");
   assert.equal(modeFor(dir), "none");
   write(dir, FIRST_LAYOUT, "{}");
   assert.equal(modeFor(dir), "full", "a repo that set the plugin up keeps it on");

@@ -27,9 +27,9 @@ const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const HOME = `plugins/${ONE}`;
 const MANIFEST = `${HOME}/.claude-plugin/plugin.json`;
 const VERSION = JSON.parse(fs.readFileSync(path.join(REPO, MANIFEST), "utf8")).version;
-const ENTRY_DATA = `${HOME}/skills/start-here/start-here.json`;
-const ENTRY_FILE = `${HOME}/skills/start-here/SKILL.md`;
-const GUIDED_FILE = `${HOME}/skills/start-here/guided.md`;
+const ENTRY_DATA = `${HOME}/skills/protoform/protoform.json`;
+const ENTRY_FILE = `${HOME}/skills/protoform/SKILL.md`;
+const GUIDED_FILE = `${HOME}/skills/protoform/guided.md`;
 
 // An area that meets every rule: what a new one looks like. Its SKILL.md is
 // the generator's to write.
@@ -59,7 +59,7 @@ test("this checkout passes", (t) => {
   assert.match(result.stdout, /^validate: all green$/m);
   assert.match(result.stdout, /^ok: 9 areas: current, within the caps, user-invocable: false and callable, every route a ROUTE\.md in its table, no SKILL\.md below$/m);
   assert.match(result.stdout, /^ok: 1 plugin directory: /m);
-  assert.match(result.stdout, new RegExp(`^ok: no install line names an area or a plugin's old name: the one to install is ${ONE}@agentic-engineering$`, "m"));
+  assert.match(result.stdout, new RegExp(`^ok: no install line names an area or a plugin's old name: the one to install is ${ONE}@protospatial$`, "m"));
   assert.match(result.stdout, /^ok: the entry skill offers 9 areas/m);
   // The directory's blocking rules pass; what it holds for a reviewer is said, never failed.
   assert.match(result.stdout, /^ok: the plugin folder meets the directory's blocking rules: /m);
@@ -116,10 +116,27 @@ test("a second catalog entry fails, an external one included", (t) => {
   assert.match(local.stdout, finding);
 });
 
-test("a catalog not named for the plugin fails", (t) => {
+// A copy installed under an earlier name fails to load unless the catalog says
+// what it is now.
+test("a catalog whose renames do not lead each old plugin name to the plugin fails", (t) => {
+  const former = [["agent", "craft"].join(""), ["agentic", "engineering"].join("-")];
+  for (const name of former) {
+    const renames = Object.fromEntries(former.filter((n) => n !== name).map((n) => [n, ONE]));
+    for (const broken of [renames, { ...renames, [name]: "somewhere-else" }]) {
+      const result = validate(tree(t, { json: { [CATALOG]: (m) => ({ ...m, renames: broken }) } }));
+      assert.equal(result.status, 1, result.stdout);
+      assert.match(result.stdout, new RegExp(`^FAIL: the catalog's renames does not take ${name} to ${ONE}`, "m"));
+    }
+  }
+  // Through an intermediate name is a way there too.
+  const chained = validate(tree(t, { json: { [CATALOG]: (m) => ({ ...m, renames: { [former[0]]: former[1], [former[1]]: ONE } }) } }));
+  assert.equal(chained.status, 0, chained.stdout);
+});
+
+test("a catalog not named protospatial fails", (t) => {
   const result = validate(tree(t, { json: { [CATALOG]: (m) => ({ ...m, name: "some-other-name" }) } }));
   assert.equal(result.status, 1);
-  assert.match(result.stdout, new RegExp(`^FAIL: the catalog is named some-other-name: installs key on ${ONE}@${ONE}, so its name is ${ONE}`, "m"));
+  assert.match(result.stdout, new RegExp("^FAIL: the catalog is named some-other-name: installs key on " + `${ONE}@protospatial, so its name is protospatial`, "m"));
 });
 
 // History has one home: CHANGELOG.md inside the plugin, newest first, its top
@@ -155,7 +172,7 @@ test("the plugin is held to the Node-only rules, and a skill to its five keys", 
   })));
   assert.equal(result.status, 1);
   assert.match(result.stdout, new RegExp(`^FAIL: ${TIDY_AREA}/hooks/guard\\.py is not Node`, "m"));
-  assert.match(result.stdout, new RegExp(`^FAIL: ${ONE}/start-here: frontmatter key "license" is not one of the five allowed`, "m"));
+  assert.match(result.stdout, new RegExp(`^FAIL: ${ONE}/protoform: frontmatter key "license" is not one of the five allowed`, "m"));
 });
 
 test("a file with no extension is judged by its shebang", (t) => {
@@ -223,14 +240,15 @@ test("plugin code that writes an install origin anywhere but KNOWN_ORIGINS fails
   const synced = ["syn", "ced"].join("");
   const result = validate(tree(t, { write: {
     [`${HOME}/skills/code/scripts/where.mjs`]: `const DIR = "${synced}";\n`,
-    [`${HOME}/skills/code/scripts/id.mjs`]: `export const ID = "${ONE}@${ONE}";\n`,
+    [`${HOME}/skills/code/scripts/id.mjs`]: `export const ID = "${ONE}@protospatial";\nexport const BEFORE = "${ONE}@agentic-engineering";\n`,
     [`${HOME}/skills/code/scripts/fine.mjs`]: `export const ID = \`${ONE}@\${origin}\`; // this skill ${synced} the board\n`,
   } }));
   assert.equal(result.status, 1);
   assert.match(result.stdout, new RegExp(`^FAIL: ${HOME}/skills/code/scripts/where\\.mjs:1 names an install origin: the plugin assumes none, and the origins it knows are KNOWN_ORIGINS in lib/data-home\\.mjs`, "m"));
-  assert.match(result.stdout, new RegExp(`^FAIL: ${HOME}/skills/code/scripts/id\\.mjs:1 names an install origin`, "m"));
+  // The catalog's name now, and the one an install from before 3.0.0 keeps.
+  for (const line of [1, 2]) assert.match(result.stdout, new RegExp(`^FAIL: ${HOME}/skills/code/scripts/id\\.mjs:${line} names an install origin`, "m"));
   assert.doesNotMatch(result.stdout, /fine\.mjs/);
-  assert.equal(result.stdout.match(/^FAIL: /gm).length, 2, result.stdout);
+  assert.equal(result.stdout.match(/^FAIL: /gm).length, 3, result.stdout);
 });
 
 test("a hub that is gone, or a CLAUDE.md that is its own file, fails", (t) => {
@@ -426,7 +444,7 @@ const area = (name, fn) => (d) => ({ ...d, areas: { ...d.areas, [name]: fn(d.are
 test("an area the entry skill never asks about fails, and so does one it asks about that is not there", (t) => {
   const unasked = validate(tree(t, { ...withArea(), json: {} }));
   assert.equal(unasked.status, 1);
-  assert.match(unasked.stdout, /^FAIL: .*start-here\.json: no group asks about tidy, so a person is never offered it/m);
+  assert.match(unasked.stdout, /^FAIL: .*protoform\.json: no group asks about tidy, so a person is never offered it/m);
   const gone = validate(tree(t, entryData((d) => ({ ...d, groups: d.groups.map((g, i) => (i ? g : { ...g, areas: [...g.areas.slice(1), "no-such-area"] })) }))));
   assert.match(gone.stdout, new RegExp(`^FAIL: .*a group names no-such-area, which is not an area of ${ONE}`, "m"));
   assert.match(gone.stdout, /^FAIL: .*no group asks about planning/m);
@@ -472,7 +490,7 @@ test("an entry skill whose menu or directory is stale, or that a person could no
 
 test("an entry skill over its cap fails, and so does one whose menu is not there", (t) => {
   const long = validate(tree(t, { text: { [ENTRY_FILE]: (s) => s.replace("## Which mode\n", `## Which mode\n\n${"word ".repeat(3300)}\n`) } }));
-  assert.match(long.stdout, /^FAIL: .*start-here\/SKILL\.md: the body is \d+ characters, over the 16500 cap/m);
+  assert.match(long.stdout, /^FAIL: .*protoform\/SKILL\.md: the body is \d+ characters, over the 16500 cap/m);
   const gone = validate(tree(t, { remove: [GUIDED_FILE] }));
   assert.equal(gone.status, 1);
   assert.match(gone.stdout, new RegExp(`^FAIL: ${GUIDED_FILE.replace(".", "\\.")} is missing`, "m"));
@@ -542,7 +560,7 @@ const GONE = [ONE, "nobody"].join(":"), WAS = [OLD, "critic"].join(":");
 // What the plugin was called before 2.0.0, built from its parts for the same reason.
 const FORMER = ["agent", "craft"].join("");
 const FORMER_PAGE = [
-  `Install it: \`/plugin install ${FORMER}@agentic-engineering\`.`,
+  `Install it: \`/plugin install ${FORMER}@protospatial\`.`,
   `Or call /${FORMER}:agents orchestrate.`,
   `Or ${FORMER}:vision-critic.`,
   `Or \`${["mcp", FORMER, "move_task"].join("__")}\`.`,
@@ -568,10 +586,10 @@ const broken = () => (brokenOnce ??= (() => {
       "notes/moved.md": `${PAGE}\n`,
       "notes/renamed.md": `${FORMER_PAGE}\n`,
       // History and a recording keep what they say.
-      [`${HOME}/CHANGELOG.md`]: `# Changelog\n\n- **${VERSION}**: renamed.\n- **1.0.0**: install \`${FORMER}@agentic-engineering\`, then /${FORMER}:start-here.\n`,
+      [`${HOME}/CHANGELOG.md`]: `# Changelog\n\n- **${VERSION}**: renamed.\n- **1.0.0**: install \`${FORMER}@protospatial\`, then /${FORMER}:protoform.\n`,
     },
     text: {
-      "README.md": (s) => `${s}\nTo sweep, run \`/plugin install ${OLD}@agentic-engineering\`. To go back, \`/plugin uninstall ${OLD}@agentic-engineering\`.\n`,
+      "README.md": (s) => `${s}\nTo sweep, run \`/plugin install ${OLD}@protospatial\`. To go back, \`/plugin uninstall ${OLD}@agentic-engineering\`.\n`,
       [`${HOME}/hooks/critical-context.mjs`]: (s) => s.replace(/(export const DENYLIST = new Set\(\[[^\]]*)\]/, (whole, head) => `${head}, "${GONE}", "${WAS}"]`),
       [`${HOME}/skills/agents/hooks/kanban/register.mjs`]: (s) => s.replaceAll(`mcp__${ONE}__`, "mcp__kanban__"),
     },
@@ -598,7 +616,7 @@ test("an area's data, its routes, and what sits beside it are held to the shape"
     /^FAIL: \S+\/tidy: routes\/brush\/ROUTE\.md's frontmatter name is "bristle"/m,
     /^FAIL: \S+\/tidy: routes\/brush\/ROUTE\.md's frontmatter key "disable-model-invocation" is not one a route carries \(name, description, argument-hint\)/m,
     /^FAIL: plugins\/\S+\/skills\/tidy\/routes\/brush\/SKILL\.md is a SKILL\.md below the tidy area/m,
-    /^FAIL: \S+\/polish: a skill of \S+ is start-here or an area; this one is neither/m,
+    /^FAIL: \S+\/polish: a skill of \S+ is protoform or an area; this one is neither/m,
   ]) assert.match(broken(), finding);
 });
 
@@ -614,7 +632,7 @@ test("nothing beside the one plugin, and no install line names an area or an old
   assert.match(broken(), /^FAIL: plugins\/tidy: this repo ships one plugin, plugins\/[\w-]+, and plugins\/ holds no other directory/m);
   const lines = broken().split("\n").filter((l) => /^FAIL: README\.md:\d+: tells its reader to install /.test(l));
   assert.equal(lines.length, 1, "an uninstall line is not an install line");
-  assert.match(lines[0], new RegExp(`install ${OLD}@agentic-engineering, which the catalog does not list; the plugin to install is ${ONE}@agentic-engineering`));
+  assert.match(lines[0], new RegExp(`install ${OLD}@protospatial, which the catalog does not list; the plugin to install is ${ONE}@protospatial`));
 });
 
 test("an address resolves to what the plugin ships: an old plugin name, a route named as a skill, and a word that is no route each fail with what to write", () => {
@@ -632,13 +650,13 @@ test("an address resolves to what the plugin ships: an old plugin name, a route 
 test("the plugin's name before 2.0.0 is no install line, no address, and no MCP tool name", () => {
   const found = findings("notes/renamed.md").map((l) => l.slice(0, l.lastIndexOf(" (")));
   assert.deepEqual(found, [
-    `FAIL: notes/renamed.md:1: tells its reader to install ${FORMER}@agentic-engineering, which the catalog does not list; the plugin to install is ${ONE}@agentic-engineering`,
+    `FAIL: notes/renamed.md:1: tells its reader to install ${FORMER}@protospatial, which the catalog does not list; the plugin to install is ${ONE}@protospatial`,
     `FAIL: notes/renamed.md:2: /${FORMER}:agents names ${FORMER}, the plugin's name before ${ONE}; write /${ONE}:agents orchestrate`,
     `FAIL: notes/renamed.md:3: ${FORMER}:vision-critic names ${FORMER}, the plugin's name before ${ONE}; write ${ONE}:vision-critic`,
     `FAIL: notes/renamed.md:4: mcp__${FORMER}__move_task names ${FORMER}, the plugin's name before ${ONE}; write mcp__${ONE}__move_task`,
   ]);
   assert.deepEqual(findings(`${HOME}/CHANGELOG.md`), [], "a changelog keeps what it says");
-  assert.match(fs.readFileSync(path.join(brokenDir, "docs/reference/changelog.mdx"), "utf8"), new RegExp(`${FORMER}@agentic-engineering`));
+  assert.match(fs.readFileSync(path.join(brokenDir, "docs/reference/changelog.mdx"), "utf8"), new RegExp(`${FORMER}@protospatial`));
   assert.deepEqual(findings("docs/reference/changelog.mdx"), [], "and so does the page it is carried over to");
 });
 
@@ -666,18 +684,18 @@ test("a DENYLIST entry names an agent the plugin ships, and the mod's tools carr
 // The plugin's README is held to the README check the plugin ships; the root
 // README, the plugin's front page, to the voice rules alone.
 test("the plugin README over the word limit, out of order, or naming agent plumbing fails", (t) => {
-  const file = "plugins/agentic-engineering/README.md";
+  const file = "plugins/protoform/README.md";
   const long = validate(tree(t, { text: { [file]: (s) => `${s}\n${"word ".repeat(900)}\n` } }));
   assert.equal(long.status, 1);
-  assert.match(long.stdout, /^FAIL: readme-length: plugins\/agentic-engineering\/README\.md: \d+ words, over the 800-word limit/m);
+  assert.match(long.stdout, /^FAIL: readme-length: plugins\/protoform\/README\.md: \d+ words, over the 800-word limit/m);
 
   const plumbing = validate(tree(t, { text: { [file]: (s) => s.replace("## Contributing", "## Contributing\n\nThe rules are in AGENTS.md.\n") } }));
   assert.equal(plumbing.status, 1);
-  assert.match(plumbing.stdout, /^FAIL: readme-plumbing: plugins\/agentic-engineering\/README\.md:\d+: names `AGENTS\.md`/m);
+  assert.match(plumbing.stdout, /^FAIL: readme-plumbing: plugins\/protoform\/README\.md:\d+: names `AGENTS\.md`/m);
 
   const order = validate(tree(t, { text: { [file]: (s) => s.replace("## Usage", "## How to start") } }));
   assert.equal(order.status, 1);
-  assert.match(order.stdout, /^FAIL: readme-sections: plugins\/agentic-engineering\/README\.md: no `## Usage` section/m);
+  assert.match(order.stdout, /^FAIL: readme-sections: plugins\/protoform\/README\.md: no `## Usage` section/m);
 });
 
 test("the root README may run long and keep its own sections, but not an em-dash or an emoji", (t) => {
@@ -685,8 +703,8 @@ test("the root README may run long and keep its own sections, but not an em-dash
   assert.equal(long.status, 0, long.stdout);
   const dash = validate(tree(t, { text: { "README.md": (s) => s.replace("## Install", "## Install\n\nOne thing \u2014 and another.\n") } }));
   assert.match(dash.stdout, /^FAIL: README\.md uses an em-dash/m);
-  const emoji = validate(tree(t, { text: { "plugins/agentic-engineering/README.md": (s) => s.replace("## Usage", "## Usage\n\nShip it \u{1F680}\n") } }));
-  assert.match(emoji.stdout, /^FAIL: plugins\/agentic-engineering\/README\.md uses an emoji/m);
+  const emoji = validate(tree(t, { text: { "plugins/protoform/README.md": (s) => s.replace("## Usage", "## Usage\n\nShip it \u{1F680}\n") } }));
+  assert.match(emoji.stdout, /^FAIL: plugins\/protoform\/README\.md uses an emoji/m);
 });
 
 // Anthropic's plugin directory lists the plugin folder and scans it alone.
@@ -821,8 +839,8 @@ test("an area or a route retired in the regroup fails with the address it is now
 });
 
 test("an old area name is no install line either", (t) => {
-  const result = gate(tree(t, { write: { "notes/install.md": `Install it: \`/plugin install ${DIET}@agentic-engineering\`.\n` } }));
-  assert.match(result.stdout, new RegExp(`^FAIL: notes/install\\.md:1: tells its reader to install ${DIET}@agentic-engineering, which the catalog does not list; the plugin to install is ${ONE}@agentic-engineering`, "m"));
+  const result = gate(tree(t, { write: { "notes/install.md": `Install it: \`/plugin install ${DIET}@protospatial\`.\n` } }));
+  assert.match(result.stdout, new RegExp(`^FAIL: notes/install\\.md:1: tells its reader to install ${DIET}@protospatial, which the catalog does not list; the plugin to install is ${ONE}@protospatial`, "m"));
 });
 
 // The second half of the regroup: docs-parity, system-map and picture-this

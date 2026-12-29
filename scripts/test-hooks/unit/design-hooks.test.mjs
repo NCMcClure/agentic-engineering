@@ -24,7 +24,7 @@ function repo(answer = null) {
   const git = (...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   git("init", "-q", "-b", "main");
   git("config", "core.autocrlf", "false");
-  if (answer) git("config", "--local", "agentic-engineering.plugins", `${answer} test 2026-01-01T00:00Z`);
+  if (answer) git("config", "--local", "protoform.plugins", `${answer} test 2026-01-01T00:00Z`);
   return dir;
 }
 
@@ -62,12 +62,12 @@ test("critical.json: eight lines for every agent in any opted-in repo, none wait
   assert.equal("chains" in CRITICAL, false);
   // The line about a ruling with reach stands behind the plan it would be recorded in, and the design system's behind the pin.
   assert.deepEqual(CRITICAL.lines.map((l) => [l.for, l.mode, l.when]), [...Array.from({ length: 6 }, () => ["all", "any", undefined]), ["all", "any", PLAN], ["all", "any", ".agents/design.json"]]);
-  assert.match(CRITICAL.lines[7].text, /reads \.agents\/rules\/design\.md first, .* \/agentic-engineering:design check before done\.$/);
+  assert.match(CRITICAL.lines[7].text, /reads \.agents\/rules\/design\.md first, .* \/protoform:design check before done\.$/);
   assert.ok(CRITICAL.lines.some((l) => l.text === TASTE), "the taste line is quoted elsewhere and stays word for word");
-  assert.match(CRITICAL.lines[0].text, /starts with its doctrine, before the first change: \/agentic-engineering:design\.$/);
-  assert.match(CRITICAL.lines[4].text, /\/agentic-engineering:agents locks\.$/);
-  assert.match(CRITICAL.lines[5].text, /^A UI is built for a visitor arriving blind: .* \/agentic-engineering:design first-use\.$/, "the first-use doctrine reaches every agent that builds a UI");
-  assert.match(CRITICAL.lines[6].text, /\/agentic-engineering:planning spec-edit\.$/);
+  assert.match(CRITICAL.lines[0].text, /starts with its doctrine, before the first change: \/protoform:design\.$/);
+  assert.match(CRITICAL.lines[4].text, /\/protoform:agents locks\.$/);
+  assert.match(CRITICAL.lines[5].text, /^A UI is built for a visitor arriving blind: .* \/protoform:design first-use\.$/, "the first-use doctrine reaches every agent that builds a UI");
+  assert.match(CRITICAL.lines[6].text, /\/protoform:planning spec-edit\.$/);
   // The cap is CRITICAL_CAPS in scripts/validate.mjs.
   const printed = "Critical, from design:".length + CRITICAL.lines.reduce((n, l) => n + l.text.length + 3, 0);
   assert.ok(printed <= 1275, `the block prints ${printed} characters`);
@@ -87,7 +87,7 @@ test("the lines reach an opted-in session and a working subagent, and never the 
   assert.equal(main.message, "");
   const worker = session(dir, { hook_event_name: "SubagentStart", agent_type: "general-purpose" });
   assert.ok(worker.context.includes(TASTE));
-  for (const agent of ["agentic-engineering:vision-critic", "agentic-engineering:first-timer", "Explore", "Plan"]) {
+  for (const agent of ["protoform:vision-critic", "protoform:first-timer", "Explore", "Plan"]) {
     assert.equal(session(dir, { hook_event_name: "SubagentStart", agent_type: agent }).stdout, "", `${agent} is told nothing`);
   }
   assert.equal(fs.existsSync(path.join(ROOT, "agents", "vision-critic.md")), true, "the agent the deny list names is the one the plugin ships");
@@ -112,7 +112,7 @@ function profiled() {
 
 test("a web front end that is not on the person's design system hears it once, and nothing where any condition fails", () => {
   const data = profiled();
-  const NUDGE = /This repo looks like a web front end and is not on the person's design system \(house-ui\)\. Ask them once whether to adopt it: on a yes, \/agentic-engineering:design adopt; on a no, git config --local agentic-engineering\.design off\./;
+  const NUDGE = /This repo looks like a web front end and is not on the person's design system \(house-ui\)\. Ask them once whether to adopt it: on a yes, \/protoform:design adopt; on a no, git config --local protoform\.design off\./;
   const app = repo("on");
   write(app, "package.json", json({ dependencies: { react: "19.0.0" } }));
   const heard = session(app, {}, { CLAUDE_PLUGIN_DATA: data }).context;
@@ -129,8 +129,12 @@ test("a web front end that is not on the person's design system hears it once, a
   assert.doesNotMatch(session(api, {}, { CLAUDE_PLUGIN_DATA: data }).context, /design system/, "not a front end");
   assert.doesNotMatch(session(app, { hook_event_name: "SubagentStart", agent_type: "general-purpose" }, { CLAUDE_PLUGIN_DATA: data }).context, /design system/, "a subagent gets no briefing");
 
-  execFileSync("git", ["-C", app, "config", "--local", "agentic-engineering.design", "off"]);
+  execFileSync("git", ["-C", app, "config", "--local", "protoform.design", "off"]);
   assert.doesNotMatch(session(app, {}, { CLAUDE_PLUGIN_DATA: data }).context, /design system/, "the person said no in this clone");
+  // A no said before the plugin was renamed is still a no.
+  execFileSync("git", ["-C", app, "config", "--local", "--unset", "protoform.design"]);
+  execFileSync("git", ["-C", app, "config", "--local", "agentic-engineering.design", "off"]);
+  assert.doesNotMatch(session(app, {}, { CLAUDE_PLUGIN_DATA: data }).context, /design system/, "nor is it asked again under the new name");
 });
 
 test("a repo on a design system is opted in by its pin, hears the design line, and is not asked to adopt", () => {
@@ -238,7 +242,7 @@ test("a subagent starts no move, and the hook fails open on anything it cannot r
 
 test("the plugin's hook map runs the guard on both shells, and the area has no session hook of its own", () => {
   const map = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8")).hooks;
-  const guard = hookCommand("agentic-engineering", "skills/design/hooks/guard.mjs");
+  const guard = hookCommand("protoform", "skills/design/hooks/guard.mjs");
   assert.deepEqual(map.PreToolUse.filter((g) => g.hooks.some((h) => h.command === guard)).map((g) => g.matcher), ["Bash|PowerShell"]);
   assert.ok(fs.existsSync(path.join(PLUGIN, "hooks", "briefing.mjs")), "its briefing is a part of the plugin's");
   assert.equal(fs.existsSync(path.join(PLUGIN, "hooks", "session-start.mjs")), false);

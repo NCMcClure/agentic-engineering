@@ -1,4 +1,4 @@
-# agentic-engineering dev rules
+# Protoform dev rules
 
 The contract for maintaining this plugin's repository, for humans and agents alike.
 `scripts/validate.mjs` enforces the checkable rules; CI runs it on every push
@@ -16,7 +16,7 @@ and PR. When a rule changes, change the check in the same commit.
 
 ## Layout invariants
 
-- The repo ships one plugin, `plugins/agentic-engineering/`, and `plugins/`
+- The repo ships one plugin, `plugins/protoform/`, and `plugins/`
   holds no other directory. What is new goes in as an area.
 - The plugin holds `.claude-plugin/` (`plugin.json` and `icon.png`), `README.md`, `CHANGELOG.md`,
   `LICENSE`, `hooks/`, `lib/`, `agents/`, `bin/`, `.mcp.json`, and `skills/`: the entry
@@ -35,16 +35,18 @@ and PR. When a rule changes, change the check in the same commit.
   (`docs/known-limits/directory-install.mdx` has what is not yet measured).
 - No absolute machine path, `.DS_Store`, `node_modules/`, build artifact, or
   cache in the tree. LF line endings.
-- The catalog has exactly one entry, `agentic-engineering`, whose name is also
-  the catalog's name, with `source` `./plugins/agentic-engineering`, and never a
-  `version` key; installs key on both names, so neither changes. An
-  area's name, or the name its plugin had before it moved in (`OLD_NAMES` in
-  `scripts/lib.mjs`), is not a plugin: nothing tells a reader to install one.
-  An area retired in a regroup is in `OLD_NAMES` too, mapped to the area it
-  went into, and a route renamed on the way is in `OLD_ROUTES`: an address
-  that still carries either fails with the address to write.
-  The same holds for the name this plugin had before 2.0.0, `agentcraft`
-  (`OLD_PLUGIN_NAMES`): an install line, an address, or an MCP tool name that
+- The catalog is named `protospatial` and has exactly one entry, `protoform`,
+  with `source` `./plugins/protoform`, and never a `version` key; installs key on
+  both names. Its `renames` takes each earlier name of the plugin
+  (`OLD_PLUGIN_NAMES` in `scripts/lib.mjs`: `agentcraft`, 1.x, and
+  `agentic-engineering`, 2.x) to `protoform`: without the entry an installed copy
+  fails to load, so an entry is never removed, and the gate fails a name that has
+  none. An area's name, or the name its plugin had before it moved in
+  (`OLD_NAMES`), is not a plugin: nothing tells a reader to install one. An area
+  retired in a regroup is in `OLD_NAMES` too, mapped to the area it went into,
+  and a route renamed on the way is in `OLD_ROUTES`: an address that still
+  carries either fails with the address to write. The same holds for an earlier
+  name of the plugin: an install line, an address, or an MCP tool name that
   carries it fails with what to write.
 
 ## Areas
@@ -78,10 +80,10 @@ and PR. When a rule changes, change the check in the same commit.
 
 ## The entry skill
 
-- `skills/start-here/` is the one skill a person can type. A person cannot
+- `skills/protoform/` is the one skill a person can type. A person cannot
   type an area: the host refuses it. So nothing written for a person (a
   README, a doc, a message a hook shows them) tells them to. It says
-  `/agentic-engineering:start-here`, or to ask in plain words.
+  `/protoform`, or to ask in plain words.
 - `SKILL.md` routes any prompt: a task to one route or a short ordered chain,
   and no task to the work under way. Its `## The areas` is the directory,
   generated from each area's `door.json`: the lead, and every route with its
@@ -89,8 +91,8 @@ and PR. When a rule changes, change the check in the same commit.
   (`ENTRY_BODY_CAP` in validate), so what only the menu needs goes in
   `guided.md`.
 - `guided.md` beside it is the menu, read only for a person with no task in a
-  fresh session. Its `## The menu` is generated from `start-here.json`.
-- `start-here.json` holds what the menu asks: one to four groups, each a
+  fresh session. Its `## The menu` is generated from `protoform.json`.
+- `protoform.json` holds what the menu asks: one to four groups, each a
   question of two to four options, every area in exactly one group, and per
   area a cue, a one-line how, and one to four uses that each hand off to a
   route. The text around both generated sections is written by hand, and
@@ -98,8 +100,8 @@ and PR. When a rule changes, change the check in the same commit.
 
 ## Addresses
 
-- An agent reaches a route as `/agentic-engineering:<area> <route>`, an agent as
-  `agentic-engineering:<name>`, a tool of the plugin's mod as `mcp__agentic-engineering__<tool>`.
+- An agent reaches a route as `/protoform:<area> <route>`, an agent as
+  `protoform:<name>`, a tool of the plugin's mod as `mcp__protoform__<tool>`.
   Every address in a tracked file resolves to something the plugin ships; an
   old plugin's name, or a route named as a skill, fails with what to write.
 - A changelog (and its generated page, `docs/reference/changelog.mdx`), an
@@ -137,18 +139,22 @@ and PR. When a rule changes, change the check in the same commit.
 - The mode decides who speaks. `full`: the repo has `.agents/manifest.json`,
   or the person answered `team`. `portable`: an area's marker is committed, or
   the person answered `on`. Otherwise nothing prints and the question is asked
-  once per clone; the answer is `git config --local
-  agentic-engineering.plugins`, and a committed marker outranks an `off`.
+  once per clone; the answer is `git config --local protoform.plugins`, and a
+  committed marker outranks an `off`.
+- What the plugin keeps in a person's git config is spelled with its name:
+  `protoform.plugins`, `protoform.design`, and `branch.<branch>.protoform-push`.
+  It writes those and still reads the 2.x spellings (`agentic-engineering` for
+  `protoform`), which are in clones nobody can reach.
 - A hook judges the work tree of the payload's `cwd`, falling back to
   `CLAUDE_PROJECT_DIR`: a worktree session's project dir is the main checkout.
 
 ## Versioning
 
-- One version, in `plugins/agentic-engineering/.claude-plugin/plugin.json`. Bump it on
+- One version, in `plugins/protoform/.claude-plugin/plugin.json`. Bump it on
   every user-visible change (patch: fixes and wording; minor: a new route or
   behavior; major: a breaking change). No bump, and installed users never
   receive the change.
-- One line at the top of `plugins/agentic-engineering/CHANGELOG.md`, newest first:
+- One line at the top of `plugins/protoform/CHANGELOG.md`, newest first:
   validate fails a top entry that is not the `plugin.json` version.
 - An area has no version and no changelog. What it keeps is the history of
   each plugin it was made from, `skills/<area>/history/<old-name>.md`, which
@@ -159,7 +165,7 @@ and PR. When a rule changes, change the check in the same commit.
 
 1. A route: write `skills/<area>/routes/<route>/ROUTE.md` and give it a cue in
    the area's `door.json`. An area: `skills/<area>/` with a `door.json` and a
-   route, and a place in a group of `start-here.json`.
+   route, and a place in a group of `protoform.json`.
 2. `npm run guide` writes each area's frontmatter and table, the entry skill's
    directory and its menu (`guided.md`), and every file under `docs/reference/` (`docsTargets()` in
    `scripts/gen-guide.mjs`). Validate fails a stale or missing copy of any,
@@ -170,7 +176,7 @@ and PR. When a rule changes, change the check in the same commit.
    the pitch changed. A new area also takes a row in the areas tables of the
    root README and the plugin's README (the same one-line use in both, linked
    to its Guide page on the site); a Guide page, `docs/guide/<section>/<area>.mdx`
-   in the section named for its `start-here` group and listed in that
+   in the section named for its group in `protoform.json` and listed in that
    section's `meta.json`; and an Admin page under `docs/admin/` for each
    command line, config, or guard it adds, linked both ways with the Guide page.
 
@@ -181,7 +187,7 @@ and PR. When a rule changes, change the check in the same commit.
   `scripts/test-hooks/cases/<owner>/`: a real payload, empty stdin, and
   malformed JSON.
 - `npm run test:live` is the live lane: real sessions against
-  `plugins/agentic-engineering`, read back from their transcripts. Opt-in, never in CI.
+  `plugins/protoform`, read back from their transcripts. Opt-in, never in CI.
   Run it after changing a hook, a description, a cue, or anything else an
   agent sees, and record the new baseline in the same change.
 - `scripts/test-hooks/README.md` has the case format and the baseline ratchet.
@@ -189,14 +195,14 @@ and PR. When a rule changes, change the check in the same commit.
 ## Testing locally
 
 - `node scripts/refresh.mjs` validates the tree, runs `claude plugin validate
-  --strict` on the plugin when `claude` is on PATH, then installs `agentic-engineering`
+  --strict` on the plugin when `claude` is on PATH, then installs `protoform`
   for your user; start a new session to load it.
   `node scripts/install.mjs --uninstall` takes it back off.
 
 ## Releases and tags
 
 - `npm run validate && npm test` before every commit, then one tag form,
-  `agentic-engineering/v<version>`, on the commit that bumps the version. CI fails a
+  `protoform/v<version>`, on the commit that bumps the version. CI fails a
   tag whose version is not the one in `plugin.json`, and a tag that names
   anything else.
 - Users get updates from `main` through `/plugin marketplace update`. Tags are
@@ -204,7 +210,7 @@ and PR. When a rule changes, change the check in the same commit.
 
 ## The directory
 
-- `plugins/agentic-engineering/` is what Anthropic's plugin directory lists and
+- `plugins/protoform/` is what Anthropic's plugin directory lists and
   scans, so the gate holds the directory's blocking rules and a change cannot
   break the listing.
 - It fails: a manifest without `author.name` or `license`; a `homepage`,
@@ -234,7 +240,7 @@ and PR. When a rule changes, change the check in the same commit.
 - The plugin README's `## What it runs` says everything the plugin runs,
   sends, or fetches, and names every event in `hooks/hooks.json`.
 - Before a release, `claude plugin validate --strict` runs on
-  `plugins/agentic-engineering` and on the repo root (CONTRIBUTING has the
+  `plugins/protoform` and on the repo root (CONTRIBUTING has the
   commands).
 
 ## The docs tree
@@ -250,9 +256,9 @@ and PR. When a rule changes, change the check in the same commit.
   checked.)
 - The tree is split by reader, and the reader sets the words a page may use.
   `guide/` is for anyone who uses the plugin: plain words, the one command
-  (`/agentic-engineering:start-here`, an install line), pictures, and
+  (`/protoform`, an install line), pictures, and
   contractions; no script, config key, variable, CI step, or source path.
-  Its sections are Getting started and the four `start-here` group headers.
+  Its sections are Getting started and the four group headers in `protoform.json`.
   `admin/` is for people who run the command lines and set a repo or CI up:
   commands, config keys, variables, and paths in the repo and the home
   directory, with contractions used lightly. `reference/` is generated.
@@ -341,7 +347,7 @@ and PR. When a rule changes, change the check in the same commit.
   URL. No em-dash and no emoji in a page, generated ones under
   `docs/reference/` included.
 - The site's base URL is `DOCS_SITE` in `scripts/lib.mjs`,
-  `https://www.nmcclure.com/docs/agentic-engineering`, written once; what is
+  `https://www.nmcclure.com/docs/protoform`, written once; what is
   generated and names the site reads it. A page `docs/<path>.mdx` is served at
   `<base>/<path>`, `docs/<folder>/index.mdx` at `<base>/<folder>`, and
   `docs/index.mdx` at the base. Outside `docs/` a page is linked by that URL,

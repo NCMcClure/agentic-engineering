@@ -11,8 +11,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { AGENTCRAFT, code, frontmatter, ROUTE_KEYS } from "./area-routes.mjs";
-import { DEFAULT_THRESHOLDS, PIXEL_KINDS, READER_KINDS } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/first-use.mjs";
-import { MODEL } from "../../../plugins/agentic-engineering/skills/design/scripts/lib/saliency.mjs";
+import { DEFAULT_THRESHOLDS, PIXEL_KINDS, READER_KINDS } from "../../../plugins/protoform/skills/design/scripts/lib/first-use.mjs";
+import { MODEL } from "../../../plugins/protoform/skills/design/scripts/lib/saliency.mjs";
 
 const AREA = path.join(AGENTCRAFT, "skills", "design");
 const SCRIPTS = path.join(AREA, "scripts");
@@ -82,7 +82,7 @@ for (const name of ROUTES) {
 
 test("design routes: journey interviews by grill, hands its model to the docs figure route, and leads to first-use", () => {
   const text = read(routeFile("journey"));
-  for (const address of ["/agentic-engineering:planning grill", "/agentic-engineering:docs figure", "/agentic-engineering:docs stills", "/agentic-engineering:design first-use"]) {
+  for (const address of ["/protoform:planning grill", "/protoform:docs figure", "/protoform:docs stills", "/protoform:design first-use"]) {
     assert.ok(text.includes(address), address);
   }
   assert.match(text, /one question at a time/i);
@@ -94,12 +94,12 @@ test("design routes: journey interviews by grill, hands its model to the docs fi
 test("design routes: first-use dispatches the blind reader, owes the walk without subagents, and fails nothing", () => {
   const text = read(routeFile("first-use"));
   const { fields } = frontmatter(text);
-  assert.ok(text.includes("agentic-engineering:first-timer"));
+  assert.ok(text.includes("protoform:first-timer"));
   assert.match(text, /no subagents[\s\S]{0,300}owed/i);
   assert.match(fields.description, /nothing fails automatically/i);
   assert.match(text, /purposeMatch/);
   assert.match(text, /never the key/i);
-  assert.ok(text.includes("/agentic-engineering:design judge"));
+  assert.ok(text.includes("/protoform:design judge"));
   assert.ok(text.includes("W/references/first-use.md"));
 });
 

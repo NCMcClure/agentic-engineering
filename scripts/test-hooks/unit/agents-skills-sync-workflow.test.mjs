@@ -10,7 +10,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { REPO } from "./helpers.mjs";
 
-const WORKFLOW = path.join(REPO, "plugins", "agentic-engineering", "skills", "agents", "routes", "sync-cards", "workflows", "sync.js");
+const WORKFLOW = path.join(REPO, "plugins", "protoform", "skills", "agents", "routes", "sync-cards", "workflows", "sync.js");
 const SRC = fs.readFileSync(WORKFLOW, "utf8");
 const AsyncFunction = (async () => {}).constructor;
 

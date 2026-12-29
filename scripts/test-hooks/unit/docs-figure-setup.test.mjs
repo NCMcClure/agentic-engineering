@@ -7,15 +7,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { run as setup } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/setup.mjs";
-import { run as studio } from "../../../plugins/agentic-engineering/skills/docs/scripts/commands/studio.mjs";
-import { PtError } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/args.mjs";
-import { DRAFTS_DIR, ensureDrafts, layout, readConfig, slug } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/config.mjs";
-import { dataHome, repoRoot } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/home.mjs";
-import { SOURCE_DIRS, SOURCE_FILES, findOnPath, homeLayout, installState, lockHash, playwrightVersion, prerequisites, runningPort } from "../../../plugins/agentic-engineering/skills/docs/scripts/lib/studio.mjs";
+import { run as setup } from "../../../plugins/protoform/skills/docs/scripts/commands/setup.mjs";
+import { run as studio } from "../../../plugins/protoform/skills/docs/scripts/commands/studio.mjs";
+import { PtError } from "../../../plugins/protoform/skills/docs/scripts/lib/args.mjs";
+import { DRAFTS_DIR, ensureDrafts, layout, readConfig, slug } from "../../../plugins/protoform/skills/docs/scripts/lib/config.mjs";
+import { dataHome, repoRoot } from "../../../plugins/protoform/skills/docs/scripts/lib/home.mjs";
+import { SOURCE_DIRS, SOURCE_FILES, findOnPath, homeLayout, installState, lockHash, playwrightVersion, prerequisites, runningPort } from "../../../plugins/protoform/skills/docs/scripts/lib/studio.mjs";
 import { REPO, runNode, tempDir, tempRepo, write } from "./helpers.mjs";
 
-const PLUGIN = path.join(REPO, "plugins", "agentic-engineering", "skills", "docs");
+const PLUGIN = path.join(REPO, "plugins", "protoform", "skills", "docs");
 const PT = path.join(PLUGIN, "scripts", "pt.mjs");
 const LOCKFILE = path.join(PLUGIN, "app", "package-lock.json");
 
@@ -285,7 +285,7 @@ test("the studio's own files: every source it copies exists, and its lockfile pi
 });
 
 test("a server started for one job keeps a lock of its own, and never takes the repo's", async () => {
-  const { studioEnv } = await import("../../../plugins/agentic-engineering/skills/docs/scripts/lib/studio.mjs");
+  const { studioEnv } = await import("../../../plugins/protoform/skills/docs/scripts/lib/studio.mjs");
   const at = { repo: "/r", figures: "/r/f", drafts: "/r/d", lock: "/r/d/.studio.lock" };
   assert.deepEqual(studioEnv(at), { PT_REPO: "/r", PT_FIGURES: "/r/f", PT_DRAFTS: "/r/d" }, "the repo's studio writes the repo's lock");
   assert.equal(studioEnv(at, "/tmp/x/lock").PT_LOCK, "/tmp/x/lock");
@@ -297,7 +297,7 @@ test("a server started for one job keeps a lock of its own, and never takes the 
 });
 
 test("the studio's copy of the sources is left alone while it is current, and repaired when it is not", async (t) => {
-  const { syncSources } = await import("../../../plugins/agentic-engineering/skills/docs/scripts/lib/studio.mjs");
+  const { syncSources } = await import("../../../plugins/protoform/skills/docs/scripts/lib/studio.mjs");
   const w = world(t);
   syncSources(w.at.home, PLUGIN);
   const fixture = path.join(w.at.app, "fixtures", "iso-flow", "figure.tsx");
@@ -352,7 +352,7 @@ test("setup --pptx --check says whether LibreOffice and pdftoppm are there, befo
 });
 
 test("setup --pptx without --yes says what it would download, measured from the lockfile, and exits 1", async (t) => {
-  const { pptxDownload } = await import("../../../plugins/agentic-engineering/skills/docs/scripts/lib/pptx-home.mjs");
+  const { pptxDownload } = await import("../../../plugins/protoform/skills/docs/scripts/lib/pptx-home.mjs");
   const w = world(t);
   const d = pptxDownload(PLUGIN);
   const lock = JSON.parse(fs.readFileSync(PPTX_LOCK, "utf8"));
@@ -374,7 +374,7 @@ test("setup --pptx without --yes says what it would download, measured from the 
 });
 
 test("setup --pptx --yes copies the builder, runs npm ci without scripts, stamps it, and leaves the studio alone", async (t) => {
-  const { pptxLayout, pptxState } = await import("../../../plugins/agentic-engineering/skills/docs/scripts/lib/pptx-home.mjs");
+  const { pptxLayout, pptxState } = await import("../../../plugins/protoform/skills/docs/scripts/lib/pptx-home.mjs");
   const w = world(t);
   const before = await quiet(() => setup(["--check"], w.deps));
   const { status, out } = await quiet(() => setup(["--pptx", "--yes"], w.deps));
@@ -400,7 +400,7 @@ test("setup --pptx --yes copies the builder, runs npm ci without scripts, stamps
 });
 
 test("a failed setup --pptx leaves no stamp, says why, and is retried next time", async (t) => {
-  const { pptxLayout, pptxState } = await import("../../../plugins/agentic-engineering/skills/docs/scripts/lib/pptx-home.mjs");
+  const { pptxLayout, pptxState } = await import("../../../plugins/protoform/skills/docs/scripts/lib/pptx-home.mjs");
   const w = world(t, { npmStatus: 1 });
   assert.equal((await quiet(() => setup(["--pptx", "--yes"], w.deps))).status, 1);
   assert.equal(fs.existsSync(pptxLayout(w.home).stamp), false);

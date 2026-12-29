@@ -23,7 +23,7 @@ The plain-language version is [Delivery](../../guide/build/delivery.mdx). The ke
 | Push the current branch you granted ahead of time | Lets it through without asking | You approved it already. |
 | Make the first commit of a new repo | Lets it through, wherever it lands | An unborn branch has nothing to protect. |
 
-The protected-branch rules apply only in a repo on the team conventions (the full mode); the rest also apply where you answered `on` (the portable mode). In a repo that is off, the guard says nothing. The modes are on [Opting a repo in](../repo-setup/opting-a-repo-in.mdx). A **grant** is `git config branch.<branch>.agentic-engineering-push "<who> <when>: <what>"`, and it covers a push only when the whole command is plain `cd`s and pushes of that branch to one configured remote.
+The protected-branch rules apply only in a repo on the team conventions (the full mode); the rest also apply where you answered `on` (the portable mode). In a repo that is off, the guard says nothing. The modes are on [Opting a repo in](../repo-setup/opting-a-repo-in.mdx). A **grant** is `git config branch.<branch>.protoform-push "<who> <when>: <what>"`, and it covers a push only when the whole command is plain `cd`s and pushes of that branch to one configured remote. One recorded before 3.0, as `agentic-engineering-push`, still counts, so taking a grant back by hand means `git config --unset-all` on both keys. The board clears both for you.
 
 ## The other three layers
 

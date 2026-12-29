@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { REPO } from "./helpers.mjs";
 
-const load = (rel) => import(pathToFileURL(path.join(REPO, "plugins", "agentic-engineering", "skills", "agents", rel)).href);
+const load = (rel) => import(pathToFileURL(path.join(REPO, "plugins", "protoform", "skills", "agents", rel)).href);
 const rules = await load("lib/guard-rules.mjs");
 const { defaults, merge } = await load("lib/config.mjs");
 const { commandWords, shellWords } = await load("../../lib/shell-words.mjs");

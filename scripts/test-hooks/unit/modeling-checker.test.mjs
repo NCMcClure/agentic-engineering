@@ -8,23 +8,23 @@ import path from "node:path";
 import test from "node:test";
 import { runNode, tempDir } from "./helpers.mjs";
 
-import { readBrief } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/brief.mjs";
-import { between, Bvh } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/bvh.mjs";
-import { CHECKS } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/catalogue.mjs";
-import { checkFile } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/check.mjs";
-import { checkRow, validateAdapter, validateReturn, VIEWS } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/contract.mjs";
-import { packGlb, writeGlb, writeStl } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/meshes.mjs";
-import { loadProfile, profileNames, profileProblems } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/profile.mjs";
-import { readModel } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/read/model.mjs";
-import { cut } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/read/obj.mjs";
-import { clearResult, judgeRows, makeResult } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/result.mjs";
-import { run as runCommand } from "../../../plugins/agentic-engineering/skills/modeling/scripts/commands/run.mjs";
-import { run as exportCommand } from "../../../plugins/agentic-engineering/skills/modeling/scripts/commands/export.mjs";
-import { run as captureCommand } from "../../../plugins/agentic-engineering/skills/modeling/scripts/commands/capture.mjs";
-import { run as statsCommand } from "../../../plugins/agentic-engineering/skills/modeling/scripts/commands/stats.mjs";
-import { run as probeCommand } from "../../../plugins/agentic-engineering/skills/modeling/scripts/commands/probe.mjs";
+import { readBrief } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/brief.mjs";
+import { between, Bvh } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/bvh.mjs";
+import { CHECKS } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/catalogue.mjs";
+import { checkFile } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/check.mjs";
+import { checkRow, validateAdapter, validateReturn, VIEWS } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/contract.mjs";
+import { packGlb, writeGlb, writeStl } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/meshes.mjs";
+import { loadProfile, profileNames, profileProblems } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/profile.mjs";
+import { readModel } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/read/model.mjs";
+import { cut } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/read/obj.mjs";
+import { clearResult, judgeRows, makeResult } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/result.mjs";
+import { run as runCommand } from "../../../plugins/protoform/skills/modeling/scripts/commands/run.mjs";
+import { run as exportCommand } from "../../../plugins/protoform/skills/modeling/scripts/commands/export.mjs";
+import { run as captureCommand } from "../../../plugins/protoform/skills/modeling/scripts/commands/capture.mjs";
+import { run as statsCommand } from "../../../plugins/protoform/skills/modeling/scripts/commands/stats.mjs";
+import { run as probeCommand } from "../../../plugins/protoform/skills/modeling/scripts/commands/probe.mjs";
 
-const MDL = "plugins/agentic-engineering/skills/modeling/scripts/mdl.mjs";
+const MDL = "plugins/protoform/skills/modeling/scripts/mdl.mjs";
 
 // ---- shapes, in millimetres with Z up ------------------------------------------------------
 

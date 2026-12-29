@@ -146,6 +146,13 @@ test("agent-works setup: the plugins section of the root file", async (t) => {
   assert.ok(!(await findingCodes(p)).includes("ROOT_PLUGINS"));
   p.write("AGENTS.md", p.read("AGENTS.md").replace("Work judged by eye or ear", "Old words"));
   assert.ok((await findingCodes(p)).includes("ROOT_PLUGINS"));
+  // as 2.x wrote it, with every address under the plugin's old name: said once, as the section's, and rewritten
+  p.write("AGENTS.md", p.read("AGENTS.md").replaceAll("protoform", "agentic-engineering"));
+  const old = await findingCodes(p);
+  assert.ok(old.includes("ROOT_PLUGINS") && !old.includes("ROOT_OLD_ADDRESS"), old.join(", "));
+  await p.aw("setup", "--apply");
+  assert.ok(p.read("AGENTS.md").includes(block) && !p.read("AGENTS.md").includes("agentic-engineering"));
+  p.write("AGENTS.md", p.read("AGENTS.md").replace("Work judged by eye or ear", "Old words"));
   // the config's list decides the rows, and a name from before the regroup still selects its areas'
   p.write(".agents/agent-works.json", JSON.stringify({ version: 1, plugins: [["agent", "works"].join("-")] }));
   await p.aw("setup", "--apply");
@@ -282,7 +289,7 @@ test("agent-works setup: the launcher finds the plugin's command line", async (t
   const lost = path.join(p.tmp, "lost");
   setup.installLauncher(lost, { env: { ...p.env(), HOME: p.tmp, USERPROFILE: p.tmp }, baked: path.join(p.tmp, "nowhere", "aw.mjs") });
   r = run(path.join(lost, "aw"), ["--version"], { HOME: p.tmp, USERPROFILE: p.tmp });
-  assert.deepEqual([r.status, r.stdout, r.stderr], [1, "", "aw: agent-works is not installed (no scripts/aw.mjs under ~/.claude/plugins/cache)\n"]);
+  assert.deepEqual([r.status, r.stdout, r.stderr], [1, "", "aw: protoform is not installed (no skills/agents/scripts/aw.mjs of it under ~/.claude/plugins/cache)\n"]);
   // a folder that is on the PATH gets no note
   const on = setup.installLauncher(target, { env: { ...p.env(), PATH: [target, process.env.PATH].join(path.delimiter) } });
   assert.equal(on.length, 2);
@@ -301,7 +308,7 @@ function installedCopy(cache, rel, says, at) {
   fs.utimesSync(file, at, at);
 }
 
-test("agent-works setup: the launcher looks in the agentic-engineering plugin first, then where agent-works was a plugin of its own", (t) => {
+test("agent-works setup: the launcher runs the newest protoform, under any marketplace, and never an older plugin's copy", (t) => {
   const p = project(t);
   // A home of the test's own: the launcher reads the plugin cache under it, never the person's.
   const home = path.join(p.tmp, "home");
@@ -313,26 +320,27 @@ test("agent-works setup: the launcher looks in the agentic-engineering plugin fi
   const said = () => { const r = run(); return [r.status, r.stdout, r.stderr]; };
   const day = (n) => new Date(Date.UTC(2026, 9, n));
 
-  assert.equal(said()[0], 1, "an empty cache: not installed");
-  // A machine that still has only the plugin of its own: that copy runs.
+  const NONE = "aw: protoform is not installed (no skills/agents/scripts/aw.mjs of it under ~/.claude/plugins/cache)\n";
+  assert.deepEqual(said(), [1, "", NONE], "an empty cache: not installed");
+  // The host leaves an old version's folder in the cache. Running one would be the old tool, unasked: it is no copy of protoform.
+  installedCopy(cache, "agentic-engineering/agentic-engineering/2.6.0/skills/agents", "2.x", day(20));
   installedCopy(cache, "agentic-engineering/agent-works/2.4.0", "the plugin of its own", day(20));
-  assert.deepEqual(said(), [0, "the plugin of its own\n", ""]);
-  // The area's copy is found first, though the old one was written later.
-  installedCopy(cache, "agentic-engineering/agentic-engineering/0.1.0/skills/agents", "the area, 0.1.0", day(10));
-  assert.deepEqual(said(), [0, "the area, 0.1.0\n", ""]);
-  // Of the area's copies the newest runs, in whichever marketplace it is.
-  installedCopy(cache, "a-fork/agentic-engineering/0.2.0/skills/agents", "the area, 0.2.0", day(12));
-  assert.deepEqual(said(), [0, "the area, 0.2.0\n", ""]);
+  assert.deepEqual(said(), [1, "", NONE]);
+  // An install from before the rename keeps the marketplace's old name, and a new one has its new name: both are found.
+  installedCopy(cache, "agentic-engineering/protoform/3.0.0/skills/agents", "3.0.0", day(10));
+  assert.deepEqual(said(), [0, "3.0.0\n", ""]);
+  installedCopy(cache, "protospatial/protoform/3.1.0/skills/agents", "3.1.0", day(12));
+  assert.deepEqual(said(), [0, "3.1.0\n", ""], "the newest, in whichever marketplace it is");
   // A folder of that plugin with no command line in the area is passed over.
-  fs.mkdirSync(path.join(cache, "agentic-engineering", "agentic-engineering", "0.3.0", "skills", "start-here"), { recursive: true });
-  assert.deepEqual(said(), [0, "the area, 0.2.0\n", ""]);
+  fs.mkdirSync(path.join(cache, "protospatial", "protoform", "3.2.0", "skills", "protoform"), { recursive: true });
+  assert.deepEqual(said(), [0, "3.1.0\n", ""]);
   // AGENT_WORKS_CLI still wins over any installed copy.
   installedCopy(p.tmp, "dev", "the one the variable names", day(1));
   const named = spawnSync(process.execPath, [path.join(target, "aw")], { cwd: p.root, encoding: "utf8", env: { ...env, AGENT_WORKS_CLI: path.join(p.tmp, "dev", "scripts", "aw.mjs") } });
   assert.deepEqual([named.status, named.stdout], [0, "the one the variable names\n"]);
 });
 
-test("agent-works setup: staleLauncher names the launcher on the PATH that was written before agent-works was an area", (t) => {
+test("agent-works setup: staleLauncher names a launcher on the PATH that an older version wrote", (t) => {
   const p = project(t);
   const dir = (name) => { const d = path.join(p.tmp, "path", name); fs.mkdirSync(d, { recursive: true }); return d; };
   const on = (...dirs) => ({ PATH: dirs.join(path.delimiter) });
@@ -345,6 +353,11 @@ test("agent-works setup: staleLauncher names the launcher on the PATH that was w
   fs.writeFileSync(path.join(other, "aw"), "#!/bin/sh\necho another program called aw\n");
 
   assert.equal(setup.staleLauncher(on(old)), common.posix(path.join(old, "aw")));
+  // One 2.x wrote finds that version's folder, which the host leaves in the cache, and would go on running it.
+  const second = dir("second");
+  fs.writeFileSync(path.join(second, "aw"), '#!/usr/bin/env node\n// aw: launcher of the agent-works command line (written by `aw setup --install-launcher`).\n'
+    + '  found = newest("agentic-engineering", "skills", "agents") ?? newest("agentic-engineering", "skills", "agent-works") ?? newest("agent-works");\n');
+  assert.equal(setup.staleLauncher(on(second)), common.posix(path.join(second, "aw")));
   assert.equal(setup.staleLauncher(on(empty, path.join(p.tmp, "no-such-folder"), old)), common.posix(path.join(old, "aw")), "folders without an aw are passed over");
   assert.equal(setup.staleLauncher(on(current)), null, "the launcher this version writes is current");
   // The first aw on the PATH is the one a shell runs: nothing behind it matters.

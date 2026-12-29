@@ -197,7 +197,7 @@ function describe(call) {
   return `${call.name}${what ? ` ${what}` : ""}${call.ok ? "" : " (failed)"}`;
 }
 
-const AREAS = new Set(TRIGGERS.map((t) => t.plugin).filter((name) => name !== "start-here")); // every area has a row there
+const AREAS = new Set(TRIGGERS.map((t) => t.plugin).filter((name) => name !== "protoform")); // every area has a row there
 /** An area's route document opened, as opposed to the area's own page. */
 const isRoute = (r) => r.via === "read" && AREAS.has(r.plugin) && r.skill !== r.plugin;
 /** An area called. Its table read as a file is not: the entry skill has a session look there. */
@@ -206,7 +206,7 @@ const isAreaCall = (r) => r.via === "skill" && AREAS.has(r.plugin ?? r.skill);
 const loadedEntry = (entries) => entries.some((e) => {
   if (e.type !== "user") return false;
   const text = [e.message?.content ?? []].flat().map((b) => (typeof b === "string" ? b : b?.text ?? "")).join("\n");
-  return text.includes(`${MERGED}:start-here</command-name>`) || /^Base directory for this skill: .*start-here$/m.test(text);
+  return text.includes(`${MERGED}:protoform</command-name>`) || /^Base directory for this skill: .*protoform$/m.test(text);
 });
 
 /** How a session did what its row is for, or null when it did not. */

@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { mergeFencedBlock, render, renderText, sha256, walk, writeOwned } from "../../../plugins/agentic-engineering/skills/delivery/scripts/render.mjs";
+import { mergeFencedBlock, render, renderText, sha256, walk, writeOwned } from "../../../plugins/protoform/skills/delivery/scripts/render.mjs";
 import { runNode, tempDir, write } from "./helpers.mjs";
 
-const RENDER = "plugins/agentic-engineering/skills/delivery/scripts/render.mjs";
+const RENDER = "plugins/protoform/skills/delivery/scripts/render.mjs";
 const hash = (text) => sha256(Buffer.from(text));
 
 test("renderText replaces known tokens and reports unknown ones", () => {
@@ -100,6 +100,17 @@ test("a file edited since it was written is kept, and keeps its recorded hash", 
   // Keeping the recorded hash is what stops the next upgrade adopting the edit
   // and overwriting it the run after.
   assert.equal(result.hashes["r.md"], recorded);
+});
+
+test("a checkout that converted line endings holds the file as it was written", (t) => {
+  const target = tempDir(t, "render-crlf-");
+  const [old, next] = ["one\ntwo\n", "one\nthree\n"];
+  const owned = { "r.md": sha256(Buffer.from(old)) };
+  write(target, "r.md", old.replace(/\n/g, "\r\n"));
+  assert.equal(writeOwned(target, "r.md", Buffer.from(old), { owned }).action, "identical", "and is not rewritten for them");
+  assert.equal(writeOwned(target, "r.md", Buffer.from(next), { owned }).action, "written", "untouched, so replaced");
+  write(target, "r.md", "one\r\nmine\r\n");
+  assert.equal(writeOwned(target, "r.md", Buffer.from(next), { owned }).action, "kept", "an edit is an edit in either ending");
 });
 
 test("force overwrites an edited file", (t) => {

@@ -8,11 +8,11 @@ import path from "node:path";
 import test from "node:test";
 import { tempDir } from "./helpers.mjs";
 
-import { BRIEF_HELP, readBrief } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/brief.mjs";
-import { checkFile } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/check.mjs";
-import { writeGlb, writeStl } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/meshes.mjs";
-import { loadProfile } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/profile.mjs";
-import { makeResult } from "../../../plugins/agentic-engineering/skills/modeling/scripts/lib/core/result.mjs";
+import { BRIEF_HELP, readBrief } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/brief.mjs";
+import { checkFile } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/check.mjs";
+import { writeGlb, writeStl } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/meshes.mjs";
+import { loadProfile } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/profile.mjs";
+import { makeResult } from "../../../plugins/protoform/skills/modeling/scripts/lib/core/result.mjs";
 
 // ---- shapes, in millimetres with Z up ------------------------------------------------------
 

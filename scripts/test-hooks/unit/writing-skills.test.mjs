@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { namedDirs, pluginRootPaths, skillBody } from "../../lib.mjs";
-import { COMMANDS, STRUCTURES, checkPlan, planStates, skeleton } from "../../../plugins/agentic-engineering/lib/narrative-plan.mjs";
+import { COMMANDS, STRUCTURES, checkPlan, planStates, skeleton } from "../../../plugins/protoform/lib/narrative-plan.mjs";
 import { AGENTCRAFT, area, frontmatter, routeBasics } from "./area-routes.mjs";
 
 const AREA = area("writing");
@@ -58,7 +58,7 @@ test("writing routes: no page, reference or rules file names Python or a shell s
 
 test("writing routes: every route a document points at is one the area ships", () => {
   for (const { name, text } of docs) {
-    for (const m of text.matchAll(/(?<![\w/.-])\/agentic-engineering:writing ([a-z][a-z-]*)\b/g)) assert.ok(names.includes(m[1]), `${name}: ${m[0]}`);
+    for (const m of text.matchAll(/(?<![\w/.-])\/protoform:writing ([a-z][a-z-]*)\b/g)) assert.ok(names.includes(m[1]), `${name}: ${m[0]}`);
     assert.doesNotMatch(text, /(?<![\w/.-])\/write-like-me:[a-z]/, `${name}: an address under the plugin's old name`);
   }
 });
@@ -115,14 +115,14 @@ test("narrative: every checker command the route and its references run is one t
 
 test("narrative: the route hands a mechanism to the figure route and interviews by the grill's method, and both are there", () => {
   for (const [areaName, route] of [["docs", "figure"], ["planning", "grill"]]) {
-    assert.ok(NARRATIVE.text.includes(`/agentic-engineering:${areaName} ${route}`), `${areaName} ${route}`);
+    assert.ok(NARRATIVE.text.includes(`/protoform:${areaName} ${route}`), `${areaName} ${route}`);
     assert.ok(fs.existsSync(path.join(AGENTCRAFT, "skills", areaName, "routes", route, "ROUTE.md")), `${areaName} ${route} is not a route`);
   }
 });
 
 test("narrative: the route hands a deck to the present route and a film to the video route, and both are there", () => {
   for (const [areaName, route] of [["docs", "present"], ["design", "video"]]) {
-    assert.ok(NARRATIVE.text.includes(`/agentic-engineering:${areaName} ${route}`), `${areaName} ${route}`);
+    assert.ok(NARRATIVE.text.includes(`/protoform:${areaName} ${route}`), `${areaName} ${route}`);
     assert.ok(fs.existsSync(path.join(AGENTCRAFT, "skills", areaName, "routes", route, "ROUTE.md")), `${areaName} ${route} is not a route`);
   }
 });
@@ -186,8 +186,8 @@ test("narrative: the reader is an agent that can only read, and the route and th
   const { fields } = frontmatter(fs.readFileSync(READER, "utf8"));
   assert.equal(fields.name, "fresh-reader");
   assert.equal(fields.tools, "Read");
-  assert.ok(NARRATIVE.text.includes("agentic-engineering:fresh-reader"));
-  assert.ok(ref("reader-test.md").includes("agentic-engineering:fresh-reader"));
+  assert.ok(NARRATIVE.text.includes("protoform:fresh-reader"));
+  assert.ok(ref("reader-test.md").includes("protoform:fresh-reader"));
   assert.ok(NARRATIVE.text.includes('--out "P/clean.md"'), "the reader is sent a clean copy, never the marked draft");
 });
 

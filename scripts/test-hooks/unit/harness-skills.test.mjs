@@ -14,7 +14,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { pluginRootPaths, walk } from "../../lib.mjs";
-import { runScan, runScore } from "../../../plugins/agentic-engineering/skills/harness/core/scripts/plugin-scan.mjs";
+import { runScan, runScore } from "../../../plugins/protoform/skills/harness/core/scripts/plugin-scan.mjs";
 import { AGENTCRAFT, area, code, routeBasics } from "./area-routes.mjs";
 import { REPO, runNode } from "./helpers.mjs";
 
@@ -158,7 +158,7 @@ test("harness: shapes.md teaches the rule of thumb, and its three kinds of skill
 test("harness: measuring.md holds a lane to one prompt, two windows, three passes, and the bar of no worse", () => {
   const measuring = text("core", "references", "measuring.md");
   for (const rule of ["**One prompt per session.**", "**Two windows.**", "**Three passes.**", "**A failing recording writes nothing.**", "**The bar is \"no worse\".**", "Never run it yourself."]) assert.ok(measuring.includes(rule), rule);
-  assert.match(measuring, /\/agentic-engineering:harness diagnose/);
+  assert.match(measuring, /\/protoform:harness diagnose/);
   assert.match(measuring, /--score <outdir>\/grades\.json --measured <outdir>\/diagnose\.json/);
 });
 
@@ -217,10 +217,10 @@ test("harness routes: every subcommand a context route runs is one the script ta
 });
 
 test("harness routes: each context route sends the other's question to the other, by address", () => {
-  assert.match(AREA.route("lens").body, /\/agentic-engineering:harness diagnose/);
-  assert.match(AREA.route("diagnose").body, /\/agentic-engineering:harness lens/);
+  assert.match(AREA.route("lens").body, /\/protoform:harness diagnose/);
+  assert.match(AREA.route("diagnose").body, /\/protoform:harness lens/);
   // The boundary with the doctor that reads a repo's files, not a session.
-  assert.match(AREA.route("diagnose").body, /\/agentic-engineering:harness doctor/);
+  assert.match(AREA.route("diagnose").body, /\/protoform:harness doctor/);
 });
 
 test("harness: the area's own text says a fix is made only when asked, and never by a script", () => {
@@ -295,12 +295,12 @@ for (const name of SETUP) {
 
 test("harness routes: a setup route that hands on to another names it through the area that has it now", () => {
   for (const name of SETUP) {
-    for (const m of AREA.route(name).text.matchAll(/\/agentic-engineering:([a-z-]+) ([a-z-]+)/g)) {
+    for (const m of AREA.route(name).text.matchAll(/\/protoform:([a-z-]+) ([a-z-]+)/g)) {
       assert.ok(area(m[1]).route(m[2]), `${name}: ${m[0]}`);
     }
   }
   for (const { name, text } of [...AREA.routes, ...AGENTS.routes]) {
     if (name === "setup") continue;
-    for (const m of text.matchAll(/[^.\n]*\/agentic-engineering:harness setup[^\n]*/g)) assert.match(m[0], /ask (the person|them)/, `${name}: ${m[0]}`);
+    for (const m of text.matchAll(/[^.\n]*\/protoform:harness setup[^\n]*/g)) assert.match(m[0], /ask (the person|them)/, `${name}: ${m[0]}`);
   }
 });
