@@ -210,7 +210,9 @@ async function main(argv, { out = (line) => console.log(line) } = {}) {
 
   const name = v.name ?? before?.project ?? path.basename(target);
   const description = v.description ?? before?.description ?? "";
-  for (const problem of [validateName(name, { fresh: !upgrade }), validateDescription(description, { required: !upgrade })]) {
+  // The limit is a package manifest's, and an upgrade writes none: a description the marker already has stays as it is.
+  const described = v.description === undefined && Boolean(before?.description);
+  for (const problem of [validateName(name, { fresh: !upgrade }), described ? null : validateDescription(description, { required: !upgrade })]) {
     if (problem) throw new Usage(problem);
   }
   const template = upgrade ? (before?.template ?? null) : v.template;
