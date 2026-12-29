@@ -30,4 +30,4 @@ code, commit messages, or PR descriptions.
 - <correspondence: e.g. "Open with 'Hey <name>,'; sign off 'Thanks, N' or nothing.">
 
 <!-- Observed style feedback is folded into the sections above as in-place
-     revisions (logged to the plugin changelog). Review via /write-like-me:review. -->
+     revisions (logged to the plugin changelog). Ask to see what was learned to review them. -->
