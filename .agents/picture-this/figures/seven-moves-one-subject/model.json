@@ -1,0 +1,439 @@
+{
+  "schema": 1,
+  "title": "Seven camera moves on one subject",
+  "mechanism": "A move changes where the camera stands, where it points, or its lens, and the frame follows from that.",
+  "lens": "difference",
+  "claim": "A move changes the camera's place, its aim or its lens, and each one changes the picture in its own way.",
+  "implication": "Name what the beat needs the viewer to feel, then pick the change that does it.",
+  "entities": [
+    {
+      "id": "camera",
+      "label": "Camera",
+      "kind": "camera",
+      "note": "its place, aim and lens",
+      "source": "plugins/protoform/skills/design/scripts/lib/camera.mjs:165"
+    },
+    {
+      "id": "subject",
+      "label": "The subject",
+      "kind": "person",
+      "note": "what every move is about",
+      "source": "plugins/protoform/skills/design/scripts/lib/camera.mjs:38"
+    },
+    {
+      "id": "set",
+      "label": "The set",
+      "kind": "set",
+      "note": "a house, two trees, a lamp",
+      "source": "plugins/protoform/skills/design/scripts/lib/camera.mjs:183"
+    },
+    {
+      "id": "frame",
+      "label": "In the frame",
+      "kind": "picture",
+      "note": "what the camera sees",
+      "source": "plugins/protoform/skills/design/scripts/lib/camera.mjs:183"
+    }
+  ],
+  "flows": [
+    {
+      "id": "see",
+      "from": "camera",
+      "to": "frame",
+      "kind": "event",
+      "label": "projects",
+      "source": "plugins/protoform/skills/design/scripts/lib/camera.mjs:191"
+    }
+  ],
+  "beats": [
+    {
+      "id": "lock-off",
+      "title": "Lock-off",
+      "plain": "Nothing about the camera changes. The frame holds, and the subject does the acting.",
+      "technical": "lock-off: a static layer, so every channel is constant.",
+      "focus": [
+        "camera",
+        "subject",
+        "frame"
+      ],
+      "flows": [
+        "see"
+      ],
+      "ms": 3100
+    },
+    {
+      "id": "push-in",
+      "title": "Push in",
+      "plain": "The camera moves closer, and the subject grows in the frame.",
+      "technical": "push-in: translate forward 2 m from 4 m, 35 mm.",
+      "focus": [
+        "camera",
+        "frame"
+      ],
+      "flows": [
+        "see"
+      ],
+      "ms": 3100
+    },
+    {
+      "id": "pull-out",
+      "title": "Pull out",
+      "plain": "The camera backs away, and the place around the subject arrives.",
+      "technical": "pull-out: translate back 2.4 m from 2 m, 35 mm.",
+      "focus": [
+        "camera",
+        "frame",
+        "set"
+      ],
+      "flows": [
+        "see"
+      ],
+      "ms": 3100
+    },
+    {
+      "id": "pan",
+      "title": "Pan",
+      "plain": "The camera stays put and turns its head, from the subject to the house.",
+      "technical": "pan: rotate yaw 30 degrees, which turns to the camera's left.",
+      "focus": [
+        "camera",
+        "frame",
+        "set"
+      ],
+      "flows": [
+        "see"
+      ],
+      "ms": 3100
+    },
+    {
+      "id": "rack-focus",
+      "title": "Rack focus",
+      "plain": "Only the focus moves, from the near lamp to the subject. The camera stays where it is.",
+      "technical": "rack-focus: focus 2 m to 8 m at 85 mm, f/1.8.",
+      "focus": [
+        "camera",
+        "frame",
+        "set"
+      ],
+      "flows": [
+        "see"
+      ],
+      "ms": 3100
+    },
+    {
+      "id": "dolly-zoom",
+      "title": "Dolly zoom",
+      "plain": "The camera moves in as its lens widens. The subject stays the same size while the world behind it shrinks.",
+      "technical": "dolly-zoom: 5 m to 2 m, focal 50 mm to 20 mm, so distance over focal length holds.",
+      "focus": [
+        "camera",
+        "frame",
+        "set"
+      ],
+      "flows": [
+        "see"
+      ],
+      "ms": 3100
+    },
+    {
+      "id": "handheld",
+      "title": "Handheld",
+      "plain": "The aim never quite settles, as if someone in the room is holding the camera.",
+      "technical": "handheld: seeded noise on yaw, pitch and roll, 3 degrees.",
+      "focus": [
+        "camera",
+        "frame"
+      ],
+      "flows": [
+        "see"
+      ],
+      "ms": 2840
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1500
+    }
+  ],
+  "hero": {
+    "beat": "dolly-zoom",
+    "at": 0.6
+  },
+  "data": {
+    "moves": [
+      {
+        "id": "lock-off",
+        "y0": -4,
+        "y1": -4,
+        "yaw": 0,
+        "f0": 35,
+        "f1": 35,
+        "s0": 4,
+        "s1": 4,
+        "n": 4,
+        "walk": 0.9
+      },
+      {
+        "id": "push-in",
+        "y0": -4,
+        "y1": -2,
+        "yaw": 0,
+        "f0": 35,
+        "f1": 35,
+        "s0": 4,
+        "s1": 2,
+        "n": 2.8,
+        "walk": 0
+      },
+      {
+        "id": "pull-out",
+        "y0": -2,
+        "y1": -4.4,
+        "yaw": 0,
+        "f0": 35,
+        "f1": 35,
+        "s0": 2,
+        "s1": 4.4,
+        "n": 4,
+        "walk": 0
+      },
+      {
+        "id": "pan",
+        "y0": -4,
+        "y1": -4,
+        "yaw": 30,
+        "f0": 35,
+        "f1": 35,
+        "s0": 4,
+        "s1": 4,
+        "n": 4,
+        "walk": 0
+      },
+      {
+        "id": "rack-focus",
+        "y0": -8,
+        "y1": -8,
+        "yaw": 0,
+        "f0": 85,
+        "f1": 85,
+        "s0": 2,
+        "s1": 8,
+        "n": 1.8,
+        "walk": 0
+      },
+      {
+        "id": "dolly-zoom",
+        "y0": -5,
+        "y1": -2,
+        "yaw": 0,
+        "f0": 50,
+        "f1": 20,
+        "s0": 5,
+        "s1": 2,
+        "n": 4,
+        "walk": 0
+      },
+      {
+        "id": "handheld",
+        "y0": -4,
+        "y1": -4,
+        "yaw": 0,
+        "f0": 35,
+        "f1": 35,
+        "s0": 4,
+        "s1": 4,
+        "n": 4,
+        "walk": 0
+      }
+    ],
+    "shake": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        -0.11,
+        0.06,
+        0.14
+      ],
+      [
+        -0.35,
+        0.11,
+        0.27
+      ],
+      [
+        -0.23,
+        0.34,
+        0.22
+      ],
+      [
+        -0.5,
+        0.53,
+        0.35
+      ],
+      [
+        -0.87,
+        0.41,
+        0.45
+      ],
+      [
+        -1.11,
+        0.41,
+        0.36
+      ],
+      [
+        -1.07,
+        0.59,
+        0.43
+      ],
+      [
+        -0.45,
+        0.43,
+        0.47
+      ],
+      [
+        0.07,
+        0.03,
+        0.17
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0.01,
+        -0.08,
+        -0.16
+      ],
+      [
+        0.08,
+        -0.28,
+        -0.44
+      ],
+      [
+        0.02,
+        -0.04,
+        -0.37
+      ],
+      [
+        0.41,
+        0.07,
+        -0.27
+      ],
+      [
+        0.78,
+        0.32,
+        -0.3
+      ],
+      [
+        1.11,
+        0.54,
+        -0.34
+      ],
+      [
+        1.31,
+        0.35,
+        -0.32
+      ],
+      [
+        0.78,
+        0.26,
+        -0.21
+      ],
+      [
+        0.09,
+        0.2,
+        -0.2
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0.01,
+        -0.32,
+        0.33
+      ],
+      [
+        -0.33,
+        -0.58,
+        0.35
+      ],
+      [
+        -0.58,
+        -0.7,
+        0.12
+      ],
+      [
+        -0.57,
+        -0.73,
+        -0.15
+      ],
+      [
+        -0.34,
+        -0.89,
+        -0.19
+      ],
+      [
+        -0.06,
+        -0.94,
+        -0.2
+      ],
+      [
+        0.01,
+        -0.74,
+        -0.33
+      ],
+      [
+        -0.14,
+        -0.53,
+        -0.34
+      ],
+      [
+        -0.17,
+        -0.44,
+        -0.28
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        -0.06,
+        0.46,
+        0.26
+      ],
+      [
+        -0.41,
+        0.59,
+        0.32
+      ],
+      [
+        -0.56,
+        0.79,
+        0.38
+      ],
+      [
+        -0.47,
+        0.91,
+        0.3
+      ],
+      [
+        -0.14,
+        0.65,
+        0.32
+      ],
+      [
+        0.03,
+        0.39,
+        0.39
+      ]
+    ]
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "title": "Where a request stops climbing",
+  "mechanism": "A request climbs seven rungs, trying the least new code first, and stops at the first one that holds.",
+  "lens": "cases",
+  "claim": "The first rung that holds is the answer, so nothing gets built that something simpler already does.",
+  "implication": "Smaller never means unsafe: the four guards are there on every rung.",
+  "entities": [
+    {
+      "id": "request",
+      "label": "The request",
+      "kind": "card",
+      "note": "what you asked for",
+      "source": "plugins/protoform/skills/code/routes/ladder/ROUTE.md:6"
+    },
+    {
+      "id": "ladder",
+      "label": "The ladder",
+      "kind": "ladder",
+      "note": "seven rungs, least new code first",
+      "source": "plugins/protoform/skills/code/routes/ladder/ROUTE.md:27"
+    },
+    {
+      "id": "answer",
+      "label": "The answer",
+      "kind": "card",
+      "note": "what gets written",
+      "source": "plugins/protoform/skills/code/routes/ladder/ROUTE.md:39"
+    },
+    {
+      "id": "guards",
+      "label": "Never cut",
+      "kind": "guard",
+      "note": "four things on every rung",
+      "source": "plugins/protoform/skills/code/routes/ladder/ROUTE.md:43"
+    }
+  ],
+  "flows": [
+    {
+      "id": "climb",
+      "from": "request",
+      "to": "ladder",
+      "kind": "event",
+      "label": "try the next rung",
+      "source": "plugins/protoform/skills/code/routes/ladder/ROUTE.md:27"
+    },
+    {
+      "id": "stop",
+      "from": "ladder",
+      "to": "answer",
+      "kind": "write",
+      "label": "it holds",
+      "source": "plugins/protoform/skills/code/routes/ladder/ROUTE.md:39"
+    },
+    {
+      "id": "keep",
+      "from": "guards",
+      "to": "answer",
+      "kind": "event",
+      "label": "never cut",
+      "source": "plugins/protoform/skills/code/routes/ladder/ROUTE.md:43"
+    }
+  ],
+  "beats": [
+    {
+      "id": "climb",
+      "title": "Three give way",
+      "plain": "A date picker is asked for. It is needed, this repo has none, and neither does the standard library.",
+      "technical": "Rungs 1 to 3 of ladder: YAGNI, reuse and stdlib do not hold for a date picker.",
+      "focus": [
+        "request",
+        "ladder"
+      ],
+      "flows": [
+        "climb"
+      ],
+      "ms": 4400
+    },
+    {
+      "id": "hold",
+      "title": "The fourth holds",
+      "plain": "The browser already has a date input, so the climb stops. The three rungs above are never tried.",
+      "technical": "Rung 4, native platform: a date input over a picker library.",
+      "focus": [
+        "answer",
+        "ladder"
+      ],
+      "flows": [
+        "stop"
+      ],
+      "ms": 3400
+    },
+    {
+      "id": "guards",
+      "title": "Four things stay",
+      "plain": "Stopping early never drops these four: checking input, protecting data, security, and accessibility.",
+      "technical": "The carve-outs: trust-boundary validation, data-loss error handling, security, accessibility.",
+      "focus": [
+        "guards",
+        "answer"
+      ],
+      "flows": [
+        "keep"
+      ],
+      "ms": 3400
+    },
+    {
+      "id": "reuse",
+      "title": "Another request",
+      "plain": "A price format is needed too, and a helper in this repo already does it. That climb ends on the second rung.",
+      "technical": "Rung 2, reuse: a helper, type, or pattern a few files over in this repo.",
+      "focus": [
+        "request",
+        "answer"
+      ],
+      "flows": [
+        "climb",
+        "stop"
+      ],
+      "ms": 3800
+    },
+    {
+      "id": "skip",
+      "title": "Or nothing at all",
+      "plain": "A PDF export, just in case: nobody needs it yet, so it is skipped, and the agent says so.",
+      "technical": "Rung 1, YAGNI: speculative need means skip it and say so in one line.",
+      "focus": [
+        "request",
+        "answer"
+      ],
+      "flows": [
+        "climb",
+        "stop"
+      ],
+      "ms": 3800
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1500
+    }
+  ],
+  "hero": {
+    "beat": "guards",
+    "at": 0.6
+  },
+  "data": {
+    "rungs": [
+      {
+        "n": 1,
+        "label": "Skip it"
+      },
+      {
+        "n": 2,
+        "label": "Reuse what is here"
+      },
+      {
+        "n": 3,
+        "label": "Standard library"
+      },
+      {
+        "n": 4,
+        "label": "The platform"
+      },
+      {
+        "n": 5,
+        "label": "Installed package"
+      },
+      {
+        "n": 6,
+        "label": "One line"
+      },
+      {
+        "n": 7,
+        "label": "The least new code"
+      }
+    ],
+    "guards": [
+      {
+        "label": "Validation"
+      },
+      {
+        "label": "Data safety"
+      },
+      {
+        "label": "Security"
+      },
+      {
+        "label": "Accessibility"
+      }
+    ],
+    "asks": [
+      {
+        "id": "date",
+        "label": "date picker",
+        "rung": 4,
+        "answer": "<input type=\"date\">"
+      },
+      {
+        "id": "price",
+        "label": "price format",
+        "rung": 2,
+        "answer": "formatPrice()"
+      },
+      {
+        "id": "pdf",
+        "label": "PDF export",
+        "rung": 1,
+        "answer": "not needed yet"
+      }
+    ],
+    "why": [
+      {
+        "ask": "date",
+        "rung": 1,
+        "text": "it is needed"
+      },
+      {
+        "ask": "date",
+        "rung": 2,
+        "text": "none in this repo"
+      },
+      {
+        "ask": "date",
+        "rung": 3,
+        "text": "has no picker"
+      },
+      {
+        "ask": "price",
+        "rung": 1,
+        "text": "it is needed"
+      }
+    ]
+  }
+}
