@@ -1,19 +1,21 @@
 ---
 title: Team rules
-description: Stricter git rules for a team, and the four layers they come from.
+description: Stricter git rules for a team, and what each of the four layers covers.
 tags: [team-rules, git, teamwork, manifest, layers]
 ---
 
-A repo's git rules live in the optional `teamwork` block of `.agents/manifest.json`, laid over defaults that protect the default branch, ask before a push, refuse credentials and junk, and force no test run. Every key is optional, and a key of the wrong type takes its default rather than failing, so a guard that cannot read a setting keeps guarding. Four layers read the same block, which is what keeps a rule the same at a commit, an edit and a stop. The plain-language version is [Delivery](../../guide/build/delivery.mdx).
+A repo's git rules live in the optional `teamwork` block of `.agents/manifest.json`, laid over defaults that protect the default branch, ask before a push, refuse credentials and junk, and force no test run. Every key is optional, and a key of the wrong type takes its default rather than failing, so a guard that cannot read a setting keeps guarding. The session hooks and the pre-commit hook read the same block, which is what keeps a rule the same at a commit, an edit and a stop; the deny list and the CI gate are fixed files. The plain-language version is [Delivery](../../guide/build/delivery.mdx).
 
-## Four layers, one set of rules
+## Four layers, each with its own job
 
 | Layer | Where it runs | What it enforces |
 |---|---|---|
 | Session hooks | Every Claude Code session with the plugin on | Judges each `git commit` and `git push` before it runs, runs the lint and coupled-file checks after an edit, and reports what a turn leaves behind |
 | `.githooks/pre-commit` | Any terminal, once a clone runs `git config core.hooksPath .githooks` | The commit rules for people committing outside Claude Code: protected branch, junk, credentials, and the test gate |
-| `permissions.deny` in `.claude/settings.json` | Claude Code, before a hook fires | Refuses `git push --force`, `-f`, `--force-with-lease`, and `--no-verify` on a commit or push |
-| CI gate | The forge, on every pull or merge request | That the repo still carries its conventions, and its unit lane: the one check nobody can configure away locally |
+| `permissions.deny` in `.claude/settings.json` | Any Claude Code session in the repo, with or without the plugin | Commands that start with `git push --force`, `-f` or `--force-with-lease`, or with `git commit` or `git push` and `--no-verify`; no other rule |
+| CI gate | The forge, on every pull or merge request | Runs `verify-standard.mjs` (the repo still carries its conventions) and the unit lane, and nothing else: no credential scan, and no look at how a commit was made. The one check nobody can configure away locally |
+
+<Figure src="../../assets/figures/four-nets-one-push.gif" alt="Four checks as nets above main, each change labeled with who made it. The plugin's guard is absent where there is no plugin, the guard and the deny list are absent in a terminal, and torn ends mark a check that runs and has no rule for that change." caption="Not there and torn differ: the first check doesn't run in that place, the second runs and has nothing for that change by default. CI scans for no credentials." />
 
 The pre-commit hook is a Node script with no dependencies, so it runs in any clone and in CI without the plugin. Each clone turns it on once; the bootstrap does not set `core.hooksPath` for you unless asked to.
 

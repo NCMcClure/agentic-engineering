@@ -4,18 +4,20 @@ description: Git conventions every session keeps, from first commit to merge.
 tags: [git, delivery, pull-requests, tests, conventions]
 ---
 
-Delivery holds a team's git conventions whoever is typing: an experienced engineer, a prototyper at full speed, or the agent itself. A repo opts in with one committed file, and from then on session hooks, a pre-commit hook, Claude Code's deny list and a CI gate apply the same rules. A commit or push on a protected branch, a force push, skipping the hooks and a staged credential are refused; any other push asks you first. Asking an agent to behave is a wish, not a control.
+Delivery holds a team's git conventions whoever is typing: an experienced engineer, a prototyper at full speed, or the agent itself. A repo opts in with one committed file, and from then on session hooks, a pre-commit hook, Claude Code's deny list and a CI gate each hold a part of the rules. A commit or push on a protected branch, a force push, skipping the hooks and a staged credential are refused; any other push asks you first. Asking an agent to behave is a wish, not a control.
 
-## Four layers, one set of rules
+## Four layers, each with its own job
 
-An agent's instructions can be compacted away, and people forget faster than that. So the rules live in four places, each catching what the one before it can't reach:
+An agent's instructions can be compacted away, and people forget faster than that. So the checks live in four places, and no one of them covers everything:
 
 | Layer | Where it runs | What it does |
 | --- | --- | --- |
 | Session hooks | Every Claude Code session with the plugin | Judge each commit and push before it runs, brief the session, and report what a turn leaves behind |
-| Pre-commit hook | Any terminal, once the clone points git at it | The same commit-time rules for people committing outside Claude Code |
-| Claude Code's deny list | Claude Code, before any hook fires | Refuses the force-push and skip-the-hooks spellings outright |
-| CI gate | Your forge, on every pull or merge request | The one check nobody can configure away on their own machine |
+| Pre-commit hook | Any terminal, once the clone points git at it | Holds commits to the same rules for people outside Claude Code: protected branch, junk and credentials. It never sees a push |
+| Claude Code's deny list | Any Claude Code session in the repo, with or without the plugin | Refuses the usual spellings of a force push and of skipping the hooks, and nothing else |
+| CI gate | Your forge, on every pull or merge request | Checks that the repo still carries its conventions and runs the unit tests. It doesn't look for credentials, and nobody can turn it off from their own machine |
+
+<Figure src="../../assets/figures/four-nets-one-push.gif" alt="Four nets hang one under the other above main. A commit on main by Claude with the plugin stops at the plugin's guard, a force push by Claude without it at the deny list, a key leaked from a terminal at the commit hook, and a broken test at CI." caption="The guard refuses a force push and a leaked key too, where the plugin is running. CI doesn't look for keys at all." />
 
 The session briefing tells you when this clone isn't pointed at the pre-commit hook, so you're never guarded in one place and bare in another without knowing.
 

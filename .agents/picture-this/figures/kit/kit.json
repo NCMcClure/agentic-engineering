@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.5.0",
   "owned": {
     "README.md": "293290248a88e6eb7635086ce711060da14a9498c67f0a38a36bdc382b620695",
     "flat/chart.tsx": "ea3cca801c4626148d49fa7e9ebb3eb362d827a563f4cfb4736d7e3d89292961",
@@ -12,11 +12,18 @@
     "iso/scene.tsx": "1536e65cb41925e5f111bf9f297a6696175ab2de5367f294d20f750372ac7959",
     "iso/shapes.tsx": "f1dab13bd69cdc6ec24e644e1ee10aaf938be5302f46b1c177876c003540a91b",
     "iso/wire.tsx": "4ae9aeb1f0a2427c17908e499bd49c42b1efcf10518434823ef5791d7255985a",
-    "kit.css": "552b2df96bdbd4cccee78cf776bc59421b9b740d938c70288d384ab39709a006",
     "label.tsx": "578b41b9372ed8faf23dfaaaf9e9b619457d2eb25fd5b53115bccd88ff6b2fb7",
     "model.ts": "8d74c02e0b94bbe2c30c354b362c3aee36e1229dcbba9e115d47237405a14756",
     "stage.tsx": "3845dcfc522f244a56fbccf42cc818fac93f2745c5bcc372f8873ac7936a49d8",
     "term.tsx": "34aa5af607fe7882a9f97ed909fbdb7c69155352ac49a2d644a833eeecc64516",
+    "three/canvas.tsx": "13bba0d38197c00034e42bdf94e563d1b979e64c542b472aeae6ca658e31e9f5",
+    "three/iso.tsx": "6fa532b9311bc941b0eda81b073abb6468f66e75a6e6584e406e78deb9f0349b",
+    "three/look.ts": "08a756714f40923dc56c14ef0acafc4d4a40acfb5efcbf8cb30f1e29c280a51f",
+    "three/materials.tsx": "45978bf661136bd052aa7ae41477394802f6fda255ebf404883349899946c4bd",
+    "three/rig.tsx": "eaa12b9293b404cad0c2dc13931a23621e357942e1d3ef8151c0d66e1413a9e7",
+    "three/scene.tsx": "b9b58363d1ea4e3cde37924f34563626092cd94b0554714f95f227b5a74eea2b",
+    "three/shapes.tsx": "5ed9102c54586e22d8a09096cb8657eab660ca87eb651f6fe276f5e603693103",
+    "three/wire.tsx": "7a5605be8cc43fe81fa493f546db6bf37c3a534815dce07b215b9d021befae71",
     "timeline.ts": "ebc71eb41642d143f975e2c4b1bbf3b08dd3a0ef0f391a1229d13695e594692b"
   }
 }
