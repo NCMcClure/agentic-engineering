@@ -500,6 +500,20 @@ test("hooks.mdx with every command quiet and no briefing says neither, and names
   assert.deepEqual(headings(text, 2), ["When a session or subagent starts", "When a turn or subagent stops", "Modules loaded into the host"]);
 });
 
+test("hooks.mdx shows the figure of a session where the repo has it, its counts read from the map, and no figure where it does not", (t) => {
+  const dir = fixture(t);
+  write(dir, `plugins/${ONE}/hooks/hooks.json`, JSON.stringify(MORE_HOOKS));
+  gen(dir, "--write");
+  assert.doesNotMatch(page(dir, "hooks.mdx"), /<Figure/);
+  write(dir, "docs/assets/figures/hooks-along-a-session.gif", "gif");
+  gen(dir, "--write");
+  const text = page(dir, "hooks.mdx");
+  const figure = /^<Figure src="\.\.\/assets\/figures\/hooks-along-a-session\.gif" alt="([^"]+)" caption="([^"]+)" \/>$/m.exec(text);
+  assert.ok(figure, "the page has the figure");
+  assert.match(figure[1], /two at SessionStart, .*one at Stop/);
+  assert.ok(text.indexOf("The plugin runs") < figure.index && figure.index < text.indexOf("## When a session"), "under the opening, before the first table");
+});
+
 test("the version on the index page is the manifest's", (t) => {
   const { dir } = written(t);
   write(dir, `plugins/${ONE}/.claude-plugin/plugin.json`, JSON.stringify({ name: ONE, version: "7.7.7", description: "The one plugin." }));

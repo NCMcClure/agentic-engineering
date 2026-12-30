@@ -6,6 +6,8 @@ tags: [hooks, session-events, scripts, guards, reference]
 
 The plugin runs 24 commands across eight session events and loads one module into the host. Every command runs `node` on one of the plugin's scripts behind a guard, so a machine without Node loses the hooks rather than the session. Two commands speak for every area at once: `hooks/session-start.mjs` prints each area's critical lines and `hooks/briefing.mjs` the session briefing. The rest are an area's own guards and checks. Scripts are named from the plugin's root.
 
+<Figure src="../assets/figures/hooks-along-a-session.gif" alt="A session drawn as a line from its start to its stop, with a column of squares over each event, one per command: two at SessionStart, one at SubagentStart, two at UserPromptSubmit, five at PreToolUse, five at PostToolUse, six at Stop, two at SubagentStop, and one at TaskCompleted. A dot travels the line and each column fills as it is reached, dipping onto a lower lane for a subagent." caption="A taller column is more commands set for that event; one that names tools runs only for those." />
+
 ## When a session or subagent starts
 
 | Event | Runs on | Script | Owner |
