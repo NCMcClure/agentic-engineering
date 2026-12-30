@@ -51,6 +51,15 @@ export const hasDeck = (dir) => fs.existsSync(path.join(dir, DECK_DIR, "deck.tsx
 /** Does a figure draw in 3D? It says so by what it imports from the kit. */
 export const drawsIn3d = (figureFile) => { try { return /from\s+["']\.\.\/kit\/three\//.test(fs.readFileSync(figureFile, "utf8")); } catch { return false; } };
 
+/** The kit files a figure imports that a kit folder does not hold, as `three/scene`: what will not resolve where it lands. */
+export function kitLacks(figureFile, dir) {
+  const source = fs.readFileSync(figureFile, "utf8");
+  const wanted = [...source.matchAll(/(?:from|import)\s+["']\.\.\/kit\/([^"']+)["']/g)].map((m) => m[1]);
+  return [...new Set(wanted)].filter((rel) => !["", ".ts", ".tsx", "/index.ts", "/index.tsx"].some((ext) => {
+    try { return fs.statSync(path.join(dir, rel + ext)).isFile(); } catch { return false; }
+  })).sort();
+}
+
 export const kitVersion = (dir) => readJson(path.join(dir, MARKER))?.version ?? null;
 
 /**

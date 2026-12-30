@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "protoform",
   "displayName": "Protoform",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Protoform is a Claude Code plugin that takes work from its first form, a rough idea, to something you'd sign off on. Agents can write the code; its nine areas (agents, code, delivery, design, docs, harness, modeling, planning, writing) keep the project something you can scale, understand, and hand to a user. A person types /protoform and says what they want in their own words, an agent calls an area by name, and each area routes to its own procedures, read as documents that cost nothing until one is taken.",
   "author": {
     "name": "Nicholas McClure",

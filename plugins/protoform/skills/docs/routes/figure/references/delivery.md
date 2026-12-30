@@ -24,6 +24,11 @@ area. This file is read by path, so nothing fills a plugin variable in for it.
 
 `land <round>/<draft> --as <name>` copies the chosen draft to
 `<figures>/<name>/` and puts the kit in `<figures>/kit/` if it is not there.
+A kit that is there is left as it is, since every figure in the repo draws
+with it. When the plugin ships a newer one `land` says so, and `kit install`
+updates it: tell the person, because it can change how every figure looks. The
+one exception is a 3D draft where the kit has no 3D tier: then the whole kit
+is brought up to date with the tier, and `land` says so.
 
 ## In MDX
 
