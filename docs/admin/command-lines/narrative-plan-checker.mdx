@@ -65,6 +65,8 @@ A plan's `status` is `candidate`, `draft`, or `accepted`, and the contract and e
 
 `telling`, `setting`, a claim's `source`, a beat's `share`, and a storyline's wording sit outside every seal and change freely.
 
+<Figure src="../../assets/figures/what-the-seal-covers.gif" alt="A plan sheet holding a contract and a beat, each with a round seal. Editing how the beat is told leaves every seal whole; editing what it establishes cracks the beat's seal; editing the contract's message cracks the contract's; and once the contract has a new seal, the plan's seal cracks too." caption="The plan's seal holds until the contract is sealed again, since what it covers is the contract's seal and not its words." />
+
 `check` fails an accepted record with no seal, since it was marked by hand, and one whose hash no longer matches, with `changed since accepted on <date>`. Nothing sets it back. Show the person the change, and after their yes run `accept` on that record again, which prints `accepted again: changed since <date>`; or set it to `proposed` (and the plan to `draft`) and go back through its stop. A contract accepted again, a different pick, or a pick removed breaks the plan's seal, so the plan is accepted again too. A refusal writes nothing. A seal shows a change; it does not prove anyone said yes.
 
 ## The fields
