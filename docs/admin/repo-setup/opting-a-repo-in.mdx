@@ -4,7 +4,7 @@ description: The git config key, committed markers, and the full and portable mo
 tags: [opt-in, git-config, markers, modes, manifest]
 ---
 
-The plugin decides what it says in a repo from two things: the files in the work tree, and one personal answer kept in the clone's git config under `protoform.plugins`. Files outrank the answer, so a repo that carries the manifest or an area's marker speaks whatever you answered. A session reads both when it starts, and a change takes effect from the next session. The plain-language version is [The one question](../../guide/getting-started/one-question.mdx).
+The plugin decides what it says in a repo from two things: the files in the work tree, and one personal answer kept in the clone's git config under `protoform.plugins`. The higher of the two wins: a repo that carries the manifest or an area's marker speaks even if you answered `off`, and an answer of `team` lifts a repo with only a marker to full mode. A session reads both when it starts, and a change takes effect from the next session. The plain-language version is [The one question](../../guide/getting-started/one-question.mdx).
 
 ## What decides the mode
 

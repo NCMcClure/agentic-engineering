@@ -70,7 +70,7 @@ The round holds the session to an approved plan, with these gaps:
 
 ## Locks for what one session can use
 
-A dev-server port, a simulator, a GPU, or a database only one session can use at a time goes under a lock, and the agent takes it before it starts. Sessions on one machine then take turns in the order they asked, and the lock goes back when the command ends, however it ends. Without it, two sessions break each other's runs in ways that look like flaky code.
+A dev-server port, a simulator, a GPU, or a database only one session can use at a time goes under a lock, and the agent takes it before it starts. The project's sessions, in every worktree, then take turns in the order they asked, and the lock goes back when the command ends, however it ends. A lock reaches other projects on the machine only where the repo's settings mark that resource as machine-wide; a GPU always is. Without it, two sessions break each other's runs in ways that look like flaky code.
 
 <Figure src="../../assets/figures/one-port-three-sessions.gif" alt="Port 3000 drawn as a socket that takes one plug. Session A is plugged in while B and C wait in line; A finishes and B plugs in, then B crashes, its plug comes out all the same, and C plugs in." caption="B crashes while it has the port, and C still gets its turn." />
 
