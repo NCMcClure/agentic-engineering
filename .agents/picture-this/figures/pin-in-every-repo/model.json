@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "title": "One system, a pin in every repo",
+  "mechanism": "Each repo pins one version of the system, and only an upgrade in that repo moves its pin.",
+  "lens": "structure",
+  "claim": "A new version of your system reaches a repo only when that repo upgrades, so no front end changes under you.",
+  "implication": "Upgrade one repo, look at it, then do the next.",
+  "entities": [
+    {
+      "id": "system",
+      "label": "Your design system",
+      "kind": "rail",
+      "note": "its tagged versions",
+      "source": "plugins/protoform/skills/design/scripts/lib/system.mjs:127"
+    },
+    {
+      "id": "release",
+      "label": "3.0",
+      "kind": "version",
+      "note": "a new tag",
+      "born": "release",
+      "parent": "system",
+      "source": "plugins/protoform/skills/design/scripts/lib/system.mjs:159"
+    },
+    {
+      "id": "shop",
+      "label": "shop",
+      "kind": "repo",
+      "note": "pinned to 1.0",
+      "source": "plugins/protoform/skills/design/scripts/lib/system.mjs:155"
+    },
+    {
+      "id": "admin",
+      "label": "admin",
+      "kind": "repo",
+      "note": "pinned to 2.0",
+      "source": "plugins/protoform/skills/design/scripts/lib/system.mjs:155"
+    },
+    {
+      "id": "site",
+      "label": "site",
+      "kind": "repo",
+      "note": "pinned to 2.0, then 3.0",
+      "source": "plugins/protoform/skills/design/scripts/lib/system.mjs:155"
+    },
+    {
+      "id": "check",
+      "label": "The check",
+      "kind": "check",
+      "note": "in each repo, on its own pin",
+      "repeat": 3,
+      "source": "plugins/protoform/lib/design-check.mjs:186"
+    }
+  ],
+  "flows": [
+    {
+      "id": "upgrade",
+      "from": "release",
+      "to": "site",
+      "kind": "write",
+      "label": "upgrade",
+      "source": "plugins/protoform/skills/design/routes/adopt/ROUTE.md:66"
+    },
+    {
+      "id": "catch",
+      "from": "shop",
+      "to": "check",
+      "kind": "event",
+      "label": "#ff6600",
+      "source": "plugins/protoform/lib/design-check.mjs:192"
+    }
+  ],
+  "beats": [
+    {
+      "id": "pinned",
+      "title": "Each repo has a pin",
+      "plain": "Three repos use one design system. Each commits a pin to the version it was built with.",
+      "technical": "buildPin writes system, version and ref to .agents/design.json.",
+      "focus": [
+        "system",
+        "shop",
+        "admin",
+        "site"
+      ],
+      "flows": [],
+      "ms": 3000
+    },
+    {
+      "id": "release",
+      "title": "A new version",
+      "plain": "Version 3.0 comes out with rounder buttons. No pin moves, so no repo changes.",
+      "technical": "A new tag in the source: the committed pins still name their own ref.",
+      "focus": [
+        "system",
+        "release"
+      ],
+      "flows": [],
+      "ms": 3000
+    },
+    {
+      "id": "upgrade",
+      "title": "One repo upgrades",
+      "plain": "You upgrade one repo. Its pin moves to 3.0 and its button changes; the other two stay put.",
+      "technical": "adopt --upgrade: install the kit at the new tag, then pin --upgrade.",
+      "focus": [
+        "site",
+        "release"
+      ],
+      "flows": [
+        "upgrade"
+      ],
+      "ms": 3600
+    },
+    {
+      "id": "stray",
+      "title": "A stray color",
+      "plain": "In the shop, an agent types a color of its own. That repo's check fails, against that repo's pin.",
+      "technical": "check() reports rule color for #ff6600 and exits 1.",
+      "focus": [
+        "shop",
+        "check"
+      ],
+      "flows": [
+        "catch"
+      ],
+      "ms": 3600
+    },
+    {
+      "id": "fixed",
+      "title": "Back on the system",
+      "plain": "The agent swaps it for the system's own color, and the check passes again.",
+      "technical": "The check route uses the token the value stands for, then runs again until it exits 0.",
+      "focus": [
+        "shop",
+        "check"
+      ],
+      "flows": [
+        "catch"
+      ],
+      "ms": 3000
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1500
+    }
+  ],
+  "hero": {
+    "beat": "stray",
+    "at": 0.7
+  },
+  "data": {
+    "versions": [
+      {
+        "tag": "1.0",
+        "radius": 0
+      },
+      {
+        "tag": "2.0",
+        "radius": 7
+      },
+      {
+        "tag": "3.0",
+        "radius": 19
+      }
+    ],
+    "repos": [
+      {
+        "of": "shop",
+        "button": "Buy"
+      },
+      {
+        "of": "admin",
+        "button": "Save"
+      },
+      {
+        "of": "site",
+        "button": "Join"
+      }
+    ]
+  }
+}
