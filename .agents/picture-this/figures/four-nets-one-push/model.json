@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "title": "Where each bad change stops",
+  "mechanism": "A bad change passes every check that isn't there or doesn't look for it, and stops at the first one that does.",
+  "lens": "cases",
+  "claim": "No one check covers everything, so each is there for what the ones before it miss.",
+  "implication": "CI runs your tests but doesn't look for keys, so turn the pre-commit hook on in every clone.",
+  "entities": [
+    {
+      "id": "guard",
+      "label": "Plugin's guard",
+      "kind": "check",
+      "note": "Claude, with the plugin",
+      "source": "plugins/protoform/skills/delivery/hooks/git-guard.mjs:268"
+    },
+    {
+      "id": "deny",
+      "label": "Deny list",
+      "kind": "check",
+      "note": "any Claude Code session",
+      "source": "plugins/protoform/skills/delivery/templates/settings.merge.json:3"
+    },
+    {
+      "id": "hook",
+      "label": "Commit hook",
+      "kind": "check",
+      "note": "any terminal in the clone",
+      "source": "plugins/protoform/skills/delivery/templates/githooks/pre-commit:111"
+    },
+    {
+      "id": "ci",
+      "label": "CI",
+      "kind": "check",
+      "note": "every pull request",
+      "source": "plugins/protoform/skills/delivery/templates/ci/github.yml:41"
+    },
+    {
+      "id": "onmain",
+      "label": "Commit on main",
+      "kind": "change",
+      "source": "plugins/protoform/skills/delivery/hooks/git-guard.mjs:275"
+    },
+    {
+      "id": "force",
+      "label": "Force push",
+      "kind": "change",
+      "source": "plugins/protoform/skills/delivery/templates/settings.merge.json:4"
+    },
+    {
+      "id": "key",
+      "label": "Leaked key",
+      "kind": "change",
+      "source": "plugins/protoform/skills/delivery/templates/githooks/pre-commit:120"
+    },
+    {
+      "id": "test",
+      "label": "Broken test",
+      "kind": "change",
+      "source": "plugins/protoform/skills/delivery/templates/ci/github.yml:41"
+    }
+  ],
+  "flows": [
+    {
+      "id": "stop1",
+      "from": "onmain",
+      "to": "guard",
+      "kind": "event",
+      "source": "plugins/protoform/skills/delivery/hooks/git-guard.mjs:275"
+    },
+    {
+      "id": "stop2",
+      "from": "force",
+      "to": "deny",
+      "kind": "event",
+      "source": "plugins/protoform/skills/delivery/templates/settings.merge.json:4"
+    },
+    {
+      "id": "stop3",
+      "from": "key",
+      "to": "hook",
+      "kind": "event",
+      "source": "plugins/protoform/skills/delivery/templates/githooks/pre-commit:120"
+    },
+    {
+      "id": "stop4",
+      "from": "test",
+      "to": "ci",
+      "kind": "event",
+      "source": "plugins/protoform/skills/delivery/templates/ci/github.yml:41"
+    }
+  ],
+  "data": {
+    "changes": [
+      {
+        "id": "c1",
+        "of": "onmain",
+        "by": "an agent with the plugin",
+        "stops": 1,
+        "at": "onmain"
+      },
+      {
+        "id": "c2",
+        "of": "force",
+        "by": "an agent without the plugin",
+        "stops": 2,
+        "at": "force"
+      },
+      {
+        "id": "c3",
+        "of": "key",
+        "by": "a person in a terminal",
+        "stops": 3,
+        "at": "key"
+      },
+      {
+        "id": "c4",
+        "of": "test",
+        "by": "anyone",
+        "stops": 4,
+        "at": "test"
+      }
+    ]
+  },
+  "beats": [
+    {
+      "id": "ready",
+      "title": "Four checks",
+      "plain": "Four checks stand between a bad change and main. Who made the change decides which of them are there.",
+      "technical": "PreToolUse guard, permissions.deny, .githooks/pre-commit, and the team-conventions workflow.",
+      "focus": [
+        "guard",
+        "deny",
+        "hook",
+        "ci"
+      ],
+      "flows": [],
+      "ms": 3200
+    },
+    {
+      "id": "onmain",
+      "title": "Caught at once",
+      "plain": "Claude, with the plugin, tries to commit on main. The plugin's guard refuses before the command runs.",
+      "technical": "git-guard.mjs denies git commit on a protected branch.",
+      "focus": [
+        "onmain",
+        "guard"
+      ],
+      "flows": [
+        "stop1"
+      ],
+      "ms": 3600
+    },
+    {
+      "id": "force",
+      "title": "Second check",
+      "plain": "The guard refuses a force push too, but this Claude session has no plugin. The repo's own deny list stops it.",
+      "technical": "Bash(git push --force:*) in the committed .claude/settings.json.",
+      "focus": [
+        "force",
+        "deny"
+      ],
+      "flows": [
+        "stop2"
+      ],
+      "ms": 3800
+    },
+    {
+      "id": "key",
+      "title": "Third check",
+      "plain": "You commit a key from your own terminal, where Claude's checks don't run. The commit hook stops it.",
+      "technical": ".githooks/pre-commit scans staged content, once the clone sets core.hooksPath. CI scans for no credentials.",
+      "focus": [
+        "key",
+        "hook"
+      ],
+      "flows": [
+        "stop3"
+      ],
+      "ms": 3800
+    },
+    {
+      "id": "test",
+      "title": "Last check",
+      "plain": "A change breaks a test. Nothing before CI runs the tests unless you ask it to, so CI is what fails.",
+      "technical": "requireTestsPass is off by default; CI runs lane.mjs unit on every pull request.",
+      "focus": [
+        "test",
+        "ci"
+      ],
+      "flows": [
+        "stop4"
+      ],
+      "ms": 4200
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 2000
+    }
+  ],
+  "hero": {
+    "beat": "test",
+    "at": 0.6
+  }
+}

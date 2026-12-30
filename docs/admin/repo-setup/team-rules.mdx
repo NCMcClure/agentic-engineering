@@ -15,6 +15,8 @@ A repo's git rules live in the optional `teamwork` block of `.agents/manifest.js
 | `permissions.deny` in `.claude/settings.json` | Claude Code, before a hook fires | Refuses `git push --force`, `-f`, `--force-with-lease`, and `--no-verify` on a commit or push |
 | CI gate | The forge, on every pull or merge request | That the repo still carries its conventions, and its unit lane: the one check nobody can configure away locally |
 
+<Figure src="../../assets/figures/four-nets-one-push.gif" alt="Four checks as nets above main, each change labeled with who made it. The plugin's guard is absent where there is no plugin, the guard and the deny list are absent in a terminal, and torn ends mark a check that runs and has no rule for that change." caption="Not there and torn differ: the first check doesn't run in that place, the second runs and has nothing for that change by default. CI scans for no credentials." />
+
 The pre-commit hook is a Node script with no dependencies, so it runs in any clone and in CI without the plugin. Each clone turns it on once; the bootstrap does not set `core.hooksPath` for you unless asked to.
 
 ## The keys of the teamwork block

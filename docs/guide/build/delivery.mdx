@@ -17,6 +17,8 @@ An agent's instructions can be compacted away, and people forget faster than tha
 | Claude Code's deny list | Claude Code, before any hook fires | Refuses the force-push and skip-the-hooks spellings outright |
 | CI gate | Your forge, on every pull or merge request | The one check nobody can configure away on their own machine |
 
+<Figure src="../../assets/figures/four-nets-one-push.gif" alt="Four nets hang one under the other above main. A commit on main by Claude with the plugin stops at the plugin's guard, a force push by Claude without it at the deny list, a key leaked from a terminal at the commit hook, and a broken test at CI." caption="The guard refuses a force push and a leaked key too, where the plugin is running. CI doesn't look for keys at all." />
+
 The session briefing tells you when this clone isn't pointed at the pre-commit hook, so you're never guarded in one place and bare in another without knowing.
 
 ## What the guard refuses
