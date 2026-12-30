@@ -81,3 +81,22 @@ test("the routes-behind-names figure draws each area's routes to the count its d
   assert.ok(readme.includes(`keeps ${total} routes behind ten names`), "the README's alt text for the figure");
   assert.equal(AREAS.length + 1, 10, "ten names: the entry skill and the areas");
 });
+
+// The Hooks page's figure of a session draws one square per command, to the
+// real counts, so a hook added or removed fails here until it is retaken:
+//   pt still hooks-along-a-session --gif --fps 10 --out docs/assets/figures
+test("the hooks-along-a-session figure draws every event of hooks.json, with one square per command", () => {
+  const model = JSON.parse(fs.readFileSync(path.join(REPO, ".agents", "picture-this", "figures", "hooks-along-a-session", "model.json"), "utf8"));
+  const map = JSON.parse(fs.readFileSync(path.join(AGENTCRAFT, "hooks", "hooks.json"), "utf8")).hooks;
+  const counts = Object.fromEntries(Object.entries(map).map(([event, groups]) => [event, groups.reduce((n, g) => n + g.hooks.length, 0)]));
+  assert.deepEqual(Object.fromEntries(model.data.events.map((e) => [e.event, e.scripts])), counts, "edit the figure's model.json to hooks.json, then retake its GIF");
+  const words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  const total = Object.values(counts).reduce((n, c) => n + c, 0);
+  const said = [`${total} commands`, `${words[Object.keys(counts).length]} events`];
+  for (const text of said) assert.ok(model.title.includes(text), `"${model.title}" should say ${text}`);
+  // Each caption says its own events' counts.
+  for (const beat of model.beats.filter((b) => !b.rest)) for (const id of beat.focus) {
+    const { event } = model.data.events.find((e) => e.of === id);
+    assert.match(beat.plain.toLowerCase(), new RegExp(`\\b${words[counts[event]]}\\b`), `${beat.id}: ${event} runs ${words[counts[event]]}`);
+  }
+});

@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "title": "Will the lid go in",
+  "mechanism": "The lid is swept along one straight line to where it ends, and the check reports how wide the patch is that blocks it.",
+  "lens": "difference",
+  "claim": "Two lids can sit equally well at the end, and only one of them can get there in a straight line.",
+  "implication": "The line is straight, with no tilting, so a lid meant to be angled in or snapped past fails too.",
+  "entities": [
+    {
+      "id": "lid",
+      "label": "Lid",
+      "kind": "part",
+      "note": "the part to insert",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/core/checks/insertion.mjs:39"
+    },
+    {
+      "id": "box",
+      "label": "Box",
+      "kind": "part",
+      "note": "what it has to pass",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/core/checks/insertion.mjs:42"
+    },
+    {
+      "id": "catch",
+      "label": "Catch",
+      "kind": "part",
+      "note": "overhangs the opening",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/core/checks/insertion.mjs:27"
+    },
+    {
+      "id": "path",
+      "label": "Path",
+      "kind": "line",
+      "note": "one direction, straight",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/core/checks/sweep.mjs:22"
+    },
+    {
+      "id": "patch",
+      "label": "Blocked patch",
+      "kind": "region",
+      "note": "the widest circle in it",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/core/checks/sweep.mjs:181"
+    }
+  ],
+  "flows": [
+    {
+      "id": "clear",
+      "from": "lid",
+      "to": "box",
+      "kind": "event",
+      "label": "0 mm",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/core/checks/insertion.mjs:62"
+    },
+    {
+      "id": "blocked",
+      "from": "lid",
+      "to": "catch",
+      "kind": "event",
+      "label": "8 mm",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/core/checks/insertion.mjs:65"
+    }
+  ],
+  "data": {
+    "millimetres": [
+      {
+        "id": "box",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 60,
+        "d": 44,
+        "h": 18
+      },
+      {
+        "id": "opening",
+        "x": 5,
+        "y": 5,
+        "z": 3,
+        "w": 50,
+        "d": 34,
+        "h": 15
+      },
+      {
+        "id": "lid",
+        "x": 5.5,
+        "y": 5.5,
+        "z": 13,
+        "w": 49,
+        "d": 33,
+        "h": 3
+      },
+      {
+        "id": "catch",
+        "x": 20,
+        "y": 1,
+        "z": 18,
+        "w": 20,
+        "d": 12.5,
+        "h": 3
+      }
+    ],
+    "results": [
+      {
+        "id": "free",
+        "of": "box",
+        "at": "down",
+        "value": 0
+      },
+      {
+        "id": "held",
+        "of": "catch",
+        "at": "stopped",
+        "value": 8
+      }
+    ]
+  },
+  "beats": [
+    {
+      "id": "seated",
+      "title": "Both end up fine",
+      "plain": "Two boxes, one with a catch on its rim. In both, the lid sits in place and touches nothing it shouldn't.",
+      "focus": [
+        "lid",
+        "box",
+        "catch"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "down",
+      "title": "The way is free",
+      "plain": "The check runs the lid along one straight line to that place. In the plain box nothing is in the way, so the value is 0.",
+      "focus": [
+        "path",
+        "lid",
+        "box"
+      ],
+      "flows": [
+        "clear"
+      ],
+      "ms": 4200
+    },
+    {
+      "id": "stopped",
+      "title": "The way is blocked",
+      "plain": "In the other box the lid would have to pass through the catch. The patch where they meet is 8 mm wide, so the value is 8.",
+      "focus": [
+        "path",
+        "patch",
+        "catch",
+        "lid"
+      ],
+      "flows": [
+        "blocked"
+      ],
+      "ms": 4600
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 2400
+    }
+  ],
+  "hero": {
+    "beat": "stopped",
+    "at": 0.6
+  }
+}

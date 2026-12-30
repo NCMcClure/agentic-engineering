@@ -126,6 +126,7 @@ function referenceData(root) {
     manifest, front, own, start,
     changelog: fs.existsSync(changelog) ? fs.readFileSync(changelog, "utf8").replace(/\r\n?/g, "\n") : null,
     hooks: readOr(hooks, null),
+    hooksFigure: fs.existsSync(path.join(root, "docs", "assets", "figures", HOOKS_FIGURE)),
   };
 }
 
@@ -224,6 +225,9 @@ const OTHER_EVENTS = "Other events";
 const SHARED_HOOKS = { "hooks/session-start.mjs": "each area's critical lines", "hooks/briefing.mjs": "the session briefing" };
 const LINES_HOOK = "hooks/session-start.mjs", BRIEFING_HOOK = "hooks/briefing.mjs";
 
+// The figure of a session, shown where the repo has it. Its counts are its own model's, held to hooks.json by a unit test.
+const HOOKS_FIGURE = "hooks-along-a-session.gif";
+
 /** What a matcher runs on, as a table cell: none is every time, a pure alternation of names their list in code, anything else the matcher as written. */
 export function runsOn(matcher) {
   if (!matcher) return "Every time";
@@ -232,7 +236,7 @@ export function runsOn(matcher) {
 }
 
 /** The hooks: the counted opening, a table per moment with the line it cannot hold, and the modules. */
-function hooksPage(map) {
+function hooksPage(map, figure) {
   const rows = [];
   for (const [event, groups] of Object.entries(map.hooks ?? {})) {
     for (const g of arrayOf(groups)) {
@@ -259,6 +263,7 @@ function hooksPage(map) {
     ...HOOK_MOMENTS.map((m) => ({ ...m, rows: m.events.flatMap((e) => rows.filter((r) => r.event === e)) })),
     { title: OTHER_EVENTS, rows: rows.filter((r) => !HOOK_MOMENTS.some((m) => m.events.includes(r.event))) },
   ].filter((m) => m.rows.length);
+  const counts = andList(moments.flatMap((m) => [...new Set(m.rows.map((r) => r.event))]).map((e) => `${spell(rows.filter((r) => r.event === e).length)} at ${e}`));
   const row = (r) => `| ${r.event} | ${runsOn(r.matcher)} | ${r.script ? `\`${r.script}\`` : mdxText(r.command, { cell: true })} | ${r.script ? ownerOf(r.script) : "the plugin"} |`;
   return mdxPage(PAGES.hooks, ["the plugin's `hooks/hooks.json`"], [
     [
@@ -268,6 +273,7 @@ function hooksPage(map) {
       "Scripts are named from the plugin's root.",
     ].join(" "),
     "",
+    ...(figure ? [`<Figure src="../assets/figures/${HOOKS_FIGURE}" alt="A session drawn as a line from its start to its stop, with a column of squares over each event, one per command: ${counts}. A dot travels the line and each column fills as it is reached, dipping onto a lower lane for a subagent." caption="A taller column is more commands set for that event; one that names tools runs only for those." />`, ""] : []),
     ...moments.flatMap((m) => {
       const said = speaking.filter((r) => m.rows.includes(r));
       const after = [
@@ -325,7 +331,7 @@ export function docsTargets(root) {
     ...d.own.map((a) => ({ label: `the ${a.area} routes page`, rel: ref(`routes/${a.area}.mdx`), render: () => routesPage(a) })),
     ...(hasStart ? [{ label: "the protoform page", rel: ref("protoform.mdx"), render: () => startHerePage(d) }] : []),
     ...(hasLog ? [{ label: "the changelog page", rel: ref("changelog.mdx"), render: () => changelogPage(d.changelog, d.manifest.version) }] : []),
-    ...(d.hooks ? [{ label: "the hooks page", rel: ref("hooks.mdx"), render: () => hooksPage(d.hooks) }] : []),
+    ...(d.hooks ? [{ label: "the hooks page", rel: ref("hooks.mdx"), render: () => hooksPage(d.hooks, d.hooksFigure) }] : []),
     { label: "the routes menu", rel: ref("routes/meta.json"), render: () => json({ title: "Routes", pages: d.own.map((a) => a.area) }) },
     { label: "the reference menu", rel: ref("meta.json"), render: () => json({ title: "Reference", pages: ["index", ...(hasStart ? ["protoform"] : []), "routes", ...(d.hooks ? ["hooks"] : []), ...(hasLog ? ["changelog"] : [])] }) },
   ];

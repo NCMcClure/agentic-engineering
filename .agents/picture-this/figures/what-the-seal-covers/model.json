@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "title": "What breaks a seal on a narrative plan",
+  "mechanism": "A seal is a hash of the fields a yes covered, so an edit to one of those breaks it and an edit beside them does not.",
+  "lens": "cases",
+  "claim": "How a beat is told stays free to change; a change to what was agreed always shows.",
+  "implication": "A seal shows a change. It does not prove anyone said yes.",
+  "entities": [
+    {
+      "id": "contract",
+      "label": "Contract",
+      "kind": "record",
+      "note": "who it is for, what it says",
+      "source": "plugins/protoform/lib/narrative-plan.mjs:249"
+    },
+    {
+      "id": "beat",
+      "label": "Beat",
+      "kind": "record",
+      "note": "one thing it establishes",
+      "source": "plugins/protoform/lib/narrative-plan.mjs:252"
+    },
+    {
+      "id": "plan",
+      "label": "Plan",
+      "kind": "record",
+      "note": "order, pick, contract's seal",
+      "source": "plugins/protoform/lib/narrative-plan.mjs:256"
+    },
+    {
+      "id": "telling",
+      "label": "telling",
+      "kind": "field",
+      "note": "outside the seal",
+      "source": "plugins/protoform/lib/narrative-plan.mjs:39"
+    }
+  ],
+  "flows": [
+    {
+      "id": "held",
+      "from": "contract",
+      "to": "plan",
+      "kind": "write",
+      "label": "the contract's seal",
+      "source": "plugins/protoform/lib/narrative-plan.mjs:262"
+    }
+  ],
+  "data": {
+    "seals": [
+      {
+        "id": "contract-1",
+        "of": "contract",
+        "hash": "a03f"
+      },
+      {
+        "id": "contract-2",
+        "of": "contract",
+        "hash": "0d6b"
+      },
+      {
+        "id": "beat-1",
+        "of": "beat",
+        "hash": "a290"
+      },
+      {
+        "id": "beat-2",
+        "of": "beat",
+        "hash": "4d1b"
+      },
+      {
+        "id": "plan-1",
+        "of": "plan",
+        "hash": "eabf"
+      },
+      {
+        "id": "plan-2",
+        "of": "plan",
+        "hash": "71c2"
+      }
+    ]
+  },
+  "beats": [
+    {
+      "id": "telling",
+      "title": "Retold: nothing breaks",
+      "plain": "Changing how a beat is told is free. It sits outside the seal, so all three seals hold.",
+      "focus": [
+        "beat",
+        "telling"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "summary",
+      "title": "A covered field breaks it",
+      "plain": "Change what the beat establishes and its seal breaks, since that is one of the fields the yes covered.",
+      "focus": [
+        "beat"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "message",
+      "title": "The contract's breaks too",
+      "plain": "With the beat agreed and sealed again, the contract's message is edited. Its own seal breaks, and the plan's still holds.",
+      "focus": [
+        "contract"
+      ],
+      "flows": [],
+      "ms": 4000
+    },
+    {
+      "id": "again",
+      "title": "One new seal breaks another",
+      "plain": "Sealing the contract again gives it a new seal. The plan's seal covers the old one, so now the plan's breaks too.",
+      "focus": [
+        "contract",
+        "plan"
+      ],
+      "flows": [
+        "held"
+      ],
+      "ms": 4400
+    },
+    {
+      "id": "whole",
+      "title": "Agreed again",
+      "plain": "After a yes to the plan as it now stands, it is sealed again and every seal holds.",
+      "focus": [
+        "plan"
+      ],
+      "flows": [],
+      "ms": 3200
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1800
+    }
+  ],
+  "hero": {
+    "beat": "again",
+    "at": 0.6
+  }
+}
