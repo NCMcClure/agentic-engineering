@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "title": "What a repo's committed files do to your answer",
+  "mechanism": "Your answer can raise what the plugin says in a repo, and the files committed there hold it up when your answer drops.",
+  "lens": "cases",
+  "claim": "What the team commits is a floor: your answer can add to it, never take it away.",
+  "implication": "To quiet a repo for everyone, change what it commits, not your answer.",
+  "entities": [
+    {
+      "id": "answer",
+      "label": "Your answer",
+      "kind": "client",
+      "source": "plugins/protoform/hooks/critical-context.mjs:133"
+    },
+    {
+      "id": "team",
+      "label": "Team conventions committed",
+      "kind": "store",
+      "source": "plugins/protoform/hooks/critical-context.mjs:139"
+    },
+    {
+      "id": "area",
+      "label": "An area's settings committed",
+      "kind": "store",
+      "source": "plugins/protoform/hooks/critical-context.mjs:140"
+    },
+    {
+      "id": "bare",
+      "label": "Nothing committed",
+      "kind": "store",
+      "source": "plugins/protoform/hooks/critical-context.mjs:141"
+    }
+  ],
+  "flows": [],
+  "quantities": [
+    {
+      "id": "level",
+      "label": "Your answer",
+      "of": "answer",
+      "unit": "level",
+      "max": 2,
+      "start": 0,
+      "values": {
+        "committed": 0,
+        "team": 2,
+        "on": 1,
+        "off": 0
+      }
+    }
+  ],
+  "beats": [
+    {
+      "id": "committed",
+      "title": "The files first",
+      "plain": "What a repo has committed sets how much the plugin says there before you've answered anything.",
+      "technical": "modeOf(): .agents/manifest.json is full, an area's marker is portable, neither is none.",
+      "focus": [
+        "team",
+        "area",
+        "bare"
+      ],
+      "flows": [],
+      "ms": 3600
+    },
+    {
+      "id": "team",
+      "title": "You say team",
+      "plain": "Answer team, and your answer puts all three repos at everything.",
+      "technical": "choice === \"team\" makes any repo full.",
+      "focus": [
+        "answer"
+      ],
+      "flows": [],
+      "ms": 3200
+    },
+    {
+      "id": "on",
+      "title": "You say on",
+      "plain": "Answer on, and two of them settle at the plugin only. The team's repo stays where its files hold it.",
+      "technical": "choice === \"on\" makes a repo portable, unless the manifest already made it full.",
+      "focus": [
+        "answer",
+        "team"
+      ],
+      "flows": [],
+      "ms": 3600
+    },
+    {
+      "id": "off",
+      "title": "You say off",
+      "plain": "Answer off, and only the repo with nothing committed goes silent.",
+      "technical": "off counts only where no manifest and no marker is found.",
+      "focus": [
+        "answer",
+        "team",
+        "area",
+        "bare"
+      ],
+      "flows": [],
+      "ms": 4000
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1800
+    }
+  ],
+  "hero": {
+    "beat": "off",
+    "at": 0.5
+  }
+}

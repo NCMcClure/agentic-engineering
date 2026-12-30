@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "title": "Three sessions share one port",
+  "mechanism": "One session at a time holds the port, the rest wait in the order they asked, and it passes on when the holder's command ends.",
+  "lens": "time",
+  "claim": "The lock goes back however a command ends, so a crash never leaves the port stuck.",
+  "implication": "Nobody waits on a session that's gone.",
+  "entities": [
+    {
+      "id": "port",
+      "label": "Port 3000",
+      "kind": "resource",
+      "source": "plugins/protoform/skills/agents/scripts/locks.mjs:53"
+    },
+    {
+      "id": "line",
+      "label": "The line",
+      "kind": "queue",
+      "source": "plugins/protoform/skills/agents/scripts/locks.mjs:152"
+    },
+    {
+      "id": "a",
+      "label": "Session A",
+      "kind": "client",
+      "source": "plugins/protoform/skills/agents/scripts/lock.mjs:130"
+    },
+    {
+      "id": "b",
+      "label": "Session B",
+      "kind": "client",
+      "source": "plugins/protoform/skills/agents/scripts/lock.mjs:130"
+    },
+    {
+      "id": "c",
+      "label": "Session C",
+      "kind": "client",
+      "source": "plugins/protoform/skills/agents/scripts/lock.mjs:130"
+    }
+  ],
+  "flows": [
+    {
+      "id": "take-a",
+      "from": "a",
+      "to": "port",
+      "kind": "write",
+      "source": "plugins/protoform/skills/agents/scripts/locks.mjs:224"
+    },
+    {
+      "id": "wait",
+      "from": "c",
+      "to": "line",
+      "kind": "event",
+      "source": "plugins/protoform/skills/agents/scripts/locks.mjs:257"
+    },
+    {
+      "id": "back-a",
+      "from": "a",
+      "to": "line",
+      "kind": "event",
+      "source": "plugins/protoform/skills/agents/scripts/lock.mjs:156"
+    },
+    {
+      "id": "take-b",
+      "from": "b",
+      "to": "port",
+      "kind": "write",
+      "source": "plugins/protoform/skills/agents/scripts/locks.mjs:263"
+    },
+    {
+      "id": "back-b",
+      "from": "b",
+      "to": "line",
+      "kind": "event",
+      "source": "plugins/protoform/skills/agents/scripts/lock.mjs:156"
+    },
+    {
+      "id": "take-c",
+      "from": "c",
+      "to": "port",
+      "kind": "write",
+      "source": "plugins/protoform/skills/agents/scripts/locks.mjs:263"
+    }
+  ],
+  "beats": [
+    {
+      "id": "ask",
+      "title": "All three ask",
+      "plain": "A asked first, so A has the port. B and C wait in the order they asked.",
+      "technical": "exclusiveCreate makes one lock file; the others take a ticket in the queue.",
+      "focus": [
+        "port",
+        "a",
+        "b",
+        "c",
+        "line"
+      ],
+      "flows": [
+        "take-a",
+        "wait"
+      ],
+      "ms": 3600
+    },
+    {
+      "id": "finish",
+      "title": "A finishes",
+      "plain": "A's command ends and the port goes to B. C moves up.",
+      "technical": "aw lock run releases in its finally; the head of the queue takes the lock at its next poll.",
+      "focus": [
+        "a",
+        "port",
+        "b"
+      ],
+      "flows": [
+        "take-b",
+        "back-a"
+      ],
+      "ms": 3400
+    },
+    {
+      "id": "crash",
+      "title": "B crashes",
+      "plain": "B's command crashes halfway. The port is freed all the same, and C has it.",
+      "technical": "The same finally runs on a failure; if the run itself died, isStale() lets the next in line take over.",
+      "focus": [
+        "b",
+        "port",
+        "c"
+      ],
+      "flows": [
+        "take-c",
+        "back-b"
+      ],
+      "ms": 3800
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1800
+    }
+  ],
+  "hero": {
+    "beat": "crash",
+    "at": 0.5
+  }
+}
