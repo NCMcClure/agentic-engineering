@@ -1,0 +1,233 @@
+{
+  "schema": 1,
+  "title": "Which cards can run together",
+  "mechanism": "The board checks each waiting card against the ones already running, and holds back any that wants the same files, the same lock, or the running card's result.",
+  "lens": "cases",
+  "claim": "A card starts only when nothing it needs is taken, and every card held back says why.",
+  "implication": "When card 12 lands, the board looks again and the held cards get their turn.",
+  "entities": [
+    {
+      "id": "running",
+      "label": "12 CSV export",
+      "kind": "card",
+      "note": "running",
+      "source": "plugins/protoform/skills/agents/lib/conflicts.mjs:134"
+    },
+    {
+      "id": "header",
+      "label": "13 Header fix",
+      "kind": "card",
+      "source": "plugins/protoform/skills/agents/lib/conflicts.mjs:172"
+    },
+    {
+      "id": "search",
+      "label": "17 Search box",
+      "kind": "card",
+      "source": "plugins/protoform/skills/agents/lib/conflicts.mjs:172"
+    },
+    {
+      "id": "dates",
+      "label": "14 Export dates",
+      "kind": "card",
+      "source": "plugins/protoform/skills/agents/lib/conflicts.mjs:164"
+    },
+    {
+      "id": "email",
+      "label": "15 Email the export",
+      "kind": "card",
+      "source": "plugins/protoform/skills/agents/lib/conflicts.mjs:121"
+    },
+    {
+      "id": "report",
+      "label": "16 Order report",
+      "kind": "card",
+      "source": "plugins/protoform/skills/agents/lib/conflicts.mjs:168"
+    },
+    {
+      "id": "db",
+      "label": "Test database",
+      "kind": "store",
+      "note": "one card at a time",
+      "source": "plugins/protoform/skills/agents/lib/conflicts.mjs:106"
+    }
+  ],
+  "flows": [
+    {
+      "id": "holds",
+      "from": "running",
+      "to": "db",
+      "kind": "write",
+      "label": "lock",
+      "source": "plugins/protoform/skills/agents/lib/conflicts.mjs:106"
+    },
+    {
+      "id": "overlap",
+      "from": "dates",
+      "to": "running",
+      "kind": "query",
+      "label": "same file",
+      "source": "plugins/protoform/skills/agents/lib/conflicts.mjs:164"
+    },
+    {
+      "id": "waits",
+      "from": "email",
+      "to": "running",
+      "kind": "query",
+      "label": "waits on 12",
+      "source": "plugins/protoform/skills/agents/lib/conflicts.mjs:121"
+    },
+    {
+      "id": "wants",
+      "from": "report",
+      "to": "db",
+      "kind": "query",
+      "label": "same lock",
+      "source": "plugins/protoform/skills/agents/lib/conflicts.mjs:168"
+    }
+  ],
+  "data": {
+    "cards": [
+      {
+        "id": "c12",
+        "of": "running",
+        "number": 12,
+        "files": "src/export/",
+        "verdict": "running",
+        "at": "running"
+      },
+      {
+        "id": "c13",
+        "of": "header",
+        "number": 13,
+        "files": "src/header/",
+        "verdict": "start",
+        "at": "free"
+      },
+      {
+        "id": "c17",
+        "of": "search",
+        "number": 17,
+        "files": "src/search/",
+        "verdict": "start",
+        "at": "free"
+      },
+      {
+        "id": "c14",
+        "of": "dates",
+        "number": 14,
+        "files": "src/export/dates.mjs",
+        "verdict": "same file",
+        "at": "files"
+      },
+      {
+        "id": "c15",
+        "of": "email",
+        "number": 15,
+        "files": "src/mail/",
+        "verdict": "waits on 12",
+        "at": "result"
+      },
+      {
+        "id": "c16",
+        "of": "report",
+        "number": 16,
+        "files": "src/orders/",
+        "verdict": "same lock",
+        "at": "lock"
+      }
+    ]
+  },
+  "beats": [
+    {
+      "id": "running",
+      "title": "One card is running",
+      "plain": "Card 12 is being built. It has the export folder, and the test database only one card can use at a time.",
+      "technical": "Card 0012 is in-progress with files src/export/ and the long-held lock test-db.",
+      "focus": [
+        "running",
+        "db"
+      ],
+      "flows": [
+        "holds"
+      ],
+      "ms": 3400
+    },
+    {
+      "id": "free",
+      "title": "Two can start",
+      "plain": "Cards 13 and 17 touch nothing card 12 has, so they can start beside it.",
+      "technical": "No path meets, no long lock is shared, nothing in after is open: both go in run.",
+      "focus": [
+        "header",
+        "search"
+      ],
+      "flows": [],
+      "ms": 3400
+    },
+    {
+      "id": "files",
+      "title": "One wants the same file",
+      "plain": "Card 14 would edit a file inside the folder card 12 is working in, so it's held back.",
+      "technical": "overlaps 0012 (in flight) on src/export/dates.mjs",
+      "focus": [
+        "dates",
+        "running"
+      ],
+      "flows": [
+        "overlap"
+      ],
+      "ms": 3400
+    },
+    {
+      "id": "result",
+      "title": "One needs the result",
+      "plain": "Card 15 emails the export, which doesn't exist until card 12 is done, so it waits.",
+      "technical": "waits on 0012 (in-progress)",
+      "focus": [
+        "email",
+        "running"
+      ],
+      "flows": [
+        "waits"
+      ],
+      "ms": 3400
+    },
+    {
+      "id": "lock",
+      "title": "One wants the lock",
+      "plain": "Card 16 has files of its own, but it needs the test database card 12 is using.",
+      "technical": "shares the long-held lock test-db with 0012 (in flight)",
+      "focus": [
+        "report",
+        "db"
+      ],
+      "flows": [
+        "wants"
+      ],
+      "ms": 3400
+    },
+    {
+      "id": "set",
+      "title": "You see the whole set",
+      "plain": "Two cards to start, three held back with a reason each. Nothing starts until you say yes.",
+      "technical": "aw board propose prints run and held; aw board grant records the approval.",
+      "focus": [
+        "header",
+        "search"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1800
+    }
+  ],
+  "hero": {
+    "beat": "set",
+    "at": 0.6
+  }
+}
