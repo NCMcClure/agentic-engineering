@@ -6,7 +6,7 @@ tags: [figures, animation, diagrams, readme]
 
 The docs area turns a description of a system, or a feature in your codebase, into an animated figure. It drafts three rough views designed from that subject, you pick one, and it finishes that one as a React component that drops into MDX, plus pictures for a plain README. Every still is an exact frame of the live figure, because a figure is drawn as a function of one clock, so any instant can be reproduced. There are no templates: each picture starts from the subject.
 
-<Figure src="../../assets/screens/iso-flow.light.png" alt="An isometric diagram on a dotted ground: a flat Your app tile sends a photo to an API block, which answers accepted and passes a job to a stack of Jobs plates; a Resizer block highlighted in orange takes the next job and sends a thumbnail to an Object store cylinder. A strip below reads 02, Work later." caption="One frame of the worked example. Live, the pulse travels and the strip under it steps through the beats." />
+<Figure src="../../assets/iso-flow.gif" alt="An animated isometric diagram of an upload: a flat Your app tile sends a photo to an API block, which answers accepted and drops a job onto a stack labeled Jobs; an orange Resizer block takes the next job and writes a thumbnail to an Object store cylinder, while numbered captions change underneath." caption="The worked example: orange marks the one step being told, and the caption under it changes with each step." />
 
 ## From a subject to a finished figure
 
@@ -43,6 +43,8 @@ You ask in plain words ("draw how the job queue works", "the README needs a pict
 ## The eight lenses
 
 What hides the mechanism picks the picture. Not every subject is boxes with arrows:
+
+<Figure src="../../assets/figures/eight-lenses.gif" alt="Eight small pictures in two rows, one per lens, opening two at a time: a floppy disk pulled apart, an upload drawn with and without a queue, an upload traveling to a store, a list sorted into rising bars, four servers updating in turn, a decision with three outcomes, a grid of edit counts, and the planets on two scales." caption="Each lens asks its own question, and no two of the pictures share a layout." />
 
 | Lens | Example subject |
 |---|---|

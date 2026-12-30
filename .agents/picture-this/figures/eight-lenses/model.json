@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "title": "Eight lenses, eight kinds of picture",
+  "mechanism": "What hides a mechanism picks its lens, and each lens draws a different kind of picture.",
+  "lens": "cases",
+  "claim": "The subject decides the picture, so a merge sort and a solar system never come out as the same diagram.",
+  "implication": "One lens leads. A second can sit inside it; a third question is a second figure.",
+  "entities": [
+    {
+      "id": "structure",
+      "label": "Structure",
+      "kind": "lens",
+      "note": "what is it made of?",
+      "source": "plugins/protoform/skills/docs/routes/figure/references/lenses.md:37"
+    },
+    {
+      "id": "difference",
+      "label": "Difference",
+      "kind": "lens",
+      "note": "how do these differ?",
+      "source": "plugins/protoform/skills/docs/routes/figure/references/lenses.md:42"
+    },
+    {
+      "id": "path",
+      "label": "Path",
+      "kind": "lens",
+      "note": "where does it go?",
+      "source": "plugins/protoform/skills/docs/routes/figure/references/lenses.md:38"
+    },
+    {
+      "id": "transformation",
+      "label": "Transformation",
+      "kind": "lens",
+      "note": "what does it become?",
+      "source": "plugins/protoform/skills/docs/routes/figure/references/lenses.md:41"
+    },
+    {
+      "id": "time",
+      "label": "Time",
+      "kind": "lens",
+      "note": "what happens when?",
+      "source": "plugins/protoform/skills/docs/routes/figure/references/lenses.md:39"
+    },
+    {
+      "id": "cases",
+      "label": "Cases",
+      "kind": "lens",
+      "note": "what happens if?",
+      "source": "plugins/protoform/skills/docs/routes/figure/references/lenses.md:43"
+    },
+    {
+      "id": "field",
+      "label": "Field",
+      "kind": "lens",
+      "note": "how much, and where?",
+      "source": "plugins/protoform/skills/docs/routes/figure/references/lenses.md:40"
+    },
+    {
+      "id": "scale",
+      "label": "Scale",
+      "kind": "lens",
+      "note": "how big, how far?",
+      "source": "plugins/protoform/skills/docs/routes/figure/references/lenses.md:44"
+    }
+  ],
+  "flows": [],
+  "data": {
+    "words": [
+      {
+        "id": "down",
+        "text": "flaw"
+      },
+      {
+        "id": "across",
+        "text": "lawn"
+      }
+    ],
+    "list": [
+      6,
+      2,
+      5,
+      1,
+      4,
+      3
+    ],
+    "planets": [
+      {
+        "id": "mercury",
+        "au": 0.39
+      },
+      {
+        "id": "venus",
+        "au": 0.72
+      },
+      {
+        "id": "earth",
+        "au": 1
+      },
+      {
+        "id": "mars",
+        "au": 1.52
+      },
+      {
+        "id": "jupiter",
+        "au": 5.2
+      },
+      {
+        "id": "saturn",
+        "au": 9.54
+      },
+      {
+        "id": "uranus",
+        "au": 19.2
+      },
+      {
+        "id": "neptune",
+        "au": 30.1
+      }
+    ]
+  },
+  "beats": [
+    {
+      "id": "parts",
+      "title": "Parts, or two sides",
+      "plain": "Structure pulls a floppy disk apart. Difference draws an upload twice: with the slow work inside, and with it queued.",
+      "focus": [
+        "structure",
+        "difference"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "moves",
+      "title": "Travels, or turns into",
+      "plain": "Path follows an upload until it is a thumbnail. Transformation keeps a list's before and after in one frame.",
+      "focus": [
+        "path",
+        "transformation"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "when",
+      "title": "When, or what if",
+      "plain": "Time shows four servers updating one after another. Cases gives each way a decision can go a tile of its own.",
+      "focus": [
+        "time",
+        "cases"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "much",
+      "title": "How much, or how far",
+      "plain": "Field tints a grid by how many edits part two words. Scale sets the planets at true distances, then spreads them out.",
+      "focus": [
+        "field",
+        "scale"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 2000
+    }
+  ],
+  "hero": {
+    "beat": "moves",
+    "at": 0.5
+  }
+}
