@@ -502,8 +502,8 @@ test("the command takes --profile with files and folders, prints findings, and f
 // ---- figure sources ---------------------------------------------------------
 // The site renders a figure live from its source where this repo has one, so
 // three things about the sources are part of the contract: a GIF a page shows
-// has a folder of its own name, a source imports only `react` and files in the
-// figures folder, and nothing in one reads a timer, a random number, or the
+// has a folder of its own name, a source imports only `react`, the packages the
+// kit's 3D tier is drawn with, and files in the figures folder, and nothing in one reads a timer, a random number, or the
 // wall clock.
 const FIGURES = ".agents/picture-this/figures";
 const FIGURE_TREE = {
@@ -570,11 +570,34 @@ test("figure sources: the config names the figures folder, where there is a GIF 
   figureFinding(figureFindings(t, { ".agents/picture-this.json": JSON.stringify({ figuresDir: "figures/nowhere" }) }), ".agents/picture-this.json", 1, /figuresDir names figures\/nowhere, which is no folder/);
 });
 
+test("figure sources: a 3D figure imports exactly the packages the kit's 3D tier is drawn with", (t) => {
+  const figure = `${FIGURES}/one-window/figure.tsx`, scene = `${FIGURES}/kit/three/scene.tsx`;
+  const drawn = lines(
+    '"use client";',
+    'import { LatheGeometry } from "three";',
+    'import type { Shape } from "three";',
+    'import { SVGLoader } from "three/addons/loaders/SVGLoader.js";',
+    'import { Canvas } from "@react-three/fiber";',
+    'import { RoundedBox } from "@react-three/drei";',
+    "export default function Figure() { return null; }",
+  );
+  const portal = lines('import { createPortal } from "react-dom";', "export const Scene3D = () => null;");
+  assert.deepEqual(figureFindings(t, { [figure]: drawn, [scene]: portal }), []);
+  // The kit's 3D tier hands its canvas to the stage through react-dom; a figure has no use for it.
+  figureFinding(figureFindings(t, { [figure]: portal }), figure, 1, /imports "react-dom"/);
+  figureFinding(figureFindings(t, { [`${FIGURES}/kit/stage.tsx`]: portal }), `${FIGURES}/kit/stage.tsx`, 1, /imports "react-dom"/);
+  // A neighbour of an allowed package is not allowed with it.
+  const near = ["three/webgpu", "three/examples/jsm/loaders/SVGLoader.js", "three/addons/loaders/HDRLoader.js", "three-stdlib", "@react-three/postprocessing", "@react-three/drei/native", "@react-three/fiber/native"];
+  const found = figureFindings(t, { [figure]: lines(...near.map((spec) => `import "${spec}";`)) });
+  near.forEach((spec, i) => figureFinding(found, figure, i + 1, new RegExp(`imports "${spec.replace(/[.]/g, "\\.")}"`)));
+  assert.equal(found.length, near.length);
+});
+
 test("figure sources: a source imports react and files in the figures folder, and nothing else", (t) => {
   const figure = `${FIGURES}/one-window/figure.tsx`;
   const withLines = (...extra) => figureFindings(t, { [figure]: lines('"use client";', ...extra, "export default function Figure() { return null; }") });
   const found = withLines(
-    'import * as THREE from "three";',
+    'import * as PIXI from "pixi.js";',
     'import { motion } from "framer-motion";',
     'import { readJson } from "../../../../scripts/lib.mjs";',
     'import gone from "./gone";',
@@ -583,7 +606,7 @@ test("figure sources: a source imports react and files in the figures folder, an
     'const fs = require("node:fs");',
     'import "react-dom";',
   );
-  figureFinding(found, figure, 2, /imports "three": a figure source imports only react and files in the figures folder/);
+  figureFinding(found, figure, 2, /imports "pixi\.js": a figure source imports only react, the packages the kit's 3D tier uses, and files in the figures folder/);
   figureFinding(found, figure, 3, /imports "framer-motion"/);
   figureFinding(found, figure, 4, /imports "\.\.\/\.\.\/\.\.\/\.\.\/scripts\/lib\.mjs", which leaves the figures folder/);
   figureFinding(found, figure, 5, /imports "\.\/gone", which names no file/);
@@ -593,7 +616,7 @@ test("figure sources: a source imports react and files in the figures folder, an
   figureFinding(found, figure, 9, /imports "react-dom"/);
   assert.equal(found.length, 8);
   // A specifier is reported on its own line, however the statement is laid out.
-  figureFinding(withLines("import {", "  a,", '} from "three";'), figure, 4, /imports "three"/);
+  figureFinding(withLines("import {", "  a,", '} from "pixi.js";'), figure, 4, /imports "pixi\.js"/);
 });
 
 test("figure sources: a figure draws from its clock, so no timer, random number, or wall clock", (t) => {
@@ -629,8 +652,8 @@ test("figure sources: --figures prints each finding and fails, and passes a clea
   const clean = runNode("scripts/docs-lint.mjs", ["--root", root, "--figures"]);
   assert.equal(clean.status, 0, clean.stdout);
   assert.match(clean.stdout, /^docs-lint --figures: the figure sources meet the contract$/m);
-  write(`${FIGURES}/one-window/figure.tsx`, 'import x from "three";\n');
+  write(`${FIGURES}/one-window/figure.tsx`, 'import x from "d3";\n');
   const bad = runNode("scripts/docs-lint.mjs", ["--root", root, "--figures"]);
   assert.equal(bad.status, 1, bad.stdout);
-  assert.match(bad.stdout, /^\.agents\/picture-this\/figures\/one-window\/figure\.tsx:1: imports "three"/m);
+  assert.match(bad.stdout, /^\.agents\/picture-this\/figures\/one-window\/figure\.tsx:1: imports "d3"/m);
 });
