@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "title": "Why each issue cuts through every layer",
+  "mechanism": "Each issue builds one narrow path through every layer, so it works as soon as it is done; built a layer at a time, nothing works until the last layer lands.",
+  "lens": "difference",
+  "claim": "The first issue already works end to end, so a wrong turn shows after one issue instead of after the last.",
+  "implication": "Cut an issue so you can say in one line how you'd see it working.",
+  "entities": [
+    {
+      "id": "interface",
+      "label": "Interface",
+      "kind": "layer",
+      "source": "plugins/protoform/skills/planning/routes/plan-decompose/VERTICAL-SLICES.md:23"
+    },
+    {
+      "id": "logic",
+      "label": "Logic",
+      "kind": "layer",
+      "source": "plugins/protoform/skills/planning/routes/plan-decompose/VERTICAL-SLICES.md:25"
+    },
+    {
+      "id": "storage",
+      "label": "Storage",
+      "kind": "layer",
+      "source": "plugins/protoform/skills/planning/routes/plan-decompose/VERTICAL-SLICES.md:27"
+    },
+    {
+      "id": "submit",
+      "label": "Submit one event",
+      "kind": "issue",
+      "note": "and read it back",
+      "source": "plugins/protoform/skills/planning/routes/plan-decompose/VERTICAL-SLICES.md:42"
+    },
+    {
+      "id": "reject",
+      "label": "Reject a bad event",
+      "kind": "issue",
+      "note": "with a reason",
+      "source": "plugins/protoform/skills/planning/routes/plan-decompose/VERTICAL-SLICES.md:43"
+    },
+    {
+      "id": "order",
+      "label": "Two events in order",
+      "kind": "issue",
+      "source": "plugins/protoform/skills/planning/routes/plan-decompose/VERTICAL-SLICES.md:45"
+    },
+    {
+      "id": "bylayer",
+      "label": "A layer per issue",
+      "kind": "plan",
+      "note": "the way to avoid",
+      "source": "plugins/protoform/skills/planning/routes/plan-decompose/VERTICAL-SLICES.md:10"
+    }
+  ],
+  "flows": [],
+  "quantities": [
+    {
+      "id": "sliced",
+      "label": "Working, a slice per issue",
+      "of": "submit",
+      "unit": "behaviours",
+      "max": 3,
+      "start": 0,
+      "values": {
+        "first": 1,
+        "second": 2,
+        "third": 3
+      }
+    },
+    {
+      "id": "layered",
+      "label": "Working, a layer per issue",
+      "of": "bylayer",
+      "unit": "behaviours",
+      "max": 3,
+      "start": 0,
+      "values": {
+        "first": 0,
+        "second": 0,
+        "third": 3
+      }
+    }
+  ],
+  "data": {
+    "plans": [
+      {
+        "id": "s1",
+        "plan": "slice",
+        "at": "first",
+        "of": "submit",
+        "builds": "one path, all three layers"
+      },
+      {
+        "id": "s2",
+        "plan": "slice",
+        "at": "second",
+        "of": "reject",
+        "builds": "one path, all three layers"
+      },
+      {
+        "id": "s3",
+        "plan": "slice",
+        "at": "third",
+        "of": "order",
+        "builds": "one path, all three layers"
+      },
+      {
+        "id": "l1",
+        "plan": "layer",
+        "at": "first",
+        "of": "storage",
+        "builds": "all storage"
+      },
+      {
+        "id": "l2",
+        "plan": "layer",
+        "at": "second",
+        "of": "logic",
+        "builds": "all logic"
+      },
+      {
+        "id": "l3",
+        "plan": "layer",
+        "at": "third",
+        "of": "interface",
+        "builds": "all interfaces"
+      }
+    ]
+  },
+  "beats": [
+    {
+      "id": "plan",
+      "title": "Same work, two cuts",
+      "plain": "Three things to build, and each needs all three layers. The same work can be cut into three issues two ways.",
+      "technical": "plan-decompose cuts vertical slices; the horizontal cut is the one VERTICAL-SLICES.md says to avoid.",
+      "focus": [
+        "interface",
+        "logic",
+        "storage"
+      ],
+      "flows": [],
+      "ms": 3600
+    },
+    {
+      "id": "first",
+      "title": "After issue one",
+      "plain": "The first slice goes through every layer, so one thing already works. A whole layer of storage gives you nothing to try.",
+      "technical": "Slice 1 is submitted, stored and read back, with a test. The storage layer alone has no checkpoint that passes.",
+      "focus": [
+        "submit",
+        "bylayer"
+      ],
+      "flows": [],
+      "ms": 4000
+    },
+    {
+      "id": "second",
+      "title": "After issue two",
+      "plain": "A second slice, and two things work. A second layer, and there's still nothing to try.",
+      "technical": "Each slice has its own checkpoint command. Two layers with no interface have none.",
+      "focus": [
+        "reject",
+        "bylayer"
+      ],
+      "flows": [],
+      "ms": 3600
+    },
+    {
+      "id": "third",
+      "title": "After issue three",
+      "plain": "Both ways end with three things working, but built by layer they all meet for the first time at the very end.",
+      "technical": "Horizontal: nothing works until the last layer lands, and integration risk piles up there.",
+      "focus": [
+        "order",
+        "bylayer"
+      ],
+      "flows": [],
+      "ms": 4000
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1800
+    }
+  ],
+  "hero": {
+    "beat": "first",
+    "at": 0.6
+  }
+}
