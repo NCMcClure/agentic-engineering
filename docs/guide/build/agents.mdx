@@ -70,4 +70,6 @@ The round holds the session to an approved plan, with these gaps:
 
 A dev-server port, a simulator, a GPU, or a database only one session can use at a time goes under a lock, and the agent takes it before it starts. Sessions on one machine then take turns in the order they asked, and the lock goes back when the command ends, however it ends. Without it, two sessions break each other's runs in ways that look like flaky code.
 
+<Figure src="../../assets/figures/one-port-three-sessions.gif" alt="Port 3000 drawn as a socket that takes one plug. Session A is plugged in while B and C wait in line; A finishes and B plugs in, then B crashes, its plug comes out all the same, and C plugs in." caption="B crashes while it has the port, and C still gets its turn." />
+
 The board, the locks and the rest run on one command line, covered on [The aw command line](../../admin/command-lines/aw-command-line.mdx). What the guard refuses is on [The agents guard](../../admin/guards/agents-guard.mdx), where each kind of agent-facing fact lives is on [Agent files](../../admin/repo-setup/agent-files.mdx), and moving from agent-works 0.x is on [Upgrading](../getting-started/upgrading.mdx).
