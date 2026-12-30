@@ -1,0 +1,200 @@
+{
+  "schema": 1,
+  "title": "How a part is held against a scan of the real thing",
+  "mechanism": "One known size turns the scan into millimetres, the part is laid over it, and the place where the scan runs deepest into the part is cut open and measured.",
+  "lens": "structure",
+  "claim": "A part that won't seat shows itself in the file, with the place and the depth, before anything is printed.",
+  "implication": "The check is only as good as the scan: a size that is 2% off makes every number 2% off.",
+  "entities": [
+    {
+      "id": "caliper",
+      "label": "Known size",
+      "kind": "measurement",
+      "note": "60 mm across the plate",
+      "source": "plugins/protoform/skills/modeling/scripts/commands/scan.mjs:80"
+    },
+    {
+      "id": "scan",
+      "label": "Scan",
+      "kind": "scan",
+      "note": "the real thing, as points",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/scan/frame.mjs:182"
+    },
+    {
+      "id": "part",
+      "label": "Collar",
+      "kind": "part",
+      "note": "the part that has to fit",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/scan/fit.mjs:17",
+      "born": "lay"
+    },
+    {
+      "id": "overlap",
+      "label": "Overlap",
+      "kind": "cluster",
+      "note": "scan points inside the part",
+      "parent": "part",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/scan/fit.mjs:144",
+      "born": "inside"
+    },
+    {
+      "id": "cut",
+      "label": "Cut",
+      "kind": "section",
+      "note": "3.21 mm at the deepest",
+      "source": "plugins/protoform/skills/modeling/scripts/commands/fit.mjs:137",
+      "born": "cut"
+    }
+  ],
+  "flows": [
+    {
+      "id": "size",
+      "from": "caliper",
+      "to": "scan",
+      "kind": "write",
+      "label": "scale",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/scan/frame.mjs:176"
+    },
+    {
+      "id": "lay-over",
+      "from": "part",
+      "to": "scan",
+      "kind": "event",
+      "label": "laid over",
+      "source": "plugins/protoform/skills/modeling/scripts/commands/fit.mjs:71"
+    },
+    {
+      "id": "run-into",
+      "from": "scan",
+      "to": "overlap",
+      "kind": "event",
+      "label": "inside",
+      "source": "plugins/protoform/skills/modeling/scripts/lib/scan/fit.mjs:131"
+    },
+    {
+      "id": "open",
+      "from": "overlap",
+      "to": "cut",
+      "kind": "read",
+      "label": "deepest",
+      "source": "plugins/protoform/skills/modeling/scripts/commands/fit.mjs:145"
+    }
+  ],
+  "beats": [
+    {
+      "id": "scan",
+      "title": "The scan",
+      "plain": "A scan has the right shape but no size: a plate, a round post, and a screw head beside it.",
+      "technical": "Without --scale every length is in scan units, not mm.",
+      "focus": [
+        "scan"
+      ],
+      "flows": [],
+      "ms": 3000
+    },
+    {
+      "id": "size",
+      "title": "One known size",
+      "plain": "You measure the plate with a caliper: 60 mm. That one reading turns the whole scan into millimetres.",
+      "technical": "scan --scale sets the millimetres in one scan unit: 60 mm over 14.44 units is 4.155.",
+      "focus": [
+        "caliper",
+        "scan"
+      ],
+      "flows": [
+        "size"
+      ],
+      "ms": 3400
+    },
+    {
+      "id": "lay",
+      "title": "Laid over",
+      "plain": "The part, a collar for the post, is laid over the scan where it should sit.",
+      "technical": "fit reads the closed part in the scan's own frame, so nothing has to be moved.",
+      "focus": [
+        "part",
+        "scan"
+      ],
+      "flows": [
+        "lay-over"
+      ],
+      "ms": 3200
+    },
+    {
+      "id": "inside",
+      "title": "Where they collide",
+      "plain": "The screw head runs into the collar. Every scan point inside the part is found.",
+      "technical": "compare() tests every point, and groups() joins those within 3 mm into one cluster.",
+      "focus": [
+        "overlap",
+        "scan"
+      ],
+      "flows": [
+        "run-into"
+      ],
+      "ms": 3200
+    },
+    {
+      "id": "cut",
+      "title": "Cut open",
+      "plain": "The deepest place is cut open. The screw head reaches 3.21 mm up into the collar, far past the scan's own noise.",
+      "technical": "A cluster deeper than 3 times the noise, 0.35 mm here, fails the part and is drawn as a cut.",
+      "focus": [
+        "cut",
+        "overlap"
+      ],
+      "flows": [
+        "open"
+      ],
+      "ms": 4000
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1800
+    }
+  ],
+  "hero": {
+    "beat": "cut",
+    "at": 0.5
+  },
+  "data": {
+    "facts": [
+      {
+        "id": "plate",
+        "label": "plate",
+        "mm": 60,
+        "units": 14.44
+      },
+      {
+        "id": "post",
+        "label": "post",
+        "mm": 24
+      },
+      {
+        "id": "deepest",
+        "label": "deepest",
+        "mm": 3.21,
+        "x": 16.65,
+        "y": 0.29,
+        "z": 3.51,
+        "at": "cut"
+      },
+      {
+        "id": "limit",
+        "label": "noise limit",
+        "mm": 0.35
+      },
+      {
+        "id": "collar",
+        "label": "collar",
+        "bore": 25,
+        "outer": 40,
+        "from": 0.3,
+        "to": 14.3
+      }
+    ]
+  }
+}
