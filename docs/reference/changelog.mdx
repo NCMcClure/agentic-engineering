@@ -4,9 +4,13 @@ description: "Every release of the plugin, newest first, as each one shipped."
 tags: [changelog, releases, versions, reference]
 ---
 
-Each release of the plugin has one entry, newest first; the current version is 3.0.1. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
+Each release of the plugin has one entry, newest first; the current version is 3.0.2. A patch release fixes or rewords, a minor one adds a route or a behavior, and a major one breaks something you relied on. An entry keeps what it said when it shipped, so an old one can name a route, an area, or a plugin name that has since moved.
 
 ## Version 3
+
+### 3.0.2
+
+Two fixes to the figure tools. In a 3D figure, a shape that changed from glass to matte while the figure played drew as a white hole: a block, slab, drum, stack or icon now gets a new material with each change, and needs no React `key` of its own. That is kit 0.5.1; a repo that has the 3D tier gets it with `kit install`. And `land` no longer updates the kit a repo already has, which could recolour every figure in it: it leaves the kit as it is, says when the plugin ships a newer one and that `kit install` updates it, and names any kit file the landed figure uses that the repo's copy lacks. A 3D draft landed where the kit has no 3D tier still brings the whole kit up to date, and now says so.
 
 ### 3.0.1
 

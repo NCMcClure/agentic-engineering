@@ -53,7 +53,12 @@ export function tone(look: Look, preset: Preset, lit = 1, accent = 0): Color {
   return lit < 1 ? blend(told, look.bg, (1 - clamp(lit)) * RECEDE) : told;
 }
 
-/** The material of a shape: put it inside a mesh. */
+/**
+ * The material of a shape: put it inside a mesh. It is keyed by its preset, so
+ * a shape that changes preset while it plays gets a new material. Glass and
+ * matte are the same three.js class: reused, the material would have the props
+ * only glass sets put back to 0, its opacity too, and draw as a hole.
+ */
 export function Surface({ preset = "clay", lit = 1, accent = 0 }: { preset?: Preset; lit?: number; accent?: number }) {
   const look = useLook();
   const color = tone(look, preset, lit, accent);
@@ -64,7 +69,7 @@ export function Surface({ preset = "clay", lit = 1, accent = 0 }: { preset?: Pre
     const opacity = look.glassAlpha * (0.55 + 0.45 * clamp(lit));
     return (
       <meshPhysicalMaterial
-        color={color} transparent opacity={opacity + (0.9 - opacity) * clamp(accent)}
+        key={preset} color={color} transparent opacity={opacity + (0.9 - opacity) * clamp(accent)}
         roughness={0.32} metalness={0} clearcoat={1} clearcoatRoughness={0.28}
         sheen={1} sheenRoughness={0.45} sheenColor="#ffffff" specularIntensity={1} envMapIntensity={1.6}
       />
@@ -73,7 +78,7 @@ export function Surface({ preset = "clay", lit = 1, accent = 0 }: { preset?: Pre
   if (preset === "matte") {
     // A dark matte surface gets a faint sheen so its edges are found; a pale one does not need it.
     const dark = new Color(look.matte).getHSL({ h: 0, s: 0, l: 0 }).l < 0.5;
-    return <meshPhysicalMaterial color={color} roughness={0.72} metalness={0} sheen={dark ? 0.5 * (1 - clamp(accent)) : 0} sheenRoughness={0.55} sheenColor="#9a9aa0" />;
+    return <meshPhysicalMaterial key={preset} color={color} roughness={0.72} metalness={0} sheen={dark ? 0.5 * (1 - clamp(accent)) : 0} sheenRoughness={0.55} sheenColor="#9a9aa0" />;
   }
-  return <meshStandardMaterial color={color} roughness={preset === "accent" ? 0.6 : 0.9 - 0.3 * clamp(accent)} metalness={0} />;
+  return <meshStandardMaterial key={preset} color={color} roughness={preset === "accent" ? 0.6 : 0.9 - 0.3 * clamp(accent)} metalness={0} />;
 }

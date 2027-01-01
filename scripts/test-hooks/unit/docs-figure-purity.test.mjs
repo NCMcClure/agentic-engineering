@@ -181,3 +181,12 @@ test("the flat shapes are there, know nothing of the model, and take their state
 test("the kit holds no test, story, or build output", () => {
   assert.deepEqual(files.filter((f) => /\.(test|spec|stories)\.|(^|\/)(dist|node_modules)\//.test(f)), []);
 });
+
+test("a shape's material is made anew when its preset changes, never one preset's material turned into another's", () => {
+  // Two presets can be the same three.js class. Reused, the props only the old one
+  // set are put back to 0 by the renderer (opacity too), and the shape is a hole.
+  const surface = bare(read("three/materials.tsx")).split("export function Surface")[1];
+  const made = [...surface.matchAll(/<mesh\w*Material\b[^>]*>/g)].map((m) => m[0]);
+  assert.ok(made.length >= 2, "Surface makes the materials");
+  for (const tag of made) assert.match(tag, /\bkey=\{preset\}/, tag);
+});

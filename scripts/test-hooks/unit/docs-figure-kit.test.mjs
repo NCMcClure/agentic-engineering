@@ -290,6 +290,67 @@ test("a draft drawn in 3D lands with the kit's 3D tier, and says what it needs w
   assert.equal(fs.existsSync(path.join(repo, "package.json")), false, "landing copies files: it adds no package");
 });
 
+test("land leaves a kit that is already there as it is, and says a newer one exists and what updates it", async (t) => {
+  const repo = withDraft(t);
+  const plugin = pluginCopy(t);
+  const dir = path.join(repo, ".agents", "picture-this", "figures", "kit");
+  await quiet(() => kit(["install", "--three"], { cwd: repo, pluginRoot: plugin }));
+  const snapshot = () => Object.fromEntries(fs.readdirSync(dir, { recursive: true }).map(String).filter((rel) => fs.statSync(path.join(dir, rel)).isFile()).map((rel) => [rel, fs.readFileSync(path.join(dir, rel), "base64")]));
+  const before = snapshot();
+  const same = await quiet(() => land(["round-1/a", "--as", "first"], { cwd: repo, pluginRoot: plugin }));
+  assert.doesNotMatch(same.out, /kit install|left as it is/, "a current kit is not worth a line");
+
+  // A later release changes a colour, adds a file, and drops one.
+  fs.writeFileSync(path.join(plugin, "kit", "kit.json"), JSON.stringify({ version: LATER }));
+  fs.appendFileSync(path.join(plugin, "kit", "kit.css"), "\n/* a new accent */\n");
+  fs.writeFileSync(path.join(plugin, "kit", "later.tsx"), "// new in the later kit\n");
+  fs.rmSync(path.join(plugin, "kit", "term.tsx"));
+  const flat = await quiet(() => land(["round-1/a", "--as", "second"], { cwd: repo, pluginRoot: plugin }));
+  assert.equal(flat.status, 0);
+  assert.deepEqual(snapshot(), before, "not a byte of the kit moved, its marker included");
+  assert.ok(flat.out.includes(`the kit in .agents/picture-this/figures/kit/ was left as it is (${SHIPPED}); the plugin ships ${LATER}: \`kit install\` updates it, for every figure here\n`), flat.out);
+  assert.doesNotMatch(flat.out, /was added/);
+
+  // The 3D tier is there already, so a 3D figure is no reason to touch the kit either.
+  write(repo, ".agents/picture-this/drafts/round-1/a/figure.tsx", `import { Scene3D } from "../kit/three/scene";\n`);
+  const deep = await quiet(() => land(["round-1/a", "--as", "third", "--json"], { cwd: repo, pluginRoot: plugin }));
+  assert.deepEqual(snapshot(), before);
+  const said = JSON.parse(deep.out);
+  assert.deepEqual([said.kitAdded, said.kitInstalled, said.kitShipped, said.kitLacks], [0, SHIPPED, LATER, []]);
+
+  // What a draft was drawn with and this kit has not got is said, not fixed behind anyone's back.
+  write(repo, ".agents/picture-this/drafts/round-1/a/figure.tsx", `import { Later } from "../kit/later";\nimport { Stage } from "../kit/stage";\n`);
+  const lacks = await quiet(() => land(["round-1/a", "--as", "fourth"], { cwd: repo, pluginRoot: plugin }));
+  assert.deepEqual(snapshot(), before);
+  assert.match(lacks.out, /^the figure uses kit\/later, which the kit here does not have: it will not draw until `kit install` is run$/m);
+
+  // `kit install` is still the way up.
+  await quiet(() => kit(["install"], { cwd: repo, pluginRoot: plugin }));
+  assert.match(read(dir, "kit.css"), /a new accent/);
+
+  // A repo ahead of this plugin is not offered a step back.
+  fs.writeFileSync(path.join(plugin, "kit", "kit.json"), JSON.stringify({ version: "0.0.1" }));
+  const ahead = await quiet(() => land(["round-1/a", "--as", "fifth"], { cwd: repo, pluginRoot: plugin }));
+  assert.doesNotMatch(ahead.out, /kit install/);
+});
+
+test("land brings an older kit level only when the figure needs a tier it has not got, and says so", async (t) => {
+  const repo = withDraft(t);
+  const plugin = pluginCopy(t);
+  const dir = path.join(repo, ".agents", "picture-this", "figures", "kit");
+  await quiet(() => kit(["install"], { cwd: repo, pluginRoot: plugin }));
+  fs.appendFileSync(path.join(dir, "label.tsx"), "// ours\n");
+  fs.writeFileSync(path.join(plugin, "kit", "kit.json"), JSON.stringify({ version: LATER }));
+  fs.appendFileSync(path.join(plugin, "kit", "kit.css"), "\n/* a new accent */\n");
+  fs.writeFileSync(path.join(plugin, "kit", "later.tsx"), "// new in the later kit\n");
+  write(repo, ".agents/picture-this/drafts/round-1/a/figure.tsx", `import { Scene3D } from "../kit/three/scene";\n`);
+  const { status, out } = await quiet(() => land(["round-1/a", "--as", "deep"], { cwd: repo, pluginRoot: plugin }));
+  assert.equal(status, 0);
+  assert.equal(hasThree(dir), true);
+  assert.ok(out.includes(`the kit's 3D tier was added: .agents/picture-this/figures/kit/three/ (${THREE.length} files)\nthe rest of the kit went from ${SHIPPED} to ${LATER} with it, for every figure here: look the others over\n`), out);
+  assert.match(read(dir, "label.tsx"), /\/\/ ours\n$/, "an edited file is still nobody else's to write");
+});
+
 test("land refuses to write over a figure unless told to, and lands into the configured folder", async (t) => {
   const repo = withDraft(t);
   await quiet(() => init(["--figures", "docs/src/figures"], { cwd: repo }));
