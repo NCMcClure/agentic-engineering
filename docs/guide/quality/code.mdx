@@ -6,8 +6,6 @@ tags: [code, simplicity, reuse, debt, restructure]
 
 The code area keeps an agent from over-building, and cleans up a repo that has already accreted. Before the code, one ladder line tells the agent to stop at the simplest rung that holds. At review, a scan flags what can be cut, and each cut lands only if your repo's own checks stay green. Restructuring runs in stages behind those same checks: nothing moves until you've seen the plan, and any change that turns something red is put back.
 
-<Figure src="../../assets/figures/cut-by-cut.gif" alt="A review run starts from a clean tree and notes its starting commit. The first cut goes in alone, the checks pass, and it becomes a commit. The second cut fails a check, one repair is tried, it still fails, and the file is copied back. The third cut passes and lands, and the report counts sixteen lines cut against twenty-two hoped for." caption="A red cut costs only itself, and the report counts the lines that landed, never the lines hoped for." />
-
 ## Four moments, one ladder
 
 Every line an agent writes gets paid for more than once: when it's written, again at review, and again in every later session that loads it as context. The area prices the line at each of those moments:
@@ -21,7 +19,11 @@ Every line an agent writes gets paid for more than once: when it's written, agai
 
 The ladder runs YAGNI, then what the repo already has, the standard library, the platform, an installed dependency, one line, and only then the minimum that works. Four things are never climbed past: trust-boundary validation, data-loss handling, security, and accessibility.
 
+<Figure src="../../assets/figures/rungs-of-the-ladder.gif" alt="A ladder with seven rungs, from skipping the request at the bottom to the least new code at the top. A date picker climbs it: the first three rungs snap, and the fourth holds because the browser has a date input. A price format stops on the second rung, at a helper in the repo, and a PDF export nobody needs yet stops on the first. Four lines for validation, data safety, security and accessibility run past every rung." caption="Three requests stop at three different rungs, and the rungs above are never tried. The four guards run alongside all of them." />
+
 When you ask the agent to apply the review's cuts, each one goes into the tree alone, your repo's checks run on it, and it's committed on green or put back on red. The run starts only from a clean tree, since a cut landed over your uncommitted changes would carry them into its commit. The report gives what was realized beside what was predicted.
+
+<Figure src="../../assets/figures/cut-by-cut.gif" alt="A review run starts from a clean tree and notes its starting commit. The first cut goes in alone, the checks pass, and it becomes a commit. The second cut fails a check, one repair is tried, it still fails, and the file is copied back. The third cut passes and lands, and the report counts sixteen lines cut against twenty-two hoped for." caption="A red cut costs only itself, and the report counts the lines that landed, never the lines hoped for." />
 
 ## Where the ladder speaks
 
@@ -43,7 +45,7 @@ The sweep detects Python, JavaScript and TypeScript, Go, and Rust from their man
 
 Asking for `deepen` on its own gives you a review rather than changes: one page, opened for you, with a card per candidate showing the files, a before and after diagram, and the problem and the fix in a sentence each.
 
-<Figure src="../../assets/screens/report.light.png" alt="An architecture review page titled agentic-engineering, the plugin's earlier name, covering its scripts folder and listing three candidates. The first card, Give the gate data one reader, shows a Before diagram where validate.mjs reads the plugin JSON files a second time along an orange line labeled reads it again, an After diagram where both scripts call one gateData module, and Problem and Solution rows below." caption="This repo's own scripts folder: the orange line is the leak the first candidate removes." />
+<Figure src="../../assets/screens/report.light.png" alt="An architecture review page titled protoform, covering the repository's scripts folder and listing three candidates. The first card, Give the area tree one reader, shows a Before diagram where install.mjs reads the skills folder itself along an orange line labeled reads it again, an After diagram where three scripts call one areaTree module, and Problem and Solution rows below." caption="This repo's own scripts folder: the orange line is the leak the first candidate removes." />
 
 ## A few rules worth knowing
 

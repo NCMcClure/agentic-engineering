@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "title": "How a studied move gets its name",
+  "mechanism": "Each thing in a clip leaves a trail, and the study names the move by whether near trails outrun far ones.",
+  "lens": "difference",
+  "claim": "Only a camera that travels makes near things slide past far ones, and that is how a studied move gets its name.",
+  "implication": "To learn a travelling move, pick a clip with something near and something far in it.",
+  "entities": [
+    {
+      "id": "near",
+      "label": "Fence post",
+      "kind": "thing",
+      "note": "3 m away",
+      "source": "plugins/protoform/skills/design/scripts/lib/study.mjs:485"
+    },
+    {
+      "id": "middle",
+      "label": "Person",
+      "kind": "thing",
+      "note": "6 m away",
+      "source": "plugins/protoform/skills/design/scripts/lib/study.mjs:485"
+    },
+    {
+      "id": "far",
+      "label": "House",
+      "kind": "thing",
+      "note": "18 m away",
+      "source": "plugins/protoform/skills/design/scripts/lib/study.mjs:485"
+    },
+    {
+      "id": "trails",
+      "label": "The trails",
+      "kind": "record",
+      "note": "where each was, frame by frame",
+      "source": "plugins/protoform/skills/design/scripts/lib/flow.mjs:67"
+    },
+    {
+      "id": "name",
+      "label": "The name",
+      "kind": "verdict",
+      "note": "truck, pan, or either",
+      "source": "plugins/protoform/skills/design/scripts/lib/study.mjs:594"
+    }
+  ],
+  "flows": [
+    {
+      "id": "trace",
+      "from": "near",
+      "to": "trails",
+      "kind": "event",
+      "label": "moves in the picture",
+      "source": "plugins/protoform/skills/design/scripts/lib/study.mjs:492"
+    },
+    {
+      "id": "call",
+      "from": "trails",
+      "to": "name",
+      "kind": "write",
+      "label": "names the move",
+      "source": "plugins/protoform/skills/design/scripts/lib/study.mjs:594"
+    }
+  ],
+  "beats": [
+    {
+      "id": "travels",
+      "title": "It travels",
+      "plain": "The camera slides sideways. The near post races across and its trail cuts over the others: a truck.",
+      "technical": "par.lateral.found: a cell's residual follows the shift, so turn() returns 'truck'.",
+      "focus": [
+        "near",
+        "middle",
+        "far",
+        "trails",
+        "name"
+      ],
+      "flows": [
+        "trace",
+        "call"
+      ],
+      "ms": 5000
+    },
+    {
+      "id": "turns",
+      "title": "It turns",
+      "plain": "The camera only turns its head. Near or far, everything crosses together and no trail overtakes: a pan.",
+      "technical": "par.lateral.found is false, so turn() returns 'pan'.",
+      "focus": [
+        "near",
+        "middle",
+        "far",
+        "trails",
+        "name"
+      ],
+      "flows": [
+        "trace",
+        "call"
+      ],
+      "ms": 5000
+    },
+    {
+      "id": "flat",
+      "title": "Nothing near or far",
+      "plain": "It travels again, past a painting of the scene. The trails match a turn, so the study says pan, and that it chose.",
+      "technical": "ambiguous: moved and no lateral parallax, so cannot[] says pan versus truck look the same; written as a turn.",
+      "focus": [
+        "near",
+        "middle",
+        "far",
+        "trails",
+        "name"
+      ],
+      "flows": [
+        "trace",
+        "call"
+      ],
+      "ms": 5000
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1800
+    }
+  ],
+  "hero": {
+    "beat": "flat",
+    "at": 0.8
+  },
+  "data": {
+    "things": [
+      {
+        "of": "near",
+        "x": 0,
+        "depth": 3
+      },
+      {
+        "of": "middle",
+        "x": 0.648,
+        "depth": 6
+      },
+      {
+        "of": "far",
+        "x": -1.944,
+        "depth": 18
+      }
+    ],
+    "clips": [
+      {
+        "at": "travels",
+        "travel": 1.5,
+        "turn": 0,
+        "painted": false
+      },
+      {
+        "at": "turns",
+        "travel": 0,
+        "turn": 18,
+        "painted": false
+      },
+      {
+        "at": "flat",
+        "travel": 1.5,
+        "turn": 0,
+        "painted": true
+      }
+    ]
+  }
+}

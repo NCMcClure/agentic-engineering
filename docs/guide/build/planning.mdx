@@ -17,6 +17,8 @@ The work moves through three phases, and each phase's routes share a prefix, so 
 | Plan | Epics, sprints and issues, each issue a thin vertical slice with acceptance criteria, published to GitHub or GitLab if you use one | "Break the spec into issues", "Publish sprint one" |
 | Build | The next unblocked issue built test-first, a whole sprint run by subagents, and periodic passes for drift, architecture and user docs | "What's next?", "Build the next issue", "Run this sprint" |
 
+<Figure src="../../assets/figures/slices-through-every-layer.gif" alt="One system drawn twice as a block of storage, logic and interface. On the left each issue is a column through all three layers, and one, two, then three things work. On the right each issue is one whole layer, and nothing works until the third." caption="Both ways end at three of three. Only the slices give you something to try after the first issue." />
+
 `autopilot` runs every phase in order, from spec to docs, under a contract you agree up front, and stops for you once. A decision that changes later goes through `spec-edit`, which follows it into the plan and the published tickets, so it never changes in one place only. Every route, who starts it and when to take it is on [Planning routes](../../reference/routes/planning.mdx).
 
 ## One command moves every status

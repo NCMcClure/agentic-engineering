@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "title": "How a check nobody ran gets closed",
+  "mechanism": "A check nobody could run becomes a gate card with a place for evidence, and the Done lane turns it away until that place is filled.",
+  "lens": "path",
+  "claim": "Done means someone ran the check, because a gate can't get there without the result.",
+  "implication": "Until then the board keeps counting it as owed.",
+  "entities": [
+    {
+      "id": "fix",
+      "label": "Fix sign-in",
+      "kind": "card",
+      "source": "plugins/protoform/skills/agents/lib/board.mjs:124"
+    },
+    {
+      "id": "gate",
+      "label": "Try it on a phone",
+      "kind": "gate",
+      "born": "owe",
+      "source": "plugins/protoform/skills/agents/lib/board.mjs:541"
+    },
+    {
+      "id": "evidence",
+      "label": "Evidence",
+      "kind": "slip",
+      "parent": "gate",
+      "born": "run",
+      "source": "plugins/protoform/skills/agents/lib/board.mjs:562"
+    },
+    {
+      "id": "done",
+      "label": "Done",
+      "kind": "lane",
+      "source": "plugins/protoform/skills/agents/lib/board.mjs:465"
+    }
+  ],
+  "flows": [
+    {
+      "id": "owe",
+      "from": "fix",
+      "to": "gate",
+      "kind": "event",
+      "source": "plugins/protoform/skills/agents/lib/board.mjs:541"
+    },
+    {
+      "id": "drag",
+      "from": "gate",
+      "to": "done",
+      "kind": "query",
+      "source": "plugins/protoform/skills/agents/lib/board.mjs:466"
+    },
+    {
+      "id": "record",
+      "from": "evidence",
+      "to": "gate",
+      "kind": "write",
+      "source": "plugins/protoform/skills/agents/lib/board.mjs:563"
+    },
+    {
+      "id": "settle",
+      "from": "gate",
+      "to": "done",
+      "kind": "write",
+      "source": "plugins/protoform/skills/agents/lib/board.mjs:564"
+    }
+  ],
+  "quantities": [
+    {
+      "id": "owed",
+      "label": "Gates owed",
+      "of": "gate",
+      "unit": "gates",
+      "max": 1,
+      "start": 0,
+      "values": {
+        "owe": 1,
+        "settle": 0
+      }
+    }
+  ],
+  "beats": [
+    {
+      "id": "owe",
+      "title": "Owed, not skipped",
+      "plain": "The fix is ready, but nobody could try it on a phone. That check becomes a card of its own: a gate.",
+      "technical": "owe() files a card of kind gate, with what it is owed for and what running it needs.",
+      "focus": [
+        "fix",
+        "gate"
+      ],
+      "flows": [
+        "owe"
+      ],
+      "ms": 3800
+    },
+    {
+      "id": "drag",
+      "title": "Dragged to Done",
+      "plain": "Drag the gate to Done and it's turned away: its place for evidence is empty.",
+      "technical": "planMove() refuses a gate a done column unless it is being settled.",
+      "focus": [
+        "gate",
+        "done"
+      ],
+      "flows": [
+        "drag"
+      ],
+      "ms": 3800
+    },
+    {
+      "id": "run",
+      "title": "Someone runs it",
+      "plain": "Someone runs the check, and what it showed is written on the card.",
+      "technical": "settle() records the evidence in the card's body.",
+      "focus": [
+        "evidence",
+        "gate"
+      ],
+      "flows": [
+        "record"
+      ],
+      "ms": 3400
+    },
+    {
+      "id": "settle",
+      "title": "Settled",
+      "plain": "With its evidence on it, the gate goes to Done and nothing is owed.",
+      "technical": "settle() then moves the card to the done column.",
+      "focus": [
+        "gate",
+        "done"
+      ],
+      "flows": [
+        "settle"
+      ],
+      "ms": 3600
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1800
+    }
+  ],
+  "hero": {
+    "beat": "drag",
+    "at": 0.5
+  }
+}

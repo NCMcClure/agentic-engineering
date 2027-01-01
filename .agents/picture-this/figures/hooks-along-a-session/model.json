@@ -1,0 +1,196 @@
+{
+  "schema": 1,
+  "title": "24 commands on eight events of a session",
+  "mechanism": "As a session moves along, each event it reaches runs the commands registered for it.",
+  "lens": "time",
+  "claim": "Most of the work sits around a tool call and at the end of a turn, where something can still be caught.",
+  "implication": "A guard belongs before the call it can refuse; a check on the finished work belongs at the stop.",
+  "entities": [
+    {
+      "id": "session-start",
+      "label": "Session Start",
+      "kind": "event",
+      "source": "plugins/protoform/hooks/hooks.json:108"
+    },
+    {
+      "id": "user-prompt-submit",
+      "label": "User Prompt Submit",
+      "kind": "event",
+      "source": "plugins/protoform/hooks/hooks.json:230"
+    },
+    {
+      "id": "pre-tool-use",
+      "label": "Pre Tool Use",
+      "kind": "event",
+      "source": "plugins/protoform/hooks/hooks.json:56"
+    },
+    {
+      "id": "subagent-start",
+      "label": "Subagent Start",
+      "kind": "event",
+      "source": "plugins/protoform/hooks/hooks.json:188"
+    },
+    {
+      "id": "subagent-stop",
+      "label": "Subagent Stop",
+      "kind": "event",
+      "source": "plugins/protoform/hooks/hooks.json:199"
+    },
+    {
+      "id": "post-tool-use",
+      "label": "Post Tool Use",
+      "kind": "event",
+      "source": "plugins/protoform/hooks/hooks.json:4"
+    },
+    {
+      "id": "task-completed",
+      "label": "Task Completed",
+      "kind": "event",
+      "source": "plugins/protoform/hooks/hooks.json:219"
+    },
+    {
+      "id": "stop",
+      "label": "Stop",
+      "kind": "event",
+      "source": "plugins/protoform/hooks/hooks.json:132"
+    }
+  ],
+  "flows": [],
+  "data": {
+    "events": [
+      {
+        "id": "session-start",
+        "event": "SessionStart",
+        "of": "session-start",
+        "at": "start",
+        "scripts": 2
+      },
+      {
+        "id": "user-prompt-submit",
+        "event": "UserPromptSubmit",
+        "of": "user-prompt-submit",
+        "at": "prompt",
+        "scripts": 2
+      },
+      {
+        "id": "pre-tool-use",
+        "event": "PreToolUse",
+        "of": "pre-tool-use",
+        "at": "before",
+        "scripts": 5
+      },
+      {
+        "id": "subagent-start",
+        "event": "SubagentStart",
+        "of": "subagent-start",
+        "at": "subagent",
+        "scripts": 1,
+        "lane": 1
+      },
+      {
+        "id": "subagent-stop",
+        "event": "SubagentStop",
+        "of": "subagent-stop",
+        "at": "subagent",
+        "scripts": 2,
+        "lane": 1
+      },
+      {
+        "id": "post-tool-use",
+        "event": "PostToolUse",
+        "of": "post-tool-use",
+        "at": "after",
+        "scripts": 5
+      },
+      {
+        "id": "task-completed",
+        "event": "TaskCompleted",
+        "of": "task-completed",
+        "at": "stop",
+        "scripts": 1
+      },
+      {
+        "id": "stop",
+        "event": "Stop",
+        "of": "stop",
+        "at": "stop",
+        "scripts": 6
+      }
+    ]
+  },
+  "beats": [
+    {
+      "id": "start",
+      "title": "The session starts",
+      "plain": "As a session starts, two commands say which rules apply here and where the work stands.",
+      "focus": [
+        "session-start"
+      ],
+      "flows": [],
+      "ms": 3600
+    },
+    {
+      "id": "prompt",
+      "title": "You send a prompt",
+      "plain": "Two more read each prompt you send, before the agent acts on it.",
+      "focus": [
+        "user-prompt-submit"
+      ],
+      "flows": [],
+      "ms": 3200
+    },
+    {
+      "id": "before",
+      "title": "Before a tool call",
+      "plain": "Five are set before a tool call, where the call can still be refused. Each runs only for the tools it names.",
+      "focus": [
+        "pre-tool-use"
+      ],
+      "flows": [],
+      "ms": 3600
+    },
+    {
+      "id": "subagent",
+      "title": "A subagent of its own",
+      "plain": "Some calls start a subagent. One command briefs it as it starts, and two run as it stops.",
+      "focus": [
+        "subagent-start",
+        "subagent-stop"
+      ],
+      "flows": [],
+      "ms": 3600
+    },
+    {
+      "id": "after",
+      "title": "After a tool call",
+      "plain": "Five more are set for after the call. They see only what already happened.",
+      "focus": [
+        "post-tool-use"
+      ],
+      "flows": [],
+      "ms": 3000
+    },
+    {
+      "id": "stop",
+      "title": "The end of the turn",
+      "plain": "One can check a task marked done. Six look over the turn as it stops, and some can send the agent back to finish.",
+      "focus": [
+        "task-completed",
+        "stop"
+      ],
+      "flows": [],
+      "ms": 4000
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 2000
+    }
+  ],
+  "hero": {
+    "beat": "stop",
+    "at": 0.6
+  }
+}

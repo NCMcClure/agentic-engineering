@@ -8,6 +8,8 @@ The git guard is a hook that judges every `git commit` and `git push` before it 
 
 The plain-language version is [Delivery](../../guide/build/delivery.mdx). The keys that make it stricter live on [Team rules](../repo-setup/team-rules.mdx).
 
+<Figure src="../../assets/figures/four-commands-one-answer.gif" alt="One shell call chains a commit whose quoted message mentions git push, a push from a docs repo, a change into a site repo, and a push there. The guard splits it, follows the folder, raises nothing against the commit, asks about the docs push, refuses the push to main and stops the whole call." caption="Follow the folder: git -C moves one command, cd moves every one after it, and the strictest answer decides." />
+
 ## What it refuses, asks about, and lets through
 
 | You try to | The guard | Why |
@@ -27,7 +29,7 @@ The protected-branch rules apply only in a repo on the team conventions (the ful
 
 ## The other three layers
 
-The session hook is one of four layers that hold the same rules: the `.githooks/pre-commit` hook catches a commit made in any terminal once a clone sets `core.hooksPath`, Claude Code's deny list refuses the force-push and `--no-verify` spellings before any hook fires, and the CI gate checks that the repo still carries its conventions and runs its unit lane. The four layers, and what each one reads, are on [Team rules](../repo-setup/team-rules.mdx).
+The session hook is one of four layers, and each covers a part: the `.githooks/pre-commit` hook catches a commit made in any terminal once a clone sets `core.hooksPath`, Claude Code's deny list refuses the common force-push and `--no-verify` spellings in any Claude Code session, and the CI gate checks that the repo still carries its conventions and runs its unit lane, with no credential scan. What each one covers is on [Team rules](../repo-setup/team-rules.mdx).
 
 ## When a commit is refused
 

@@ -514,16 +514,23 @@ export function lintDocs(root) {
 // source, it fetches it at the same commit and renders the component live. So
 // three things about the sources are the site's to rely on, and are held here:
 // a GIF under docs/assets/ has a source folder of its own name, found through
-// `figuresDir` in .agents/picture-this.json; a source imports only `react` and
-// files inside that folder, since the site bundles nothing else; and nothing in
-// a source reads a timer, a random number, or the wall clock, since a figure is
+// `figuresDir` in .agents/picture-this.json; a source imports only `react`, the
+// packages the kit's 3D tier is drawn with, and files inside that folder, since
+// the site bundles nothing else; and nothing in a source reads a timer, a random number, or the wall clock, since a figure is
 // drawn as a function of its clock and must draw the same frame twice.
 
 const PICTURE_THIS = ".agents/picture-this.json";
 /** GIFs the site keeps as a picture, by stem: the worked example is drawn from the plugin's own study, and has no source here. */
 export const STILL_ONLY = new Set(["iso-flow"]);
-/** What a figure source may import besides files in the figures folder. */
-export const FIGURE_PACKAGES = new Set(["react"]);
+/**
+ * What a figure source may import besides files in the figures folder: React,
+ * and what the kit's 3D tier is drawn with. Each is a whole specifier, never a
+ * prefix, and the site allows the same list: change both together.
+ */
+export const FIGURE_PACKAGES = new Set(["react", "three", "three/addons/loaders/SVGLoader.js", "@react-three/fiber", "@react-three/drei"]);
+/** What the kit's 3D tier alone may import too: it hands its canvas to the stage through a portal. */
+export const THREE_TIER_PACKAGES = new Set(["react-dom"]);
+const THREE_TIER = "kit/three/";
 const FIGURE_SOURCE = /\.(?:tsx?|jsx?|mjs|cjs)$/;
 // What a relative import may resolve to: the file as written, a module by its extension, or a folder's index.
 const RESOLVES = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".json", ".css", "/index.ts", "/index.tsx", "/index.js"];
@@ -583,8 +590,8 @@ export function lintFigureSources(root) {
       if (seen.has(at)) continue;
       seen.add(at);
       const spec = m[2], line = lineAt(text, at);
-      if (FIGURE_PACKAGES.has(spec)) continue;
-      if (!spec.startsWith(".")) { add(file, line, `imports "${spec}": a figure source imports only react and files in the figures folder, which is all the site bundles; draw it with the kit, or copy what it needs in`); continue; }
+      if (FIGURE_PACKAGES.has(spec) || (rel.startsWith(THREE_TIER) && THREE_TIER_PACKAGES.has(spec))) continue;
+      if (!spec.startsWith(".")) { add(file, line, `imports "${spec}": a figure source imports only react, the packages the kit's 3D tier uses, and files in the figures folder, which is all the site bundles; draw it with the kit, or copy what it needs in`); continue; }
       const target = path.resolve(path.dirname(path.join(home, rel)), spec);
       if (!inside(home, target)) add(file, line, `imports "${spec}", which leaves the figures folder; the site fetches that folder alone, so keep what a figure needs inside it`);
       else if (!RESOLVES.some((ext) => isFile(target + ext))) add(file, line, `imports "${spec}", which names no file in the figures folder`);

@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "title": "Moving to the new address without losing what you kept",
+  "mechanism": "The new copy takes your saved data from the old one in the first session it runs, and removing the old catalog deletes the old copy and its data.",
+  "lens": "difference",
+  "claim": "Your data crosses only while the old copy is still there, so its catalog goes last.",
+  "implication": "Turned off is enough for the new copy to run. Removed is for after.",
+  "entities": [
+    {
+      "id": "old",
+      "label": "Old copy",
+      "kind": "store",
+      "source": "plugins/protoform/lib/data-home.mjs:36"
+    },
+    {
+      "id": "data",
+      "label": "Your data",
+      "kind": "store",
+      "parent": "old",
+      "source": "plugins/protoform/lib/data-home.mjs:50"
+    },
+    {
+      "id": "new",
+      "label": "New copy",
+      "kind": "store",
+      "source": "plugins/protoform/lib/data-home.mjs:41"
+    },
+    {
+      "id": "taken",
+      "label": "Its copy of your data",
+      "kind": "store",
+      "parent": "new",
+      "born": "session",
+      "source": "plugins/protoform/lib/data-home.mjs:102"
+    }
+  ],
+  "flows": [
+    {
+      "id": "copy",
+      "from": "data",
+      "to": "taken",
+      "kind": "write",
+      "label": "copy",
+      "source": "plugins/protoform/lib/data-home.mjs:102"
+    },
+    {
+      "id": "nothing",
+      "from": "data",
+      "to": "new",
+      "kind": "query",
+      "label": "nothing left",
+      "source": "plugins/protoform/lib/data-home.mjs:97"
+    }
+  ],
+  "beats": [
+    {
+      "id": "install",
+      "title": "Install the new",
+      "plain": "Both orders begin alike: the new copy is installed, and waits while the old one is on.",
+      "technical": "With both enabled only the old id's copy runs (finding 20).",
+      "focus": [
+        "old",
+        "new"
+      ],
+      "flows": [],
+      "ms": 3400
+    },
+    {
+      "id": "off",
+      "title": "Off, or gone",
+      "plain": "Above, the old copy is turned off and keeps its data. Below, its catalog is removed, and the data goes too.",
+      "technical": "claude plugin marketplace remove uninstalls the copy and deletes its data directory (finding 20).",
+      "focus": [
+        "old",
+        "data"
+      ],
+      "flows": [],
+      "ms": 4200
+    },
+    {
+      "id": "session",
+      "title": "Open a session",
+      "plain": "The new copy runs for the first time. Above, it copies your data across. Below, there is nothing to take.",
+      "technical": "inherit() copies the first of olderHomes() that holds something, and returns [] when none does.",
+      "focus": [
+        "data",
+        "taken",
+        "new"
+      ],
+      "flows": [
+        "copy",
+        "nothing"
+      ],
+      "ms": 4400
+    },
+    {
+      "id": "remove",
+      "title": "Now remove the old",
+      "plain": "Above, the old catalog can go: your data is already on the other side.",
+      "technical": "The old data directory is deleted; the new one holds its own copy.",
+      "focus": [
+        "old",
+        "taken"
+      ],
+      "flows": [],
+      "ms": 3600
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1800
+    }
+  ],
+  "hero": {
+    "beat": "remove",
+    "at": 0.6
+  }
+}

@@ -1,0 +1,375 @@
+{
+  "schema": 1,
+  "title": "Where five structures put the point",
+  "mechanism": "Each structure sets its beats in a different order, so the point, the tension and the ask fall at different places.",
+  "lens": "difference",
+  "claim": "The same case reads differently depending on when its point arrives, so the order is chosen before a word is drafted.",
+  "implication": "A reader who decides wants the answer first. A reader who has to understand needs it built up.",
+  "entities": [
+    {
+      "id": "answer-first",
+      "label": "Answer first",
+      "kind": "structure",
+      "source": "plugins/protoform/skills/writing/routes/narrative/references/structures.md:33"
+    },
+    {
+      "id": "contrast",
+      "label": "Contrast",
+      "kind": "structure",
+      "source": "plugins/protoform/skills/writing/routes/narrative/references/structures.md:59"
+    },
+    {
+      "id": "explainer",
+      "label": "Explainer",
+      "kind": "structure",
+      "source": "plugins/protoform/skills/writing/routes/narrative/references/structures.md:78"
+    },
+    {
+      "id": "two",
+      "label": "Two lines",
+      "kind": "structure",
+      "source": "plugins/protoform/skills/writing/routes/narrative/references/structures.md:96"
+    },
+    {
+      "id": "four",
+      "label": "Four views",
+      "kind": "structure",
+      "source": "plugins/protoform/skills/writing/routes/narrative/references/structures.md:121"
+    }
+  ],
+  "flows": [],
+  "data": {
+    "steps": [
+      {
+        "id": "answer-first-1",
+        "of": "answer-first",
+        "at": "first",
+        "step": 1,
+        "fn": "answer",
+        "lane": 0,
+        "role": "point"
+      },
+      {
+        "id": "answer-first-2",
+        "of": "answer-first",
+        "at": "first",
+        "step": 2,
+        "fn": "context",
+        "lane": 0
+      },
+      {
+        "id": "answer-first-3",
+        "of": "answer-first",
+        "at": "first",
+        "step": 3,
+        "fn": "support",
+        "lane": 0
+      },
+      {
+        "id": "answer-first-4",
+        "of": "answer-first",
+        "at": "first",
+        "step": 4,
+        "fn": "evidence",
+        "lane": 0
+      },
+      {
+        "id": "answer-first-5",
+        "of": "answer-first",
+        "at": "first",
+        "step": 5,
+        "fn": "support",
+        "lane": 0
+      },
+      {
+        "id": "answer-first-6",
+        "of": "answer-first",
+        "at": "first",
+        "step": 6,
+        "fn": "evidence",
+        "lane": 0
+      },
+      {
+        "id": "answer-first-7",
+        "of": "answer-first",
+        "at": "first",
+        "step": 7,
+        "fn": "risk",
+        "lane": 0
+      },
+      {
+        "id": "answer-first-8",
+        "of": "answer-first",
+        "at": "first",
+        "step": 8,
+        "fn": "ask",
+        "lane": 0,
+        "role": "ask"
+      },
+      {
+        "id": "contrast-1",
+        "of": "contrast",
+        "at": "gap",
+        "step": 1,
+        "fn": "what-is",
+        "lane": 1
+      },
+      {
+        "id": "contrast-2",
+        "of": "contrast",
+        "at": "gap",
+        "step": 2,
+        "fn": "what-could-be",
+        "lane": 0,
+        "role": "tension"
+      },
+      {
+        "id": "contrast-3",
+        "of": "contrast",
+        "at": "gap",
+        "step": 3,
+        "fn": "what-is",
+        "lane": 1
+      },
+      {
+        "id": "contrast-4",
+        "of": "contrast",
+        "at": "gap",
+        "step": 4,
+        "fn": "what-could-be",
+        "lane": 0,
+        "role": "tension"
+      },
+      {
+        "id": "contrast-5",
+        "of": "contrast",
+        "at": "gap",
+        "step": 5,
+        "fn": "what-is",
+        "lane": 1
+      },
+      {
+        "id": "contrast-6",
+        "of": "contrast",
+        "at": "gap",
+        "step": 6,
+        "fn": "what-could-be",
+        "lane": 0,
+        "role": "tension"
+      },
+      {
+        "id": "contrast-7",
+        "of": "contrast",
+        "at": "gap",
+        "step": 7,
+        "fn": "call",
+        "lane": 0,
+        "role": "ask"
+      },
+      {
+        "id": "contrast-8",
+        "of": "contrast",
+        "at": "gap",
+        "step": 8,
+        "fn": "reward",
+        "lane": 0
+      },
+      {
+        "id": "explainer-1",
+        "of": "explainer",
+        "at": "click",
+        "step": 1,
+        "fn": "hook",
+        "lane": 0
+      },
+      {
+        "id": "explainer-2",
+        "of": "explainer",
+        "at": "click",
+        "step": 2,
+        "fn": "misconception",
+        "lane": 0,
+        "role": "tension"
+      },
+      {
+        "id": "explainer-3",
+        "of": "explainer",
+        "at": "click",
+        "step": 3,
+        "fn": "build",
+        "lane": 0
+      },
+      {
+        "id": "explainer-4",
+        "of": "explainer",
+        "at": "click",
+        "step": 4,
+        "fn": "build",
+        "lane": 0
+      },
+      {
+        "id": "explainer-5",
+        "of": "explainer",
+        "at": "click",
+        "step": 5,
+        "fn": "build",
+        "lane": 0
+      },
+      {
+        "id": "explainer-6",
+        "of": "explainer",
+        "at": "click",
+        "step": 6,
+        "fn": "aha",
+        "lane": 0,
+        "role": "point"
+      },
+      {
+        "id": "explainer-7",
+        "of": "explainer",
+        "at": "click",
+        "step": 7,
+        "fn": "apply",
+        "lane": 0
+      },
+      {
+        "id": "explainer-8",
+        "of": "explainer",
+        "at": "click",
+        "step": 8,
+        "fn": "recap",
+        "lane": 0
+      },
+      {
+        "id": "two-1",
+        "of": "two",
+        "at": "lines",
+        "step": 1,
+        "fn": "setup",
+        "lane": 0
+      },
+      {
+        "id": "two-2",
+        "of": "two",
+        "at": "lines",
+        "step": 2,
+        "fn": "status-quo",
+        "lane": 1
+      },
+      {
+        "id": "two-3",
+        "of": "two",
+        "at": "lines",
+        "step": 3,
+        "fn": "explore",
+        "lane": 0
+      },
+      {
+        "id": "two-4",
+        "of": "two",
+        "at": "lines",
+        "step": 4,
+        "fn": "provocation",
+        "lane": 1,
+        "role": "tension"
+      },
+      {
+        "id": "two-5",
+        "of": "two",
+        "at": "lines",
+        "step": 5,
+        "fn": "reveal",
+        "lane": 0,
+        "role": "point"
+      },
+      {
+        "id": "two-6",
+        "of": "two",
+        "at": "lines",
+        "step": 6,
+        "fn": "new-model",
+        "lane": 1
+      },
+      {
+        "id": "two-7",
+        "of": "two",
+        "at": "lines",
+        "step": 7,
+        "fn": "proof",
+        "lane": 0
+      },
+      {
+        "id": "two-8",
+        "of": "two",
+        "at": "lines",
+        "step": 8,
+        "fn": "agency",
+        "lane": 1,
+        "role": "ask"
+      }
+    ]
+  },
+  "beats": [
+    {
+      "id": "first",
+      "title": "The answer, then why",
+      "plain": "Answer first opens on its one answer. Reasons and evidence follow, then the risk, and what you ask for comes last.",
+      "focus": [
+        "answer-first"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "gap",
+      "title": "Back and forth",
+      "plain": "Contrast swings between how things are and how they could be. The gap does the persuading, then one call to cross it.",
+      "focus": [
+        "contrast"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "click",
+      "title": "Built up to a click",
+      "plain": "An explainer names a wrong idea early, builds past it a step at a time, and lands its point once, late.",
+      "focus": [
+        "explainer"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "lines",
+      "title": "Topic and reader",
+      "plain": "Two lines run side by side: one for the topic, one for the reader, who is unsettled first and handed something to do at the end.",
+      "focus": [
+        "two"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "views",
+      "title": "Four at once",
+      "plain": "Fiction that argues a point takes four points of view on one problem, and moves each through four stages.",
+      "focus": [
+        "four"
+      ],
+      "flows": [],
+      "ms": 3800
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 2400
+    }
+  ],
+  "hero": {
+    "beat": "click",
+    "at": 0.6
+  }
+}

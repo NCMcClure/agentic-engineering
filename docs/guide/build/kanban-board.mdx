@@ -34,6 +34,8 @@ Most of the board is ordinary task cards, but four other kinds of thing share it
 | Epic | A goal larger than one session. An agent handed an epic slices it into cards instead of building it |
 | Plan issue | An issue from a published [Planning](./planning.mdx) workspace, shown as a read-only card |
 
+<Figure src="../../assets/figures/gate-closed-by-evidence.gif" alt="A gate card for a phone check nobody ran, with an empty space for evidence. Dragged to Done it stops at the lane's edge and goes back; once the result is written on it, it moves to Done and the count of gates owed drops to 0." caption="The same card is turned away empty and let in with its result." />
+
 A plan issue's fields belong to the plan. Moving one runs the plan's own status command in its worktree, and it reaches done through the merge that ships it, so the board and the plan never disagree.
 
 ## What agents do on the board

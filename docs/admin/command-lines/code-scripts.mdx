@@ -41,6 +41,8 @@ Use `--local` instead to keep a path to one clone, or pass `--also <dir>` for on
 
 The agent runs this when you ask for a review with `--apply`, and you can run the same protocol by hand from the repo root. Each confirmed cut is checked while it is the only change in the tree, so a red one costs exactly one cut.
 
+<Figure src="../../assets/figures/cut-by-cut.gif" alt="Three confirmed cuts wait their turn. Each goes into the working tree alone and the repo's checks run on it: the first becomes a commit, the second fails, gets one repair, fails again and is copied back, the third lands, and the report shows sixteen lines cut against twenty-two predicted." caption="Watch the second cut: it is put back by itself, and the commits around it stay." />
+
 <Callout type="warn" title="Start from a clean tree">
 `--apply begin` exits 1 while tracked files carry uncommitted changes, because a cut landed over them would carry them into its commit. Commit or stash first; the review's findings still stand.
 </Callout>

@@ -335,9 +335,13 @@ and PR. When a rule changes, change the check in the same commit.
   `.agents/picture-this.json` keeps `figuresDir`. A GIF under `docs/assets/`
   has `<figuresDir>/<its stem>/figure.tsx`, a folder named exactly for it,
   unless its stem is in `STILL_ONLY`, the pictures with no source here. A
-  source under `figuresDir`, the kit included, imports only `react`
-  (`FIGURE_PACKAGES`) and files inside that folder, since the site bundles
-  nothing else. And none calls `setTimeout`, `setInterval`, `Math.random`,
+  source under `figuresDir`, the kit included, imports only `react`, what the
+  kit's 3D tier is drawn with (`three`, `three/addons/loaders/SVGLoader.js`,
+  `@react-three/fiber`, `@react-three/drei`: the whole list is
+  `FIGURE_PACKAGES`), and files inside that folder, since the site bundles
+  nothing else; `react-dom` is the 3D tier's alone (`THREE_TIER_PACKAGES`,
+  files under `kit/three/`). The site keeps the same list, so change both
+  together. And none calls `setTimeout`, `setInterval`, `Math.random`,
   `Date.now`, `new Date`, `performance.now`, or `crypto`'s random functions:
   a figure is drawn as a function of its clock, so a frame is the same
   picture every time it is drawn.

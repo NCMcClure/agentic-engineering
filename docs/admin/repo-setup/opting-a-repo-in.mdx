@@ -4,7 +4,7 @@ description: The git config key, committed markers, and the full and portable mo
 tags: [opt-in, git-config, markers, modes, manifest]
 ---
 
-The plugin decides what it says in a repo from two things: the files in the work tree, and one personal answer kept in the clone's git config under `protoform.plugins`. Files outrank the answer, so a repo that carries the manifest or an area's marker speaks whatever you answered. A session reads both when it starts, and a change takes effect from the next session. The plain-language version is [The one question](../../guide/getting-started/one-question.mdx).
+The plugin decides what it says in a repo from two things: the files in the work tree, and one personal answer kept in the clone's git config under `protoform.plugins`. The higher of the two wins: a repo that carries the manifest or an area's marker speaks even if you answered `off`, and an answer of `team` lifts a repo with only a marker to full mode. A session reads both when it starts, and a change takes effect from the next session. The plain-language version is [The one question](../../guide/getting-started/one-question.mdx).
 
 ## What decides the mode
 
@@ -15,6 +15,8 @@ The session hook checks these in order and stops at the first that holds:
 | `.agents/manifest.json`, or the answer `team` | `full` | Every area's lines for full mode, the route index, and each area's briefing |
 | An area's marker in the work tree, or the answer `on` | `portable` | Each area's portable lines, the route index, and the briefings that apply, but none of the repo's conventions |
 | Neither, or the answer `off` | none | Nothing but the question, asked once per clone |
+
+<Figure src="../../assets/figures/files-outrank-the-answer.gif" alt="The mode of three repos under each answer: the one with the manifest is full whatever you answer, the one with a marker is portable unless you answer team, and the one with neither is full, portable or silent as you say." caption="The files set the lowest mode a repo can have: team still raises a marker's repo to full, and off lowers neither." />
 
 A repo that still carries `.claude/teamwork.json`, the delivery area's first layout, also runs in `full` until its session hook moves the file. The question is asked only in the main session, and only in a git repo or a folder that holds nothing but dotfiles; a folder with files and no git is never asked, and an empty one is asked each session until `git init`, since there is nowhere to keep the answer.
 

@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "title": "Which spot the eye goes to first",
+  "mechanism": "The model takes the strongest spot on the screen as a look, blanks it out and takes the next, so a loud banner's four spots come before the button.",
+  "lens": "time",
+  "claim": "Quieting the banner brings the button from the fifth look to the first, and the button itself never changes.",
+  "implication": "This is a model's prediction from contrast. It isn't a recording of anyone's eyes.",
+  "entities": [
+    {
+      "id": "screen",
+      "label": "Screen",
+      "kind": "screen",
+      "note": "as the visitor lands on it",
+      "source": "plugins/protoform/skills/design/scripts/lib/attention.mjs:63"
+    },
+    {
+      "id": "spots",
+      "label": "Strength",
+      "kind": "map",
+      "note": "contrast, worked out from pixels",
+      "source": "plugins/protoform/skills/design/scripts/lib/saliency.mjs:193"
+    },
+    {
+      "id": "looks",
+      "label": "Looks",
+      "kind": "order",
+      "note": "strongest spot first",
+      "source": "plugins/protoform/skills/design/scripts/lib/saliency.mjs:253"
+    },
+    {
+      "id": "banner",
+      "label": "Banner",
+      "kind": "region",
+      "parent": "screen",
+      "note": "four strong spots",
+      "source": "plugins/protoform/skills/design/scripts/lib/attention.mjs:77"
+    },
+    {
+      "id": "button",
+      "label": "Book a table",
+      "kind": "target",
+      "parent": "screen",
+      "note": "what the visitor needs",
+      "source": "plugins/protoform/skills/design/scripts/lib/attention.mjs:94"
+    }
+  ],
+  "flows": [
+    {
+      "id": "measure",
+      "from": "screen",
+      "to": "spots",
+      "kind": "read",
+      "label": "contrast",
+      "source": "plugins/protoform/skills/design/scripts/lib/attention.mjs:66"
+    },
+    {
+      "id": "take",
+      "from": "spots",
+      "to": "looks",
+      "kind": "event",
+      "label": "strongest",
+      "source": "plugins/protoform/skills/design/scripts/lib/attention.mjs:72"
+    },
+    {
+      "id": "on-banner",
+      "from": "looks",
+      "to": "banner",
+      "kind": "event",
+      "label": "look",
+      "source": "plugins/protoform/skills/design/scripts/lib/attention.mjs:77"
+    },
+    {
+      "id": "on-button",
+      "from": "looks",
+      "to": "button",
+      "kind": "event",
+      "label": "look",
+      "source": "plugins/protoform/skills/design/scripts/lib/attention.mjs:87"
+    }
+  ],
+  "beats": [
+    {
+      "id": "land",
+      "title": "The screen",
+      "plain": "A visitor lands here wanting one thing: to book a table.",
+      "technical": "pl attention measures one picture of the screen, with the button's box as the target.",
+      "focus": [
+        "screen",
+        "button"
+      ],
+      "flows": [],
+      "ms": 2600
+    },
+    {
+      "id": "first",
+      "title": "Look 1",
+      "plain": "The model predicts the first look: the strongest contrast, which is in the banner.",
+      "technical": "attentionOrder() takes the map's highest cell as look 1; here it is on GET CODE.",
+      "focus": [
+        "banner",
+        "spots",
+        "looks"
+      ],
+      "flows": [
+        "measure",
+        "take",
+        "on-banner"
+      ],
+      "ms": 3200
+    },
+    {
+      "id": "banner-looks",
+      "title": "Looks 2 to 4",
+      "plain": "That spot is blanked out and the next strongest is taken. The banner gets looks 2, 3 and 4 too.",
+      "technical": "Inhibition of return zeroes a disc and the attended object, and the next highest cell wins.",
+      "focus": [
+        "banner",
+        "looks"
+      ],
+      "flows": [
+        "on-banner"
+      ],
+      "ms": 3600
+    },
+    {
+      "id": "fifth",
+      "title": "Look 5",
+      "plain": "The button the visitor needs is only the fifth look, of eight.",
+      "technical": "target rank 5 is past rankMax 3, so first-use reports it as outcompeted.",
+      "focus": [
+        "button"
+      ],
+      "flows": [
+        "on-button"
+      ],
+      "ms": 3200
+    },
+    {
+      "id": "quiet",
+      "title": "Quieter banner",
+      "plain": "Now only the banner changes: the same offer, in small plain text.",
+      "technical": "Only the banner's pixels change; new pixels are measured again from the start.",
+      "focus": [
+        "banner"
+      ],
+      "flows": [],
+      "ms": 2800
+    },
+    {
+      "id": "again",
+      "title": "Look 1 again",
+      "plain": "Measured again, the button is the first look.",
+      "technical": "target rank 1, strong looks 5 to 2: the outcompeted finding is resolved.",
+      "focus": [
+        "button",
+        "looks"
+      ],
+      "flows": [
+        "on-button"
+      ],
+      "ms": 3400
+    },
+    {
+      "id": "rest",
+      "rest": true,
+      "focus": [],
+      "flows": [],
+      "ms": 1800
+    }
+  ],
+  "hero": {
+    "beat": "fifth",
+    "at": 0.5
+  },
+  "data": {
+    "looks": [
+      {
+        "id": "loud-1",
+        "screen": "loud",
+        "n": 1,
+        "on": "code",
+        "x": 517,
+        "y": 108,
+        "strength": 1
+      },
+      {
+        "id": "loud-2",
+        "screen": "loud",
+        "n": 2,
+        "on": "countdown",
+        "x": 437,
+        "y": 57,
+        "strength": 0.99
+      },
+      {
+        "id": "loud-3",
+        "screen": "loud",
+        "n": 3,
+        "on": "new",
+        "x": 288,
+        "y": 108,
+        "strength": 0.97
+      },
+      {
+        "id": "loud-4",
+        "screen": "loud",
+        "n": 4,
+        "on": "offer",
+        "x": 143,
+        "y": 57,
+        "strength": 0.96
+      },
+      {
+        "id": "loud-5",
+        "screen": "loud",
+        "n": 5,
+        "on": "button",
+        "x": 203,
+        "y": 258,
+        "strength": 0.76
+      },
+      {
+        "id": "loud-6",
+        "screen": "loud",
+        "n": 6,
+        "on": "heading",
+        "x": 303,
+        "y": 178,
+        "strength": 0.46
+      },
+      {
+        "id": "loud-7",
+        "screen": "loud",
+        "n": 7,
+        "on": "photo",
+        "x": 412,
+        "y": 283,
+        "strength": 0.34
+      },
+      {
+        "id": "loud-8",
+        "screen": "loud",
+        "n": 8,
+        "on": "links",
+        "x": 52,
+        "y": 353,
+        "strength": 0.27
+      },
+      {
+        "id": "quiet-1",
+        "screen": "quiet",
+        "n": 1,
+        "on": "button",
+        "x": 203,
+        "y": 253,
+        "strength": 1
+      },
+      {
+        "id": "quiet-2",
+        "screen": "quiet",
+        "n": 2,
+        "on": "heading",
+        "x": 303,
+        "y": 178,
+        "strength": 0.65
+      },
+      {
+        "id": "quiet-3",
+        "screen": "quiet",
+        "n": 3,
+        "on": "photo",
+        "x": 412,
+        "y": 283,
+        "strength": 0.47
+      },
+      {
+        "id": "quiet-4",
+        "screen": "quiet",
+        "n": 4,
+        "on": "links",
+        "x": 52,
+        "y": 353,
+        "strength": 0.37
+      },
+      {
+        "id": "quiet-5",
+        "screen": "quiet",
+        "n": 5,
+        "on": "links",
+        "x": 283,
+        "y": 353,
+        "strength": 0.34
+      },
+      {
+        "id": "quiet-6",
+        "screen": "quiet",
+        "n": 6,
+        "on": "banner",
+        "x": 283,
+        "y": 73,
+        "strength": 0.32
+      },
+      {
+        "id": "quiet-7",
+        "screen": "quiet",
+        "n": 7,
+        "on": "heading",
+        "x": 317,
+        "y": 213,
+        "strength": 0.24
+      },
+      {
+        "id": "quiet-8",
+        "screen": "quiet",
+        "n": 8,
+        "on": "heading",
+        "x": 277,
+        "y": 208,
+        "strength": 0.23
+      }
+    ]
+  }
+}
